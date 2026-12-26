@@ -4,7 +4,6 @@ import type { Tester } from "~~/shared/types/workstream/state";
 import type { ThemePick } from "~/composables/chrome/theme";
 import type { ChatDetail } from "~/types/chat";
 import type { FirstStatus } from "~/types/chief";
-import type { DockTool } from "./dock";
 import type { OrgOrder } from "~/utils/org/seat";
 import type { ProjectDraft } from "~/utils/project";
 import type { Face } from "./face";
@@ -33,7 +32,6 @@ export const $saved = defineStore(() => {
     height: kept("sc:dock-height", 300),
     isOpen: kept("sc:dock-open", false),
     order: kept<By<string[]>>("sc:dock-order", {}),
-    tool: kept<DockTool>("sc:dock-tool", "terminal"),
   });
 
   const face = reactive({

@@ -10,7 +10,6 @@ export interface DockTab {
   kind: DockKind;
   title: string;
   key?: string;
-  window?: string;
   config?: string;
   task?: string;
   status?: RunStatus;

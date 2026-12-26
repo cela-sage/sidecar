@@ -1,15 +1,17 @@
 <script lang="ts" setup>
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { Icon } from "@cela/design";
 import type { DockTab } from "~~/shared/types/dock";
 
 type Side = "after" | "before";
 
-const { shown, tabs } = defineProps<{ shown?: DockTab; tabs: DockTab[] }>();
-const emit = defineEmits<{ close: [tab: DockTab] }>();
+const { tabs } = defineProps<{ tabs: DockTab[] }>();
+const emit = defineEmits<{ told: [work: Promise<string | undefined>] }>();
 
 const dock = $dock();
 const dragging = ref<DockTab>();
 const hover = ref<{ id: string; side: Side }>();
+const row = useTemplateRef<HTMLElement[]>("row");
+const shown = computed(() => tabs.find((one) => dock.isShowing(one))?.id);
 
 const carry = (event: DragEvent, tab: DockTab): void => {
   event.dataTransfer?.setData("application/x-sidecar-dock-tab", tab.id);
@@ -40,18 +42,26 @@ const drop = (event: DragEvent, { id }: DockTab): void => {
   const others = tabs.filter((one) => one.id !== moved.id);
   dock.move(moved, others.findIndex((one) => one.id === id) + (side === "after" ? 1 : 0));
 };
+
+const reach = (): void => {
+  const tab = row.value?.find((one) => one.dataset.selected === "true");
+  tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+};
+
+watch(shown, reach, { flush: "post" });
 </script>
 
 <template>
   <div
     v-for="tab in tabs"
     :key="tab.id"
+    ref="row"
     class="tab"
     role="presentation"
     :data-agent="!!tab.task"
     :data-dragging="dragging?.id === tab.id"
     :data-drop="hover?.id === tab.id ? hover.side : undefined"
-    :data-selected="tab.id === shown?.id"
+    :data-selected="dock.isShowing(tab)"
     @dragleave="hover = undefined"
     @dragover="over($event, tab)"
     @drop="drop($event, tab)"
@@ -61,36 +71,25 @@ const drop = (event: DragEvent, { id }: DockTab): void => {
       draggable="true"
       role="tab"
       type="button"
-      :aria-selected="tab.id === shown?.id"
+      aria-controls="dock"
+      :aria-selected="dock.isShowing(tab)"
       :data-kind="tab.kind"
-      @click="dock.pick(tab)"
+      @click="dock.press(tab)"
       @dragend="letGo"
       @dragstart="carry($event, tab)"
     >
       <template v-if="tab.kind === 'shell'">
-        <Icon name="terminal" :size="12" />
-        {{ tab.title }}
+        <Icon name="terminal" :size="14" />
+        <span class="title">{{ tab.title }}</span>
       </template>
       <DockAgentTab v-else-if="tab.task" :tab="tab" />
       <template v-else-if="tab.kind === 'run'">
         <RunStatusMark :status="tab.status" />
-        {{ tab.title }}
+        <span class="title">{{ tab.title }}</span>
       </template>
-      <template v-else>
-        <span v-if="dock.sessionOf(tab)?.role" class="role">{{ dock.sessionOf(tab)?.role }}</span>
-        {{ dock.sessionOf(tab)?.name ?? tab.key }}
-      </template>
+      <DockSessionTab v-else :tab="tab" />
     </button>
-    <Tooltip :label="`Close ${dock.labelOf(tab)}`">
-      <IconButton
-        class="close"
-        :data-empty="!!tab.task && tab.status === 'running'"
-        icon="x"
-        :label="`Close ${dock.labelOf(tab)}`"
-        size="sm"
-        @click="emit('close', tab)"
-      />
-    </Tooltip>
+    <DockTabEnd class="end" :tab="tab" @told="emit('told', $event)" />
   </div>
 </template>
 
@@ -133,22 +132,17 @@ const drop = (event: DragEvent, { id }: DockTab): void => {
   @apply inline-flex h-full cursor-pointer items-center gap-1.5 rounded-lg bg-transparent pr-1 pl-2.5;
 }
 
-.close {
+.title {
+  @apply max-w-40 truncate;
+}
+
+/* It keeps its room while it hides, so no tab moves under the pointer. */
+.end {
   @apply opacity-0;
 }
 
-.close[data-empty="true"] {
-  @apply invisible;
-}
-
-.tab:hover .close,
-.tab:focus-within .close,
-.tab[data-selected="true"] .close {
+.tab:is(:hover, :focus-within, [data-selected="true"]) .end {
   @apply opacity-100;
-}
-
-.role {
-  @apply ink-text-caption text-ink-tertiary;
 }
 
 @media (prefers-reduced-motion: reduce) {

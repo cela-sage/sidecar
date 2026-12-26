@@ -199,4 +199,4 @@ const runOf = (project: string, config: string): Live | undefined =>
   [...live.values()].find((one) => one.tab.project === project && one.tab.config === config);
 
 /** Every terminal Sidecar holds open, what it printed and who watches it. */
-export const Terminals = { close, end, holding, join, keep, keepRow, leave, list, mark, resize, runOf, stop, write };
+export const Terminals = { close, end, holding, join, keep, keepRow, leave, list, resize, runOf, stop, write };
