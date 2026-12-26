@@ -74,6 +74,7 @@ const NAMED: { [K in MessageAttachment["kind"]]: (one: Extract<MessageAttachment
   faces: ({ agent }) => `faces for ${agent}`,
   file: ({ path }) => path,
   link: ({ url }) => url,
+  "project-color": ({ project }) => `the color of ${project}`,
   thread: ({ channel, post }) => `the thread ${post} in #${channel}`,
   ticket: ({ id }) => `the ticket ${id}`,
 };
