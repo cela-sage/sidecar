@@ -21,7 +21,7 @@ const rows = computed(() => Plan.rows(plan));
         {{ row.name }}
         <span v-if="row.detail" class="ink-menu__detail">{{ row.detail }}</span>
       </span>
-      <UsageShare v-if="row.share" class="value" :label="row.name" :part="row.part" :share="row.share" />
+      <UsageShare v-if="row.share !== undefined" class="value" :label="row.name" :part="row.part" :share="row.share" />
       <span v-else class="value" :data-tight="row.isTight">{{ row.value }}</span>
     </div>
     <p v-if="plan.advice" class="note" :data-loud="true">{{ plan.advice }}</p>

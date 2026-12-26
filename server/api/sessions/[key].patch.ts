@@ -3,7 +3,7 @@ import { isKey } from "~~/server/utils/conversation/list/paths";
 import { retitle } from "~~/server/utils/conversation/list/title";
 import { renamePerson } from "~~/server/utils/person/rename";
 import { Param, route } from "~~/server/utils/route";
-import type { Renamed, Retitled } from "~~/shared/types/conversation/status";
+import type { AgentRenamed, Retitled } from "~~/shared/types/conversation/status";
 
 const Line = z
   .string()
@@ -13,7 +13,7 @@ const Line = z
 
 const Body = z.union([z.object({ title: Line }), z.object({ name: Line })]);
 
-export default route({ key: Param, body: Body }, async ({ key, body }): Promise<Renamed | Retitled> => {
+export default route({ key: Param, body: Body }, async ({ key, body }): Promise<AgentRenamed | Retitled> => {
   if (!isKey(key)) throw createError({ statusCode: 400, statusMessage: "invalid key" });
   if ("name" in body) {
     return renamePerson({ key, name: body.name });

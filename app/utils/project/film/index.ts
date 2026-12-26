@@ -8,7 +8,6 @@ import { reading } from "./reading";
 import { rise } from "./rise";
 import { teams } from "./teams";
 
-export type { Mark } from "./name";
 export type { Move } from "./open";
 export { readingPace } from "./pace";
 export { RISE, type Rise } from "./rise";
