@@ -3,24 +3,13 @@ import z from "zod";
 const Target = z.object({
   at: z.string().min(1),
   text: z.string().optional(),
-  nth: z.number().int().min(0).optional(),
 });
 
 export const Step = z.discriminatedUnion("do", [
-  Target.extend({ do: z.literal("click"), button: z.enum(["left", "right"]).optional() }),
+  Target.extend({ do: z.literal("click") }),
   Target.extend({ do: z.literal("hover") }),
   Target.extend({ do: z.literal("focus") }),
-  // With no target it scrolls the scroller under the middle of the window, the one a person would wheel, and a target scrolls sideways on the x axis.
-  Target.extend({
-    at: z.string().min(1).optional(),
-    axis: z.enum(["x", "y"]).optional(),
-    do: z.literal("scroll"),
-    to: z.union([z.literal("end"), z.number()]),
-  }),
-  // A choose presses its target and hands the file chooser it opens the files from disk, with no system dialog.
-  Target.extend({ do: z.literal("choose"), files: z.array(z.string().min(1)).min(1) }),
-  // A paste hands its target the files from disk, as a person pasting copied pictures would.
-  Target.extend({ do: z.literal("paste"), files: z.array(z.string().min(1)).min(1) }),
+  z.object({ do: z.literal("scroll"), to: z.enum(["top", "end"]) }),
   z.object({ do: z.literal("press"), key: z.string().min(1) }),
   z.object({ do: z.literal("type"), text: z.string() }),
   z.object({ do: z.literal("wait"), ms: z.number().int().positive() }),
@@ -85,18 +74,14 @@ export const keyStrokeOf = (chord: string): KeyStroke => {
   return { ...found, modifiers, text: isChord ? undefined : found.text };
 };
 
-const targetName = ({ at, text, nth }: StepTarget): string =>
-  [at, text && `"${text}"`, nth && `#${nth}`].filter(Boolean).join(" ");
+const targetName = ({ at, text }: StepTarget): string => (text ? `${at} "${text}"` : at);
 
 const DESCRIBE: { [K in keyof StepOf]: (one: StepOf[K]) => string } = {
-  choose: (one) => `choose ${one.files.map((path) => path.split("/").at(-1)).join(", ")} through ${targetName(one)}`,
-  click: (one) => `${one.button === "right" ? "right click" : "click"} ${targetName(one)}`,
+  click: (one) => `click ${targetName(one)}`,
   focus: (one) => `focus ${targetName(one)}`,
   hover: (one) => `hover ${targetName(one)}`,
-  paste: (one) => `paste ${one.files.map((path) => path.split("/").at(-1)).join(", ")} into ${targetName(one)}`,
   press: (one) => `press ${one.key}`,
-  scroll: (one) =>
-    `scroll ${one.at ? targetName({ ...one, at: one.at }) : "the scroller under the middle"}${one.axis === "x" ? " sideways" : ""} to ${one.to}`,
+  scroll: (one) => `scroll to the ${one.to}`,
   type: (one) => `type "${one.text}"`,
   wait: (one) => `wait ${one.ms} ms`,
 };

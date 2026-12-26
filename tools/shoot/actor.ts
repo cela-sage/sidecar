@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { basename, extname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
@@ -10,14 +8,13 @@ export type Send = (method: string, params?: Record<string, unknown>) => Promise
 const LOAD_MS = 20_000;
 const FIND_MS = 3_000;
 const FIND_EVERY_MS = 100;
-const TYPE_OF: Record<string, string> = { ".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml" };
 const Found = z.object({
   result: z.object({ value: z.object({ x: z.number(), y: z.number() }).optional() }),
 });
 
 // Text matches whole first, then as a start, because a menu row's text runs on into its key hint.
 // The aim is the middle of the first line box, so a link that wraps is hovered on its words and not between its lines.
-const locate = ({ at, text, nth = 0 }: StepTarget, then = ""): string => `(() => {
+const locate = ({ at, text }: StepTarget, then = ""): string => `(() => {
   const words = (el) => (el.textContent ?? "").replace(/\\s+/g, " ").trim();
   const shown = [...document.querySelectorAll(${JSON.stringify(at)})].filter((el) => {
     const box = el.getBoundingClientRect();
@@ -26,7 +23,7 @@ const locate = ({ at, text, nth = 0 }: StepTarget, then = ""): string => `(() =>
   const text = ${JSON.stringify(text ?? "")};
   const whole = text ? shown.filter((el) => words(el) === text) : shown;
   const picked = whole.length || !text ? whole : shown.filter((el) => words(el).startsWith(text));
-  const el = picked[${nth}];
+  const [el] = picked;
   if (!el) return undefined;
   el.scrollIntoView({ block: "nearest", inline: "nearest" });
   ${then}
@@ -52,9 +49,9 @@ const SCROLL_END = `(() => {
   return { top: scroller.scrollTop, height: scroller.scrollHeight, isAtEnd };
 })()`;
 
-const scrollTopOf = (top: number): string => `(() => {
+const SCROLL_TOP = `(() => {
   ${SCROLLER}
-  scroller.scrollTop = ${top};
+  scroller.scrollTop = 0;
 })()`;
 
 // A framed page takes its height after it loads and the reader can still move its pane, so the end must hold across two reads.
@@ -74,7 +71,7 @@ const holdEnd = async (send: Send): Promise<void> => {
 };
 
 // Focus presses a key first, because Chrome rings a scripted focus only after the keyboard was used.
-export const actorOf = (send: Send, chooser: () => Promise<number> = () => new Promise(() => undefined)) => {
+export const actorOf = (send: Send): ((step: Step) => Promise<unknown>) => {
   const find = async (target: StepTarget, then?: string): Promise<{ x: number; y: number }> => {
     const until = Date.now() + FIND_MS;
     while (Date.now() < until) {
@@ -85,7 +82,7 @@ export const actorOf = (send: Send, chooser: () => Promise<number> = () => new P
       await sleep(FIND_EVERY_MS);
     }
     const named = target.text ? `${target.at} with the text "${target.text}"` : target.at;
-    throw new Error(`nothing on the page matches ${named}${target.nth ? ` at ${target.nth}` : ""}`);
+    throw new Error(`nothing on the page matches ${named}`);
   };
 
   const move = (point: { x: number; y: number }): Promise<unknown> =>
@@ -107,47 +104,21 @@ export const actorOf = (send: Send, chooser: () => Promise<number> = () => new P
 
   const click = async (step: StepOf["click"]): Promise<void> => {
     const point = await find(step);
-    const button = step.button ?? "left";
-    const buttons = button === "left" ? 1 : 2;
+    const mouse = { ...point, button: "left", clickCount: 1 };
     await move(point);
-    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button, buttons, clickCount: 1 });
-    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button, buttons: 0, clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { ...mouse, type: "mousePressed", buttons: 1 });
+    await send("Input.dispatchMouseEvent", { ...mouse, type: "mouseReleased", buttons: 0 });
   };
 
   const ACT: { [K in keyof StepOf]: (step: StepOf[K]) => Promise<unknown> } = {
     click,
-    choose: async (step) => {
-      const opened = chooser();
-      await click({ ...step, do: "click" });
-      const backendNodeId = await Promise.race([opened, sleep(FIND_MS, 0)]);
-      if (!backendNodeId) throw new Error(`nothing at ${step.at} opened a file chooser`);
-      await send("DOM.setFileInputFiles", { files: step.files, backendNodeId });
-    },
     focus: async (step) => {
       await press("Shift");
       await find(step, "el.focus();");
     },
     hover: async (step) => move(await find(step)),
-    paste: async (step) => {
-      const files = step.files.map((path) => ({
-        name: basename(path),
-        type: TYPE_OF[extname(path)] ?? "application/octet-stream",
-        data: readFileSync(path).toString("base64"),
-      }));
-      await find(
-        step,
-        `el.focus();
-        const given = new DataTransfer();
-        for (const one of ${JSON.stringify(files)}) given.items.add(new File([Uint8Array.from(atob(one.data), (c) => c.charCodeAt(0))], one.name, { type: one.type }));
-        el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: given, bubbles: true, cancelable: true }));`,
-      );
-    },
     press: (step) => press(step.key),
-    scroll: async ({ at, axis = "y", nth, text, to }) => {
-      if (!at) return to === "end" ? holdEnd(send) : send("Runtime.evaluate", { expression: scrollTopOf(to) });
-      const [side, length] = axis === "x" ? ["scrollLeft", "scrollWidth"] : ["scrollTop", "scrollHeight"];
-      return find({ at, nth, text }, `el.${side} = ${to === "end" ? `el.${length}` : String(to)};`);
-    },
+    scroll: ({ to }) => (to === "end" ? holdEnd(send) : send("Runtime.evaluate", { expression: SCROLL_TOP })),
     type: (step) => send("Input.insertText", { text: step.text }),
     wait: (step) => sleep(step.ms),
   };

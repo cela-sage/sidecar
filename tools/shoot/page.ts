@@ -3,33 +3,19 @@ import z from "zod";
 import { Cdp } from "../../lib/browser/cdp.ts";
 import { launchChrome } from "../../lib/browser/chrome.ts";
 import type { Theme, Viewport } from "./state.ts";
-import { Masks, type MaskBox } from "./masks.ts";
 import { actorOf, type Send } from "./actor.ts";
 import type { Step } from "./step.ts";
 
-/** A write a shot lets through, by method and path, which only the write set names. */
-export interface Let {
-  method: string;
-  path: RegExp;
-}
-
 export interface Shot extends Viewport {
-  fullScreen?: boolean;
-  lets?: Let[];
-  /** The folders the shell's picker hands back, which only the write set gives, so Add a folder has a picker. */
-  picks?: string[];
   url: string;
   theme: Theme;
   steps?: Step[];
   storage?: Record<string, string>;
-  moving?: string;
 }
 
 export interface Taken {
   png: Buffer;
   refused: string[];
-  wrote: string[];
-  masks: MaskBox[];
 }
 
 export interface Shooter {
@@ -52,24 +38,17 @@ const Attached = z.object({ sessionId: z.string() });
 const Captured = z.object({ data: z.string() });
 const Paused = z.object({ requestId: z.string(), request: z.object({ method: z.string(), url: z.string() }) });
 type Paused = z.infer<typeof Paused>;
-const Chooser = z.object({ backendNodeId: z.number() });
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const READ_POSTS = new Set(["/api/diagram", "/api/search"]);
 const Quiet = z.object({ result: z.object({ value: z.number() }) });
 
 // Outside the Electron shell the app finds no bridge, so the page gets one that opens no windows, and the storage it would have kept.
-const bootOf = ({
-  fullScreen,
-  theme,
-  storage,
-  picks,
-}: Pick<Shot, "fullScreen" | "theme" | "storage" | "picks">): string => `
+const bootOf = ({ theme, storage }: Pick<Shot, "theme" | "storage">): string => `
 for (const [key, value] of Object.entries(${JSON.stringify({ ...storage, "cela-theme": theme })})) localStorage.setItem(key, value);
 const none = () => () => undefined;
 window.sidecarShell = {
-  closePopup() {}, isFullScreen: ${fullScreen ? "true" : "false"}, onFullScreen: none, onPopupClosed: none, onPopupOpen: none,
+  closePopup() {}, isFullScreen: false, onFullScreen: none, onPopupClosed: none, onPopupOpen: none,
   openInChrome() {}, partition: "persist:shoot", placeLights() {}, placePopup() {},
-  ${picks ? `pickFolders: async () => ${JSON.stringify(picks)}, pickImage: async () => undefined, pathOf: () => undefined,` : ""}
 };
 window.__shootChangedAt = 0;
 new MutationObserver(() => (window.__shootChangedAt = performance.now())).observe(document, {
@@ -105,31 +84,15 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
   });
   let onLoad = (): void => undefined;
   let onPause = (_: Paused): void => undefined;
-  let onChooser = (_: number): void => undefined;
   cdp.on("Page.loadEventFired", () => onLoad());
-  cdp.on("Page.fileChooserOpened", (params) => {
-    const opened = Chooser.safeParse(params);
-    if (opened.success) onChooser(opened.data.backendNodeId);
-  });
   cdp.on("Fetch.requestPaused", (params) => {
     const paused = Paused.safeParse(params);
     if (paused.success) onPause(paused.data);
     else console.error("[shoot] Chrome paused a request that did not parse");
   });
 
-  // A shot only reads, refusing and naming any write it was not given, and its clip makes Chrome paint a fresh frame rather than hand back the last one.
-  const shoot = async ({
-    url,
-    theme,
-    width,
-    height,
-    steps = [],
-    storage = {},
-    fullScreen = false,
-    lets = [],
-    moving,
-    picks,
-  }: Shot): Promise<Taken> => {
+  // A shot only reads, refusing and naming any write, and its clip makes Chrome paint a fresh frame rather than hand back the last one.
+  const shoot = async ({ url, theme, width, height, steps = [], storage = {} }: Shot): Promise<Taken> => {
     const { browserContextId } = Context.parse(
       await cdp.send({ method: "Target.createBrowserContext", params: { disposeOnDetach: true } }),
     );
@@ -142,17 +105,13 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       );
       const send: Send = (method, params = {}) => cdp.send({ method, params, sessionId, timeoutMs: LOAD_MS });
       const refused: string[] = [];
-      const wrote: string[] = [];
       onPause = ({ requestId, request }) => {
         const { pathname } = new URL(request.url);
         const isRead = READ_METHODS.has(request.method) || READ_POSTS.has(pathname);
-        const isLet = !isRead && lets.some((one) => one.method === request.method && one.path.test(pathname));
-        if (isLet) wrote.push(`${request.method} ${pathname}`);
-        else if (!isRead) refused.push(`${request.method} ${pathname}`);
-        const answer =
-          isRead || isLet
-            ? send("Fetch.continueRequest", { requestId })
-            : send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
+        if (!isRead) refused.push(`${request.method} ${pathname}`);
+        const answer = isRead
+          ? send("Fetch.continueRequest", { requestId })
+          : send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" });
         answer.catch((error: unknown) => console.error(`[shoot] ${request.method} ${pathname} hung: ${String(error)}`));
       };
       await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/*", requestStage: "Request" }] });
@@ -161,25 +120,20 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
       await send("Emulation.setFocusEmulationEnabled", { enabled: true });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-      await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf({ fullScreen, theme, storage, picks }) });
-      if (steps.some((step) => step.do === "choose"))
-        await send("Page.setInterceptFileChooserDialog", { enabled: true });
+      await send("Page.addScriptToEvaluateOnNewDocument", { source: bootOf({ theme, storage }) });
       const loaded = new Promise<void>((done) => (onLoad = done));
       await send("Page.navigate", { url });
       await Promise.race([loaded, sleep(LOAD_MS, undefined, { ref: false })]);
       await settle(send);
-      const act = actorOf(send, () => new Promise<number>((done) => (onChooser = done)));
+      const act = actorOf(send);
       for (const step of steps) {
         await act(step);
         await sleep(SETTLE_MS_OF[step.do] ?? STEP_MS);
         if (step.do === "click") await quiet(send, { quietMs: STEP_MS, maxMs: CLICK_QUIET_MAX_MS });
       }
-      const masks = Masks.of(
-        await send("Runtime.evaluate", { expression: Masks.expression(moving), returnByValue: true }),
-      );
       const clip = { x: 0, y: 0, width, height, scale: 1 };
       const { data } = Captured.parse(await send("Page.captureScreenshot", { format: "png", clip }));
-      return { png: Buffer.from(data, "base64"), refused, wrote, masks };
+      return { png: Buffer.from(data, "base64"), refused };
     } finally {
       await cdp
         .send({ method: "Target.disposeBrowserContext", params: { browserContextId } })

@@ -80,47 +80,24 @@ same size. Steps run before the shot in the order given: `--click`, `--hover` an
 a key such as `Mod+Shift+F`, `--type` text and `--wait` milliseconds. `--scroll end` scrolls the scroller under the middle
 of the window to its end and shoots once it holds there across two reads a second apart, so the end of a long page in the
 reader shows at a normal window size; when no scroller holds at its end within 20 s, it exits 1 and saves nothing.
-`--state <area>/<id>` opens a state of the capture run instead of a bare URL.
+`--state <id>` opens one of the README's pictures below instead of a bare URL, on the server that `tools/shoot/readme/seed.sh` starts.
 
 ```sh
 node tools/shoot/screen.ts http://localhost:4848/c/<key> --size 1100x1300 --theme dark --out dark.png
 node tools/shoot/screen.ts http://localhost:4848/c/<key>/<slug> --size 1512x949 --scroll end --out end.png
-node tools/shoot/screen.ts http://localhost:4848 --state frame/project-menu --size 1000x949 --hover '[role="menuitem"]'
+node tools/shoot/screen.ts http://localhost:4977 --state board --size 1000x949 --hover '[data-region="board-place"]'
 ```
 
-The capture run, `tools/shoot/run.ts`, shoots every state of the folders `tools/shoot/frame/`, `board/` and `chat/` at
-each width and theme, each in a fresh browser context with reduced motion, into a folder outside the checkout with an
-`index.md` that names the screen, the state, its steps, the size and the theme. A state is a path and its steps, and a
-run of one area or a few states with `--only` replaces only their rows in the index. A shot only reads: any request to
-`/api/` that is not a GET, HEAD or OPTIONS, or the search and diagram POSTs, is refused and named in its row, so a step
-never writes into the server's copy of the board.
-
-```sh
-node tools/shoot/run.ts http://localhost:4848 --out /tmp/shots --area frame --only project-menu --width 1000,1512
-```
-
-The README's pictures in `docs/media/` are the `readme` area, taken of the made-up project that `tools/shoot/readme/seed.sh` builds and serves.
+The capture run, `tools/shoot/run.ts`, takes the README's pictures in `docs/media/` of the made-up project that
+`tools/shoot/readme/seed.sh` builds and serves. It shoots every state of `tools/shoot/readme/shots.ts` in light and dark, each
+in a fresh browser context with reduced motion, into a folder outside the checkout with an `index.md` that names the state,
+its steps, the size and the theme. A state is a path and its steps, and a run of a few states with `--only` replaces only
+their rows in the index. A shot only reads: any request to `/api/` that is not a GET, HEAD or OPTIONS, or the search and
+diagram POSTs, is refused and named in its row, so a step never writes into the server's copy of the board.
 
 ```sh
 tools/shoot/readme/seed.sh /tmp/fernway 4977
-node tools/shoot/run.ts http://localhost:4977 --out /tmp/readme --area readme --seed readme --width 1280 --height 800
+node tools/shoot/run.ts http://localhost:4977 --out /tmp/readme
 ```
 
 The drawing under How it works needs no server: `node tools/drawing/how-it-works.ts` writes it again from Ink's faces, colours and font.
-
-The compare, `tools/shoot/compare.ts`, reads two folders the run wrote and lists in `compare.md` each shot whose pixels
-differ, by state, width and theme, with the count of changed pixels and the box they fall in, and names a shot that is in
-one folder only. A pixel counts as changed when a colour channel moves by more than the tolerance, 24 of 255 by default,
-so anti-aliasing stays out while a label that moved one pixel still shows as a thin box. Each shot carries the boxes
-where the page drew a clock, an age or the usage meter, measured as it is shot; the compare leaves them out and lists
-them beside the shot.
-
-```sh
-node tools/shoot/compare.ts /tmp/shots-before /tmp/shots-after --tolerance 24
-```
-
-The write set, `tools/shoot/writes.ts`, presses the acts that write, which the capture run refuses: File it, a ticket's setting, a team's Restore, a reaction, Keep and Undo, an icon pick, Roll back, Push, Add a folder and the like, each in `tools/shoot/acts.ts`. It takes no address and no port. Before each press it builds the write seed again with the sweep folder's `seed-write.sh`, a made-up project whose repository and bare remote live in that folder, starts its own server through `serve.sh` on a free port, checks that `servers.sh` lists it on 127.0.0.1 with the stand-in shell, presses, shoots and stops it. Only the writes listed in `acts.ts` pass, every other write is refused and named as in the run, and its `index.md` says for each act whether its write was sent.
-
-```sh
-node tools/shoot/writes.ts --sweep <folder with serve.sh and seed-write.sh> --out /tmp/writes --only team-restore
-```
