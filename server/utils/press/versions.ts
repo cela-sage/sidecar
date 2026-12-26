@@ -1,14 +1,16 @@
 import { statSync } from "node:fs";
+import { sortBy } from "es-toolkit";
 import { Json } from "../../../lib/json.ts";
 import type { PressRecord, PressRecords, PressVersion } from "../../../shared/types/press.ts";
 import { PressCards } from "../../../shared/utils/press/index.ts";
+import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { TaskCaller, type Caller } from "../workstream/caller.ts";
 import { Replies } from "./source.ts";
-import { PressStore } from "./store.ts";
+import { PressStore, type PressSpot } from "./store.ts";
 
-interface Written {
+interface Written extends Omit<PressSpot, "conversation"> {
   id: string;
   key: string;
   at: string;
@@ -20,29 +22,40 @@ interface Read {
   cards: Written[];
 }
 
-const MARK = Buffer.from("::");
 const OPENERS = ["::ask{", "::question{", "::route-ask{", "::ticket-action{"].map((one) => Buffer.from(one));
 const CARD = /::(?:ask|question|route-ask|ticket-action)\{[^}]*(?:\bid=|#)/;
+const TEXTED_ASK = Buffer.from('"ask":{');
 
 const kept = new Map<string, Read>();
 
 const hasId = (text: string): boolean => CARD.test(text);
 
-const linesFrom = (read: Pick<Read, "path" | "end">, size: number): Pick<Read, "end"> & { lines: string[] } => {
-  const lines: string[] = [];
-  const back = readBack({
-    path: read.path,
-    from: read.end,
-    to: size,
-    mark: MARK,
-    visit: (line) => {
-      if (!OPENERS.some((one) => line.includes(one))) return false;
-      const text = line.toString("utf8");
-      if (hasId(text)) lines.push(text);
+interface CardMark {
+  mark: Buffer;
+  holdsCard: (line: Buffer) => boolean;
+}
+
+// A card stands in the words an agent wrote, or in the question it handed its message tool.
+const MARKS: CardMark[] = [
+  {
+    mark: Buffer.from("::"),
+    holdsCard: (line) => OPENERS.some((one) => line.includes(one)) && hasId(line.toString("utf8")),
+  },
+  { mark: Buffer.from(`"name":"${MessageTool.ID}"`), holdsCard: (line) => line.includes(TEXTED_ASK) },
+];
+
+const linesFrom = ({ path, end }: Pick<Read, "path" | "end">, to: number): Pick<Read, "end"> & { lines: string[] } => {
+  const found = new Map<number, string>();
+  let read = end;
+  for (const { mark, holdsCard } of MARKS) {
+    const visit = (line: Buffer, at: number): boolean => {
+      if (holdsCard(line)) found.set(at, line.toString("utf8"));
       return false;
-    },
-  });
-  return { lines: lines.reverse(), end: back?.end ?? read.end };
+    };
+    read = readBack({ path, from: end, to, mark, visit })?.end ?? read;
+  }
+  const lines = sortBy([...found], [([at]) => at]).map(([, line]) => line);
+  return { lines, end: read };
 };
 
 // Numbered over every card of the checked reply, as a press counts them, so a key here is the key the press and the page use.
@@ -55,7 +68,7 @@ const writtenIn = async (line: string, author: Caller): Promise<Written[]> => {
   const nodes = await Replies.checkedOf(text, author);
   return PressCards.cardsOf(nodes).flatMap((node, card) => {
     const id = PressCards.idOf(node);
-    return id ? [{ id, key: PressStore.keyOf({ turn, card }), at }] : [];
+    return id ? [{ id, key: PressStore.keyOf({ turn, card }), at, turn, card }] : [];
   });
 };
 
@@ -99,4 +112,10 @@ const versionsOf = (cards: Written[], records: PressRecords): Record<string, Pre
 const of = async (conversation: string): Promise<Record<string, PressVersion>> =>
   versionsOf(await cardsOf(conversation), PressStore.all(conversation));
 
-export const PressVersions = { hasId, of };
+/** Where the newest card with this id stands, which is the one that takes a press. */
+const newestOf = async (conversation: string, id: string): Promise<PressSpot | undefined> => {
+  const card = (await cardsOf(conversation)).findLast((one) => one.id === id);
+  return card && { conversation, turn: card.turn, card: card.card };
+};
+
+export const PressVersions = { hasId, newestOf, of };

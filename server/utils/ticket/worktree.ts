@@ -179,7 +179,9 @@ const tidyAll = async (): Promise<void> => {
         console.error(`[worktree] ${slug} keeps ${held.path}`, error);
         return false;
       });
-      if (isGone) gone.add(held.path);
+      if (!isGone) continue;
+      gone.add(held.path);
+      await WorktreeAsk.gone(held.path);
     }
     if (!gone.size) continue;
     const trees = value.trees.map((held) => (gone.has(held.path) ? { ...held, removed: true as const } : held));

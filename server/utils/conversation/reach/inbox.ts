@@ -30,6 +30,8 @@ interface SendOptions {
   slug?: string;
   from?: string;
   isRelay?: boolean;
+  /** Sidecar noticed something, and the agent is the one who tells the user. */
+  isRaised?: boolean;
   fromPlugin?: string;
   isMarked?: boolean;
 }
@@ -109,12 +111,12 @@ const isControl = (text: string): boolean => {
 };
 
 const sendToInbox = async (options: SendOptions): Promise<SendResult> => {
-  const { text, slug, from, isRelay = true } = options;
+  const { text, slug, from, isRelay = true, isRaised = false } = options;
   if (options.isMarked === false && claimsMarker(text)) return { ok: false, reason: "refused-by-inbox" };
   const to = recipientOf(options.socketPath);
   const said = isRelay ? signed({ text, from }) : text;
   const isHeard = !!to && options.isMarked !== false;
-  if (isHeard) Sent.record({ key: keyOf(to.id), text: said, fromPlugin: options.fromPlugin });
+  if (isHeard) Sent.record({ key: keyOf(to.id), text: said, isRaised, fromPlugin: options.fromPlugin });
   const landing =
     isHeard && !isControl(said)
       ? Landings.after({ key: keyOf(to.id), text: said.trim(), within: Env.message.verdictMs })

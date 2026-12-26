@@ -129,6 +129,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `helper`: one of Chief of Staff's little ones, called Sprout on screen, on one long job: starting it, its thread in the room, its card and its way home
 - `html`: HTML read the way a browser reads it: a page's elements, its words and its title
 - `icon`: an icon Chief of Staff draws for a project or a domain
+- `issue`: something Sidecar noticed that Chief of Staff tells the user of first, once until it is over
 - `link`: a link a conversation printed, and the local files a link opened
 - `log`: what went wrong or slow, kept by day with none of the user's words
 - `look`: how an agent's face looks: its domain's color, its eyes and shape, what a lead wears, and Sprout drawing that
@@ -214,7 +215,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 1. `hooks/message.ts` registers the tool `message`, whose description tells the agent that the user reads these messages and nothing else.
 2. A call posts to `POST /api/sessions/<key>/said`, where `SentMessages.take` in `server/utils/conversation/turn/message.ts` refuses what does not hold in words the agent can act on. The message itself comes with its row, as in walk 6, and `server/utils/conversation/row/said.ts` reads it.
-3. Nothing the user writes goes unanswered, and only a reaction may: when the agent would stop, the plain `Stop` hook asks the server whether they heard back (`server/utils/conversation/reach/stop.ts`), and without an answer the turn goes on, up to three times.
+3. Nothing the user writes goes unanswered, and only a reaction may, and nothing Sidecar raises with Chief of Staff goes untold: when the agent would stop, the plain `Stop` hook asks the server whether they heard back (`server/utils/conversation/reach/stop.ts`), and without an answer the turn goes on, up to three times.
 4. An agent that sent no message is heard through the last words of its turn, which `shared/utils/conversation/closing.ts` tells apart.
 
 **8. A little one doing one long job.**
@@ -222,5 +223,5 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 1. `sidecar helper start` posts to `/api/cli/helper/start`, and `HelperStarts.byChief` in `server/utils/helper/start.ts` launches a conversation with the brief as its first message. The brief is also the first post of a thread in the project's room, a workstream stamped `kind: room`, and the job is one document of kind `helper` under that post's id.
 2. Its messages take walk 7 until `SentMessages.take`, which hands them to `HelperThread.text`, so each one is a post in the thread.
 3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a little one's thread it is delivered to that little one, and anywhere else to Chief of Staff. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `waiting`, `done` and `home`, and `server/plugins/helpers.ts` tells it when a turn stops or goes on.
-4. `sidecar helper done` tells Chief of Staff through `deliver`, and `app/components/helper/card.vue` draws the thread as the job's card, which `app/utils/conversation/helper.ts` puts where the job started.
+4. `sidecar helper done` tells Chief of Staff through `Issues.tell`, and `app/components/helper/card.vue` draws the thread as the job's card, which `app/utils/conversation/helper.ts` puts where the job started.
 5. Once the result was read, or the user or Chief of Staff sent it home, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.

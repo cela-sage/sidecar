@@ -5,13 +5,13 @@ import { Env } from "../../../lib/env.ts";
 import { Pace } from "../../../lib/pace.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import { Count } from "../../../shared/utils/count.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { andList, plural } from "../../../shared/utils/text.ts";
 import { Documents } from "../../db/documents.ts";
-import { ChiefOfStaff } from "../chief.ts";
 import { SettingsFile } from "../conversation/config/settings-file.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { liveSessions } from "../conversation/list/index.ts";
-import { deliver } from "../conversation/reach/inbox.ts";
+import { Issues } from "../issue/raise.ts";
 import { SleeperBook } from "./book.ts";
 import { SleeperFiles, type UnsavedWork } from "./files.ts";
 
@@ -75,13 +75,11 @@ const askFiles = async (project: string, asleep: LiveSession[]): Promise<void> =
   });
   if (measured.some(({ held }) => Date.now() - (held.askedAt ?? 0) < Env.sleeper.againMs)) return;
   const due = measured.filter(({ held }) => !held.askedAt && held.bytes >= Env.sleeper.enoughBytes);
-  const chief = due.length ? ChiefOfStaff.lasting(project) : undefined;
-  if (!chief) return;
+  if (!due.length) return;
   const left: Leftover[] = [];
   for (const { session, held } of due.toSorted((a, b) => b.held.bytes - a.held.bytes))
     left.push({ session, bytes: held.bytes, unsaved: await SleeperFiles.unsaved(session.key) });
-  const sent = await deliver({ key: chief.key, text: filesWords(left) });
-  if (!sent.delivered) return console.error(`[sleeper] Chief of Staff did not hear about the files: ${sent.reason}`);
+  if (!(await Issues.tell({ about: "the files of sleeping agents", project, text: filesWords(left) }))) return;
   for (const { session, held } of due) SleeperBook.put(session.key, { ...held, askedAt: Date.now() });
 };
 
@@ -98,10 +96,14 @@ const askKeep = async (asleep: LiveSession[]): Promise<void> => {
   const [sleeper] = asleep;
   if (!sleeper || Documents.get(KEEP)) return;
   const days = Days.parse(SettingsFile.read(SettingsFile.user()).cleanupPeriodDays);
-  const chief = days < YEAR_DAYS ? ChiefOfStaff.lasting(sleeper.seat?.project) : undefined;
-  if (!chief) return;
-  const sent = await deliver({ key: chief.key, text: keepWords(days, sleeper) });
-  if (sent.delivered) Documents.put({ ...KEEP, value: { askedAt: Date.now() } });
+  if (days >= YEAR_DAYS) return;
+  const text = keepWords(days, sleeper);
+  const chat = await Issues.tell({
+    about: "keeping conversations",
+    ...filled({ project: sleeper.seat?.project }),
+    text,
+  });
+  if (chat) Documents.put({ ...KEEP, value: { askedAt: Date.now() } });
 };
 
 const askAll = async (): Promise<void> => {

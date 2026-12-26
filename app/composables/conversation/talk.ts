@@ -116,6 +116,10 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     return face && { ...face, state: isThinking ? "thinking" : MASCOT_STATE[live.mascot.value] };
   });
 
+  // What Chief of Staff says first reads as its own, so what Sidecar told it stays out of its chat.
+  const isUntold = (aside: Aside): boolean =>
+    talker.value.role === "EA" && saved.chat.detail !== "verbose" && Asides.isBySidecar(aside);
+
   const folded = computed(() => {
     const from = since();
     const stream = heard();
@@ -131,8 +135,10 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     const all = ConversationBlocks.of({ ...said, detail: "default" });
     const { blocks, doing } = ConversationBlocks.fold({ blocks: all, isLive: isBusy.value });
     const started = helpers.startedBy(key.value).filter(({ startedAt }) => Date.parse(startedAt) >= from);
-    const joined = (list: ConversationBlock[]): ConversationBlock[] =>
-      ConversationBlocks.withHelpers(ConversationBlocks.join(list), started);
+    const joined = (list: ConversationBlock[]): ConversationBlock[] => {
+      const told = list.filter((block) => block.kind !== "aside" || !isUntold(block.aside));
+      return ConversationBlocks.withHelpers(ConversationBlocks.join(told), started);
+    };
     if (saved.chat.detail === "default") return { blocks: joined(blocks), doing, work: doing.turns };
     const shown = ConversationBlocks.of({ ...said, detail: saved.chat.detail });
     return { blocks: joined(shown), doing: { turns: [] }, work: doing.turns };
@@ -154,7 +160,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     if (isCompacting.value) return "Making room to remember";
     if (live.isAwaiting.value) {
       const asked = live.stream.value.findLast(({ role }) => role === "user");
-      if (asked?.via === "channel") return "Reading a note";
+      if (asked?.via === "channel") return isUntold(Asides.of(asked.text)) ? "Thinking" : "Reading a note";
       return asked && QuoteReactions.isAlone(asked.text) ? "Reading your reaction" : "Reading your message";
     }
     const calling = live.writing.value.filter(({ kind }) => kind === "acting");
