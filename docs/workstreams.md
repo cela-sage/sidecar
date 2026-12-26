@@ -159,7 +159,7 @@ in, the total from the release's own `manifest.json` and the time left. Chief of
 version is in and where. `POST /api/claude/locate` takes the `path` that `which claude` prints, checks that
 Claude Code answers there and keeps it as `claudeBinary` in `config.json`. The sign-in is Claude Code's own, `claude auth login`.
 
-The server looks for Claude Code every 2 seconds (`SIDECAR_CLAUDE_LOOK_MS`), so one installed in a terminal is noticed too.
+The server watches the folders a `claude` command can be in, so one installed or updated in a terminal is noticed within a second.
 One gone for 10 seconds, longer than an update leaves it away, puts a row first in Waits for you while there is a project,
 with Install it and I already have it, and `setup.changed` tells every window.
 

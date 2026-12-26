@@ -55,7 +55,6 @@ export const Env = {
     entrypoint: read("CLAUDE_CODE_ENTRYPOINT"),
     installer: read("SIDECAR_CLAUDE_INSTALLER"),
     isHeld: !!read(...CLAUDE_HOLDS),
-    lookMs: every("SIDECAR_CLAUDE_LOOK_MS", 2000),
     registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code",
     releases: read("SIDECAR_CLAUDE_RELEASES") ?? "https://downloads.claude.ai/claude-code-releases",
     session: read("CLAUDE_CODE_SESSION_ID") ?? "",
