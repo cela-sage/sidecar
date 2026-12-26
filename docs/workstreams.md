@@ -830,6 +830,9 @@ where the offer waits. The line then says how far they are: how many are wrappin
 You can also ask Chief of Staff at any time, however much is left, for everyone, a project or the ones you name, and a Project Lead for
 its own project. They run `sidecar agent wrap`, with `--resume` where you want the agents back once the limit starts again.
 
+Once everyone was asked, tickets in todo wait, so that no team starts on one while the others go to sleep. They start again when someone
+is woken, by you or by Sidecar, or when a ticket is moved to todo after everyone fell asleep.
+
 ## Recently blocked
 
 The first tab of the rules panel, and a row above Rules in the Mode pick, lists what auto mode refused in every session, newest

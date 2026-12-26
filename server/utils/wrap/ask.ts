@@ -4,6 +4,7 @@ import { Seated } from "../../../shared/utils/seated.ts";
 import { andList, does } from "../../../shared/utils/text.ts";
 import { DismissTargets } from "../tasks/dismissal/targets.ts";
 import { TaskCaller } from "../workstream/caller.ts";
+import { WrapHold } from "./hold.ts";
 import { WrapSeats } from "./seats.ts";
 
 const Body = z.object({
@@ -34,7 +35,8 @@ const run = async ({ session, targets, project, isResumed = false }: WrapAsking)
   if (idle.length) throw new Refusal(`${andList(idle)} ${does(idle.length, "is")} not working, so nobody was asked`, 2);
   const asked = named.length ? atWork.filter(({ key }) => named.some((one) => one.key === key)) : atWork;
   if (!asked.length) throw new Refusal("nobody is working, so there is nothing to wrap up", 2);
-  return { said: await WrapSeats.ask(asked, isResumed) };
+  const said = await WrapSeats.ask(asked, isResumed);
+  return { said: named.length ? said : `${said} ${WrapHold.start(within)}` };
 };
 
 export const WrapAsk = { Body, run };

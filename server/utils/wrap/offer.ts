@@ -7,6 +7,7 @@ import { does } from "../../../shared/utils/text.ts";
 import { When } from "../../../shared/utils/when.ts";
 import type { IssueAnswer, IssueAnswered } from "../issue/answer.ts";
 import { Issues, type IssueSpot } from "../issue/raise.ts";
+import { WrapHold } from "./hold.ts";
 import { TightLimits, type TightLimit } from "./limit.ts";
 import { namesOf } from "./names.ts";
 import { WrapSeats } from "./seats.ts";
@@ -72,7 +73,7 @@ const wrapped = async (pick: string): Promise<IssueAnswered> => {
   const asked = await WrapSeats.ask(sessions, pick.startsWith(`${WRAP}, `));
   return {
     line: pick,
-    told: `${user} pressed "${pick}". ${asked} Tell ${user} in one short line, and do nothing else about it.`,
+    told: `${user} pressed "${pick}". ${asked} ${WrapHold.start()} Tell ${user} in one short line, and do nothing else about it.`,
   };
 };
 
