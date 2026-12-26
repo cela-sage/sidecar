@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.352.0
+
+### Added
+
+- Chief of Staff texts you first when Sidecar notices something, and your Mac tells you ([#126](../../pull/126))
+
 ## 0.351.0
 
 ### Added
