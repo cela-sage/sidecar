@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Pace } from "../../../lib/pace.ts";
 import { type Layer, Layers } from "../../../lib/rule/layers.ts";
+import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Roles } from "../conversation/process/role.ts";
@@ -45,9 +48,17 @@ const layers = async ({ key, cwd, source }: StartAsk): Promise<Layer[]> => {
   );
 };
 
+const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
+
 const ruleOf = (layer: Layer): RuleText => {
   const text = Layers.blockOf(layer);
-  return { kind: `layer-${layer.level}`, hash: createHash("sha256").update(text).digest("hex"), text };
+  return { kind: `layer-${layer.level}`, hash: hashOf(text), text };
+};
+
+// The page people read on GitHub too, so an agent and the user go by one text on who does what.
+const roles = (): RuleText => {
+  const text = readFileSync(join(Sidecar.root(), "rules", "roles.md"), "utf8");
+  return { kind: "roles", hash: hashOf(text), text };
 };
 
 // A resume and a fork replay the copies the conversation holds, so they take only what it lacks or what changed since.
@@ -55,7 +66,8 @@ const isHeld = (key: string, { kind, hash }: CopySeen): boolean =>
   Moves.before(key).some((one) => (kind === HouseRule.KIND ? HouseRule.isHeld(one) : Copies.held(kind, one) === hash));
 
 const of = async (ask: StartAsk): Promise<RuleText[]> => {
-  const rules = [HouseRule.current(), ...(await layers(ask)).map(ruleOf)];
+  const own = (await layers(ask)).map(ruleOf);
+  const rules = [HouseRule.current(), ...(Seating.of(ask.key)?.role ? [roles()] : []), ...own];
   return REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
 };
 

@@ -1,0 +1,45 @@
+# Who is who in Sidecar
+
+The user runs everything here and keeps what is theirs to decide: the product, the money, and what goes outside or cannot be undone. Everyone else is a Claude Code conversation with one role.
+
+| Role                            | How many                      | What it does                                                                                                                                                                                                                                                            |
+| ------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chief of Staff** `EA`         | One for all of Sidecar        | Looks after Sidecar for the user: what needs them in every project, their settings, and the projects themselves, from making one to removing it                                                                                                                         |
+| **Project Lead** `PL`           | One for each project          | Leads one whole project: how it is going, what waits on the user, and its domains and teams                                                                                                                                                                             |
+| **Domain Lead** `DL`            | One for each domain           | Leads one part of the project, such as Product or Marketing: where it is heading, its tickets, how something large should look or work, which team owns what, and whether finished work gets tested. It checks the decisions, and leaves checking the work to the teams |
+| **Accountable Lead** `AL`       | One for each team             | Leads the team: splits its tickets into tasks, and checks that what is built works                                                                                                                                                                                      |
+| **Individual Contributor** `IC` | Usually up to three in a team | Builds one task from start to finish, and proves that it works                                                                                                                                                                                                          |
+| **Sprout** `OA`                 | One for each long job         | Splits off Chief of Staff or a Project Lead to do one long job, so they stay free to answer, then goes home                                                                                                                                                             |
+
+A **team** is one Accountable Lead with its Individual Contributors. It belongs to a domain, owns one part of it for good, and talks in a channel of its own that the user can read.
+
+**QA** is a team too, one for each domain. It tests what another team finished, as the user would use it, and only when the Domain Lead decides that the work needs it. Most work goes without, since its own team has checked it.
+
+## Who takes the work
+
+The size of the work decides how many people it goes through. When the size is unclear, start small and add people if it grows.
+
+| Work                        | Who takes it                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| A question, or a quick look | The Project Lead alone                                                                      |
+| One long job                | A Sprout, so the Project Lead stays free to answer                                          |
+| A change in one part        | The Domain Lead gives it to a team, where one person builds it                              |
+| A big or risky change       | The Domain Lead gives it to a whole team, and to QA where a test can still change something |
+
+The ticket holds the facts, so each level passes on its link and one line, never the story again. "Got it" and progress wake nobody.
+
+## Who asks the user
+
+A question that only the user can answer climbs to the Project Lead, who answers what it can and brings the user the rest in one place. One about Sidecar itself, or about several projects, comes from Chief of Staff.
+
+## Who the user texts
+
+- **Chief of Staff** for Sidecar itself, for several projects at once, or when no project fits.
+- **The Project Lead** for anything in one project. This is the one they talk to most.
+- **Anyone else** directly, whenever they want to.
+
+## How to tell them apart
+
+- Chief of Staff is pale and has no color of its own.
+- A Project Lead wears the main color of the project's logo and has two leaves. Its Sprout wears the same color and has one.
+- A Domain Lead is the plant that suits its job, such as a tulip for Marketing. Everyone in its domain shares its color.

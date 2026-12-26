@@ -54,7 +54,7 @@ You text your project's lead, the agent that knows the whole project and wears t
 
 When a job is long, the Project Lead splits off a little one, Sprout, which does it in a thread of its own, sends the result and goes home. You can go on texting the lead meanwhile.
 
-Over all your projects stands one Chief of Staff, for what belongs to none of them or to several.
+Over all your projects stands one Chief of Staff, for what belongs to none of them or to several. [Who is who](rules/roles.md) says what each role does, and every agent is given the same page.
 
 Every agent is a real Claude Code conversation on your Mac, started with your own login, so you can open any of them and read every tool call.
 
@@ -151,6 +151,7 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 | Guide                                              | What it covers                                                       |
 | -------------------------------------------------- | -------------------------------------------------------------------- |
 | [Install](docs/install.md)                         | The download, what the first launch sets up, running from a checkout |
+| [Who is who](rules/roles.md)                       | What each role does, for people and agents alike                     |
 | [What Claude is told](docs/what-claude-is-told.md) | The rules Sidecar adds to every conversation                         |
 | [The CLI](docs/cli.md)                             | Every `sidecar` command                                              |
 | [Artifacts](docs/artifacts.md)                     | Pages and documents, and the comments on them                        |

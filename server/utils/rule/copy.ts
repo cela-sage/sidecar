@@ -2,9 +2,10 @@ import z from "zod";
 import { LayerLevel } from "../../../lib/rule/layers.ts";
 import { Documents } from "../../db/documents.ts";
 
-export type CopyKind = "house-rule" | "seat-file" | `layer-${LayerLevel}`;
+export type CopyKind = "house-rule" | "roles" | "seat-file" | `layer-${LayerLevel}`;
 export const CopyKind: CopyKind[] = [
   "house-rule",
+  "roles",
   "seat-file",
   ...LayerLevel.map((level) => `layer-${level}` as const),
 ];
