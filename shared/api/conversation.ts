@@ -1,7 +1,7 @@
 import type { ConversationSlice } from "../../server/utils/conversation/turn/chat.ts";
 import type { ConversationPage } from "../../server/utils/conversation/turn/page.ts";
 import type { AskClaudeReply, AskClaudeRequest } from "../types/ask-claude.ts";
-import type { TurnState, WorkedTurn } from "../types/board.ts";
+import type { TurnState, WorkedTurn } from "../types/conversation/turn/state.ts";
 import type { ReceiptsSlice } from "../types/conversation/receipts.ts";
 import type { ResumableList, ResumableRow, ResumeScope } from "../types/conversation/resumable.ts";
 import type { Spawned, SpawnRequest, Started } from "../types/conversation/spawn.ts";

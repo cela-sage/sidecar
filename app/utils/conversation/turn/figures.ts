@@ -1,4 +1,4 @@
-import type { RunningRow, TurnLive, WorkedTurn } from "~~/shared/types/board";
+import type { RunningRow, TurnLive, WorkedTurn } from "~~/shared/types/conversation/turn/state";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { plural } from "../../../../shared/utils/text.ts";
 import { Count } from "../../../../shared/utils/count.ts";

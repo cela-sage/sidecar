@@ -1,5 +1,5 @@
 import { useIntervalFn, useTimeoutFn } from "@vueuse/core";
-import type { TurnState } from "~~/shared/types/board";
+import type { TurnState } from "~~/shared/types/conversation/turn/state";
 import { $busy } from "./busy.ts";
 import { $presence } from "./presence.ts";
 

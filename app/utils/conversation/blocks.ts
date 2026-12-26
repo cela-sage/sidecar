@@ -4,7 +4,7 @@ import type { Speaker } from "~/utils/channel/cast";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { ShellShown } from "~/utils/shell/look";
 import type { ShellRun } from "~~/shared/types/shell";
-import type { WorkedTurn } from "~~/shared/types/board";
+import type { WorkedTurn } from "~~/shared/types/conversation/turn/state";
 import type { Helper } from "~~/shared/types/helper";
 import type { QuestionOption } from "~~/shared/types/question";
 import { QuoteReactions } from "~~/shared/utils/quote";

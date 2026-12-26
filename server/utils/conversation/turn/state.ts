@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { debounce, isEqual } from "es-toolkit";
 import z from "zod";
-import type { RunningRow, TurnLive, TurnState } from "../../../../shared/types/board.ts";
+import type { RunningRow, TurnLive, TurnState } from "../../../../shared/types/conversation/turn/state.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Background } from "../process/background.ts";
 import { isKey } from "../list/paths.ts";

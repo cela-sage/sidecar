@@ -1,6 +1,6 @@
 import { Json } from "../../../../lib/json.ts";
 import { splitLines } from "../../../../lib/text.ts";
-import type { TurnRequest } from "../../../../shared/types/board.ts";
+import type { TurnRequest } from "../../../../shared/types/conversation/turn/state.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { readRange, type TranscriptRef } from "../list/transcripts.ts";
 import { entryTurns } from "../row/entry.ts";
