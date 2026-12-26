@@ -2,6 +2,8 @@ import * as Events from "../../db/events.ts";
 import type { Ask } from "../../../shared/types/asks.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import type { Topic } from "../../../shared/types/events.ts";
+import { Env } from "../../../lib/env.ts";
+import { EventSweep } from "../event/sweep.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { EscalationSource } from "./sources/escalation.ts";
 import { FinishedSource } from "./sources/finished.ts";
@@ -28,7 +30,7 @@ const isSource = (name: string): name is SourceName => Object.hasOwn(SOURCES, na
 
 const EARLIER_MS = 7 * 86_400_000;
 const FLUSH_MS = 50;
-const SWEPT: SourceName[] = ["prompt", "stopped", "block"];
+const ON_DISK: SourceName[] = ["prompt", "stopped", "block"];
 
 const FOLLOWED: Partial<Record<Topic, SourceName[]>> = {
   "channel.changed": ["mention"],
@@ -70,7 +72,7 @@ const run = ({ name, files, slugs }: Run): boolean => {
     .some(Boolean);
 };
 
-// The live sources the sweep runs every few seconds never read the tickets, so the folder is read only for one that does.
+// The sources that follow the agents never read the tickets, so the folder is read only for one that does.
 const runAll = (names: Iterable<SourceName>, slugs?: ReadonlyMap<SourceName, Set<string>>): void => {
   let read: TaskFile[] | undefined;
   const files = (): TaskFile[] => (read ??= TaskFiles.all());
@@ -119,7 +121,12 @@ const start = (): (() => void) => {
   };
 };
 
-const sweep = (): void => runAll(SWEPT);
+const sweep = EventSweep.of({
+  topics: ["session.changed", "session.removed"],
+  run: async () => runAll(ON_DISK),
+  failure: "[asks] could not look at who waits",
+  apartMs: Env.asks.apartMs,
+});
 
 const LIVE: SourceName[] = ["question", "prompt", "block", "stopped", "setup", "update"];
 

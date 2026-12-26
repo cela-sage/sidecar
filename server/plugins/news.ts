@@ -1,5 +1,6 @@
 import { sep } from "node:path";
 import { ArtifactLists } from "~~/lib/artifact/list.ts";
+import { AskFollow } from "~~/server/utils/asks/follow";
 import { Sidecar } from "~~/lib/sidecar/paths.ts";
 import { Documents } from "~~/server/db/documents.ts";
 import { CatalogueNews } from "~~/server/utils/event/news/catalogue";
@@ -22,6 +23,7 @@ const onJob = (path: string): void => {
   const [job = "", file = "state.json"] = path.split(sep);
   if (!file.startsWith("state.json")) return;
   stirJobs();
+  AskFollow.sweep.soon();
   SessionNews.sweep.soon();
   if (isKey(job)) BackgroundNews.stir(keyOfJob(job));
 };
@@ -49,6 +51,7 @@ const onLeft = (key: string): void => {
 
 const onTurned = ({ key }: { key: string }): void => {
   TurnStates.stir(key);
+  AskFollow.sweep.soon();
   SessionNews.sweep.soon();
 };
 

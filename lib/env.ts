@@ -36,7 +36,7 @@ const forShell = (added: Passed = {}): Record<string, string> =>
   inherit(added, (name) => KEPT.has(name) || !DROPPED.some((prefix) => name.startsWith(prefix)));
 
 export const Env = {
-  asks: { sweepMs: every("SIDECAR_ASKS_SWEEP_MS", 3000) },
+  asks: { apartMs: wait("SIDECAR_ASKS_APART_MS", 3000) },
   brief: { budgetMs: wait("SIDECAR_BRIEF_BUDGET_MS", 90_000) },
   build: {
     commit: read("SIDECAR_COMMIT"),

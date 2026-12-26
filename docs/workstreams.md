@@ -167,8 +167,9 @@ Everything that waits on you is an ask, one row of the `asks` table in `sidecar.
 question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a
 missing Claude Code, a Claude Code update and a removal you missed. A row holds only the waiting, its kind and the line its chat shows, and points at its
 source, so a post, a question or a prompt keeps its one home. `server/utils/asks/sources/` lists what each source has open,
-and `server/plugins/asks.ts` syncs a source when the bus says it changed, sweeps the ones with no event every 3 seconds
-(`SIDECAR_ASKS_SWEEP_MS`) and syncs them all at boot. A row the source no longer lists closes, as answered when the source
+and `server/plugins/asks.ts` syncs a source when the bus says it changed, and them all at boot. A prompt, a blocked command and
+a stopped turn also show in the files Claude Code keeps, so a write there syncs those three, at most every 3 seconds
+(`SIDECAR_ASKS_APART_MS`). A row the source no longer lists closes, as answered when the source
 says how, so an answer typed in the conversation closes its line too, and a closed row never opens again. The Project Lead's count and its
 chat read only this table, and every answer from them goes through `POST /api/asks/:id/answer` with a `pick`, your own
 `text` or a question's `answers`, which asks for your fingerprint first when the option needs one and then runs that kind's
