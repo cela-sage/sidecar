@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pace } from "../lib/pace.ts";
@@ -36,19 +37,18 @@ const quit = async (): Promise<void> => {
   if (isRunning()) spawnSync("pkill", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]);
 };
 
-// Staged beside the live bundle and swapped in by rename, so a running app never spawns a helper from a half-copied one.
+// Staged out of sight of any launcher, which would list a half-copied app and keep its name, then swapped in by rename.
 const swapInApp = (built: string): boolean => {
-  const staged = `${DESKTOP_APP}.new`;
-  const replaced = `${DESKTOP_APP}.old`;
-  rmSync(staged, { force: true, recursive: true });
+  const scratch = mkdtempSync(join(tmpdir(), "sidecar-install-"));
+  const staged = join(scratch, `${NAME}.app`);
   if (spawnSync("cp", ["-R", built, staged]).status !== 0) {
     console.error(`could not copy the app to ${staged}`);
+    rmSync(scratch, { force: true, recursive: true });
     return false;
   }
-  rmSync(replaced, { force: true, recursive: true });
-  if (existsSync(DESKTOP_APP)) renameSync(DESKTOP_APP, replaced);
+  if (existsSync(DESKTOP_APP)) renameSync(DESKTOP_APP, join(scratch, "replaced"));
   renameSync(staged, DESKTOP_APP);
-  rmSync(replaced, { force: true, recursive: true });
+  rmSync(scratch, { force: true, recursive: true });
   return true;
 };
 
