@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.370.0
+
+### Fixed
+
+- Chief of Staff knows who leads each project, and can give a lead another name or another way of texting ([#146](../../pull/146))
+
 ## 0.369.1
 
 ### Fixed
