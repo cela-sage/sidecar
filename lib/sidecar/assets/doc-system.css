@@ -1,6 +1,3 @@
-/* Styles only against generic vars so any themes.css [data-ds] set can drive it —
-   a literal colour here would break every design system except the one it suits. */
-
 *,
 *::before,
 *::after {

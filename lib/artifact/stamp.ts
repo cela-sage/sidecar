@@ -17,9 +17,6 @@ const StampField = [
   "title",
   "description",
   "kind",
-  "url",
-  "target",
-  "ds",
   "updated",
   "project",
   "state",
@@ -66,7 +63,6 @@ const fields = (head: string): StampFields => {
   return found;
 };
 
-// Mode's `artifact stamp` layout, field order and padding included, so either writer leaves the other's block unchurned.
 const write = (text: string, patch: StampFields): string => {
   const merged: StampFields = { ...fields(text), ...patch };
   const body = StampField.filter((key) => merged[key])
@@ -103,7 +99,7 @@ const ids = ({ id, was }: StampFields): Pick<ArtifactTask, "id" | "was"> => ({
   ...(was ? { was: was.split(",").map((one) => one.trim()) } : {}),
 });
 
-// Mirrors the stamp writer in Mode: a task with no project is unassigned whatever its state line says.
+// A task with no project is unassigned whatever its state line says.
 const task = (stamped: StampFields): ArtifactTask | undefined => {
   const { domain, emoji, icon, kind, lead, project, state } = stamped;
   const parsed = STATE.safeParse(state);

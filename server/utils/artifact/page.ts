@@ -67,7 +67,6 @@ const webMeta = (record: WebRecord): ArtifactMeta => {
     kind: "web",
     path: recordPath(record.slug),
     slug: record.slug,
-    target: "s",
     threadCount: threadsOf(record.threads).length,
     title: record.title || new URL(record.url).host,
     updated: record.updated,

@@ -53,18 +53,13 @@ const titleOf = (head: string, format: ArtifactFormat): string => {
   return H1.exec(head.replace(COMMENT, "").replace(FENCE, ""))?.[1] || "";
 };
 
-// A local showpiece owns its own doctype; a published one never does, and a .md is never published. Mirrors readMeta in Mode's lib/artifact/store.ts.
 const parseMeta = ({ format, head, fallbackSlug, path }: ParseMetaInput): ArtifactMeta => {
   const fields = Stamp.fields(head);
   const title = fields.title || titleOf(head, format) || (format === "md" ? basename(path, ".md") : "");
-  const target = fields.target || (format === "md" || /^\s*<!doctype/i.test(head) ? "s" : "b");
   return {
     slug: fields.slug || fallbackSlug,
     title,
     description: fields.description,
-    url: fields.url,
-    target,
-    ds: fields.ds,
     updated: fields.updated,
     path,
     format,
@@ -85,14 +80,13 @@ const DESCRIBE: Record<ArtifactFormat, (input: DescribeInput) => ArtifactMeta> =
   ipynb: ({ file, path, text }) => {
     const notebook = NotebookFormat.parse(text);
     const title = (notebook && NotebookFormat.titleOf(notebook)) || stemOf(path);
-    return { format: "ipynb", kind: kindOf(path), path, slug: file.slug, target: "s", title };
+    return { format: "ipynb", kind: kindOf(path), path, slug: file.slug, title };
   },
   media: ({ file, path }) => ({
     format: "media",
     kind: kindOf(path),
     path,
     slug: file.slug,
-    target: "s",
     title: basename(path),
   }),
 };

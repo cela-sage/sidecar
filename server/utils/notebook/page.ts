@@ -162,18 +162,17 @@ const cellHtml = async ({ cell, index, language, runnable }: CellOptions): Promi
 };
 
 export interface NotebookPageOptions {
-  ds?: string;
   notebook: Notebook;
   /** Off where nothing listens for a run, as in a preview inside Files. */
   runnable?: boolean;
   title: string;
 }
 
-const page = async ({ ds, notebook, runnable = true, title }: NotebookPageOptions): Promise<string> => {
+const page = async ({ notebook, runnable = true, title }: NotebookPageOptions): Promise<string> => {
   const language = NotebookFormat.languageOf(notebook);
   const cells = await Promise.all(notebook.cells.map((cell, index) => cellHtml({ cell, index, language, runnable })));
   const body = cells.length ? cells.join("\n") : '<p class="nb-raw">This notebook has no cells yet.</p>';
-  return Markdown.document({ body, css: CSS, ds, title });
+  return Markdown.document({ body, css: CSS, title });
 };
 
 export const NotebookPage = { outputs, page };
