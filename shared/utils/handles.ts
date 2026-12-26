@@ -1,3 +1,4 @@
+import { filled } from "./filled.ts";
 import { Spans, type Span } from "./spans.ts";
 
 export interface Handle extends Span {
@@ -12,6 +13,14 @@ export interface MentionRef extends Span {
   id: string;
 }
 
+export interface ConversationRef extends Span {
+  key: string;
+  /** What it was called where it was written, which stands in for a conversation nobody knows. */
+  name?: string;
+}
+
+// The @ keeps a short git hash in prose from reading as a conversation.
+const CONVERSATION = /(?<![\w@])@(?:([^@()\n]{1,120}?) \(([0-9a-f]{8})\)|([0-9a-f]{8}))(?![\w-])/g;
 // A name followed by a slash is a scoped package or a path, and the lookahead stops it backing off to a shorter name.
 const HANDLE = /(?<![\p{L}\p{N}_@./-])@([\p{L}\p{N}_-]+)(?![\p{L}\p{N}_/-])/gu;
 const CODE = /```[\s\S]*?(?:```|$)|`[^`\n]*`/g;
@@ -46,4 +55,20 @@ const titled = (text: string): string => {
   return out;
 };
 
-export const Handles = { ALL: "all", USER: "user", of, refs, titled };
+const conversations = (text: string): ConversationRef[] =>
+  Spans.of(text, CONVERSATION).map(({ hit, ...span }) => ({
+    ...span,
+    key: hit[2] ?? hit[3] ?? "",
+    ...filled({ name: hit[1] }),
+  }));
+
+/** The text with each agent by its name alone, for a line that draws no tag. */
+const named = (text: string): string =>
+  Spans.cut({
+    text,
+    spans: conversations(text),
+    partOf: ({ name }, raw) => name ?? raw,
+    wordsOf: (words) => words,
+  }).join("");
+
+export const Handles = { ALL: "all", USER: "user", conversations, named, of, refs, titled };

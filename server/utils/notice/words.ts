@@ -5,7 +5,6 @@ import type { Place } from "../../../shared/types/place.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Projects } from "../../../lib/project/store.ts";
 import { AskWords } from "../../../shared/utils/ask-words.ts";
-import { Faults } from "../../../shared/utils/conversation/fault.ts";
 import type { RaisedAsk } from "../../../shared/utils/raised-ask.ts";
 import { ProjectLeads } from "../project/lead.ts";
 import { Faces } from "../conversation/list/avatar.ts";
@@ -17,7 +16,6 @@ type SaidOf<K extends AskType> = (ask: AskOf<K>, sessions: LiveSession[]) => Sai
 const CHIEF = "Chief of Staff";
 const LEAD = "Project Lead";
 const LITTLE = "Sprout";
-const CLAUDE = "Claude Code";
 
 const lines = (...parts: (string | undefined)[]): string => parts.filter(Boolean).join("\n");
 const linesOf = ({ headline, why }: RaisedAsk): string => lines(headline, why);
@@ -83,11 +81,6 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
     ...chatOf(key),
   }),
   question: ({ detail: { key }, what }, sessions) => ({ title: nameOf(sessions, key), body: what, ...chatOf(key) }),
-  stopped: ({ detail: { key }, what }, sessions) => ({
-    title: nameOf(sessions, key),
-    body: lines(AskWords.stopped(1), Faults.shortOf(what)),
-    ...chatOf(key),
-  }),
 };
 
 const saidOf = <K extends AskType>(ask: AskOf<K> & { kind: K }, sessions: LiveSession[]): Said | undefined =>
@@ -98,13 +91,6 @@ const ofAsk = (ask: Ask, sessions: LiveSession[]): MacNotice | undefined => {
   const said = saidOf(ask, sessions);
   return said && { id: ask.id, ...said };
 };
-
-const ofStopped = (count: number, sessions: LiveSession[]): MacNotice => ({
-  ...leadOf(sessions),
-  id: "stopped",
-  title: CLAUDE,
-  body: AskWords.stopped(count),
-});
 
 const ofTicket = ({ slug, task: { project }, title }: TaskFile, sessions: LiveSession[]): MacNotice => ({
   ...leadOf(sessions, project),
@@ -127,4 +113,4 @@ const ofChat = ({ key, sessions, text }: MacWordsOfChatOptions): MacNotice => ({
   ...(key ? chatOf(key) : {}),
 });
 
-export const MacWords = { ofAsk, ofChat, ofStopped, ofTicket };
+export const MacWords = { ofAsk, ofChat, ofTicket };

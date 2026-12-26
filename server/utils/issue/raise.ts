@@ -11,7 +11,7 @@ import { IssueScript, type Scripting } from "./script.ts";
 import { PressClose } from "../press/close.ts";
 import { ProjectLeads } from "../project/lead.ts";
 
-export const IssueKind = ["claude", "folder", "limit", "worktree"] as const;
+export const IssueKind = ["claude", "folder", "limit", "offline", "worktree"] as const;
 export type IssueKind = (typeof IssueKind)[number];
 
 export interface IssueSpot {

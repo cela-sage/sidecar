@@ -31,6 +31,7 @@ const reached = Pace.kept<Promise<boolean>>(REACH_MS);
 const reach = async (): Promise<boolean> =>
   !!(await fetch(API, { method: "HEAD", signal: AbortSignal.timeout(REACH_MS) }).catch(() => undefined));
 
+/** Whether Claude answers from this Mac. */
 const isOnline = (): Promise<boolean> => reached.of(API, reach);
 
 const CAUSES: Record<Passing, Cause> = {
@@ -73,4 +74,4 @@ const stopped = async (): Promise<void> => {
   }
 };
 
-export const Resuming = { goOn, isOn, once, set, stopped };
+export const Resuming = { goOn, isOn, isOnline, once, set, stopped };
