@@ -60,4 +60,6 @@ const joined = (one: Aside, next: Aside): Aside | undefined => {
   return undefined;
 };
 
-export const Asides = { joined, of };
+const isBySidecar = (aside: Aside): boolean => aside.kind === "notes" && aside.by === SignedRelay.SIDECAR;
+
+export const Asides = { isBySidecar, joined, of };
