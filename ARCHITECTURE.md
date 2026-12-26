@@ -128,10 +128,10 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `follow`: pointing the app at a conversation
 - `frame`: a page drawn inside the app: in the chat, the reader or a preview
 - `git`: the Git tab and every git command
-- `helper`: one of the Project Lead's little ones, called Sprout on screen, on one long job: starting it, its thread in the room, its card and its way home
+- `helper`: a little one of Chief of Staff or a Project Lead, called Sprout on screen, on one long job: starting it, its thread in the room, its card and its way home
 - `html`: HTML read the way a browser reads it: a page's elements, its words and its title
 - `icon`: an icon Chief of Staff draws for a project or a domain
-- `issue`: something Sidecar noticed that Chief of Staff tells the user of first, once until it is over
+- `issue`: something Sidecar noticed that Chief of Staff, or the Project Lead where it is about a project, tells the user of first, once until it is over
 - `link`: a link a conversation printed, and the local files a link opened
 - `log`: what went wrong or slow, kept by day with none of the user's words
 - `look`: how an agent's face looks: its domain's color, its eyes and shape, what a lead wears and Sprout drawing that, and the color a Project Lead takes from the project's logo
@@ -223,8 +223,8 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **8. A little one doing one long job.**
 
-1. `sidecar helper start` posts to `/api/cli/helper/start`, and `HelperStarts.byLead` in `server/utils/helper/start.ts` launches a conversation with the brief as its first message. The brief is also the first post of a thread in the project's room, a workstream stamped `kind: room`, and the job is one document of kind `helper` under that post's id.
+1. `sidecar helper start` posts to `/api/cli/helper/start`, and `HelperStarts.byLead` in `server/utils/helper/start.ts` launches a conversation with the brief as its first message. The brief is also the first post of a thread in the room of whoever started it, a workstream stamped `kind: room` with its project, or with none where that is Chief of Staff, and the job is one document of kind `helper` under that post's id.
 2. Its messages take walk 7 until `SentMessages.take`, which hands them to `HelperThread.text`, so each one is a post in the thread.
-3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a little one's thread it is delivered to that little one, and anywhere else to the Project Lead. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `waiting`, `done` and `home`, and `server/plugins/helpers.ts` tells it when a turn stops or goes on.
-4. `sidecar helper done` tells the Project Lead through `Issues.tell`, and `app/components/helper/card.vue` draws the thread as the job's card, which `app/utils/conversation/helper.ts` puts where the job started.
-5. Once the result was read, or the user or the Project Lead sent it home, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.
+3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a little one's thread it is delivered to that little one, and anywhere else to whoever leads the room. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `waiting`, `done` and `home`, and `server/plugins/helpers.ts` tells it when a turn stops or goes on.
+4. `sidecar helper done` tells whoever started it through `Issues.tell`, and `app/components/helper/card.vue` draws the thread as the job's card, which `app/utils/conversation/helper.ts` puts where the job started. A press opens the thread in its channel, or in the prompt through `$chief().openJob`, since Chief of Staff has no channel.
+5. Once the result was read, or the user or whoever started it sent it home, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.

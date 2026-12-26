@@ -5,7 +5,8 @@ esc gives the prompt back. In Settings the prompt is always its. The words you s
 prompt, and what was said within the last hour is still there the next time. When it answers after you left, its face stands
 where the prompt shows ⌘K, until you look. It knows what needs you in every project, changes your settings with
 `sidecar settings`, opens New project, asks to remove a project, and hands a project's work to whoever leads it with
-`sidecar relay --project`.
+`sidecar relay --project`. A long job of no single project goes to a little one of its own, whose card stands in that talk and
+whose thread opens in the same prompt, as [Long jobs](workstreams.md#long-jobs) tells.
 
 Each project has a Project Lead with a name of its own, in the main colour of the project's logo. It has a chat like every
 agent, the first row of the sidebar, and it is where Sidecar opens until you have been somewhere else. On the board and over
@@ -14,7 +15,8 @@ the rules the prompt is the Project Lead's.
 Both are lasting conversations, Chief of Staff seated EA on no project and a Project Lead seated PL on its own. A message
 goes to one through `POST /api/sessions/:key/message`, which wakes it when it is offline, so it lands in the same
 conversation with its whole history. The first message starts it through `POST /api/assistant`, which runs
-`claude --bg --agent executive-assistant` in your home folder, or `project-lead` in the folder of the `project` it names.
+`claude --bg --agent executive-assistant` in `~/.claude/sidecar/projects`, or `project-lead` in the folder there of the
+`project` it names.
 Another agent and the project that conversations with no other home start in are set by `assistant: { agent, project }` in
 `~/.claude/sidecar/config.json`.
 
