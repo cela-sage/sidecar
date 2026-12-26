@@ -31,8 +31,10 @@ export interface LeadFilm {
   who: Who;
 }
 
-interface Leaving extends Pick<LeadFilm, "face" | "size"> {
+export interface Leaving extends Pick<LeadFilm, "face" | "size"> {
   now: number;
+  /** How they held themselves until then. */
+  pose?: Act["pose"];
   someone: Actor;
 }
 
@@ -49,6 +51,9 @@ export interface Newcomer {
 const RUN = 0.5;
 const LET_GO = 0.1;
 const MELT = 0.16;
+
+/** When the ink of someone who leaves starts to run. */
+export const RUNS = LET_GO + MELT * 0.6;
 
 /** A drop that has just landed becomes someone. */
 export const arrive = ({ born, face: [x, y], look, size, until }: Newcomer): { act: Act; inks: Ink[] } => {
@@ -77,13 +82,15 @@ export const arrive = ({ born, face: [x, y], look, size, until }: Newcomer): { a
   };
 };
 
-const leave = ({ face: [x, y], now, size, someone }: Leaving): void => {
-  const melt = Ease.inOut(share(now, 0.06, MELT));
+/** Someone shuts their eyes and turns back into a drop. */
+export const melt = ({ face: [x, y], now, pose, size, someone }: Leaving): void => {
+  const melted = Ease.inOut(share(now, 0.06, MELT));
   someone.act({
-    color: 1 - melt,
-    form: 1 - melt,
+    color: 1 - melted,
+    form: 1 - melted,
     open: 1 - share(now, 0, 0.08),
     opacity: now < LET_GO + MELT ? 1 : 0,
+    ...(pose && { pose }),
     size: size * mix(1, 0.44, Ease.inOut(share(now, LET_GO, MELT))),
     x,
     y,
@@ -110,7 +117,7 @@ export const lead = (root: HTMLElement, options: LeadFilm): Film => {
   const run = pour(stage.back, {
     radius: size * 0.2,
     route: route(isLeaving ? down.toReversed() : down, 12),
-    start: isLeaving ? LET_GO + MELT * 0.6 : LET_GO,
+    start: isLeaving ? RUNS : LET_GO,
     time: RUN,
     tip: isLeaving ? 13 : size * 0.36,
   });
@@ -143,7 +150,7 @@ export const lead = (root: HTMLElement, options: LeadFilm): Film => {
       x: seat[0],
       y: seat[1],
     });
-    if (isLeaving) leave({ face, now, size, someone });
+    if (isLeaving) melt({ face, now, size, someone });
     else {
       const born = arrive({ born: now - run.land, face, look: -toward, size, until: length - run.land });
       someone.act(born.act);

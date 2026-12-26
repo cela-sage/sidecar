@@ -216,8 +216,14 @@ command says so and returns, and a second miss of the same leaves no second line
 that was removed or left the caller's reach meanwhile is struck, and you try again for exactly what goes, and an ask with
 nothing left closes void. Otherwise it opens Touch ID again, and a conversation that does not stop keeps the line with what
 is left. Dismiss closes it. The asker hears the outcome as a message, unless it was removed too. Your own terminal, a call
-with no session, lands at once with no prompt and no reason. Once the project in front is removed, the window goes back to
-the last place you were at in another one, or to the first project's Chief of Staff.
+with no session, lands at once with no prompt and no reason.
+
+The window shows who leaves, from the `dismissal.changed` event a removal starts with. When the project in front goes, its
+people jump out of the sidebar into its chart and run back into Chief of Staff as each one is removed, and the ink lets the
+folders out again. The last screen waits for a press, which goes back to the last place you were at in another project, or to
+the first project's Chief of Staff, and to the first run when none is left. One that did not stop ends the film and is named.
+When a team, a domain or an agent goes, the ink of each one runs up the sidebar to whoever they answered to, the row folds,
+and a chat of theirs moves there too. With less motion the rows go at once and a project shows only its last screen.
 
 Right-click on a workstream row, in the backlog or under a project, opens its menu. Rename turns the row into the New
 workstream field with the title in it, and Enter writes it through `PATCH /api/tasks/:slug {title}`, which rewrites the stamp

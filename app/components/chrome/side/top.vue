@@ -7,6 +7,7 @@ const nav = $nav();
 const front = $frontProject();
 const { flow } = $project();
 const settings = $settings();
+const leaving = $leaving();
 const task = $task();
 const { needs } = $notice();
 const { config, isRunning, run, stop } = useFrontRun();
@@ -21,7 +22,8 @@ const tint = computed(() =>
 );
 
 // The sidebar slides in from outside the window as a project opens, and the lights wait where they are until it stands.
-useTrafficLights(() => (flow.coversBar || flow.phase === "opening" ? undefined : (bar.value ?? undefined)));
+const isBarCovered = computed(() => flow.coversBar || flow.phase === "opening" || leaving.isShown);
+useTrafficLights(() => (isBarCovered.value ? undefined : (bar.value ?? undefined)));
 
 // A web page in front owns ⌘[ for its own history, and Monaco owns it for outdent.
 const isOwnedElsewhere = (): boolean =>
@@ -47,7 +49,7 @@ useShortcuts({
 });
 useShortcuts(
   { "Mod+Comma": { inInput: true, run: settings.toggle } },
-  { when: () => !sidecar.failure && !flow.covers },
+  { when: () => !sidecar.failure && !flow.covers && !leaving.isShown },
 );
 
 void task.loadProjects();

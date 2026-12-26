@@ -1,7 +1,7 @@
 import z, { type ZodType } from "zod";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/run.ts";
-import type { ChannelSummary, FolderChanged, Topic, Topics } from "../../shared/types/events.ts";
+import type { ChannelSummary, DismissalChanged, FolderChanged, Topic, Topics } from "../../shared/types/events.ts";
 import { Presence, SessionAgentState } from "../../shared/types/conversation/status.ts";
 import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts";
 import { Questions } from "../../shared/utils/question.ts";
@@ -21,6 +21,14 @@ const SummaryShape: ZodType<ChannelSummary> = z.object({
 const FolderShape: ZodType<FolderChanged> = z.object({
   key: z.string().min(1),
   dirs: z.array(z.string()).optional(),
+});
+
+const DismissalShape: ZodType<DismissalChanged> = z.object({
+  kind: z.enum(["agent", "domain", "project", "team"]),
+  target: z.string().min(1),
+  goes: z.array(z.string()),
+  state: z.enum(["started", "stopped"]),
+  why: z.string().optional(),
 });
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -88,6 +96,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return project ? { project } : undefined;
   },
   "projects.changed": () => ({}),
+  "dismissal.changed": (data) => DismissalShape.safeParse(data).data,
   "catalogue.changed": () => ({}),
   "session.changed": keysOf,
   "background.changed": keysOf,

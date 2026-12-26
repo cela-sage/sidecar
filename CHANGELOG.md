@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.350.0
+
+### Added
+
+- Removing a project plays the first run backwards, and removed agents run up the sidebar to their lead ([#122](../../pull/122))
+
 ## 0.349.0
 
 ### Added

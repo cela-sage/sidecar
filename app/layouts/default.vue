@@ -13,6 +13,7 @@ const cover = $cover();
 const settings = $settings();
 const stage = $face();
 const { flow } = $project();
+const leaving = $leaving();
 
 const STRIP_W = 84;
 const NARROW = { alone: 820, split: 1700 };
@@ -23,7 +24,7 @@ const dockEl = useTemplateRef<HTMLElement>("dockEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sidecar.failure);
-const isCovered = computed(() => flow.covers || settings.isOpen);
+const isCovered = computed(() => flow.covers || leaving.isShown || settings.isOpen);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
 const isHalved = computed(
@@ -107,7 +108,7 @@ useResizeObserver(dockEl, ([entry]) => {
       <ChromeLimits class="limits" />
     </footer>
 
-    <div class="panes" :inert="isCovered">
+    <div class="panes" data-region="panes" :inert="isCovered">
       <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
         <div class="body">
           <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
@@ -147,6 +148,9 @@ useResizeObserver(dockEl, ([entry]) => {
 
     <SettingsOver />
     <ProjectOver />
+    <Transition name="leave">
+      <ProjectLeave v-if="leaving.isShown" />
+    </Transition>
 
     <ChromeReconnecting v-if="isDown" class="down" />
   </div>
@@ -209,6 +213,14 @@ useResizeObserver(dockEl, ([entry]) => {
 .cover-enter-from,
 .cover-leave-to {
   @apply scale-98 opacity-0;
+}
+
+.leave-leave-active {
+  @apply transition-opacity duration-base ease-out motion-reduce:transition-none;
+}
+
+.leave-leave-to {
+  @apply opacity-0;
 }
 
 /* Placed by track, since the sidebar leaves the grid's flow and auto-placement would slide both into its column. */

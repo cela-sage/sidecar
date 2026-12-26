@@ -8,6 +8,7 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 const SETUP_WAITS_MS = 800;
 
 const { editor, flow } = $project();
+const leaving = $leaving();
 const sidecar = $sidecar();
 const { status } = $setup();
 const task = $task();
@@ -67,11 +68,11 @@ useShortcuts(
   { layer: Layer.Surface, when: () => isEmpty.value && status.isNeeded && canPick },
 );
 
-// Held while onboarding is open, because the project it makes exists before its last screen is over.
+// Held while onboarding is open, because the project it makes exists before its last screen is over, and while the last project leaves.
 watch(
-  () => [flow.isRead, flow.isOpen, task.projects.length] as const,
-  ([isRead, isOpen, count]) => {
-    if (isRead && !isOpen) flow.isFirst = !count;
+  () => [flow.isRead, flow.isOpen || !!leaving.project, task.projects.length] as const,
+  ([isRead, isHeldBack, count]) => {
+    if (isRead && !isHeldBack) flow.isFirst = !count;
   },
 );
 
@@ -87,7 +88,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <Transition name="over">
+  <Transition name="over" :css="!leaving.project">
     <div v-if="flow.isShown" class="over" :data-phase="flow.phase" :data-read="flow.isRead" :inert="isHeld">
       <div class="panel">
         <div ref="bar" class="bar" aria-hidden="true" />
