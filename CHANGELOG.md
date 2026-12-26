@@ -25,6 +25,16 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.340.0
+
+### Added
+
+- Sidecar and Claude Code each update by themselves, and Chief of Staff asks for the restarts ([#103](../../pull/103))
+
+### Fixed
+
+- Permission cards, rules and reminders to answer you work on Team and Enterprise logins ([#106](../../pull/106))
+
 ## 0.339.0
 
 ### Added
