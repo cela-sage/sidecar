@@ -1,3 +1,4 @@
+import { leave } from "../leave";
 import { create } from "./create";
 import { domains } from "./domains";
 import { lead } from "./lead";
@@ -13,4 +14,4 @@ export { readingPace } from "./pace";
 export { RISE, type Rise } from "./rise";
 
 /** The liquid films of a project as it is made and as it goes, each drawn over the screen it ends as. */
-export const ProjectFilms = { create, domains, lead, name, open, reading, rise, teams };
+export const ProjectFilms = { create, domains, lead, leave, name, open, reading, rise, teams };

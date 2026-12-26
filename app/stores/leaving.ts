@@ -38,6 +38,7 @@ export const $leaving = defineStore(() => {
     const inFront = front.project;
     if (kind === "project") {
       if (inFront?.key !== target || flow.isOpen || sidecar.failure) return;
+      $settings().close();
       show.value = { phase: "leaving", project: inFront };
     } else if (kind !== "agent") places.value = new Set([...places.value, target]);
     const leaving = goes.map((key): [string, LeavingAgent] => {
