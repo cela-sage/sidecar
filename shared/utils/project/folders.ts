@@ -2,6 +2,15 @@ import type { Project } from "../../types/workstream/state.ts";
 
 const isWithin = (path: string, folder: string): boolean => path === folder || path.startsWith(`${folder}/`);
 
+export interface FolderMove {
+  from: string;
+  to: string;
+}
+
+/** Where `path` is once the folder it is in moved, or `path` itself when it is somewhere else. */
+const moved = (path: string, { from, to }: FolderMove): string =>
+  isWithin(path, from) ? `${to}${path.slice(from.length)}` : path;
+
 const depthIn = ({ folders }: Project, path: string): number =>
   Math.max(0, ...folders.filter((one) => isWithin(path, one)).map((one) => one.length));
 
@@ -17,4 +26,4 @@ const beside = ({ folders }: Project, path: string): string[] => folders.filter(
 /** The project's folder that `path` is in or around, such as the one a repository holds. */
 const near = ({ folders }: Project, path: string): string | undefined => folders.find((one) => !isApart(path, one));
 
-export const ProjectFolders = { beside, holding, isWithin, near };
+export const ProjectFolders = { beside, holding, isWithin, moved, near };

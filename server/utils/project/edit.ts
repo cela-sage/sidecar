@@ -71,16 +71,18 @@ export interface ProjectCreated extends Project {
 // Any page on Sidecar's origin can load a project's picture, so it is never a file Sidecar keeps for itself.
 const isPicture = (path: string): boolean => isFile(path) && FileKind.of(path) === "image" && !Sidecar.isPrivate(path);
 
-const checked = (row: ProjectRow): ProjectRow => {
+// Only what changes is checked, since a folder that went missing must not stop the project from being mended.
+const checked = (row: ProjectRow, was?: Project): ProjectRow => {
   const others = Projects.list().filter((one) => one.key !== row.key);
   const clash = others.find((one) => one.token.toLowerCase() === row.token.toLowerCase());
   if (clash) throw new Refusal(`the token ${row.token} already belongs to ${clash.name}`, 2);
-  for (const folder of row.folders) {
+  for (const folder of row.folders.filter((one) => !was?.folders.includes(one))) {
     if (!isDir(folder)) throw new Refusal(`the folder ${folder} does not exist`, 2);
     const holder = others.find((one) => one.folders.includes(folder));
     if (holder) throw new Refusal(`the folder ${folder} already belongs to ${holder.name}`, 2);
   }
-  if (row.image && !isPicture(row.image)) throw new Refusal(`${row.image} is not an image file Sidecar can show`, 2);
+  if (row.image && row.image !== was?.image && !isPicture(row.image))
+    throw new Refusal(`${row.image} is not an image file Sidecar can show`, 2);
   return row;
 };
 
@@ -135,8 +137,9 @@ const create = ({ rule, token, domains: given = [], ...fields }: Created): Proje
 };
 
 const replace = (key: string, fields: Whole): Project => {
-  if (!Projects.find(key)) throw new Refusal(`no project '${key}'`, 2);
-  return changed(Projects.save(checked({ key, ...fields })));
+  const was = Projects.find(key);
+  if (!was) throw new Refusal(`no project '${key}'`, 2);
+  return changed(Projects.save(checked({ key, ...fields }, was)));
 };
 
 export const ProjectEdit = { Created, Path, Whole, create, isPicture, replace };

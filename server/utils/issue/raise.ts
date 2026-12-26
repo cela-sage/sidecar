@@ -9,7 +9,7 @@ import { Owed } from "../conversation/reach/owed.ts";
 import { ChatAsked } from "../notice/asked.ts";
 import { PressClose } from "../press/close.ts";
 
-export const IssueKind = ["worktree"] as const;
+export const IssueKind = ["folder", "worktree"] as const;
 export type IssueKind = (typeof IssueKind)[number];
 
 export interface IssueSpot {

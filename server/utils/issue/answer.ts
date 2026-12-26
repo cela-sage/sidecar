@@ -14,6 +14,7 @@ export interface IssueAnswered {
 }
 
 const ANSWERS: Record<IssueKind, (answer: IssueAnswer) => Promise<IssueAnswered | undefined>> = {
+  folder: async () => undefined,
   worktree: WorktreeAsk.answer,
 };
 

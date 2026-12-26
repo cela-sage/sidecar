@@ -35,7 +35,7 @@ sidecar profile [propose "<line>" --source "<where>" [--in <slug>] | drop <n> --
 sidecar project onboard <key> [--told "<the user's words>"]  # onboard a project again, keeping what it has; an agent needs --told
 sidecar project rename|tag|icon|image <key> <value>  # change a project's name, tag or face; yours, or its own Chief of Staff's when you ask
 sidecar project draw <key> "<what it shows>"  # have Claude draw the project an icon of its own in Ink's style, or change the one it drew
-sidecar project folder <key> --add|--remove <path>  # add or remove one of a project's folders, which keeps at least one
+sidecar project folder <key> --add|--remove <path>  # add or remove one of a project's folders, which keeps at least one; with both, the new one takes the old one's place, for a folder that was renamed or moved
 sidecar project remove <key> --reason "<why>"  # ask you to remove a project on one Touch ID, which opens at once: its conversations stop, its lanes and rules go to the trash, its folders stay
 sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
 ```

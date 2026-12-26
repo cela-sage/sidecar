@@ -1,10 +1,14 @@
 import z from "zod";
+import { isDir } from "../../../lib/file.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { Project } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
+import { type FolderMove, ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Projects } from "./index.ts";
 import { ProjectEdit } from "./edit.ts";
+import { FolderMoves } from "./moves.ts";
 import { IconDrawing } from "../icon/draw.ts";
 
 const Body = ProjectEdit.Whole.omit({ folders: true })
@@ -34,24 +38,49 @@ const allowed = (session: string, key: string): void => {
   );
 };
 
-const foldersOf = ({ now, added, removed }: { now: Project; added?: string; removed?: string }): string[] => {
+interface FolderChange {
+  now: Project;
+  added?: string;
+  removed?: string;
+}
+
+const foldersOf = ({ now, added, removed }: FolderChange): string[] => {
   if (removed && !now.folders.includes(removed)) throw new Refusal(`${removed} is not one of ${now.name}'s folders`, 2);
   if (added && now.folders.includes(added)) throw new Refusal(`${added} is one of ${now.name}'s folders already`, 2);
+  if (added && removed) return now.folders.map((one) => (one === removed ? added : one));
   const folders = [...now.folders.filter((one) => one !== removed), ...(added ? [added] : [])];
   if (!folders.length) throw new Refusal(`${now.name} keeps at least one folder, so add another first`, 2);
   return folders;
 };
 
+const moveOf = ({ added, removed }: FolderChange): FolderMove | undefined =>
+  added && removed && !isDir(removed) ? { from: removed, to: added } : undefined;
+
+const imageOf = ({ image }: Project, move?: FolderMove): string | undefined => {
+  const now = image && move && ProjectFolders.moved(image, move);
+  return now && ProjectEdit.isPicture(now) ? now : image;
+};
+
 // An icon replaces a picture, since the picture wins wherever both are set.
-const change = async ({ session, project, added, removed, drawn, ...fields }: Body): Promise<Project> => {
-  const now = Projects.named(project);
-  if (!now) throw new Refusal(`no project '${project}'`, 2);
+const change = async ({ session, project: given, added, removed, drawn, ...fields }: Body): Promise<Project> => {
+  const now = Projects.named(given);
+  if (!now) throw new Refusal(`no project '${given}'`, 2);
   allowed(session, now.key);
   const { folder: _folder, key, ...row } = now;
   const { icon: held, name } = now;
   const icon = drawn ? await IconDrawing.draw({ asked: { name, now: held, told: drawn } }) : fields.icon;
+  const move = moveOf({ now, added, removed });
   const face = icon ? { icon, image: undefined } : {};
-  return ProjectEdit.replace(key, { ...row, ...fields, ...face, folders: foldersOf({ now, added, removed }) });
+  const folders = foldersOf({ now, added, removed });
+  const project = ProjectEdit.replace(key, {
+    ...row,
+    ...filled({ image: imageOf(now, move) }),
+    ...fields,
+    ...face,
+    folders,
+  });
+  if (move) FolderMoves.note(move);
+  return project;
 };
 
 export const ProjectChange = { Body, change };
