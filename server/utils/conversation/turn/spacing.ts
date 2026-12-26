@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import { Env } from "../../../../lib/env.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import type { ConversationTurn } from "./chat.ts";
@@ -20,8 +21,15 @@ export interface Spacing extends Pick<SpacingOptions, "turned" | "written"> {
 
 interface Waiting {
   at: number;
-  isMessage: boolean;
+  message?: ConversationTurn;
+  isYours?: boolean;
   show: () => void;
+}
+
+interface Shown {
+  shownAt: number;
+  shownMs: number;
+  waiting: Waiting[];
 }
 
 const isMessage = ({ attached, kind, text }: ConversationTurn): boolean =>
@@ -37,30 +45,48 @@ const piecesOf = (turns: ConversationTurn[]): ConversationTurn[][] => {
   return pieces;
 };
 
-/** Shows the messages of a burst apart from each other. What came after a waiting message waits behind it, so the chat never tells of a later step first, and the agent itself waits for nothing. */
+const isYours = ({ role, via }: ConversationTurn): boolean => role === "user" && via !== "channel";
+
+const readingMs = ({ attached, text }: ConversationTurn): number => {
+  const { apartMs, longestMs, perCharacterMs } = Env.message;
+  return attached?.length ? longestMs : clamp(text.length * perCharacterMs, apartMs, longestMs);
+};
+
+// The more messages wait, the closer they come, so none shows later than `trailMs` after it was sent.
+const nextAt = ({ shownAt, shownMs, waiting }: Shown): number => {
+  const { trailMs } = Env.message;
+  let room = shownMs;
+  let share = 1;
+  for (const { at, message } of waiting) {
+    if (!message) continue;
+    share = Math.min(share, (at + trailMs - shownAt) / room);
+    room += readingMs(message);
+  }
+  return shownAt + shownMs * share;
+};
+
+/** What came after a waiting message waits behind it, so the chat never tells of a later step first. */
 export const openSpacing = ({ behind, turned, written }: SpacingOptions): Spacing => {
-  const { apartMs, trailMs } = Env.message;
   let waiting: Waiting[] = [];
   let shownAt = 0;
+  let shownMs = 0;
   let isBehind = false;
   let timer: NodeJS.Timeout | undefined;
 
-  // The more of them wait, the closer they come, so none shows later than `trailMs` after it was sent.
-  const nextAt = (): number => {
-    const messages = waiting.filter((one) => one.isMessage);
-    const gaps = messages.map(({ at }, place) => (at + trailMs - shownAt) / (place + 1));
-    return shownAt + Math.min(apartMs, ...gaps);
-  };
-
   const run = (): void => {
     clearTimeout(timer);
+    const isAnswered = waiting.some((one) => one.isYours);
     for (let next = waiting[0]; next; next = waiting[0]) {
-      const left = next.isMessage ? nextAt() - Date.now() : 0;
+      const left = next.message && !isAnswered ? nextAt({ shownAt, shownMs, waiting }) - Date.now() : 0;
       if (left > 0) {
         timer = setTimeout(run, left);
         break;
       }
-      if (next.isMessage) shownAt = Date.now();
+      if (next.isYours) shownMs = 0;
+      if (next.message) {
+        shownAt = Date.now();
+        shownMs = readingMs(next.message);
+      }
       waiting.shift();
       next.show();
     }
@@ -83,9 +109,13 @@ export const openSpacing = ({ behind, turned, written }: SpacingOptions): Spacin
       const pieces = piecesOf(turns);
       for (const [place, piece] of pieces.entries()) {
         const last = place === pieces.length - 1 ? cursor : undefined;
-        add({ isMessage: piece.some(isMessage), show: () => turned({ turns: piece, ...filled({ cursor: last }) }) });
+        add({
+          isYours: piece.some(isYours),
+          message: piece.find(isMessage),
+          show: () => turned({ turns: piece, ...filled({ cursor: last }) }),
+        });
       }
     },
-    written: (turns) => add({ isMessage: false, show: () => written(turns) }),
+    written: (turns) => add({ show: () => written(turns) }),
   };
 };
