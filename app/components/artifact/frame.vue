@@ -124,7 +124,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="sheet" :data-loaded="loaded ? '' : undefined">
+  <div class="sheet" :data-loaded="loaded">
     <iframe
       ref="frame"
       :key="`${slug}:${version ?? 'head'}:${edition ?? 0}`"
@@ -146,7 +146,7 @@ defineExpose({
 }
 
 /* The frame boots taller than the page; clip it until the real height is measured. */
-.sheet:not([data-loaded]) {
+.sheet[data-loaded="false"] {
   @apply max-h-[60vh];
 }
 
@@ -155,7 +155,7 @@ iframe {
   @apply block h-600 w-full shrink-0 grow border-0 opacity-0 transition-opacity duration-base ease-out motion-reduce:transition-none;
 }
 
-.sheet[data-loaded] iframe {
+.sheet[data-loaded="true"] iframe {
   @apply opacity-100;
 }
 

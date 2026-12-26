@@ -119,7 +119,7 @@ const said = computed((): LatestMessage | undefined => {
     :conversation="row.key"
     :data-grip="row.role === 'IC'"
     :data-id="row.key"
-    :data-list="row.role === 'IC' ? 'seats' : undefined"
+    data-list="seats"
     :depth="depth + 1"
     :is-front="isAt(row)"
     :latest="row.latest"

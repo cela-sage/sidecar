@@ -39,7 +39,8 @@ const behindOf = (el: HTMLElement, root: HTMLElement): HTMLElement[] => {
 
 const around = (block: HTMLElement, root: HTMLElement): StageAround => {
   const inside = childrenOf(block.parentElement ?? root);
-  const siblings = inside.filter(({ dataset }) => dataset.list === block.dataset.list);
+  const { list, role } = block.dataset;
+  const siblings = inside.filter(({ dataset }) => dataset.list === list && dataset.role === role);
   return {
     ahead: inside.slice(0, inside.indexOf(siblings.at(0) ?? block)),
     behind: behindOf(siblings.at(-1) ?? block, root),

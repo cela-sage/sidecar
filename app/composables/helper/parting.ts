@@ -24,7 +24,7 @@ const WAIT_MS = 5000;
 const READ_MS = 2500;
 const DRIFT = 0.5;
 
-const LEAD = '[data-region="lead-face"]';
+const LEAD = '[data-lead="true"]';
 
 const isOnTop = (el: Element): boolean => {
   const { height, left, top, width } = el.getBoundingClientRect();
