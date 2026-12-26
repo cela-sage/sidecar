@@ -17,4 +17,4 @@ export type { CastPlaces, ChartPlaces, FoldersPlaces, Seat, Size } from "./stage
 export { ChartSuggestions } from "./suggest";
 export { DraftTalk, type DraftText } from "./talk";
 export { DraftVoices, type VoiceTake } from "./voice";
-export { ChiefWelcome, type WelcomeOptions } from "./welcome";
+export { LeadWelcome, type HelloOptions } from "./welcome";

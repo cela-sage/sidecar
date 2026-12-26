@@ -20,13 +20,13 @@ const {
   asked?: StackCard;
   /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
   isQuiet?: boolean;
-  /** The chat over this prompt, which has none where only Chief of Staff hears it. */
+  /** The chat over this prompt, which has none where only the Project Lead hears it. */
   talk?: AgentTalk;
 }>();
 
 const { delivery, draft, prompt, remark } = $composer();
 const { forms, list } = $command();
-const chief = $chief();
+const { lead: projectLead } = $project();
 const helpers = $helper();
 const sidecar = $sidecar();
 const task = $task();
@@ -39,14 +39,14 @@ const input = useTemplateRef<ComposerInput>("input");
 
 const key = computed(() => draft.key ?? "");
 const talker = useTalker(() => draft.key);
-const isChief = computed(() => talker.value.role === "EA");
+const isLead = computed(() => talker.value.role === projectLead.role);
 // The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
 const isOnScreen = useElementVisibility(root);
-const chiefKey = computed(() => (chief.isHearing && isOnScreen.value ? (chief.key ?? "") : ""));
-const chiefTalk = useTalk({ key: chiefKey, since: () => chief.since });
+const leadKey = computed(() => (projectLead.isHearing && isOnScreen.value ? (projectLead.key ?? "") : ""));
+const leadTalk = useTalk({ key: leadKey, since: () => projectLead.since });
 const heard = computed(() => {
-  if (!chief.isHearing) return talk;
-  return chiefKey.value ? chiefTalk : undefined;
+  if (!projectLead.isHearing) return talk;
+  return leadKey.value ? leadTalk : undefined;
 });
 
 const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);
@@ -82,10 +82,10 @@ const isUsageOpen = isShown("usage");
 
 // The model is the chat's own, so the prompt that holds its list is too.
 const isToAsker = computed(() => !!asked && !asker.isCommand.value && !isModelOpen.value);
-const isFaceOfChief = computed(() => isChief.value && !isToAsker.value);
+const isFaceOfLead = computed(() => isLead.value && !isToAsker.value);
 const hears = computed(() => (isToAsker.value ? { face: asker.face.value, name: asked?.name } : talker.value));
 const placeholder = computed(() =>
-  isToAsker.value ? asker.placeholder.value : `${isChief.value ? "Ask" : "Message"} ${talker.value.name}`,
+  isToAsker.value ? asker.placeholder.value : `${isLead.value ? "Ask" : "Message"} ${talker.value.name}`,
 );
 const text = computed({
   get: () => (asked ? asker.text.value : draft.text),
@@ -96,7 +96,7 @@ const text = computed({
 });
 const canSend = computed(() => (asked ? asker.canSend.value : !draft.isEmpty) && !prompt.isSending);
 
-watch([key, () => chief.isHearing], closePanel);
+watch([key, () => projectLead.isHearing], closePanel);
 const openAsked = (): void => {
   const ask = forms.panelAsked;
   if (!isOnScreen.value || ask?.key !== key.value) return;
@@ -137,7 +137,7 @@ const send = (): void => {
 };
 
 const leave = (): void => {
-  chief.dismiss();
+  projectLead.dismiss();
   draft.focus();
 };
 
@@ -147,14 +147,14 @@ const onEscape = (event: KeyboardEvent): void => {
     event.stopPropagation();
     closePanel();
   } else if (isToAsker.value) waiting.writingTo = undefined;
-  else if (chief.isCalled) leave();
+  else if (projectLead.isCalled) leave();
   else if (canStop.value) void delivery.stop();
 };
 
-useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => chief.isCalled });
+useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => projectLead.isCalled });
 
 watch(
-  () => chief.focusAsked,
+  () => projectLead.focusAsked,
   () => (waiting.writingTo = undefined),
 );
 const focus = (): void => void nextTick(() => input.value?.focus());
@@ -162,7 +162,7 @@ watch(
   () => draft.focusAsked,
   (asked) => asked.key === draft.key && focus(),
 );
-watch(() => chief.focusAsked, focus);
+watch(() => projectLead.focusAsked, focus);
 watch(
   () => draft.endAsked,
   () => void nextTick(() => input.value?.focusEnd()),
@@ -175,28 +175,28 @@ onMounted(settle);
 </script>
 
 <template>
-  <div ref="root" data-region="conversation-prompt" :data-called="chief.isCalled">
+  <div ref="root" data-region="conversation-prompt" :data-called="projectLead.isCalled">
     <ComposerDock
       :busy="!asked && canStop && draft.isEmpty"
-      :calls="!!asked || !isChief"
+      :calls="!!asked || !isLead"
       :can-send="canSend"
       :error="isToAsker ? asker.failure.value : draft.failure"
       :hint="hint"
-      :leaves="chief.isCalled ? 'Close Chief of Staff' : undefined"
+      :leaves="projectLead.isCalled ? `Close ${projectLead.look.name}` : undefined"
       :send-tip="isBusy && !isToAsker ? 'Send, after the turn in flight' : 'Send'"
       @leave="leave"
       @send="send"
       @stop="delivery.stop()"
     >
-      <template #tray><ConversationSaid v-if="chiefKey" :talk="chiefTalk" /></template>
+      <template #tray><ConversationSaid v-if="leadKey" :talk="leadTalk" /></template>
       <template #start>
         <AgentAvatar
           v-if="hears.face"
           :key="hears.name"
           :asleep="!isToAsker && talker.isAsleep"
           class="face"
-          :data-away="isFaceOfChief && helpers.isParting"
-          :data-region="isFaceOfChief ? 'chief-face' : undefined"
+          :data-away="isFaceOfLead && helpers.isParting"
+          :data-region="isFaceOfLead ? 'lead-face' : undefined"
           :size="28"
           v-bind="hears.face"
         />
@@ -228,7 +228,7 @@ onMounted(settle);
         <ComposerPlus v-model:open="isPlusOpen" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
       </template>
       <template #lead="{ shelf }">
-        <template v-if="!chief.isHearing && key === sidecar.sessionKey">
+        <template v-if="!projectLead.isHearing && key === sidecar.sessionKey">
           <ReviewPlace />
           <ReviewLines v-model:open="isReviewOpen" />
         </template>
@@ -282,7 +282,7 @@ onMounted(settle);
         </template>
       </template>
     </ComposerDock>
-    <template v-if="!chief.isHearing">
+    <template v-if="!projectLead.isHearing">
       <ConversationConfig />
       <CommandSheet />
     </template>

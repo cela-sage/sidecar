@@ -9,7 +9,8 @@ const emit = defineEmits<{ open: [] }>();
 
 const sidecar = $sidecar();
 const column = computed(() => TicketBoard.columnOf(meta.task));
-const owner = computed(() => TicketFace.of(meta.task, sidecar.sessions));
+const { lead: projectLead } = $project();
+const owner = computed(() => TicketFace.of({ lead: projectLead.look, sessions: sidecar.sessions, task: meta.task }));
 const face = computed(() =>
   faceOf({
     ...owner.value.face,

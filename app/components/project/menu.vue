@@ -13,7 +13,7 @@ export interface ProjectMenuTarget {
 }
 
 const cover = $cover();
-const { flow, icons } = $project();
+const { flow, icons, lead: projectLead } = $project();
 const { prompt } = $composer();
 const toasts = $toasts();
 const sidecar = $sidecar();
@@ -93,7 +93,7 @@ defineExpose({ openFor });
           <MenuItem opens @click="isPickingIcon = true">Change icon</MenuItem>
         </template>
         <template v-else>
-          <Tooltip label="Tell Chief of Staff what to change">
+          <Tooltip :label="`Tell ${projectLead.look.name} what to change`">
             <MenuItem
               @click="
                 act(close, ({ project }) => prompt.compose({ project: project.key, said: `Change ${project.name}: ` }))

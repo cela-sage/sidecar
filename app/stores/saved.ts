@@ -3,7 +3,7 @@ import type { Place } from "~~/shared/types/place";
 import type { Tester } from "~~/shared/types/workstream/state";
 import type { ThemePick } from "~/composables/chrome/theme";
 import type { ChatDetail } from "~/types/chat";
-import type { FirstStatus } from "~/types/chief";
+import type { FirstStatus } from "~/types/project-lead";
 import type { OrgOrder } from "~/utils/org/seat";
 import type { ProjectDraft } from "~/utils/project";
 import type { DockTool } from "./dock";

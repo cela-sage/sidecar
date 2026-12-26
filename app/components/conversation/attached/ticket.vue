@@ -7,7 +7,10 @@ const { id } = defineProps<{ id: string }>();
 const sidecar = $sidecar();
 const nav = $nav();
 const meta = computed(() => TicketBoard.named(sidecar.catalogue, id));
-const owner = computed(() => meta.value && TicketFace.of(meta.value.task, sidecar.sessions));
+const { lead: projectLead } = $project();
+const owner = computed(
+  () => meta.value && TicketFace.of({ lead: projectLead.look, sessions: sidecar.sessions, task: meta.value.task }),
+);
 </script>
 
 <template>

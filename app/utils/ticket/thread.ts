@@ -46,7 +46,6 @@ type EntryOf<K extends HistoryKind> = Extract<HistoryEntry, { kind: K }>;
 const TESTED: Record<Tester, string> = { pr: "Merged", qa: "passed it", you: "signed it off" };
 const ROLE: Record<Speaker["kind"], ConversationTurn["role"]> = {
   agent: "assistant",
-  assistant: "assistant",
   you: "user",
 };
 

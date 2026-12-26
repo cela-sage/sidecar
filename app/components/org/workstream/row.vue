@@ -67,7 +67,7 @@ const said = computed((): LatestMessage | undefined => {
   if (!post) return description ? { at, by: "agent", text: description } : undefined;
   if (post.by === "YOU") return { at, by: "you", text: post.text };
   const writer = sidecar.sessionOf(post.by);
-  const name = writer?.seat?.role === "EA" ? ROLE_NAME.EA : writer?.agent?.name;
+  const name = writer?.agent?.name;
   return { at, by: "agent", text: name ? `${name}: ${post.text}` : post.text };
 });
 </script>

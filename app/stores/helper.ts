@@ -1,8 +1,8 @@
 import type { Helper } from "~~/shared/types/helper";
 
 /**
- * The little ones Chief of Staff split off for long jobs, each at work, waiting, done or back home. While one leaves or comes
- * back a film draws Chief of Staff, so its real face steps aside for `isParting`.
+ * The little ones a Project Lead split off for long jobs, each at work, waiting, done or back home. While one leaves or comes
+ * back a film draws the Project Lead, so its real face steps aside for `isParting`.
  */
 export const $helper = defineStore(() => {
   const sidecar = $sidecar();
@@ -46,7 +46,7 @@ export const $helper = defineStore(() => {
     return true;
   };
 
-  /** Whether a little one's film may play now, one at a time, since each draws the same Chief of Staff. */
+  /** Whether a little one's film may play now, one at a time, since each draws the same Project Lead. */
   const takeStage = (key: string): boolean => {
     onStage.value ??= key;
     return onStage.value === key;
@@ -56,10 +56,10 @@ export const $helper = defineStore(() => {
     if (onStage.value === key) onStage.value = undefined;
   };
 
-  /** The little ones a conversation split off, which only a Chief of Staff does. */
+  /** The little ones a conversation split off, which only a Project Lead does. */
   const startedBy = (key: string): Helper[] => {
     const seat = sidecar.sessionOf(key)?.seat;
-    return seat?.role === "EA" ? all.value.filter(({ project }) => project === seat.project) : [];
+    return seat?.role === "PL" ? all.value.filter(({ project }) => project === seat.project) : [];
   };
 
   return { all, claim, isGone, isHeld, isParting, isWaiting, leaveStage, load, of, see, startedBy, takeStage };

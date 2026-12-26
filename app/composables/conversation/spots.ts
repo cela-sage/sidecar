@@ -54,7 +54,7 @@ export const provideChatSpots = (talk: Talk): void => {
   const marked = ref<string>();
   const settle = useTimeoutFn(() => (marked.value = undefined), MARK_MS, { immediate: false });
 
-  watch(talk.key, (key) => key && !$chief().isUnsaid(key) && reaction.load(key), { immediate: true });
+  watch(talk.key, (key) => key && !$project().lead.isUnsaid(key) && reaction.load(key), { immediate: true });
 
   const react = ({ source, spot, text }: ChatBubble, emoji: string): void => {
     const key = talk.key.value;

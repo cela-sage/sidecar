@@ -2,7 +2,7 @@
 import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
 const search = $search();
-const chief = $chief();
+const { flow, lead: projectLead, proposal } = $project();
 const follow = $follow();
 const task = $task();
 const { busy, presence, seen, stopped } = $conversation();
@@ -21,7 +21,6 @@ const usage = $usage();
 const account = $account();
 const claude = $claude();
 const { status } = $setup();
-const { flow, proposal } = $project();
 const comment = $comment();
 const leaving = $leaving();
 
@@ -100,7 +99,7 @@ const onPromptKey = (event: KeyboardEvent): void => {
   if (kOf(event) !== "prompt") return;
   event.preventDefault();
   event.stopPropagation();
-  chief.call();
+  projectLead.call();
 };
 
 const onKeyUp = (event: KeyboardEvent): void => {

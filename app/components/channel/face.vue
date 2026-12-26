@@ -1,15 +1,12 @@
 <script lang="ts">
 import type { Agent } from "@cela/design";
 import type { AgentPresence } from "~~/shared/types/conversation/status";
-import type { Role } from "~~/shared/types/workstream/state";
 import type { Speaker } from "~/utils/channel/cast";
-
-const roleOf = (one: Speaker): Role | undefined => (one.kind === "assistant" ? "EA" : one.role);
 
 /** Who an agent is and whether they are up, as every face of theirs shows it. */
 export const agentOf = (one: Speaker): Agent & { asleep: boolean } => ({
-  ...faceOf({ ...one.face, name: one.name, role: roleOf(one) }),
-  asleep: isShut(roleOf(one), one.presence),
+  ...faceOf({ ...one.face, name: one.name, role: one.role }),
+  asleep: isShut(one.role, one.presence),
 });
 </script>
 
@@ -35,7 +32,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     :aria-label="`Open ${speaker.name}'s conversation`"
     @click="open"
   >
-    <OrgAgentIcon :face="speaker.face" :name="speaker.name" :presence="presence" :role="roleOf(speaker)" :size="size" />
+    <OrgAgentIcon :face="speaker.face" :name="speaker.name" :presence="presence" :role="speaker.role" :size="size" />
   </button>
   <span
     v-else-if="speaker.kind === 'you'"
@@ -51,7 +48,7 @@ const open = (): void => nav.go({ kind: "conversation", key: speaker.key });
     :face="speaker.face"
     :name="speaker.name"
     :presence="presence"
-    :role="roleOf(speaker)"
+    :role="speaker.role"
     :size="size"
   />
 </template>

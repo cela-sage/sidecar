@@ -27,7 +27,7 @@ export const $seen = defineStore(() => {
 
   const inFront = computed(() => [
     ...(task.slug ? [] : [sidecar.sessionKey]),
-    ...($chief().isHearing ? [$chief().key] : []),
+    ...($project().lead.isHearing ? [$project().lead.key] : []),
   ]);
 
   watchEffect(() => {

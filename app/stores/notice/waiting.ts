@@ -53,7 +53,7 @@ const raisedOf = ({ name, raise: { options, text } }: MentionCard): RaiseAnswer[
   ChannelRaise.answers({ name, options, text });
 const TAKES_WORDS: StackCard["kind"][] = ["escalation", "mention", "question", "signOff"];
 
-/** What waits on the user, as the list over Chief of Staff's chat shows it: each ask is read and answered on its own. */
+/** What waits on the user, as the list over the Project Lead's chat shows it: each ask is read and answered on its own. */
 export const $waiting = defineStore(() => {
   const front = $frontProject();
   const needs = $needs();

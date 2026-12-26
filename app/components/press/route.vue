@@ -9,7 +9,7 @@ const { press } = defineProps<{ press?: PressStamp }>();
 const card = computed(() => (press?.card.kind === "route-ask" ? press.card : undefined));
 const { face, kickerOf, lookOf, outcome, pressing, record, seat, send, whenOf, world } = usePressCard(() => press);
 const channel = $channel();
-const isChief = computed(() => seat.value?.role === "EA");
+const isLeads = computed(() => seat.value?.role === "PL");
 const picked = ref<string>();
 const picks = ref<Record<string, string>>({});
 const isOpen = ref(false);
@@ -110,7 +110,7 @@ const openThread = (): void => {
     </template>
     <p v-if="card.why" class="why">{{ card.why }}</p>
     <Fold v-if="card.handover.length" class="handover" :open="isOpen"><slot /></Fold>
-    <template v-if="isChief" #face="{ isLocked }">
+    <template v-if="isLeads" #face="{ isLocked }">
       <PressPlace find="Find an agent, team or domain" :groups="groups" :left-out="hand?.ids" @pick="picked = $event">
         <Tooltip :label="hand ? 'Someone else' : 'Pick who'">
           <button

@@ -9,7 +9,7 @@ export type Tone = "agent" | "all" | "user" | "out" | "removed";
 
 export interface Speaker {
   key: string;
-  kind: "you" | "assistant" | "agent";
+  kind: "you" | "agent";
   name: string;
   work: string;
   role?: Role;
@@ -50,10 +50,9 @@ const KEY = /^[0-9a-f]{8}$/;
 
 const speakerOf = ({ key, title, role, project, agent, presence, isMember }: Face): Speaker => {
   const work = title;
-  const kind = role === "EA" ? "assistant" : "agent";
   return {
     key,
-    kind,
+    kind: "agent",
     work,
     presence,
     isMember,

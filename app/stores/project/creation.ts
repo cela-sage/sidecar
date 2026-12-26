@@ -3,6 +3,7 @@ import type { VoicePick } from "~~/shared/utils/project";
 import type { AgentLook } from "~~/shared/types/look";
 import type { DraftDomain } from "~/utils/project";
 import { $editor } from "./editor.ts";
+import { $lead } from "./lead.ts";
 import { $outfits } from "./outfits.ts";
 import { $rules } from "./rules.ts";
 
@@ -29,7 +30,7 @@ export const $creation = defineStore(() => {
   const rules = $rules();
   const outfits = $outfits();
   const task = $task();
-  const chief = $chief();
+  const projectLead = $lead();
   const front = $frontProject();
   const made = ref<Creation>();
   const isMaking = ref(false);
@@ -108,16 +109,16 @@ export const $creation = defineStore(() => {
     await startAll(made.value.leads);
   };
 
-  /** Opens Chief of Staff's chat, which goes on from what was said here. */
+  /** Opens the Project Lead's chat, which goes on from what was said here. */
   const land = (): void => {
     if (!made.value) return;
     const { leads, project } = made.value;
     front.pick(project.key);
-    chief.begin(project.key, {
+    projectLead.begin(project.key, {
       leads: leads.map(({ lead, slug, state }) => ({ lead, slug, state })),
       talk: editor.draft.talk.map(({ isMine, text }) => ({ isMine, text })),
     });
-    chief.open();
+    projectLead.open();
   };
 
   const clear = (): void => {

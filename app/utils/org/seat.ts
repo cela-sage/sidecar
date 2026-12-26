@@ -89,6 +89,7 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
   const { row, group } = place;
   const team = row.slug ? taskIn(tree, row.slug)?.meta.title : undefined;
   const domain = group ? domainOf(group, key) : undefined;
+  const home = group ?? tree.projects.find((one) => one.project.key === row.project);
   return {
     key,
     name: row.agent?.name ?? row.name,
@@ -97,15 +98,15 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
     mark: row.mark,
     presence: row.presence,
     ...filled({ role: row.role }),
-    ...(group ? { project: group.project.name } : {}),
+    ...filled({ project: home?.project.name }),
     ...filled({ domain, team, step: row.doing }),
   };
 };
 
-// Where someone sits, in the words under their name. The Chief of Staff's name already says it.
+// Where someone sits, in the words under their name.
 const seatOf = (tree: OrgTree, key: string): string => {
-  const { domain, role, team } = cardOf(tree, key) ?? {};
-  if (role === "EA") return "";
+  const { domain, project, role, team } = cardOf(tree, key) ?? {};
+  if (role === "PL") return project ? `Leads ${project}` : "";
   if (role === "DL" && domain) return `Leads ${domain}`;
   if (role === "AL" && team) return `Leads # ${team}`;
   if (team) return `In # ${team}`;
