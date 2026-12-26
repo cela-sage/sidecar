@@ -2,10 +2,9 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Pace } from "../lib/pace.ts";
 import { Desktop } from "../lib/desktop.ts";
+import { MacApp } from "../lib/mac-app.ts";
 import { SidecarServer } from "../lib/server/address.ts";
-import { Quit } from "../shared/utils/quit.ts";
 import { Server } from "./server.ts";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -25,16 +24,6 @@ const buildDesktop = (): Promise<number> =>
           .on("close", (code) => done(code ?? 1));
       }),
   );
-
-const isRunning = (): boolean => spawnSync("pgrep", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]).status === 0;
-
-// A running app keeps its old code, so an install quits it, by the flag because any other quit asks about the agents.
-const quit = async (): Promise<void> => {
-  if (!isRunning()) return;
-  spawnSync(Desktop.program(DESKTOP_APP), [Quit.FLAG]);
-  await Pace.until(() => !isRunning(), { every: 200, within: 8000 });
-  if (isRunning()) spawnSync("pkill", ["-f", `${DESKTOP_APP}/Contents/MacOS/`]);
-};
 
 // The new app puts itself in place, because macOS asks about whoever replaces an app and lets its own signer do it.
 const isPlaced = (app: string): boolean => {
@@ -64,6 +53,6 @@ const install = async (): Promise<number> => {
 
 if (import.meta.main) {
   if ((await install()) !== 0) process.exit(1);
-  await quit();
+  await MacApp.quit(DESKTOP_APP);
   process.exit(spawnSync("/usr/bin/open", [DESKTOP_APP]).status ?? 1);
 }
