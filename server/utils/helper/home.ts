@@ -4,7 +4,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { Helper } from "../../../shared/types/helper.ts";
 import { HelperJob } from "../../../shared/utils/helper.ts";
 import { ChannelSync } from "../channel/sync.ts";
-import { ChiefOfStaff } from "../chief.ts";
+import { ProjectLeads } from "../project/lead.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
 import { Background } from "../conversation/process/background.ts";
@@ -17,8 +17,8 @@ import { HelperStore } from "./store.ts";
 let sweeping: Promise<void> = Promise.resolve();
 
 const remove = async ({ project, room }: Helper, key: string): Promise<void> => {
-  const chief = ChiefOfStaff.lasting(project);
-  if (chief) for (const page of ArtifactLists.entries(key)) ArtifactLists.record(page, chief.key);
+  const lead = ProjectLeads.lasting(project);
+  if (lead) for (const page of ArtifactLists.entries(key)) ArtifactLists.record(page, lead.key);
   const transcripts = Moves.before(key).flatMap((one) => transcriptOf(one)?.path ?? []);
   await Background.stopScripts(key);
   const { refused } = await removeSession(key);
@@ -58,10 +58,10 @@ const seen = (id: string): Helper => leave(id, "seen");
 /** Sends a little one home whatever became of its job. */
 const dismiss = (id: string): Helper => leave(id, "dismissed");
 
-/** Chief of Staff sends home one of its own. */
+/** A Project Lead sends home one of its own. */
 const dismissBy = (session: string, id: string): Helper => {
   const { seat, who } = TaskCaller.of(session);
-  if (who !== "EA") throw new Refusal("only Chief of Staff sends a little one home", 2);
+  if (who !== "PL") throw new Refusal("only a Project Lead sends a little one home", 2);
   if (HelperStore.of(id)?.project !== seat?.project) throw new Refusal(`none of your little ones works on ${id}`, 2);
   return dismiss(id);
 };

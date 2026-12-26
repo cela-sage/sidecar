@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { IconButton, MenuItem, MenuList, Tooltip } from "@cela/design";
+import { HelperSays } from "~/utils/helper/says";
 import { TicketBoard } from "~/utils/ticket/board";
 import type { RuleAddress } from "~~/lib/rule/store";
 
@@ -48,7 +49,7 @@ const act = (close: () => void, run: () => void): void => {
 <template>
   <header class="head window-head">
     <span class="hash" aria-hidden="true">#</span>
-    <h1 class="name">{{ name }}</h1>
+    <h1 class="name">{{ isJobs ? HelperSays.ROOM : name }}</h1>
     <Popover v-if="faces.length && !isJobs" align="end" placement="bottom" width="w-64">
       <template #trigger>
         <Tooltip label="Who is here">

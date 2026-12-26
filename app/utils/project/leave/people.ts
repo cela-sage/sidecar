@@ -7,7 +7,7 @@ import { flyAt, greetingAt, LEAVE, seatedAt, type LeavePace } from "./pace";
 
 export interface Landing {
   at: number;
-  /** Which side of Chief of Staff they come from, from -1 to 1. */
+  /** Which side of the lead they come from, from -1 to 1. */
   side: number;
 }
 
@@ -54,9 +54,9 @@ const wire = (parent: Element, { points, width }: { points: Point[]; width: numb
   };
 };
 
-/** Everyone jumps out of the sidebar into the chart, and runs up its lines into Chief of Staff once they are removed. */
+/** Everyone jumps out of the sidebar into the chart, and runs up its lines into the project's lead once they are removed. */
 export const leavingPeople = (stage: Stage, { chart, columns, pace }: LeavingPeopleOptions): LeavingPeople => {
-  const [middle] = chart.chief.at;
+  const [middle] = chart.lead.at;
   const back = draw(stage.back, "g");
   const count = columns.flatMap(({ people }) => people).length;
   const order = columns

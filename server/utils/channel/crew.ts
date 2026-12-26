@@ -16,7 +16,7 @@ export interface ResumeInput extends KillInput {
   keys: string[];
 }
 
-// Only the workstream's own Individual Contributors, never its Domain Lead, its Solution Lead or a Chief of Staff.
+// Only the workstream's own Individual Contributors, never its Domain Lead, its Solution Lead or a Project Lead.
 const kill = async ({ given, by }: KillInput): Promise<Killed> => {
   const { file, sessions } = ChannelSync.sync(given);
   const keys = TaskLane.leadsOf(sessions, file)

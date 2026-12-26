@@ -95,7 +95,7 @@ export const $leaving = defineStore(() => {
     if (!gone) return;
     moved.value = gone.target;
     if (gone.above) nav.go({ kind: "conversation", key: gone.above });
-    else $chief().open();
+    else $project().lead.open();
   });
 
   const rise = (key: string, film: Rise): void => {

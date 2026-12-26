@@ -110,7 +110,7 @@ const either = ({ word, named }: Ambiguous): string => {
   return `@${word} names ${new Intl.ListFormat("en").format(who)}`;
 };
 
-const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "EA";
+const isPrivileged = ({ who }: Author): boolean => who === "YOU" || who === "PL";
 
 interface AsideInput {
   slug: string;

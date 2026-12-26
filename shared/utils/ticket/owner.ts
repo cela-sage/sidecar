@@ -13,7 +13,7 @@ export interface SeatAsked {
 const HOLDS: Partial<Record<Role, (seat: Seat, home: Home) => boolean>> = {
   AL: (seat, { team }) => !!team && seat.team === team,
   DL: (seat, { domain, project }) => !!domain && seat.project === project && seat.domain === domain,
-  EA: (seat, { project }) => seat.project === project,
+  PL: (seat, { project }) => seat.project === project,
 };
 
 /** Who holds a lead's seat over a ticket. */

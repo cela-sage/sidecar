@@ -11,6 +11,7 @@ import { Handles } from "../../../../shared/utils/handles.ts";
 import { AgentLooks, type LookReader, type Sight } from "../../look/agent.ts";
 import { DomainLooks } from "../../look/domain.ts";
 import { LookParts } from "../../../../shared/utils/look/parts.ts";
+import { Projects } from "../../project/index.ts";
 import { People } from "../../person/people.ts";
 import { Seating } from "../../team/seating.ts";
 
@@ -59,15 +60,24 @@ const sightOf = ({ born, eyes, head, name, shape }: Drawn, role?: Role): Sight =
   ...filled({ eyes, shape: LookParts.isLead(role) ? head : shape }),
 });
 
+const heldIn = (token: string): Drawn[] => {
+  const bucket = token.toLowerCase();
+  return [...drawn().values()].filter((one) => one.project === bucket && !one.removed);
+};
+
 interface NameFor {
   held: Drawn[];
+  /** The name of the project's lead, who may have no conversation yet. */
+  lead?: string;
   seat?: Seat;
   wanted?: string;
 }
 
 // A name brings its face, so the names whose face nobody in the project has come first.
-const nameFor = ({ held, seat, wanted }: NameFor): string => {
-  const taken = new Set(held.map((one) => one.name.toLowerCase()));
+const nameFor = ({ held, lead, seat, wanted }: NameFor): string => {
+  if (lead && seat?.role === "PL") return lead;
+  const names = [...held.map(({ name }) => name), ...(lead ? [lead] : [])];
+  const taken = new Set(names.map((name) => name.toLowerCase()));
   if (wanted && GivenNames.has(wanted) && !taken.has(wanted.toLowerCase())) return wanted;
   const { domain, role } = seat ?? {};
   const free = role === "DL" && domain ? GivenNames.forLead(domain, taken) : GivenNames.free(taken, role);
@@ -115,16 +125,14 @@ const headsBeside = (key: string): Set<LookShape> => {
 };
 
 const draw = ({ key, project, name }: DrawInput): AgentFace => {
-  const all = drawn();
-  const had = all.get(key);
+  const had = drawn().get(key);
   if (had) return faceOf(had);
-  const bucket = project.toLowerCase();
-  const held = [...all.values()].filter((one) => one.project === bucket && !one.removed);
   const seat = Seating.of(key);
+  const lead = Projects.find(seat?.project)?.lead?.name;
   const face: Drawn = {
     key,
-    name: nameFor({ held, ...filled({ seat, wanted: name }) }),
-    project: bucket,
+    name: nameFor({ held: heldIn(project), ...filled({ lead, seat, wanted: name }) }),
+    project: project.toLowerCase(),
     removed: false,
   };
   write(face);
@@ -143,7 +151,13 @@ const rename = ({ key, name }: RenameInput): AgentFace => {
   const holder = [...faces].find(
     ([other, one]) => other !== key && one.project === had.project && !one.removed && one.name.toLowerCase() === word,
   );
-  if (holder || HELD.has(word)) throw new Refusal(`${name} is taken in this project, so pick another name`, 2);
+  const seat = Seating.of(key);
+  const home = Projects.find(seat?.project);
+  const isLead = seat?.role === "PL";
+  const isLeads = !isLead && home?.lead?.name.toLowerCase() === word;
+  if (holder || isLeads || HELD.has(word))
+    throw new Refusal(`${name} is taken in this project, so pick another name`, 2);
+  if (isLead && home?.lead) Projects.setLead(home.key, { ...home.lead, name });
   const now = { ...had, name, born: had.born ?? had.name };
   Documents.put({ kind: KIND, key, value: now });
   return faceOf(now);
@@ -198,6 +212,7 @@ export const Faces = {
   draw,
   free,
   headsBeside,
+  heldIn,
   nameOf,
   names,
   rename,

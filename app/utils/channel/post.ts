@@ -30,7 +30,7 @@ export interface PostItem {
   text: string;
   pictures: string[];
   pages: string[];
-  /** What a little Chief of Staff sent beside its words. */
+  /** What a little one sent beside its words. */
   attached: MessageAttachment[];
   raise: Raise;
   /** What can be pressed to answer it while it waits on you. */

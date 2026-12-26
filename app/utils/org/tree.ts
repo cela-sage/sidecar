@@ -128,7 +128,7 @@ const treeOf = ({
   const groups = projects.map((project): OrgProject => {
     const theirs = records.filter((one) => one.task.project === project.key);
     const seating = {
-      seats: seated.filter(({ seat }) => seat.role !== "EA" && seat.project === project.key),
+      seats: seated.filter(({ seat }) => seat.role !== "PL" && seat.project === project.key),
       heard,
       order,
       channels,
@@ -154,7 +154,7 @@ const treeOf = ({
   });
 
   const assistants = seated
-    .filter(({ seat }) => seat.role === "EA")
+    .filter(({ seat }) => seat.role === "PL")
     .sort((a, b) => Tasks.agentOrder(a.session, b.session))
     .map((one) => conversationOf(one, heard));
   return {

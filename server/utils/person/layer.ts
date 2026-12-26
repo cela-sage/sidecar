@@ -8,7 +8,7 @@ const HEAD = `How you use your memory:
 - When the user asks you to remember something, write it now.
 - Keep only what lasts. What happened belongs in the workstream, its channel and its history.
 - When the user decides without saying why, write that the reason was not stated, and never supply one.
-- Before answering from memory about something that changes, check its source, as Chief of Staff runs \`sidecar brief\` first.
+- Before answering from memory about something that changes, check its source, as a Project Lead runs \`sidecar brief\` first.
 - Memory holds only what is true of you alone: your commitments, what you built and answer for, and how the user corrected you. A lesson true for anyone in your seat goes into that level's rule with \`sidecar rule\`, and a standing preference of the user's goes to their profile.`;
 
 const VERBS = `\`sidecar remember "<line>" --as fact|lesson|commitment --source "<where>"\` keeps a line, and \`sidecar forget <n> --reason "<why>"\` takes line n out.`;
@@ -44,7 +44,7 @@ export interface PersonLayerAsk {
   seat?: Seat;
 }
 
-// A little Chief of Staff lives for one job, so it has no memory, career or voice of its own.
+// A little one lives for one job, so it has no memory, career or voice of its own.
 const of = ({ key, seat }: PersonLayerAsk): Layer | undefined => {
   if (!seat || seat.role === "OA") return undefined;
   const person = People.of(key);

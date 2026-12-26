@@ -7,7 +7,7 @@ import { TicketBoard } from "~/utils/ticket/board";
 const { channelName } = defineProps<{ channelName: string }>();
 
 const channel = $channel();
-const chief = $chief();
+const { lead: projectLead } = $project();
 const helpers = $helper();
 const task = $task();
 const sidecar = $sidecar();
@@ -38,7 +38,7 @@ const hearer = computed(() => {
   const { room, thread } = channel;
   const helper = thread ? helpers.of(thread) : undefined;
   if (helper) return channel.cast.get(HelperJob.keyOf(helper));
-  if (isJobs.value) return chief.key ? channel.cast.get(chief.key) : undefined;
+  if (isJobs.value) return projectLead.key ? channel.cast.get(projectLead.key) : undefined;
   if (!room || !thread) return undefined;
   const head = room.lines.flatMap((one) => (one.kind === "post" && one.id === thread ? [one] : []));
   const key = Hearer.of({
@@ -49,7 +49,7 @@ const hearer = computed(() => {
   return key ? channel.cast.get(key) : undefined;
 });
 const placeholder = computed(() => {
-  if (!channel.thread) return isJobs.value ? `Ask ${ROLE_NAME.EA}` : `New thread in # ${channelName}`;
+  if (!channel.thread) return isJobs.value ? `Ask ${projectLead.look.name}` : `New thread in # ${channelName}`;
   return hearer.value ? `Reply to ${hearer.value.name}` : "Reply";
 });
 
@@ -134,7 +134,7 @@ onMounted(() => input.value?.focusEnd());
 <template>
   <ComposerDock
     data-region="channel-prompt"
-    :calls="!chief.isCalled"
+    :calls="!projectLead.isCalled"
     :can-send="!(isEmpty || isPending || isRunning)"
     :error="line"
     :leaves="channel.thread ? 'Back to the channel' : undefined"

@@ -79,11 +79,11 @@ const INPUT = {
           attachment({ kind: "command", fields: { command: "The command line, which runs in your folder" } }),
           attachment({
             kind: "colors",
-            fields: { domain: "Chief of Staff only: the slug of the domain whose color they pick right there" },
+            fields: { domain: "Project Lead only: the slug of the domain whose color they pick right there" },
           }),
           attachment({
             kind: "faces",
-            fields: { agent: "Chief of Staff only: the key of the agent whose face they pick right there" },
+            fields: { agent: "Project Lead only: the key of the agent whose face they pick right there" },
           }),
           attachment({
             kind: "link",

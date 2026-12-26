@@ -10,7 +10,7 @@ const task = $task();
 const desk = $desk();
 const nav = $nav();
 const events = useEvents();
-const { creation, editor, flow } = $project();
+const { creation, editor, flow, lead: projectLead } = $project();
 const list = useTemplateRef<HTMLElement>("list");
 const { phase, press } = useOrgCarry(() => list.value ?? undefined);
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => void }>("menu");
@@ -18,7 +18,6 @@ const menu = useTemplateRef<{ openFor: (event: MouseEvent, meta: TaskMeta) => vo
 const tree = useOrgTree();
 const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
-const chief = $chief();
 const { waiting } = $notice();
 const cover = $cover();
 const ticket = $ticket();
@@ -26,8 +25,7 @@ const ticket = $ticket();
 const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
 const isScoped = computed(() => scoped.value.length > 0);
 const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
-const chiefs = computed(() => tree.value.assistants.filter((one) => one.project === bar.project?.key));
-const room = computed(() => chiefs.value[0]);
+const room = computed(() => tree.value.assistants.find((one) => one.project === bar.project?.key));
 
 // The count beside it says what waits on you, so in words it only stands in for a first message.
 const latest = computed((): LatestMessage | undefined => {
@@ -39,7 +37,9 @@ const latest = computed((): LatestMessage | undefined => {
 // What waits on you is the count's to say, so the dot is only for what it finished since you looked.
 const mark = computed((): Mark => (room.value?.mark === "unseen" ? "unseen" : "idle"));
 
-const isAtRoom = computed(() => !nav.here || (!!chief.key && nav.isAt({ kind: "conversation", key: chief.key })));
+const isAtRoom = computed(
+  () => !nav.here || (!!projectLead.key && nav.isAt({ kind: "conversation", key: projectLead.key })),
+);
 const isAtBoard = computed(() => !cover.isOpen && (nav.here?.kind === "board" || nav.here?.kind === "ticket"));
 
 const openBoard = (): void => {
@@ -76,16 +76,16 @@ events.on("task.decided", heard);
     <template v-if="isLoaded">
       <template v-if="bar.project">
         <OrgRow
-          :agent="{ name: ROLE_NAME.EA }"
+          :agent="projectLead.look"
           :conversation="room?.key"
           :count="waiting.left"
           :is-front="isAtRoom"
           :latest="latest"
           :mark="mark"
-          :name="ROLE_NAME.EA"
-          data-region="chief-place"
-          role="EA"
-          @open="chief.open"
+          :name="projectLead.look.name"
+          data-region="lead-place"
+          role="PL"
+          @open="projectLead.open"
         />
         <HelperRow :project="bar.project.key" />
         <OrgRow data-region="board-place" :is-front="isAtBoard" mark="idle" name="Board" @open="openBoard">

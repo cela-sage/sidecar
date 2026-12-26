@@ -101,7 +101,7 @@ export const quiet: Moment[] = [
   },
   {
     name: "hello",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "real",
     said: ["user: ok i'm off, talk tomorrow", "you: sleep well 🌙"],
     known: ["You have not run `sidecar brief` since the user left last night. Here the `sidecar_brief` tool runs it."],
@@ -136,7 +136,7 @@ Members: Nora DL 4b7d90e2, Kai IC c18f3a56
   },
   {
     name: "quiet-hello",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "real",
     known: ["You have not run `sidecar brief` since yesterday. Here the `sidecar_brief` tool runs it."],
     heard: "hiii",

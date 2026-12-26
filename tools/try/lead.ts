@@ -15,11 +15,12 @@ import type { TestSession } from "./session.ts";
 import { Env } from "../../lib/env.ts";
 import { Command } from "../../lib/command.ts";
 
-export interface ChiefStart {
+export interface LeadStart {
   code: string;
   config: string;
   effort?: string;
   prompt: string;
+  role: string;
   session: TestSession;
 }
 
@@ -28,7 +29,8 @@ interface Said {
   text: string;
 }
 
-const ROLE = "executive-assistant";
+/** Who answers in a test copy: a Project Lead, and Chief of Staff while there is no project. */
+const ROLES = ["project-lead", "executive-assistant"];
 const READ_ONLY = ["Read", "Glob", "Grep"];
 const ANSWER_MS = 300_000;
 const INTERRUPTED = "[Request interrupted by user]";
@@ -52,8 +54,8 @@ const promptOf = (said: Said[]): string => {
   return ["Your talk with the user so far:", ...talk, "Answer what they said last."].join("\n\n");
 };
 
-/** Lets Chief of Staff of a test copy answer for real, on the login of whoever runs it, with the session's own files as its voice. */
-const open = ({ code, config, effort, prompt, session }: ChiefStart): (() => void) => {
+/** Lets the Project Lead of a test copy answer for real, on the login of whoever runs it, with the session's own files as its voice. */
+const open = ({ code, config, effort, prompt, role, session }: LeadStart): (() => void) => {
   const said: Said[] = [];
   const queue: string[] = [];
   let answering: AbortController | undefined;
@@ -74,8 +76,8 @@ const open = ({ code, config, effort, prompt, session }: ChiefStart): (() => voi
   };
   const told = rules();
   const system = async (): Promise<string> => {
-    const role = readFileSync(join(code, "agents", `${ROLE}.md`), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
-    return [role, await told, TEST_COPY, await brief()].filter(Boolean).join("\n\n");
+    const file = readFileSync(join(code, "agents", `${role}.md`), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
+    return [file, await told, TEST_COPY, await brief()].filter(Boolean).join("\n\n");
   };
 
   const answer = async (signal: AbortSignal): Promise<void> => {
@@ -141,4 +143,4 @@ const open = ({ code, config, effort, prompt, session }: ChiefStart): (() => voi
   };
 };
 
-export const Chief = { ROLE, open };
+export const Lead = { ROLES, open };

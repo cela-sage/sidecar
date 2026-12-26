@@ -1,3 +1,5 @@
+import type { LeadColor } from "../look.ts";
+
 export const TaskState = [
   "unassigned",
   "backlog",
@@ -30,7 +32,7 @@ export interface TicketFields {
   parent?: string;
 }
 
-export const Role = ["EA", "OA", "DL", "SL", "AL", "IC"] as const;
+export const Role = ["EA", "PL", "OA", "DL", "SL", "AL", "IC"] as const;
 export type Role = (typeof Role)[number];
 // "YOU" is only a call with no session, and a live conversation with no role is "UNSEATED", which never acts as the user.
 export const Who = [...Role, "YOU", "UNSEATED"] as const;
@@ -81,7 +83,7 @@ export interface ArtifactTask extends TicketFields {
   project?: string;
   state: TaskState;
   lead?: string;
-  /** `room` is Chief of Staff's own, where each thread is a job a little one does. */
+  /** `room` is the Project Lead's own, where each thread is a job a little one does. */
   kind?: "permanent" | "domain" | "room";
   domain?: string;
   emoji?: string;
@@ -103,6 +105,12 @@ export interface TaskFile {
   task: ArtifactTask;
 }
 
+export interface ProjectLead {
+  name: string;
+  /** The main color of the project's logo, or one of Ink's where it has none. */
+  color?: LeadColor;
+}
+
 export interface ProjectRow {
   key: string;
   name: string;
@@ -111,6 +119,7 @@ export interface ProjectRow {
   icon?: string;
   image?: string;
   needsPr?: boolean;
+  lead?: ProjectLead;
 }
 
 export interface Project extends ProjectRow {

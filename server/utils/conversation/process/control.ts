@@ -71,7 +71,7 @@ interface ControlLine {
   by: string;
 }
 
-const SEAT_NAMES: { [R in Exclude<Role, "EA">]: string } = {
+const SEAT_NAMES: { [R in Exclude<Role, "EA" | "PL">]: string } = {
   OA: "Sprout",
   DL: "Domain Lead",
   SL: "Solution Lead",
@@ -175,7 +175,7 @@ const ACTS: { [A in AgentAct]: Act } = {
 // The asker's seat in words, such as "Checkout Individual Contributor".
 const seatOf = (seat?: Seat): string | undefined => {
   const role = seat?.role;
-  if (!role || role === "EA") return undefined;
+  if (!role || role === "EA" || role === "PL") return undefined;
   const domain = Domains.seatOf(seat);
   const place = Teams.inside(seat)?.title ?? Domains.all().find((one) => one.slug === domain)?.title;
   return place ? `${place} ${SEAT_NAMES[role]}` : SEAT_NAMES[role];

@@ -47,7 +47,7 @@ export const news: Moment[] = [
   },
   {
     name: "ready",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "real",
     known: [
       "You ran `sidecar brief` a moment ago. This is all of it that is new since the user last wrote:",
@@ -74,7 +74,7 @@ export const news: Moment[] = [
   },
   {
     name: "pile",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "real",
     known: [
       "You ran `sidecar brief` a moment ago. This is all of it that is new since the user left this morning:",
@@ -103,7 +103,7 @@ export const news: Moment[] = [
   },
   {
     name: "lost",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "real",
     said: [
       "you: the sync rewrite is merged, the tile cache is being split, and the welcome screen has three directions, plus the share sheet needs a decision on expiry",

@@ -109,7 +109,7 @@ export const $nav = defineStore(() => {
     if (!$leaving().isOf(key)) toasts.show(`${name} is gone. Your files stay where they are.`, "success");
     const before = recent.value.find((place) => projectAs(place.kind, place) !== key);
     if (before) go(before);
-    else $chief().open();
+    else $project().lead.open();
   };
 
   watch(

@@ -12,7 +12,7 @@ const domainOf = (seat: Seat): string | undefined => seat.domain ?? Teams.inside
 
 const REACH: Partial<Record<Who, (own: Seat, seat: Seat) => boolean>> = {
   DL: (own, seat) => !!own.project && seat.project === own.project && domainOf(seat) === own.domain,
-  EA: (own, seat) => !!own.project && seat.project === own.project,
+  PL: (own, seat) => !!own.project && seat.project === own.project,
 };
 
 const only = <T>(values: T[]): T | undefined => (new Set(values).size === 1 ? values[0] : undefined);
@@ -22,7 +22,7 @@ const whoMay = (seats: Seat[]): string => {
   const domain = project ? only(seats.map(domainOf)) : undefined;
   const who = [
     ...(domain ? [`the Domain Lead of ${project}-${domain}`] : []),
-    ...(project ? [`${project}'s Chief of Staff`] : []),
+    ...(project ? [`${project}'s Project Lead`] : []),
     SidecarConfig.user(),
   ];
   return new Intl.ListFormat("en", { type: "disjunction" }).format(who);

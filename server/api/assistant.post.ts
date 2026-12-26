@@ -1,5 +1,5 @@
 import z from "zod";
-import { ChiefOfStaff } from "~~/server/utils/chief";
+import { ProjectLeads } from "~~/server/utils/project/lead";
 import { ChatAsked } from "~~/server/utils/notice/asked";
 import { ownRoute } from "~~/server/utils/route";
 import type { Started } from "~~/shared/types/conversation/spawn";
@@ -11,7 +11,7 @@ const Body = z.object({
 });
 
 export default ownRoute({ body: Body }, async ({ body }): Promise<Started> => {
-  const started = await ChiefOfStaff.start(body);
+  const started = await ProjectLeads.start(body);
   if (started.started && started.key) ChatAsked.put(started.key);
   return started;
 });

@@ -5,7 +5,6 @@ import type { LiveSession } from "~~/shared/types/conversation/status";
 const { session } = defineProps<{ session: LiveSession }>();
 
 const tree = useOrgTree();
-const front = $frontProject();
 const claude = $claude();
 const restartFailure = ref<string>();
 
@@ -22,11 +21,8 @@ const state = computed((): Agent["state"] => {
   if (busy.keys[session.key]?.doing) return "working";
   return session.status === "waiting" ? "needs" : "idle";
 });
-// Several share the name Chief of Staff or Sprout, so the line under it says which one this is.
-const seat = computed(() => {
-  if (talker.value.role === "EA") return front.project?.name;
-  return talker.value.role === "OA" ? session.name : Org.seatOf(tree.value, session.key);
-});
+// Several share the name Sprout, so the line under it says which one this is.
+const seat = computed(() => (talker.value.role === "OA" ? session.name : Org.seatOf(tree.value, session.key)));
 const face = computed(() => talker.value.face && { ...talker.value.face, state: state.value });
 </script>
 

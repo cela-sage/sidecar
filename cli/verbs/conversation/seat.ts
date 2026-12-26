@@ -5,7 +5,7 @@ import { Args } from "../../args.ts";
 import { ServerCall } from "../../client.ts";
 
 const USAGE =
-  "sidecar seat [<key>] prints where a conversation sits, this one by default, and sidecar seat [<key>] --team s|--domain <project-domain>|--ticket s [--agent a] moves it there, which only the user, its Domain Lead inside the domain or its Chief of Staff inside the project may, refusing an Accountable Lead or Individual Contributor outside a team and a Domain Lead or Solution Lead off a domain";
+  "sidecar seat [<key>] prints where a conversation sits, this one by default, and sidecar seat [<key>] --team s|--domain <project-domain>|--ticket s [--agent a] moves it there, which only the user, its Domain Lead inside the domain or its Project Lead inside the project may, refusing an Accountable Lead or Individual Contributor outside a team and a Domain Lead or Solution Lead off a domain";
 
 const Seated = z.object({ key: z.string(), seat: z.custom<Seat>().optional() });
 

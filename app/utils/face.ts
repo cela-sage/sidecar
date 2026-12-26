@@ -13,6 +13,7 @@ export interface FaceOf extends AgentLook {
 
 export const ROLE_NAME: Record<Role, string> = {
   EA: "Chief of Staff",
+  PL: "Project Lead",
   OA: "Sprout",
   DL: "Domain Lead",
   SL: "Solution Lead",
@@ -20,7 +21,15 @@ export const ROLE_NAME: Record<Role, string> = {
   IC: "Individual Contributor",
 };
 
-const RANKS: Record<Role, Agent.Rank> = { AL: "lead", DL: "lead", EA: "chief", IC: "member", OA: "aide", SL: "lead" };
+const RANKS: Record<Role, Agent.Rank> = {
+  EA: "chief",
+  PL: "project",
+  OA: "aide",
+  DL: "lead",
+  SL: "lead",
+  AL: "lead",
+  IC: "member",
+};
 
 // What Sidecar settled of a face stands over what Ink draws from the name.
 export const faceOf = ({ name, born, role, state = "idle", ...look }: FaceOf): Agent => {
@@ -28,8 +37,8 @@ export const faceOf = ({ name, born, role, state = "idle", ...look }: FaceOf): A
   return { name, rank, state, ...(born ? window.InkAvatar.look(born, rank) : {}), ...look };
 };
 
-/** Chief of Staff never sleeps, since they answer whoever is up. */
+/** Chief of Staff and a Project Lead never sleep, since they answer whoever is up. */
 export const isShut = (role: Role | undefined, presence: AgentPresence = "online"): boolean =>
-  role !== "EA" && presence !== "online";
+  role !== "EA" && role !== "PL" && presence !== "online";
 
 export const faceColorOf = (face: FaceOf): Agent.Color => Agent.colorOf(faceOf(face));

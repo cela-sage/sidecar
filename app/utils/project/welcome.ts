@@ -2,10 +2,11 @@ import { andList } from "../../../shared/utils/text.ts";
 import { ConversationBlocks, type ConversationBlock } from "../conversation/blocks.ts";
 import { DraftTalk, type DraftText } from "./talk.ts";
 
-export interface WelcomeOptions {
+export interface HelloOptions {
   /** The leads that did not start. */
   late: string[];
-  talk: DraftText[];
+  /** Who leads the project. */
+  name: string;
 }
 
 const PAST = "welcome-past";
@@ -13,14 +14,19 @@ const LIVE = "welcome-live";
 
 const idOf = ({ text }: DraftText, at: number): string => (text === DraftTalk.LIVE ? LIVE : `${PAST}-${at}`);
 
-/** The talk that set a project up, and what Chief of Staff texts once it is live. */
-const blocksOf = ({ late, talk }: WelcomeOptions): ConversationBlock[] => {
+/** The talk with Chief of Staff that set the project up. */
+const setUp = (talk: DraftText[]): ConversationBlock[] => {
+  const { bareOf } = ConversationBlocks;
+  const past = talk.map((one, at) => bareOf({ id: idOf(one, at), isMine: one.isMine, text: one.text }));
+  return past.some(({ key }) => key === LIVE) ? past : [...past, bareOf({ id: LIVE, text: DraftTalk.LIVE })];
+};
+
+/** What the Project Lead texts first, once the project is live. */
+const hello = ({ late, name }: HelloOptions): ConversationBlock[] => {
   const { bareOf } = ConversationBlocks;
   const names = andList(late);
-  const past = talk.map((one, at) => bareOf({ id: idOf(one, at), isMine: one.isMine, text: one.text }));
   return [
-    ...past,
-    ...(past.some(({ key }) => key === LIVE) ? [] : [bareOf({ id: LIVE, text: DraftTalk.LIVE })]),
+    bareOf({ id: "welcome-hello", text: `hey, i'm ${name}, i lead this project from here` }),
     names
       ? bareOf({
           answers: { options: [{ label: `Start ${names}` }] },
@@ -32,4 +38,4 @@ const blocksOf = ({ late, talk }: WelcomeOptions): ConversationBlock[] => {
   ];
 };
 
-export const ChiefWelcome = { LIVE, PAST, blocksOf };
+export const LeadWelcome = { LIVE, PAST, hello, setUp };

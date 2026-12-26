@@ -37,7 +37,7 @@ const sleepers = (): LiveSession[] =>
       presence === "offline" &&
       !!seat?.project &&
       !seat.probe &&
-      seat.role !== "EA" &&
+      seat.role !== "PL" &&
       seat.role !== "OA" &&
       !!lastActive &&
       Date.now() - lastActive > Env.sleeper.asleepMs,
@@ -114,7 +114,7 @@ const askAll = async (): Promise<void> => {
     await askFiles(project, theirs);
 };
 
-/** Has Chief of Staff ask about what sleeping agents hold: their files once they are many, and how long their conversations stay. */
+/** Has the Project Lead ask about what sleeping agents hold: their files once they are many, and how long their conversations stay. */
 const sweep = (): Promise<void> => sweeping("all", askAll);
 
 export const SleeperSweep = { sweep };

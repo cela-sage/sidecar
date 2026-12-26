@@ -12,7 +12,7 @@ opens it again as that version. macOS replaces nothing there, since the copy is 
 
 What Claude writes there is real, such as the reading of your folders and the rules, and uses your login. `--chats` asks Claude nothing.
 No agent starts: `SIDECAR_LAUNCH=echo` names the one that would, and `tools/try/agents.ts` keeps a sleeping process in its place, so it shows
-as online. Only Chief of Staff answers: `tools/try/chief.ts` takes the messages where its session would and asks Opus for each answer in a
+as online. Only the Project Lead answers: `tools/try/lead.ts` takes the messages where its session would and asks Opus for each answer in a
 `claude -p`, with its role file, its voice, the project's rules, `sidecar brief` and the talk so far. It reads your folders and runs nothing, so it says so when you ask it
 to change something, and a message to any other agent stays unanswered. The window is not signed, so the server takes it for the app because `pnpm try` started both, which
 [Who reaches the API](who-reaches-the-api.md) tells. For agents that all answer, check the branch out and run `pnpm server:restart`,
@@ -31,7 +31,7 @@ and it starts from `env -i` so it carries none of the calling conversation's `CL
 config root is not the default `~/.claude` runs no sweep, because a copy of the config still names your repos and
 conversations, so it dispatches no todo ticket, starts no QA agent, restarts no conversation and runs no git on a ticket's
 worktree, and every timer a plugin sets goes through `sweepEvery` in `lib/sidecar/paths.ts`, as every sweep
-that events start goes through `EventSweep`, so a sweep added later skips a copy too. It starts no conversation either, so a Domain Lead, a Chief of Staff or a `sidecar relay --new` each logs
+that events start goes through `EventSweep`, so a sweep added later skips a copy too. It starts no conversation either, so a Domain Lead, a Project Lead or a `sidecar relay --new` each logs
 `[launch] <title> not started: a test server starts no conversation`. With `SIDECAR_LAUNCH=echo` the server logs `[launch] echo` with the title, agent, model, effort, folder and first prompt
 it would start with as JSON, and hands its caller a made-up key, so a test sees what would start with no agent. The board
 assistant and every other headless pass need your login, which lives with the real config, so `CLAUDE_BIN`

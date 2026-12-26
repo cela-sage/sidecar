@@ -87,14 +87,14 @@ export const hasLanded = ({ at, text }: PromptSent, turns: ConversationTurn[]): 
 export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const sidecar = $sidecar();
   const { busy, presence, turn } = $conversation();
-  const chief = $chief();
+  const { lead: projectLead } = $project();
   const saved = $saved();
   const helpers = $helper();
   const { delivery } = $composer();
   const questions = $questions();
   const shell = $shell();
   const talker = useTalker(() => key.value);
-  const live = useConversation(() => (!key.value || chief.isUnsaid(key.value) ? undefined : key.value));
+  const live = useConversation(() => (!key.value || projectLead.isUnsaid(key.value) ? undefined : key.value));
 
   const isFront = computed(() => key.value === sidecar.sessionKey);
   // A plain function, because the reader pushes into one array, and a computed that returns the same array wakes nobody.
@@ -116,9 +116,11 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     return face && { ...face, state: isThinking ? "thinking" : MASCOT_STATE[live.mascot.value] };
   });
 
-  // What Chief of Staff says first reads as its own, so what Sidecar told it stays out of its chat.
-  const isUntold = (aside: Aside): boolean =>
-    talker.value.role === "EA" && saved.chat.detail !== "verbose" && Asides.isBySidecar(aside);
+  // What a Project Lead or Chief of Staff says first reads as its own, so what Sidecar told it stays out of its chat.
+  const isUntold = (aside: Aside): boolean => {
+    const { role } = talker.value;
+    return (role === "EA" || role === "PL") && saved.chat.detail !== "verbose" && Asides.isBySidecar(aside);
+  };
 
   const folded = computed(() => {
     const from = since();
@@ -192,7 +194,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const pending = computed(() =>
     delivery.sent.filter((one) => one.key === key.value && !hasLanded(one, live.stream.value)),
   );
-  const isRead = computed(() => live.isReplayed.value || chief.isUnsaid(key.value));
+  const isRead = computed(() => live.isReplayed.value || projectLead.isUnsaid(key.value));
 
   watch([() => live.stream.value.length, () => delivery.sent.length], () => {
     for (const one of delivery.sent) if (one.key === key.value && hasLanded(one, live.stream.value)) delivery.drop(one);

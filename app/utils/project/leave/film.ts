@@ -1,18 +1,23 @@
-import { actor, blink, CHIEF, Ease, glance, hop, openStage, ring, share, waking } from "@cela/design/film";
-import type { Act, Film, Glance, Pose } from "@cela/design/film";
+import { actor, blink, Ease, glance, hop, openStage, ring, share, waking } from "@cela/design/film";
+import type { Act, Actor, Film, Glance, Pose, Who } from "@cela/design/film";
 import { jump } from "../film/jump";
 import { leaveChart, type LeaveColumn, type LeaveSeat } from "./chart";
 import { goingHome } from "./home";
 import { greetingAt, type LeavePace, type LeaveStates } from "./pace";
 import { leavingPeople, type Landing } from "./people";
 
+/** A project's lead in the sidebar. */
+export interface LeaveLead {
+  seat: LeaveSeat;
+  who: Who;
+}
+
 export interface LeaveFilm {
-  /** Chief of Staff in the sidebar. */
-  chief: LeaveSeat;
   columns: LeaveColumn[];
   folders: string[];
-  /** The seat of the next project's Chief of Staff, once the user goes on to one. */
-  nextOf: () => LeaveSeat | undefined;
+  lead: LeaveLead;
+  /** The lead of the next project, once the user goes on to one. */
+  nextOf: () => LeaveLead | undefined;
   pace: LeavePace;
   /** Asked on every frame, because how long a removal takes is the server's to say. */
   statesOf: () => LeaveStates;
@@ -27,8 +32,8 @@ const BEAT = 4.6;
 const WAKES = 0.66;
 
 /**
- * The first run backwards. The organization jumps out of the sidebar into its chart, everyone runs back into Chief of
- * Staff as they are removed, and the ink lets the project's folders out again.
+ * The first run backwards. The organization jumps out of the sidebar into its chart, everyone runs back into its lead
+ * as they are removed, and the ink lets the project's folders out again.
  */
 export const leave = (root: HTMLElement, options: LeaveFilm): Film => {
   const { folders, nextOf, pace, statesOf } = options;
@@ -44,19 +49,20 @@ export const leave = (root: HTMLElement, options: LeaveFilm): Film => {
     people: people.map((one) => ({ ...one, seat: seated(one.seat) })),
   }));
   const chart = leaveChart(columns, stage);
-  const { at: top, size } = chart.chief;
-  const seat = seated(options.chief);
+  const { at: top, size } = chart.lead;
+  const seat = seated(options.lead.seat);
   const people = leavingPeople(stage, { chart, columns, pace });
-  const chief = actor(stage.cast, CHIEF);
+  const lead = actor(stage.cast, options.lead.who);
+  let nextLead: Actor | undefined;
   const count = columns.flatMap((one) => one.people).length;
   const wave = greetingAt(count);
   const nextSeat = (): LeaveSeat | undefined => {
     const next = nextOf();
-    return next && seated(next);
+    return next && seated(next.seat);
   };
   const home = goingHome(stage, {
-    chief: { at: top, radius: (size / 32) * 15 },
     folders,
+    melted: { at: top, radius: (size / 32) * 15 },
     scene: root,
     seatOf: nextSeat,
   });
@@ -111,14 +117,21 @@ export const leave = (root: HTMLElement, options: LeaveFilm): Film => {
     };
   };
 
+  const wake = ({ seat: from, who }: LeaveLead, now: number): void => {
+    const {
+      at: [x, y],
+      size: width,
+    } = seated(from);
+    nextLead ??= actor(stage.cast, who);
+    nextLead.act({ ...waking(now), color: 1, size: width, x, y });
+  };
+
   const render = (now: number): void => {
     pace.hear(now, statesOf());
     const closing = now - pace.closingAt();
-    const next = closing > 0 ? nextSeat() : undefined;
-    if (next && closing >= WAKES) {
-      const [x, y] = next.at;
-      chief.act({ ...waking(closing - WAKES), color: 1, size: next.size, x, y });
-    } else chief.act(standing(now));
+    const next = closing >= WAKES ? nextOf() : undefined;
+    lead.act(standing(now));
+    if (next) wake(next, closing - WAKES);
     stage.pool([...people.render(now), ...home.render(now - pace.meltingAt(), closing)]);
   };
   return { length: HOURS, render };

@@ -2,6 +2,7 @@
 import { Icon } from "@cela/design";
 import type { LatestMessage } from "~~/shared/types/conversation/status";
 import type { Mark } from "~/utils/org";
+import { HelperSays } from "~/utils/helper/says";
 
 const { project } = defineProps<{ project: string }>();
 
@@ -37,12 +38,12 @@ const mark = computed((): Mark => {
 <template>
   <OrgRow
     v-if="room"
-    data-region="chief-room"
+    data-region="lead-room"
     is-channel
     :is-front="nav.isAt({ kind: 'channel', slug })"
     :latest="latest"
     :mark="mark"
-    :name="room.title"
+    :name="HelperSays.ROOM"
     @open="nav.go({ kind: 'channel', slug })"
     @pointerenter="channel.warm(slug)"
   >

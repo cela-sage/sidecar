@@ -11,7 +11,7 @@ export interface PromptSent {
 export interface DeliverOptions {
   key: string;
   send: () => Promise<Delivery>;
-  /** What the user wrote, which starts Chief of Staff where it has no conversation yet. */
+  /** What the user wrote, which starts the Project Lead where it has no conversation yet. */
   text?: string;
 }
 
@@ -23,7 +23,7 @@ export interface MessageBody {
 /** What went to each conversation, until its chat shows it. */
 export const $delivery = defineStore(() => {
   const sidecar = $sidecar();
-  const chief = $chief();
+  const { lead: projectLead } = $project();
   const { busy } = $conversation();
   const draft = $draft();
   const { run: sendMessage } = useAction(api.conversation.message);
@@ -45,20 +45,20 @@ export const $delivery = defineStore(() => {
     wakingKey.value !== at &&
     sent.value.some((one) => one.key === at && !one.isQueued && !SlashCommand.parse(one.text));
 
-  // What was sent before Chief of Staff had a conversation moves to the one it starts.
-  const startChief = async (at: string, text: string): Promise<boolean> => {
+  // What was sent before the Project Lead had a conversation moves to the one it starts.
+  const startLead = async (at: string, text: string): Promise<boolean> => {
     wakingKey.value = at;
-    const reply = await chief.start(text);
+    const reply = await projectLead.start(text);
     wakingKey.value = undefined;
     const to = reply.started && reply.key;
-    if (!reply.started) draft.fail(at, failSentence("Chief of Staff did not start", reply.reason));
+    if (!reply.started) draft.fail(at, failSentence(`${projectLead.look.name} did not start`, reply.reason));
     if (to) sent.value = sent.value.map((one) => (one.key === at ? { ...one, key: to } : one));
     return reply.started;
   };
 
   const deliver = async ({ key, send, text = "" }: DeliverOptions): Promise<boolean> => {
     draft.retry(key);
-    if (chief.isUnsaid(key)) return startChief(key, text);
+    if (projectLead.isUnsaid(key)) return startLead(key, text);
     wakingKey.value = isOffline(sidecar.sessions, key) ? key : undefined;
     const failure = await Deliveries.failure(send());
     wakingKey.value = undefined;

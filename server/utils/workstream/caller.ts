@@ -99,8 +99,8 @@ interface Outside {
 }
 
 const outsideOf = ({ who, seated, asked }: Outside): string =>
-  who === "EA"
-    ? `a Chief of Staff answers for ${seated} only, so --project ${asked} is refused, and ${asked}'s own Chief of Staff takes it`
+  who === "PL"
+    ? `a Project Lead answers for ${seated} only, so --project ${asked} is refused, and ${asked}'s own Project Lead takes it`
     : `you act inside ${seated} only, so --project ${asked} is refused`;
 
 const projectOf = ({ caller, asked }: CallerProjectOptions): string | undefined => {

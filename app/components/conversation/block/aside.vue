@@ -1,7 +1,7 @@
 <script lang="ts">
 import { AgentAvatar, Icon, Tooltip } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
-import type { Cast, Speaker } from "~/utils/channel/cast";
+import type { Cast } from "~/utils/channel/cast";
 import type { Aside } from "~/utils/conversation/aside";
 import type { Channel } from "~~/shared/types/channel";
 
@@ -40,21 +40,19 @@ const faces = computed(() =>
     .slice(0, FACES),
 );
 
-const calledOf = ({ kind, name }: Speaker): string => (kind === "assistant" ? ROLE_NAME.EA : name);
-
 const talked = computed(() => {
   if (aside.kind !== "talk") return "";
   const { name } = talker.value;
   if (aside.verdict) return `You said ${aside.verdict}`;
   if (aside.isAnswer) return `You answered ${name}`;
-  const others = speakers.value.length ? speakers.value.map(calledOf) : ["Someone"];
+  const others = speakers.value.length ? speakers.value.map(({ name }) => name) : ["Someone"];
   return `${andList([...others, name])} talked`;
 });
 const place = computed(() => (aside.kind === "talk" ? Tasks.nameOf(sidecar.catalogue, aside.slug).name : ""));
 const wrote = computed(() => {
   if (aside.kind !== "notes") return "";
   const [speaker] = speakers.value;
-  const by = speaker ? calledOf(speaker) : aside.by;
+  const by = speaker ? speaker.name : aside.by;
   const many = aside.notes.length > 1 ? `${aside.notes.length} notes` : "a note";
   return by ? `${by} left ${talker.value.name} ${many}` : `${talker.value.name} got ${many}`;
 });

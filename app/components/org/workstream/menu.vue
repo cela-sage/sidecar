@@ -21,7 +21,7 @@ const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.valu
 const hasLower = computed(() => isArchived.value || !!online.value.length);
 const offlineTip = computed(() => {
   const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
-  return `Puts ${names} to sleep. The Domain Lead, the Solution Lead and your Chief of Staff stay. Undo · ⌘Z`;
+  return `Puts ${names} to sleep. The Domain Lead, the Solution Lead and your Project Lead stay. Undo · ⌘Z`;
 });
 
 const openFor = (event: MouseEvent, meta: TaskMeta): void => {

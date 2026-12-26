@@ -1,9 +1,11 @@
-import { actor, openStage, show } from "@cela/design/film";
+import { actor, openStage, show, waking } from "@cela/design/film";
 import type { Actor, Film, Who } from "@cela/design/film";
 import { FLIGHT, jump, SETTLE } from "./jump";
 import type { Jump } from "./jump";
 
 export interface Move extends Jump {
+  /** It wakes up where it stands before it jumps, out of who stood there. */
+  isNew?: boolean;
   /** The avatar that sits where it lands. */
   seat: HTMLElement;
   who: Who;
@@ -36,7 +38,7 @@ export const open = (root: HTMLElement, { leaving, moves }: OpenFilm): Film => {
     for (const mover of movers) {
       const isSeated = now >= mover.land + SETTLE;
       mover.seat.style.visibility = isSeated ? "" : "hidden";
-      mover.actor.act({ ...jump(mover, now), opacity: isSeated ? 0 : 1 });
+      mover.actor.act({ ...(mover.isNew ? waking(now) : {}), ...jump(mover, now), opacity: isSeated ? 0 : 1 });
     }
   };
   return { length, render };

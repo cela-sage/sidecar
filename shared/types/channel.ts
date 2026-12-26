@@ -50,7 +50,7 @@ export interface ChannelPost {
   by: string;
   text: string;
   thread?: string;
-  /** What a little Chief of Staff sent with its words. */
+  /** What a little one sent with its words. */
   attached?: MessageAttachment[];
   broadcast?: true;
   finished?: true;
