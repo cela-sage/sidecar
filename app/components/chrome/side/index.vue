@@ -24,6 +24,7 @@ watch(
       <kbd class="ink-kbd">⌘⇧F</kbd>
     </button>
     <OrgTree />
+    <OrgRises />
     <UpdateRow />
   </div>
 </template>
