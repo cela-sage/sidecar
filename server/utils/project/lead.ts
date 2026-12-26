@@ -1,4 +1,3 @@
-import { homedir } from "node:os";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { Started } from "../../../shared/types/conversation/spawn.ts";
@@ -72,7 +71,7 @@ const launch = async ({ from, text, slug, where }: Launching): Promise<Started> 
   const ran = await Roles.launch({
     seat: seatIn(where?.key),
     ...filled({ agent }),
-    ...(where ? {} : { cwd: homedir(), voice: CHIEF_VOICE }),
+    ...(where ? {} : { voice: CHIEF_VOICE }),
     prompt,
     by: from ?? "YOU",
     isHis: !from,
