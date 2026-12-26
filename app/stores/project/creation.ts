@@ -1,3 +1,5 @@
+import type { Agent } from "@cela/design";
+import { until } from "@vueuse/core";
 import type { ProjectCreated } from "~~/server/utils/project/edit";
 import type { VoicePick } from "~~/shared/utils/project";
 import type { AgentLook } from "~~/shared/types/look";
@@ -25,6 +27,12 @@ export interface Creation {
   project: ProjectCreated;
 }
 
+/** Where the Project Lead is on the last screen: not there yet, named by Chief of Staff, on its way out of it, or standing there. */
+export type LeadPlace = "away" | "coming" | "here" | "named";
+
+// Its color is most often known by then, and a picture picked at the last moment is still looked at.
+const DRESS_MS = 12_000;
+
 export const $creation = defineStore(() => {
   const editor = $editor();
   const rules = $rules();
@@ -34,6 +42,8 @@ export const $creation = defineStore(() => {
   const front = $frontProject();
   const made = ref<Creation>();
   const isMaking = ref(false);
+  const isDressed = ref(false);
+  const place = ref<LeadPlace>("away");
   const refusal = ref<string>();
   const { run: spawn } = useAction(api.conversation.spawn);
   const { run: createProject } = useAction(api.project.create);
@@ -41,6 +51,18 @@ export const $creation = defineStore(() => {
   const isSettled = computed(() => !!made.value?.leads.every(({ state }) => state === "failed" || state === "started"));
 
   const late = computed(() => (isSettled.value && made.value?.leads.filter(({ state }) => state === "failed")) || []);
+
+  const own = computed(() => {
+    const project = made.value?.project;
+    return task.projects.find(({ key }) => key === project?.key)?.lead ?? project?.lead;
+  });
+  const face = computed((): Agent => projectLeadFace(own.value));
+  const isUp = computed(() => isSettled.value && isDressed.value && !late.value.length);
+
+  const dress = async (): Promise<void> => {
+    await until(() => !!own.value && !!Palette.wornBy(own.value)).toBe(true, { timeout: DRESS_MS });
+    isDressed.value = true;
+  };
 
   const startLead = async (lead: LeadStart): Promise<void> => {
     lead.state = "starting";
@@ -106,6 +128,7 @@ export const $creation = defineStore(() => {
     made.value = { leads: leadsOf(project, editor.draft.domains), project };
     $orgOrder().begin(project);
     await task.reloadProjects();
+    void dress();
     await startAll(made.value.leads);
   };
 
@@ -124,9 +147,11 @@ export const $creation = defineStore(() => {
   const clear = (): void => {
     made.value = undefined;
     refusal.value = undefined;
+    isDressed.value = false;
+    place.value = "away";
   };
 
   const retry = (): Promise<void> => startAll(late.value);
 
-  return { clear, create, isMaking, isSettled, land, late, made, refusal, retry };
+  return { clear, create, face, isMaking, isSettled, isUp, land, late, made, place, refusal, retry };
 });

@@ -23,6 +23,8 @@ export interface StageLine {
 const line = (text: string, at = 0): StageLine => ({ at, text });
 const talk = (text: string, at = 0): StageLine => ({ at, isTalk: true, text });
 
+// The film that brings everyone in is nearly over by then.
+const FILMED = 2;
 // The second thing said waits until the first has been read.
 const SECOND = 1.3;
 
@@ -113,11 +115,17 @@ export const $lines = defineStore(() => {
   };
 
   const ofRunning = (): StageLine[] => {
-    const { isMaking, isSettled, late, made, refusal } = creation;
+    const { face, isMaking, isSettled, isUp, late, made, place, refusal } = creation;
     if (refusal) return [line("hmm, that didn't work"), line(refusal, 0.4)];
     const [first] = late;
     if (first) return [line(`${first.lead} didn't wake up`), line(first.failure ?? "want me to try again?", 0.4)];
-    if (isSettled) return [talk(DraftTalk.LIVE, 2)];
+    const at = Motion.isReduced() ? 0 : FILMED;
+    if (isSettled && !isUp) return [line(`one sec, ${face.name} is getting dressed`, at)];
+    if (isUp)
+      return [
+        talk("and we're live 🎉", at),
+        ...(place === "away" ? [] : [talk(`${face.name} leads it from here`, at)]),
+      ];
     const starting = made?.leads.find(({ state }) => state === "starting");
     if (starting) return [line(`waking up ${starting.lead}`, 1.2)];
     const [writing] = rules.coming;
