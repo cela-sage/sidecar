@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.359.0
+
+### Added
+
+- `pnpm backup` keeps a copy of your projects, agents and chats, and `pnpm restore` puts it back ([#132](../../pull/132))
+
 ## 0.358.0
 
 ### Added
