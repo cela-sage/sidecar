@@ -42,7 +42,7 @@ const pick = (version: FileVersion): void => {
 };
 
 const ageOf = (version: FileVersion): string => {
-  return version.at ? relativeAge(new Date(version.at).toISOString()) : "";
+  return version.at ? When.age(version.at) : "";
 };
 
 // The baseline belongs to the first version, so its sentence rides there rather than on every tab.

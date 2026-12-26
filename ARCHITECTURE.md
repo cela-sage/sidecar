@@ -186,7 +186,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **3. A comment on an artifact going back to its author.**
 
-1. Comment mode in `app/composables/comment/mode.ts` puts the pick in the prompt, and `usePickThreads` in `app/composables/pick-threads.ts` saves its thread to `server/api/artifacts/[slug]/review.post.ts` before the message goes.
+1. Comment mode in `app/composables/comment/pick.ts` puts the pick in the prompt, and `usePickThreads` in `app/composables/pick-threads.ts` saves its thread to `server/api/artifacts/[slug]/review.post.ts` before the message goes.
 2. `server/utils/comment/seed.ts` keeps the thread in the database, in the `rv:seed` block of a `.md` in the artifacts folder or on the Web artifact's record.
 3. The message names each saved thread and takes walk 1 to the conversation in front.
 

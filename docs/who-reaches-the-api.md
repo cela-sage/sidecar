@@ -75,7 +75,7 @@ page check and after the body validates, so a plain request or a broken rule nev
 so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
 doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing
 the prompt, and anything else, a missing helper or 60 seconds with no answer refuses too, and the page says which. What asks
-and the prompt's words live in `shared/utils/owner-asks.ts`, and the refusals in `server/utils/owner.ts`. One prompt opens at
+and the prompt's words live in `shared/utils/owner.ts`, and the refusals in `server/utils/owner.ts`. One prompt opens at
 a time. Allow once stays one press. `SIDECAR_OWNER_CHECK` names the program and `SIDECAR_OWNER_MS` the wait. `Sidecar --check` says whether it could ask, with no
 prompt, and the server runs it once at boot and writes the answer to `server.log`, `GET /api/owner` and `sidecar status`,
 because a server in a Background session would refuse every touch. This guards the routes and not the files, because an agent runs as the same user and can edit a settings file or
@@ -96,13 +96,13 @@ post, the reader, the four ticket views and Files frame it with `sandbox="allow-
 `allow-same-origin`, and every page, SVG or XML document `/artifact/<slug>`, `files/raw` or `/uploads` serves answers
 `frame-ancestors 'self'; sandbox allow-scripts allow-forms`, so one opened straight in a window has no origin either. A PDF
 keeps no such header, because the sandbox would stop the browser's PDF viewer, and a `fetch` of the raw file ignores it.
-`server/utils/framed-page.ts` puts the framed page's agent first in the document, `lib/web/page/framed.ts` bundled at
+`server/utils/frame.ts` puts the framed page's agent first in the document, `lib/web/page/framed.ts` bundled at
 build by `tools/framed-agent/module.ts`, on every `/artifact/` page and on `files/raw` or `/uploads` when
 `?framed=<theme>` asks, so a raw page's source stays as written. The agent gives back what the sandbox took: the app's
 theme, no second theme toggle, `localStorage` and `sessionStorage` held in memory, a pinch that zooms the frame, an Esc
 that closes the preview, and links.
 
-The reader talks to the page by messages only. `useFramedPage` in `app/composables/frame.ts` reads a message only from
+The reader talks to the page by messages only. `useFramedPage` in `app/composables/frame/page.ts` reads a message only from
 the frame it holds and parses it with `lib/web/page/said.ts`, and it carries the comment pick with its rings and
 selections, the page's height, marks, anchors and pending edits, keys, find in page, notebook cells, a fragment link
 scrolled into the reader's pane, and Files' zoom and paired scroll. The page's own script can post as its agent, so every

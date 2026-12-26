@@ -1,8 +1,9 @@
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { uniq } from "es-toolkit";
 import type { Moved } from "../../shared/types/conversation/status.ts";
 import { readTextSafe } from "../file.ts";
-import { lines, strip } from "../text.ts";
+import { splitLines } from "../text.ts";
 import { configRoot } from "../sidecar/paths.ts";
 import { Env } from "../env.ts";
 
@@ -15,9 +16,8 @@ const fileOf = (sid = Env.claude.session): string => (sid ? join(home(), `${PREF
 const keyOf = (name: string): string => (name.startsWith(PREFIX) ? name.slice(PREFIX.length) : "");
 
 const entries = (sid?: string): string[] => {
-  const seen = new Set<string>();
-  for (const line of lines(readTextSafe(fileOf(sid)) ?? "")) if (strip(line)) seen.add(strip(line));
-  return [...seen];
+  const names = splitLines(readTextSafe(fileOf(sid)) ?? "").map((line) => line.trim());
+  return uniq(names.filter(Boolean));
 };
 
 const record = (entry: string, sid?: string): void => {

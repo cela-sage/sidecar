@@ -1,5 +1,4 @@
 import { stemOf } from "../../../lib/file.ts";
-import { pyJson, pyStr } from "../../../lib/text.ts";
 import { Resolve } from "../artifact/slug.ts";
 import { Threads } from "./thread.ts";
 
@@ -16,10 +15,10 @@ const comments = ({ given, text = "", reply, resolve, json }: CommentsAsk): stri
   const n = reply ?? resolve;
   if (n) {
     const thread = Threads.reply({ path, n, body: text, resolve: !reply });
-    return [`#${pyStr(thread.n)} is now ${pyStr(thread.status)}`];
+    return [`#${thread.n} is now ${thread.status}`];
   }
   const doc = Threads.read(path);
-  return [json ? pyJson({ value: doc, ascii: false, indent: 2 }) : Threads.render(doc, stemOf(path))];
+  return [json ? JSON.stringify(doc, undefined, 2) : Threads.render(doc, stemOf(path))];
 };
 
 export const Commands = { comments };

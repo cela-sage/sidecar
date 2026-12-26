@@ -209,12 +209,12 @@ const open = async ({ kernel, onClose, onMessage, path }: JupyterKernelOptions):
 };
 
 // A server that ignores SIGTERM keeps Sidecar's process alive for good, so it gets a grace and then SIGKILL.
-const stop = async (graceMs = 5_000): Promise<void> => {
+const stop = async (): Promise<void> => {
   const held = await server?.catch(() => undefined);
   server = undefined;
   if (!held) return;
   held.child.kill();
-  const force = setTimeout(() => held.child.kill("SIGKILL"), graceMs);
+  const force = setTimeout(() => held.child.kill("SIGKILL"), 5_000);
   await held.exited;
   clearTimeout(force);
   held.child.stderr?.destroy();

@@ -51,4 +51,4 @@ const ofTurn = ({ attached, kind, text }: SpokenTurn): Bubble[] => {
   return text || attached?.length ? [wholeOf(text)] : [];
 };
 
-export const Bubbles = { of, ofTurn };
+export const Bubbles = { ofTurn };

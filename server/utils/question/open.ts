@@ -12,7 +12,6 @@ export interface AskedQuestion {
 }
 
 export interface WaitOptions {
-  holdMs?: number;
   signal?: AbortSignal;
 }
 
@@ -72,7 +71,7 @@ const open = (): AskedQuestion[] => [...asked.values()];
 
 const sinceOf = (ref: string): number => askedAt.get(ref) ?? Date.now();
 
-const wait = (ref: string, { holdMs = HOLD_MS, signal }: WaitOptions = {}): Promise<QuestionAnswers | undefined> =>
+const wait = (ref: string, { signal }: WaitOptions = {}): Promise<QuestionAnswers | undefined> =>
   new Promise((done) => {
     const kept = held.get(ref);
     if (kept) {
@@ -86,7 +85,7 @@ const wait = (ref: string, { holdMs = HOLD_MS, signal }: WaitOptions = {}): Prom
       if (waiters.get(ref) === finish) waiters.delete(ref);
       done(answers);
     };
-    const timer = setTimeout(finish, holdMs);
+    const timer = setTimeout(finish, HOLD_MS);
     waiters.set(ref, finish);
     signal?.addEventListener("abort", () => finish(), { once: true });
   });
@@ -96,10 +95,9 @@ const questionsOf = (ref: string): Question[] => asked.get(ref)?.questions ?? []
 export interface QuestionGiveOptions {
   ref: string;
   answers: QuestionAnswers;
-  graceMs?: number;
 }
 
-const give = ({ ref, answers, graceMs = GRACE_MS }: QuestionGiveOptions): Promise<boolean> =>
+const give = ({ ref, answers }: QuestionGiveOptions): Promise<boolean> =>
   new Promise((done) => {
     const waiting = waiters.get(ref);
     if (waiting) {
@@ -109,7 +107,7 @@ const give = ({ ref, answers, graceMs = GRACE_MS }: QuestionGiveOptions): Promis
     const timer = setTimeout(() => {
       held.delete(ref);
       done(false);
-    }, graceMs);
+    }, GRACE_MS);
     held.set(ref, {
       answers,
       take: () => {

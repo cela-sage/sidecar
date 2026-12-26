@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
 import { listDir, readJsonRecord, readTextSafe, writeAtomic } from "../../../../lib/file.ts";
-import { configRoot, Sidecar } from "../../../../lib/sidecar/paths.ts";
+import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 import { ReviewPastKind } from "../../../../shared/types/review.ts";
 import { keyOf } from "../../conversation/list/paths.ts";
 import { reviewEdited } from "../edited.ts";
@@ -54,17 +54,10 @@ const queues = new Map<string, Promise<unknown>>();
 
 const home = (): string => join(Sidecar.home(), "review");
 
-// A review begun in turn-diff's folder carries on there, so its history is not split across two.
-const legacyHome = (): string => join(configRoot(), "turn-diff");
-
-const dirOf = (session: string): string => {
-  const fresh = join(home(), session);
-  const legacy = join(legacyHome(), session);
-  return !existsSync(join(fresh, FILE)) && existsSync(join(legacy, FILE)) ? legacy : fresh;
-};
+const dirOf = (session: string): string => join(home(), session);
 
 const sessionOf = (key: string): string | undefined =>
-  key ? [home(), legacyHome()].flatMap(listDir).find((name) => name.startsWith(key)) : undefined;
+  key ? listDir(home()).find((name) => name.startsWith(key)) : undefined;
 
 const of = (session: string): Book => {
   const held = books.get(session);

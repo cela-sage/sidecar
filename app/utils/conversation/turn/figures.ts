@@ -79,7 +79,6 @@ const rowMeta = ({ startedAt, tokens: spent }: RunningRow, now: number): string 
 export const TurnFigures = {
   liveTip,
   rowMeta,
-  span,
   workedFor,
   workedWhole,
 };

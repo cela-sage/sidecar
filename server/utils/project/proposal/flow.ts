@@ -9,7 +9,6 @@ import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import * as Events from "../../../db/events.ts";
 import { ProjectEdit } from "../edit.ts";
-import { RuleBeside } from "../../rule/beside.ts";
 import { Domains } from "../domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { ProjectLogo } from "../logo/index.ts";
@@ -163,12 +162,10 @@ const unread = ({ reads }: ProjectProposal): string =>
   ["No folder could be read", ...reads.flatMap(({ failure }) => failure ?? []).slice(0, 1)].join(". ");
 
 const run = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
-  const startedAt = Date.now();
   job.phase = "reading";
   told(job);
   await readAll(job, signal);
   if (signal.aborted) return;
-  job.readMs ??= Date.now() - startedAt;
   if (!job.reads.some((one) => one.state === "read")) throw new Error(unread(job));
   await propose(job, signal);
 };
@@ -197,7 +194,6 @@ const created = (fields: Pick<ProjectProposal, "reads"> & Partial<ProjectProposa
     domains: [],
     teams: [],
     rule: { state: "drafting" },
-    seatChars: RuleBeside.chars(),
     ...fields,
   };
   jobs.set(job.id, job);
@@ -257,7 +253,6 @@ const readAgain = (id: string, { folders }: Asked): ProjectProposal => {
   const job = of(id);
   const kept = new Map(job.reads.map((one) => [one.path, one]));
   job.reads = [...folders.map((path) => kept.get(path) ?? waiting(path)), ...job.reads.filter(isWorkstream)];
-  delete job.readMs;
   delete job.isRetry;
   launched(job);
   return job;

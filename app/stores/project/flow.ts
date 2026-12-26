@@ -132,7 +132,6 @@ export const $flow = defineStore(() => {
     phase,
     place,
     renamingDomain,
-    saveProject,
     staleTip,
     step,
     updateHint,

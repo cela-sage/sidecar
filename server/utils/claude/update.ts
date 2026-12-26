@@ -15,7 +15,7 @@ import { ClaudeProven } from "./proven.ts";
 import { ClaudeStates } from "./state.ts";
 import { claudeUpdater } from "./origin/updater.ts";
 
-const { change, checked, read } = ClaudeStates;
+const { change, read } = ClaudeStates;
 const foundAt = new Map<string, number>();
 let reading: DownloadReader | undefined;
 let stuckOn: string | undefined;
@@ -39,9 +39,9 @@ const look = async (): Promise<ClaudeState> => {
     latest === state.latest &&
     isNew === state.isNew &&
     isAutomatic === state.isAutomatic;
-  if (isSame) return checked();
+  if (isSame) return state;
   const failure = latest === stuckOn ? state.failure : undefined;
-  return change({ agreed: ClaudeBook.agreed(), failure, installed, latest, isNew, isAutomatic, checkedAt: Date.now() });
+  return change({ agreed: ClaudeBook.agreed(), failure, installed, latest, isNew, isAutomatic });
 };
 
 const update = async (version: string, isAsked: boolean): Promise<void> => {

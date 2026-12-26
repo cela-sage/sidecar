@@ -8,7 +8,6 @@ import {
   type TicketFields,
 } from "../../shared/types/workstream/state.ts";
 import { filled } from "../../shared/utils/filled.ts";
-import { pad } from "../text.ts";
 
 const StampField = [
   "slug",
@@ -66,7 +65,7 @@ const fields = (head: string): StampFields => {
 const write = (text: string, patch: StampFields): string => {
   const merged: StampFields = { ...fields(text), ...patch };
   const body = StampField.filter((key) => merged[key])
-    .map((key) => `${pad(`${key}: `, 9)}${merged[key]}`)
+    .map((key) => `${`${key}: `.padEnd(9)}${merged[key]}`)
     .join("\n");
   const block = `<!-- artifact\n${body}\n-->`;
   if (BLOCK.test(text)) return text.replace(BLOCK, () => block);

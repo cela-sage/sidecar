@@ -127,7 +127,7 @@ changed since. While the agent works all of this waits. The server tells an agen
 conversation, at once when it runs, or as its next turn begins.
 
 A message that fails with "Not logged in · Please run /login" runs again by itself once a login lands, in
-`hooks/login.ts`. Claude Code reads a new login on the next message, a spare process from before the login
+`hooks/account.ts`. Claude Code reads a new login on the next message, a spare process from before the login
 included, but it never runs the failed one again. So when a main-loop turn ends in an error while
 `$.session.authorize()` holds no login, the mod keeps that message and asks every 3 seconds, and the first answer
 with a login submits it again as your words. A later message that gets an answer drops it, so nothing runs twice.
@@ -153,7 +153,7 @@ about 100 awake hours WindowServer ran out of ports and macOS logged the user ou
 Typing in a terminal never switches Sidecar to that conversation: a page follows a key only while it already shows it.
 
 What Sidecar sends a session, notes and Stop alike, opens on a `[[sidecar]]` line
-(`[[cc-sidecar]]` and `[[mode-relay v1]]` before it, still read) and reaches Claude Code as a peer message.
+(`[[cc-sidecar]]` and `[[mode-relay v1]]` in transcripts from before October 2026) and reaches Claude Code as a peer message.
 The line carries `slug=<slug>` when the message is about a workstream and `from=<key>` when another conversation sent it.
 The sender is an explicit `from` on `sendToInbox` and `deliver`: the CLI passes its own conversation, read from
 `CLAUDE_CODE_SESSION_ID` at its edge, the server passes an agent's key for an agent's post, and what you send from the

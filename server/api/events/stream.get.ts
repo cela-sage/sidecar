@@ -1,5 +1,4 @@
 import * as Events from "~~/server/db/events.ts";
-import { EventListeners } from "~~/server/utils/event";
 
 // Each message is named after its topic with its offset as id, so a reconnect resumes it, and ready hands a consumer with no event yet its offset.
 export default defineEventHandler((event): Promise<void> => {
@@ -19,11 +18,7 @@ export default defineEventHandler((event): Promise<void> => {
   };
 
   const stop = Events.subscribe(emit);
-  const leave = EventListeners.join();
-  stream.onClosed(() => {
-    stop();
-    leave();
-  });
+  stream.onClosed(stop);
   emit();
   void stream.push({ id: String(offset), event: "ready", data: String(offset) });
   return stream.send();

@@ -24,7 +24,6 @@ export interface Conversation {
   /** The snapshot has been read and replayed, so `mascot` acts out the open call and not an empty start. */
   isReplayed: Ref<boolean>;
   hasOlder: ComputedRef<boolean>;
-  isLoadingOlder: Ref<boolean>;
   older: () => Promise<boolean>;
 }
 
@@ -45,7 +44,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const before = ref<number>();
   const { run: readNewest } = useAction(api.conversation.newest);
   const { run: readOlder } = useAction(api.conversation.older);
-  const isLoadingOlder = ref(false);
+  let isLoadingOlder = false;
   const hasOlder = computed(() => !!before.value);
 
   let source: EventSource | undefined;
@@ -80,7 +79,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     isReplayed.value = true;
     if (!page) return;
     reader.reset();
-    isLoadingOlder.value = false;
+    isLoadingOlder = false;
     before.value = page.before;
     read(reader, page.turns);
     if (!busy.keys[key]?.doing && session.value?.status !== "busy") reader.settle();
@@ -92,7 +91,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     disconnect();
     reader.reset();
     before.value = undefined;
-    isLoadingOlder.value = false;
+    isLoadingOlder = false;
     isReplayed.value = false;
     if (key) await load(key);
   };
@@ -100,12 +99,12 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const older = async (): Promise<boolean> => {
     const key = keyOf();
     const cursor = before.value;
-    if (!key || !cursor || isLoadingOlder.value) return false;
+    if (!key || !cursor || isLoadingOlder) return false;
     const mine = ticket;
-    isLoadingOlder.value = true;
+    isLoadingOlder = true;
     const page = await readOlder(key, cursor).catch(() => undefined);
     if (mine !== ticket) return false;
-    isLoadingOlder.value = false;
+    isLoadingOlder = false;
     if (!page) return false;
     const earlier = createReader();
     read(earlier, page.turns);
@@ -145,7 +144,6 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     hasOlder,
     isAwaiting: reader.isAwaiting,
     isBehind,
-    isLoadingOlder,
     isReplayed,
     mascot: reader.mascot,
     mode: reader.mode,

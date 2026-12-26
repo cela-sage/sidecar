@@ -43,8 +43,6 @@ export const deslug = (slug: string): string => {
   return capital(words) || slug;
 };
 
-export const relativeAge = (stamp?: string, now: number = Date.now()): string => When.age(stamp, now);
-
 export interface PastLineOptions {
   at?: Moment;
   branch?: string;

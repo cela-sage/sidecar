@@ -1,5 +1,5 @@
 export { Callout } from "./callout.ts";
-export { BlockTone, EditorNodes } from "./nodes.ts";
+export { EditorNodes } from "./nodes.ts";
 export { Proposal } from "./proposal.ts";
 export { EditorCommand, type EditorKind, type EditorMark } from "./commands.ts";
 export { EditorComponents } from "./components.ts";

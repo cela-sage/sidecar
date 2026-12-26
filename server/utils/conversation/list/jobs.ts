@@ -105,8 +105,6 @@ const liveBySession = (): Map<string, Record<string, unknown>> => {
   return out;
 };
 
-/* The CLI derives the lane from more than the file holds, so a job read straight off disk can
-   disagree with what `claude agents` shows. Such a row is marked derived rather than passed off. */
 const entryOnDisk = (name: string, live: Map<string, Record<string, unknown>>): JobEntry | undefined => {
   if (!isKey(name)) return undefined;
   const record = jobStateOf(name);
@@ -124,7 +122,7 @@ const entryOnDisk = (name: string, live: Map<string, Record<string, unknown>>): 
     cwd: Json.text(record.cwd),
     name: Json.text(record.name),
     detail: detailOf(record),
-    lane: { name: lane(record.state), derived: true },
+    lane: { name: lane(record.state) },
     pid: pid && Processes.isAlive(pid) ? pid : undefined,
     status: pid && Processes.isAlive(pid) ? statusOf(held?.status) : undefined,
     needs: Json.text(record.needs),

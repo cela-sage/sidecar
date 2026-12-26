@@ -6,7 +6,6 @@ import type { Download } from "../../shared/types/download.ts";
 const state: ZodType<ClaudeState> = z.object({
   installed: z.object({ version: z.string(), installedAt: z.number().optional() }).optional(),
   latest: z.string().optional(),
-  checkedAt: z.number().optional(),
   isUpdating: z.boolean(),
   failure: z.string().optional(),
   isNew: z.boolean(),

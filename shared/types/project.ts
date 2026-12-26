@@ -71,7 +71,6 @@ export interface ProjectProposal {
   domains: ProposedDomain[];
   teams: ProposedTeam[];
   rule: ProposedRule;
-  seatChars: number;
   project?: string;
   /** What a project that is not made yet could be called, and the icon it could have. */
   face?: ProposedFace;
@@ -79,12 +78,6 @@ export interface ProjectProposal {
   suggestions?: ChartSuggestion[];
   failure?: string;
   isRetry?: boolean;
-  readMs?: number;
-}
-
-export interface OnboardEdits {
-  emojis?: Record<string, string>;
-  homes?: Record<string, string>;
 }
 
 export interface OnboardDocument {
@@ -111,11 +104,7 @@ export interface FolderScan {
   path: string;
   name: string;
   exists: boolean;
-  isGit: boolean;
-  hasClaude: boolean;
-  hasReadme: boolean;
   heldBy?: ProjectRef;
-  inside?: ProjectRef;
 }
 
 /** A file that loads into the same agents and is not Sidecar's to edit. */

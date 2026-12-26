@@ -68,8 +68,6 @@ export type SessionState = SessionStatus | "gone";
 
 export interface SessionLane {
   name: "review" | "blocked" | "working" | "done";
-  // Set when `claude agents` could not be run and the lane came off the job file, which disagrees.
-  derived?: boolean;
 }
 
 // A team seat keeps no domain, since its team names one and moves with it. No role means a conversation of yours.

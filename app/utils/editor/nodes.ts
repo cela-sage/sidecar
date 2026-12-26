@@ -21,9 +21,6 @@ import { PathBreaks } from "./path-breaks.ts";
 import { SourceBlock } from "./source/held.ts";
 import { Toggle } from "./toggle.ts";
 
-export const BlockTone = ["error", "success"] as const;
-export type BlockTone = (typeof BlockTone)[number];
-
 const TONED = /^\[([^\]\n]+)\]\{\.tone-(error|warning|success|info|accent)\}/;
 const TONED_AHEAD = /\[[^\]\n]+\]\{\.tone-/;
 const COLUMNS = /^::columns[ \t]*\n([\s\S]*?)\n::[ \t]*(?:\n|$)/;

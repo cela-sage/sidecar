@@ -9,8 +9,7 @@ only exists once it has a parser in `server/db/events.ts`, which refuses a paylo
 
 The database is SQLite through `node:sqlite`, with Drizzle's schema in `server/db/schema.ts` and the
 migrations `pnpm exec drizzle-kit generate` writes into `server/db/migrations`, which the server runs the
-first time it opens the database. The first boot that finds the old `events.jsonl` or one of the old JSON
-stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it into `~/.claude/sidecar/imported/`.
+first time it opens the database.
 `config.json` stays a file, because you edit it by hand and the CLI and the app read it without the server.
 
 | Topic                  | Payload                                       | Published by                                                                                                                                                        | What Sidecar does                                                                 |
@@ -34,7 +33,7 @@ stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it i
 | `reaction.changed`     | `key`                                         | `Reactions`, when you or an agent puts a reaction on a message of a chat, takes one back, or yours reached the agent or did not                                              | An open chat reads its reactions again                                                |
 | `usage.changed`        | `key`                                         | the server, when the usage the mod posts differs from the last it held                                                                                              | The plan block and the context meter read again                                       |
 | `conversation.rewound` | `key`                                         | `Rewind.rewind`, after it cut the transcript                                                                                                                        | An open conversation reloads from zero                                                |
-| `claude.changed`       | `installed`, `latest`, `checkedAt`, `isUpdating`, `output`, `isNew`, `isAutomatic`, `behind`, `agreed`, `restarting`, `failed` | the server, when the installed or newest version changes, for each line `claude update` prints, and as agents restart on a new one                                                    | Settings, the foot of the sidebar, the config screen and the Chief of Staff's count                                         |
+| `claude.changed`       | `installed`, `latest`, `isUpdating`, `output`, `isNew`, `isAutomatic`, `behind`, `agreed`, `restarting`, `failed` | the server, when the installed or newest version changes, for each line `claude update` prints, and as agents restart on a new one                                                    | Settings, the foot of the sidebar, the config screen and the Chief of Staff's count                                         |
 | `claude.updated`       | `isAsked`, `isOk`, `words`                               | the server, when `claude update` ends                                                                                                                               | A toast with Claude Code's own words, where the user pressed Update                                                  |
 | `setup.changed`        | `kind`, `reason` when it failed or the sign-in was refused, `method` while one waits in the browser | the server, when it starts installing Claude Code, when that ends, and when Claude Code comes to this Mac or goes from it | Chief of Staff asks for what is missing before the folders, and Waits for you gains or loses its row |
 | `relay.sent`           | `from`, `to`, `text`, `slug`                  | `sendToInbox`, for every message whose caller names the conversation sending it                                                                                     | A channel lists the ones between two of its members as DMs                            |
@@ -63,7 +62,7 @@ none shows more than 2.5 seconds after it was sent (`SIDECAR_MESSAGE_TRAIL_MS`).
 behind it, the reply being written included, and the stream says so with `behind`. The agent waits for none of it.
 
 Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
-`turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/busy.ts`'s
+`turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/conversation/busy.ts`'s
 `Edges`, so a row Sidecar appends, a note, a `/clear` or a `/fork` never opens one, and a `/compact` shows its own
 `compacting` flag from its real start to its real end. Where the login passes over the mod's word on a compaction, the
 plain `PreCompact` hook opens that flag for a `/compact`, and its end or the next row the conversation keeps closes it. A /clear moves the key with no `session.start`, so the server

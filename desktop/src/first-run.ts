@@ -23,8 +23,6 @@ export interface Bundle {
 }
 
 const SHIM_MARK = "# written by Sidecar";
-// What a shim carried before 0.269.3, so one an older build wrote is still Sidecar's own to rewrite.
-const SHIM_MARK_BEFORE = "# written by the Sidecar app";
 
 const pluginLink = (): string => join(configRoot(), "skills", "sidecar");
 
@@ -46,7 +44,7 @@ const linkCli = (): void => {
   const shim = join(homedir(), ".local", "bin", "sidecar");
   const wanted = `#!/bin/sh\n${SHIM_MARK}\nexec "${join(pluginLink(), "bin", "sidecar")}" "$@"\n`;
   const had = existsSync(shim) ? readFileSync(shim, "utf8") : undefined;
-  if (had === wanted || (had && !had.includes(SHIM_MARK) && !had.includes(SHIM_MARK_BEFORE))) return;
+  if (had === wanted || (had && !had.includes(SHIM_MARK))) return;
   mkdirSync(dirname(shim), { recursive: true });
   writeFileSync(shim, wanted, { mode: 0o755 });
 };

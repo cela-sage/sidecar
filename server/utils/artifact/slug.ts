@@ -1,7 +1,6 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, extname, join, resolve as resolvePath } from "node:path";
-import { isDir, isFile, listDir, readHead, readTextSafe, stemOf } from "../../../lib/file.ts";
-import { lines, strip } from "../../../lib/text.ts";
+import { isDir, isFile, listDir, readHead, stemOf } from "../../../lib/file.ts";
 import { isWebRecord, listRecords, recordPath } from "../web/records.ts";
 import { documentSlug } from "../../../lib/comment.ts";
 import { ArtifactLists } from "../../../lib/artifact/list.ts";
@@ -33,7 +32,7 @@ const pages = (): string[] => {
 const recordedDocuments = (): Map<string, string> => {
   const dir = ArtifactLists.home();
   const lists = isDir(dir) ? readdirSync(dir).filter((name) => ArtifactLists.keyOf(name)) : [];
-  const entries = lists.sort().flatMap((name) => lines(readTextSafe(join(dir, name)) ?? "").map(strip));
+  const entries = lists.sort().flatMap((name) => ArtifactLists.entries(ArtifactLists.keyOf(name)));
   const documents = entries.filter((entry) => entry.startsWith("/") && entry.endsWith(".md") && isFile(entry));
   return new Map(documents.map((entry) => [documentSlug(entry), entry]));
 };

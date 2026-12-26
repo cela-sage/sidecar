@@ -15,7 +15,6 @@ export interface ClaudePending {
 export interface ClaudeState {
   installed?: ClaudeInstall;
   latest?: string;
-  checkedAt?: number;
   isUpdating: boolean;
   /** Why the last update did not go in, until one does. */
   failure?: string;
