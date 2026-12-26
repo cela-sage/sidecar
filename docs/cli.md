@@ -89,7 +89,7 @@ stops answering, except that it leaves a server held down by `stop` alone until 
 With the desktop app installed, launchd starts the server through `Sidecar Server`, a small helper inside
 `Sidecar.app/Contents/Helpers`, which runs the Node it carries, with `--disable-sigusr1`, through your interactive
 login shell as its own child. macOS takes code inside an app for that app, so the server, its terminals and the agents
-under the daemon it starts all ask for privacy access as Sidecar, with one entry in System Settings, and the
+under the daemon it starts all ask for privacy access as Sidecar, with one entry in System Settings ([what macOS asks](desktop-app.md#what-macos-asks)), and the
 shell gives the server your PATH. A grant survives a restart and an app update when the build
 finds a Developer ID Application or an Apple Development identity in your keychain and signs with it, Developer
 ID first, because the designated requirement then names the certificate. Without one the app is signed ad hoc,
