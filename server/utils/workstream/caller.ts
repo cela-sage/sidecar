@@ -63,6 +63,13 @@ const seatless = (act: string): Refusal =>
     2,
   );
 
+/** Lets only the user and Chief of Staff at what belongs to no project. */
+const demandChief = (session: string, what: string): void => {
+  const { who } = of(session);
+  if (who === "YOU" || who === "EA") return;
+  throw new Refusal(`${what} is ${SidecarConfig.user()}'s, and only Chief of Staff does it when they ask`, 2);
+};
+
 const author = (session: string): Author => {
   const { who, key } = of(session);
   return key ? { by: key, who } : OWNER;
@@ -115,6 +122,7 @@ export const TaskCaller = {
   anyKeyByTitle,
   author,
   channelOf,
+  demandChief,
   keyByTitle,
   of,
   projectOf,

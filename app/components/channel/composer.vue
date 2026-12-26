@@ -134,7 +134,6 @@ onMounted(() => input.value?.focusEnd());
 <template>
   <ComposerDock
     data-region="channel-prompt"
-    :calls="!projectLead.isCalled"
     :can-send="!(isEmpty || isPending || isRunning)"
     :error="line"
     :leaves="channel.thread ? 'Back to the channel' : undefined"

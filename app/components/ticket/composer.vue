@@ -71,7 +71,6 @@ onMounted(() => input.value?.focusEnd());
 <template>
   <ComposerDock
     data-region="ticket-prompt"
-    :calls="!acts.isReturning"
     :can-send="canSend"
     :error="line"
     :leaves="acts.isReturning ? 'Keep it here' : undefined"

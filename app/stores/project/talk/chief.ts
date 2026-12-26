@@ -37,7 +37,7 @@ const DONE = "there you go";
 const DOING_MS = 900;
 
 /** Chief of Staff on a project that is being set up, who does what it is asked and says so. What it is doing stays up long enough to be read. */
-export const $chief = defineStore(() => {
+export const $chiefTalk = defineStore(() => {
   const editor = $editor();
   const acts = $acts();
   const chart = $chart();

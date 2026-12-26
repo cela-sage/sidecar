@@ -3,15 +3,12 @@ import { Composer, Tooltip } from "@cela/design";
 
 defineOptions({ inheritAttrs: false });
 
-const { calls = false, leaves } = defineProps<{
-  /** Offers ⌘K, which hands these same words' place to the Project Lead. */
-  calls?: boolean;
+const { leaves } = defineProps<{
   /** What Esc closes, named in its button's tip. */
   leaves?: string;
 }>();
 const emit = defineEmits<{ leave: [] }>();
 
-const { lead: projectLead } = $project();
 const shelf = useTemplateRef<HTMLElement>("shelf");
 </script>
 
@@ -31,16 +28,6 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
             <kbd class="ink-kbd">esc</kbd>
           </button>
         </Tooltip>
-        <Tooltip v-else-if="calls" :label="`Ask ${projectLead.look.name}`">
-          <button
-            class="call plain-button focusable"
-            :aria-label="`Ask ${projectLead.look.name}`"
-            type="button"
-            @click="projectLead.call"
-          >
-            <kbd class="ink-kbd">⌘K</kbd>
-          </button>
-        </Tooltip>
       </template>
     </Composer>
     <div class="foot">
@@ -53,6 +40,11 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 <style scoped>
 .dock {
   @apply relative mx-auto box-border w-full max-w-220 flex-none px-4 [--control-md:--spacing(9)];
+}
+
+/* Its chat swaps the fills around, so the fill it stands on keeps a name of its own. */
+.dock {
+  --chat-ground: var(--surface-raised);
 }
 
 /* What scrolls behind the prompt fades before it reaches it. */
@@ -86,17 +78,8 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
   @apply pb-1.5 [--ink-fill:var(--surface)];
 }
 
-.call,
 .key {
-  @apply grid h-9 w-12 flex-none place-items-center rounded-full border-0 bg-transparent p-0 text-ink-tertiary transition-colors duration-quick ease-out;
-}
-
-.key {
-  @apply bg-surface text-ink;
-}
-
-.call:hover {
-  @apply bg-surface text-ink;
+  @apply grid h-9 w-12 flex-none place-items-center rounded-full border-0 bg-surface p-0 text-ink transition-colors duration-quick ease-out;
 }
 
 .key:hover {

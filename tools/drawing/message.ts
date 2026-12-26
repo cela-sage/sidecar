@@ -3,7 +3,7 @@ import type { Face } from "./face.ts";
 export interface Said {
   text: string;
   width: number;
-  by: "you" | "chief" | "team";
+  by: "you" | "lead" | "team";
 }
 
 export interface Place {
@@ -60,6 +60,7 @@ export const MESSAGE_STYLE = `
 .message { animation: turn ${LOOP}s var(--turn) ${EASE} infinite backwards; opacity: 0; }
 .message path { fill: var(--ink); }
 .message.team path { fill: var(--agent-orchid); }
+.message.lead path { fill: var(--lead); }
 .message text { fill: var(--canvas); font-size: 14px; }
 .words { animation: turn-words ${LOOP}s var(--turn) ease-out infinite; }
 .last.message { animation-name: last; }

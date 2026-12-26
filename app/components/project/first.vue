@@ -19,6 +19,8 @@ const SAMPLE: FirstRun = {
     DraftLeads.sample("Marketing", ["Kate", "Oscar", "Tom"]),
   ],
   folders: ["notes", "app", "api", "design", "site", "docs", "brand"],
+  out: "a team of AI agents out.",
+  who: { color: "#13c26b", name: "Fern", rank: "project" },
 };
 
 const play = (root: HTMLElement): ReturnType<typeof firstRun> => firstRun(root, SAMPLE);
@@ -37,7 +39,7 @@ const play = (root: HTMLElement): ReturnType<typeof firstRun> => firstRun(root, 
       <AgentAvatar follow="pointer" :size="160" v-bind="faceOf({ name: 'Chief of Staff', role: 'EA' })" />
     </div>
     <div class="name" data-film="name">Sidecar</div>
-    <h1 class="title" data-film="title">Folders in, an organization out.</h1>
+    <h1 class="title" data-film="title">Folders in, a team of AI agents out.</h1>
     <p class="lead" data-film="lead">
       Pick the folders of one project, Sidecar reads them and proposes how the work divides.
     </p>

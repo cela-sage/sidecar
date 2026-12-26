@@ -83,7 +83,7 @@ export interface ArtifactTask extends TicketFields {
   project?: string;
   state: TaskState;
   lead?: string;
-  /** `room` is the Project Lead's own, where each thread is a job a little one does. */
+  /** `room` is a Project Lead's own or Chief of Staff's, where each thread is a job a little one does. */
   kind?: "permanent" | "domain" | "room";
   domain?: string;
   emoji?: string;
@@ -109,6 +109,8 @@ export interface ProjectLead {
   name: string;
   /** The main color of the project's logo, or one of Ink's where it has none. */
   color?: LeadColor;
+  /** What the user picked over it, which stands until they ask for auto. */
+  picked?: LeadColor;
 }
 
 export interface ProjectRow {

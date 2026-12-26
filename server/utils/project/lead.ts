@@ -1,4 +1,3 @@
-import { homedir } from "node:os";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { Started } from "../../../shared/types/conversation/spawn.ts";
@@ -16,6 +15,8 @@ import { liveSessions } from "../conversation/list/index.ts";
 import { Roles } from "../conversation/process/role.ts";
 
 export interface StartInput {
+  /** The conversation whose words these are, which are the user's own where it is left out. */
+  from?: string;
   text: string;
   slug?: string;
   project?: string;
@@ -36,7 +37,7 @@ const settings = (): z.infer<typeof Settings> => {
 
 const home = (): Project | undefined => Projects.find(settings().project) ?? Projects.list()[0];
 
-// Each project has its own lead, and Chief of Staff, who has no project, answers while Sidecar has none.
+// Each project has its own lead, and Chief of Staff is of no project.
 const seatIn = (project?: string): Seat => (project ? { role: "PL", project } : { role: "EA" });
 
 const lasting = (project?: string, sessions = liveSessions()): LiveSession | undefined => {
@@ -64,16 +65,17 @@ interface Launching extends StartInput {
   where?: Project;
 }
 
-const launch = async ({ text, slug, where }: Launching): Promise<Started> => {
+const launch = async ({ from, text, slug, where }: Launching): Promise<Started> => {
   const { agent } = settings();
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
   const ran = await Roles.launch({
     seat: seatIn(where?.key),
     ...filled({ agent }),
-    ...(where ? {} : { cwd: homedir(), voice: CHIEF_VOICE }),
+    ...(where ? {} : { voice: CHIEF_VOICE }),
     prompt,
-    by: "YOU",
-    isHis: true,
+    by: from ?? "YOU",
+    isHis: !from,
+    ...filled({ from }),
   });
   if ("failed" in ran) return { started: false, reason: ran.failed };
   if (slug)
@@ -86,8 +88,9 @@ const launch = async ({ text, slug, where }: Launching): Promise<Started> => {
   return { started: true, ...filled({ key: ran.key }) };
 };
 
+/** Hands words to a project's lead, or to Chief of Staff where none is named, and starts whoever it is with them the first time. */
 const start = async ({ project, ...input }: StartInput): Promise<Started> => {
-  const where = project ? Projects.find(project) : home();
+  const where = Projects.find(project);
   if (project && !where) return { started: false, reason: `There is no project ${project}.` };
   const session = lasting(where?.key);
   return session ? wakeAndTell(session, input) : launch({ ...input, ...filled({ where }) });

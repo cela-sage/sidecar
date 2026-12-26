@@ -4,6 +4,7 @@ import { RunStatus } from "../../shared/types/run.ts";
 import type { ChannelSummary, DismissalChanged, FolderChanged, Topic, Topics } from "../../shared/types/events.ts";
 import { Presence, SessionAgentState } from "../../shared/types/conversation/status.ts";
 import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts";
+import { WindowSettings } from "../../shared/types/settings.ts";
 import { Questions } from "../../shared/utils/question.ts";
 import { filled } from "../../shared/utils/filled.ts";
 import { isObject } from "../../lib/text.ts";
@@ -98,8 +99,9 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return project ? { project } : undefined;
   },
   "projects.changed": () => ({}),
-  "settings.changed": () => ({}),
   "dismissal.changed": (data) => DismissalShape.safeParse(data).data,
+  "project.asked": (data) => filled({ project: text(data.project) }),
+  "settings.changed": (data) => WindowSettings.safeParse(data).data,
   "catalogue.changed": () => ({}),
   "session.changed": keysOf,
   "background.changed": keysOf,

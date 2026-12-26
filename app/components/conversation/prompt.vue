@@ -1,32 +1,33 @@
 <script lang="ts" setup>
 import { AgentAvatar } from "@cela/design";
 import { useElementVisibility } from "@vueuse/core";
-import type { WritableComputedRef } from "vue";
 import type { ComposerInput } from "~/types/composer";
 import type { MentionSign } from "~/utils/mentions";
 import type { StackCard } from "~/utils/notice/card/kind";
 import type { AgentTalk } from "~/composables/conversation/talk";
-import type { PromptPanel } from "~/stores/command/forms";
 import { TicketBoard } from "~/utils/ticket/board";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import { useAskerDraft } from "~/composables/notice/asker";
 
 const {
   asked,
+  isChiefs = false,
   isQuiet = false,
   talk,
 } = defineProps<{
   /** The question that words typed here answer, while a command still goes to whoever the chat is with. */
   asked?: StackCard;
+  /** Chief of Staff's own, over the whole project or in Settings, while the one of the place under it stays as it was. */
+  isChiefs?: boolean;
   /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
   isQuiet?: boolean;
-  /** The chat over this prompt, which has none where only the Project Lead hears it. */
+  /** The chat over this prompt, which has none where only Chief of Staff or the Project Lead hears it. */
   talk?: AgentTalk;
 }>();
 
 const { delivery, draft, prompt, remark } = $composer();
 const { forms, list } = $command();
-const { lead: projectLead } = $project();
+const chief = $chief();
 const helpers = $helper();
 const sidecar = $sidecar();
 const task = $task();
@@ -37,16 +38,20 @@ const asker = useAskerDraft(() => asked);
 const root = useTemplateRef<HTMLElement>("root");
 const input = useTemplateRef<ComposerInput>("input");
 
-const key = computed(() => draft.key ?? "");
-const talker = useTalker(() => draft.key);
-const isLead = computed(() => talker.value.role === projectLead.role);
+const hearer = computed(() => (isChiefs ? chief : draft.below));
+const at = computed(() => hearer.value?.talk ?? sidecar.sessionKey);
+const key = computed(() => at.value ?? "");
+const held = computed(() => draft.heldOf(at.value));
+const isEmpty = computed(() => !held.value || PromptDrafts.isEmpty(held.value));
+const talker = useTalker(() => at.value);
+const isAsked = computed(() => talker.value.role === "EA" || talker.value.role === "PL");
 // The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
 const isOnScreen = useElementVisibility(root);
-const leadKey = computed(() => (projectLead.isHearing && isOnScreen.value ? (projectLead.key ?? "") : ""));
-const leadTalk = useTalk({ key: leadKey, since: () => projectLead.since });
+const hearerKey = computed(() => (isOnScreen.value ? (hearer.value?.key ?? "") : ""));
+const hearerTalk = useTalk({ key: hearerKey, since: () => hearer.value?.since ?? 0 });
 const heard = computed(() => {
-  if (!projectLead.isHearing) return talk;
-  return leadKey.value ? leadTalk : undefined;
+  if (!hearer.value) return talk;
+  return hearerKey.value ? hearerTalk : undefined;
 });
 
 const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);
@@ -59,19 +64,7 @@ const project = computed(
 );
 const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sidecar.catalogue, project.value) : []));
 
-const panel = ref<PromptPanel>();
-// One at a time, the list for what is typed included, since two of them push the prompt out of a small window.
-const isShown = (name: PromptPanel): WritableComputedRef<boolean> =>
-  computed({
-    get: () => panel.value === name,
-    set: (open) => {
-      if (open) input.value?.dismiss();
-      if (open || panel.value === name) panel.value = open ? name : undefined;
-    },
-  });
-const closePanel = (): void => {
-  panel.value = undefined;
-};
+const { close: closePanel, isAnyOpen, isShown } = usePromptPanels(() => input.value?.dismiss());
 const isContextOpen = isShown("context");
 const isModeOpen = isShown("mode");
 const isModelOpen = isShown("model");
@@ -82,21 +75,21 @@ const isUsageOpen = isShown("usage");
 
 // The model is the chat's own, so the prompt that holds its list is too.
 const isToAsker = computed(() => !!asked && !asker.isCommand.value && !isModelOpen.value);
-const isFaceOfLead = computed(() => isLead.value && !isToAsker.value);
+const isFaceOfLead = computed(() => HelperJob.splits(talker.value.role) && !isToAsker.value);
 const hears = computed(() => (isToAsker.value ? { face: asker.face.value, name: asked?.name } : talker.value));
 const placeholder = computed(() =>
-  isToAsker.value ? asker.placeholder.value : `${isLead.value ? "Ask" : "Message"} ${talker.value.name}`,
+  isToAsker.value ? asker.placeholder.value : `${isAsked.value ? "Ask" : "Message"} ${talker.value.name}`,
 );
 const text = computed({
-  get: () => (asked ? asker.text.value : draft.text),
+  get: () => (asked ? asker.text.value : (held.value?.text ?? "")),
   set: (now) => {
     if (asked) asker.text.value = now;
-    else draft.text = now;
+    else if (at.value) draft.of(at.value).text = now;
   },
 });
-const canSend = computed(() => (asked ? asker.canSend.value : !draft.isEmpty) && !prompt.isSending);
+const canSend = computed(() => (asked ? asker.canSend.value : !isEmpty.value) && !prompt.isSending);
 
-watch([key, () => projectLead.isHearing], closePanel);
+watch([key, hearer], closePanel);
 const openAsked = (): void => {
   const ask = forms.panelAsked;
   if (!isOnScreen.value || ask?.key !== key.value) return;
@@ -108,19 +101,19 @@ const openAsked = (): void => {
 watch([() => forms.panelAsked, isOnScreen, key], openAsked);
 
 const hint = computed(() => {
-  if (draft.isBang) return "Opens a terminal";
+  if (held.value && PromptDrafts.bangOf(held.value)) return "Opens a terminal";
   return isCompacting.value ? "Compacting" : undefined;
 });
 
-const own = usePromptPieces();
+const own = usePromptPieces(() => at.value);
 const pieces = computed(() => (asked ? asker.pieces.value : own.value));
 
 const attach = (files: File[]): void => {
   if (asked) return asker.attach(files);
-  for (const file of files) void draft.upload(file);
+  for (const file of files) void draft.upload(file, at.value);
 };
 
-const remove = (id: string): void => (asked ? asker.remove(id) : draft.remove(id));
+const remove = (id: string): void => (asked ? asker.remove(id) : draft.remove(id, at.value));
 
 const signs = computed(() => input.value?.signs ?? []);
 const start = (sign: MentionSign): void => input.value?.start(sign);
@@ -136,59 +129,62 @@ const send = (): void => {
   void prompt.send(SpawnPlace.of(tree.value, key.value));
 };
 
-const leave = (): void => {
-  projectLead.dismiss();
-  draft.focus();
-};
-
 // One press closes one thing, so what the panel took goes no further.
 const onEscape = (event: KeyboardEvent): void => {
-  if (panel.value) {
+  if (isAnyOpen.value) {
     event.stopPropagation();
     closePanel();
   } else if (isToAsker.value) waiting.writingTo = undefined;
-  else if (projectLead.isCalled) leave();
+  else if (isChiefs && chief.isCalled) chief.dismiss();
   else if (canStop.value) void delivery.stop();
 };
 
-useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => projectLead.isCalled });
+useShortcuts(
+  {},
+  { dismiss: chief.dismiss, layer: Layer.Surface, when: () => isChiefs && chief.isCalled && !chief.job },
+);
 
 watch(
-  () => projectLead.focusAsked,
+  () => chief.focusAsked,
   () => (waiting.writingTo = undefined),
 );
 const focus = (): void => void nextTick(() => input.value?.focus());
 watch(
   () => draft.focusAsked,
-  (asked) => asked.key === draft.key && focus(),
+  (asked) => asked.key === at.value && focus(),
 );
-watch(() => projectLead.focusAsked, focus);
+watch(
+  () => chief.focusAsked,
+  () => (isChiefs ? !chief.job : at.value === chief.talk) && focus(),
+);
 watch(
   () => draft.endAsked,
   () => void nextTick(() => input.value?.focusEnd()),
 );
 const settle = (): void => {
-  if (!isQuiet && !panel.value) input.value?.focusEnd();
+  if (!isQuiet && !isAnyOpen.value) input.value?.focusEnd();
 };
 watch([key, () => asked?.id], () => void nextTick(settle));
 onMounted(settle);
 </script>
 
 <template>
-  <div ref="root" data-region="conversation-prompt" :data-called="projectLead.isCalled">
+  <div ref="root" data-region="conversation-prompt">
     <ComposerDock
-      :busy="!asked && canStop && draft.isEmpty"
-      :calls="!!asked || !isLead"
+      :busy="!asked && canStop && isEmpty"
       :can-send="canSend"
-      :error="isToAsker ? asker.failure.value : draft.failure"
+      :error="isToAsker ? asker.failure.value : draft.failureOf(at)"
       :hint="hint"
-      :leaves="projectLead.isCalled ? `Close ${projectLead.look.name}` : undefined"
+      :leaves="isChiefs && chief.isCalled ? `Close ${ROLE_NAME.EA}` : undefined"
       :send-tip="isBusy && !isToAsker ? 'Send, after the turn in flight' : 'Send'"
-      @leave="leave"
+      @leave="chief.dismiss"
       @send="send"
       @stop="delivery.stop()"
     >
-      <template #tray><ConversationSaid v-if="leadKey" :talk="leadTalk" /></template>
+      <template #tray>
+        <ChiefSaid v-if="isChiefs && hearerKey" :color="talker.color" :talk="hearerTalk" />
+        <ConversationSaid v-else-if="hearerKey" :color="talker.color" :talk="hearerTalk" />
+      </template>
       <template #start>
         <AgentAvatar
           v-if="hears.face"
@@ -207,7 +203,7 @@ onMounted(settle);
           ref="input"
           v-model="text"
           :candidates="candidates"
-          :commands="list.of(draft.key)"
+          :commands="list.of(at)"
           :has-shell="!asked"
           is-tall
           :label="placeholder"
@@ -228,7 +224,7 @@ onMounted(settle);
         <ComposerPlus v-model:open="isPlusOpen" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
       </template>
       <template #lead="{ shelf }">
-        <template v-if="!projectLead.isHearing && key === sidecar.sessionKey">
+        <template v-if="!hearer && at === sidecar.sessionKey">
           <ReviewPlace />
           <ReviewLines v-model:open="isReviewOpen" />
         </template>
@@ -282,7 +278,7 @@ onMounted(settle);
         </template>
       </template>
     </ComposerDock>
-    <template v-if="!projectLead.isHearing">
+    <template v-if="!hearer">
       <ConversationConfig />
       <CommandSheet />
     </template>

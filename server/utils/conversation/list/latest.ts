@@ -17,6 +17,7 @@ const SENT: Record<MessageAttachment["kind"], string> = {
   faces: "Sent faces to pick from",
   file: "Sent a file",
   link: "Sent a link",
+  "project-color": "Sent colors to pick from",
   thread: "Sent a thread",
   ticket: "Sent a ticket",
 };

@@ -1,52 +1,22 @@
-import type { Started } from "~~/shared/types/conversation/spawn";
-import type { AgentFace, LiveSession } from "~~/shared/types/conversation/status";
-import type { Role } from "~~/shared/types/workstream/state";
+import type { AgentFace } from "~~/shared/types/conversation/status";
 
-interface StartedLead {
-  key: string;
-  project: string;
-}
-
-const UNSAID = "lead:";
-
-const byLatest = (a: LiveSession, b: LiveSession): number =>
-  Number(b.presence === "online") - Number(a.presence === "online") || (b.lastActive ?? 0) - (a.lastActive ?? 0);
-
-/** Who leads the front project, or Chief of Staff while there is none. Its name and color are the project's, so it has both before its first message. It has a chat like everyone else and hears the prompt of any place once called. */
+/** Who leads the front project. Its name and color are the project's, so it has both before its first message. It has a chat like everyone else, and hears the prompt of the project's places that have no chat of their own. */
 export const $lead = defineStore(() => {
   const sidecar = $sidecar();
   const front = $frontProject();
   const cover = $cover();
   const ticket = $ticket();
-  const isCalled = ref(false);
   const since = ref(Date.now());
-  const focusAsked = ref(0);
-  const started = ref<StartedLead>();
-  const { run: startLead } = useAction(api.conversation.startLead);
   const saved = $saved();
 
   const project = computed(() => front.project?.key ?? "");
-
-  const role = computed((): Role => (front.project ? "PL" : "EA"));
+  const { isBegun, isIts, key, start, talk } = useLastingChat(() => project.value);
 
   const look = computed((): AgentFace => {
-    const { color, name = ROLE_NAME[role.value] } = front.project?.lead ?? {};
-    return { name, color: faceColorOf({ name, role: role.value, ...filled({ color }) }) };
+    const lead = front.project?.lead;
+    return { name: lead?.name ?? ROLE_NAME.PL, color: projectColorOf(lead) };
   });
-  const face = computed(() => faceOf({ ...look.value, role: role.value }));
-
-  const session = computed(
-    () =>
-      sidecar.sessions
-        .filter(({ seat }) => seat?.role === role.value && (seat.project ?? "") === project.value)
-        .sort(byLatest)[0],
-  );
-
-  const key = computed(
-    () => session.value?.key ?? (started.value?.project === project.value ? started.value.key : undefined),
-  );
-
-  const talk = computed(() => key.value ?? `${UNSAID}${project.value}`);
+  const face = computed(() => faceOf({ ...look.value, role: "PL" }));
 
   const firstStatus = computed(() => {
     const first = saved.chat.firsts[project.value];
@@ -60,33 +30,12 @@ export const $lead = defineStore(() => {
     if (now && first && !first.key) begin(project.value, { ...first, key: now });
   });
 
-  // Before its first message a lead has no conversation, so its draft is kept under its project.
-  const isUnsaid = (at: string): boolean => at.startsWith(UNSAID);
-  /** Its chat, also before its conversation is listed. */
-  const isIts = (at: string): boolean => isUnsaid(at) || at === key.value;
-  /** Its first words are in this window already, whatever is still being read. */
-  const isBegun = (at: string): boolean => isUnsaid(at) || started.value?.key === at;
-
-  const isAlone = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sidecar.sessionKey);
-  const isInFront = computed(() => !isAlone.value && !ticket.slug && !$task().slug && sidecar.sessionKey === key.value);
-  const isHearing = computed(() => isCalled.value || isAlone.value);
-
-  const call = (): void => {
-    $settings().close();
-    if (!isHearing.value && !isInFront.value) {
-      since.value = Date.now();
-      isCalled.value = true;
-    }
-    focusAsked.value += 1;
-  };
-
-  const dismiss = (): void => {
-    isCalled.value = false;
-  };
+  const isHearing = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sidecar.sessionKey);
+  watch(isHearing, () => (since.value = Date.now()));
 
   /** Opens its chat, which is the window's own home until it has said a first word. */
   const open = (): void => {
-    dismiss();
+    $chief().dismiss();
     cover.close();
     if (key.value) return $nav().go({ kind: "conversation", key: key.value });
     $task().close();
@@ -94,40 +43,5 @@ export const $lead = defineStore(() => {
     void navigateTo("/", { replace: true });
   };
 
-  const start = async (text: string): Promise<Started> => {
-    const at = project.value;
-    const reply = await startLead({ text, ...filled({ project: at }) }).catch((): Started => ({
-      started: false,
-      reason: "Sidecar could not reach its server.",
-    }));
-    if (reply.started && reply.key) started.value = { key: reply.key, project: at };
-    return reply;
-  };
-
-  watch(isAlone, () => (since.value = Date.now()));
-  watch(
-    [() => sidecar.sessionKey, () => $task().slug, () => ticket.project, () => ticket.slug, () => cover.isOpen],
-    dismiss,
-  );
-
-  return {
-    begin,
-    call,
-    dismiss,
-    face,
-    firstStatus,
-    focusAsked,
-    isBegun,
-    isCalled,
-    isHearing,
-    isIts,
-    isUnsaid,
-    key,
-    look,
-    open,
-    role,
-    since,
-    start,
-    talk,
-  };
+  return { begin, face, firstStatus, isBegun, isHearing, isIts, key, look, open, since, start, talk };
 });

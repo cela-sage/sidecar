@@ -15,6 +15,7 @@ export interface Talker {
 /** Who a chat is with, as its face, its bubbles and its prompt name them. */
 export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> => {
   const sidecar = $sidecar();
+  const chief = $chief();
   const { lead: projectLead } = $project();
   const helpers = $helper();
   const tree = useOrgTree();
@@ -25,8 +26,8 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
   };
 
   const front = computed((): Talker => {
-    const { face, look, role } = projectLead;
-    return { face, name: look.name, role, ...(role === "PL" ? filled({ color: Agent.hue(look.color) }) : {}) };
+    const { face, look } = projectLead;
+    return { face, name: look.name, role: "PL", ...filled({ color: Agent.hue(look.color) }) };
   });
 
   return computed(() => {
@@ -36,10 +37,12 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     if ((slug && !key) || projectLead.isIts(key)) return front.value;
     const session = sidecar.sessionOf(key);
     const role = session?.seat?.role;
+    if (chief.isIts(key) || role === "EA") return { face: chief.face, name: ROLE_NAME.EA, role: "EA" };
     if (role === "OA") {
       const name = ROLE_NAME.OA;
       const isAsleep = helpers.isGone(key) || isOffline(sidecar.sessions, key);
-      return { face: faceOf({ name, role, color: projectLead.look.color }), isAsleep, name, role };
+      const color = session?.seat?.project ? projectLead.look.color : undefined;
+      return { face: faceOf({ name, role, ...filled({ color }) }), isAsleep, name, role };
     }
     const row = Org.placeOf(tree.value, key)?.row;
     const agent = row?.agent ?? session?.agent;

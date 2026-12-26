@@ -142,6 +142,8 @@ PEOPLE = [
      "Draft the trail conditions page.", "It's drafted, with the three most visited trails."),
     ("fe110009", "Sol on trip sharing", "individual-contributor", {"role": "IC", "team": "trips"}, "Sol", 3, False,
      "Scope trip sharing.", "Sharing is scoped and in todo."),
+    ("fe110010", "Chief of Staff", "executive-assistant", {"role": "EA"}, "Chief of Staff", 3, True,
+     "what needs me today?", "Two things, both in Fernway. Theo's elevation profile waits for your sign-off, and Nora asks if downloads can use mobile data."),
 ]
 agents = []
 EARLIER = {
@@ -165,8 +167,9 @@ for key, title, setting, _, _, _, online, ask, reply in PEOPLE:
     ]
     parent = None
     turns = [*EARLIER.get(key, []), (ask, reply)]
+    last = NOW - (300_000 if key == "fe110010" else 7_200_000)
     for n, (said, answered) in enumerate(turns, 1):
-        at = NOW - 7_200_000 + (n - len(turns)) * 900_000
+        at = last + (n - len(turns)) * 900_000
         user, assistant = f"{key}-user-0000-0000-{n:012d}", f"{key}-reply-0000-0000-{n:012d}"
         lines.append(base | {"parentUuid": parent, "type": "user", "uuid": user, "timestamp": iso(at), "permissionMode": "default", "promptSource": "typed", "message": {"role": "user", "content": said}})
         lines.append(base | {"parentUuid": user, "type": "assistant", "effort": "high", "uuid": assistant, "timestamp": iso(at + 30_000), "message": {"model": "claude-opus-5-6", "id": f"msg_seed_{key}_{n}", "type": "message", "role": "assistant", "content": [{"type": "text", "text": answered}], "stop_reason": "end_turn", "usage": {"input_tokens": 10, "output_tokens": 10}}})
@@ -196,7 +199,7 @@ for table in ("documents", "entries", "asks", "events"):
 def doc(kind, key, value):
     db.execute("insert into documents (kind, key, at, value) values (?, ?, ?, ?)", (kind, key, NOW, json.dumps(value)))
 for key, seat, name, icon in PEOPLE:
-    doc("seat", key, seat | {"project": "fernway"})
+    doc("seat", key, seat if seat["role"] == "EA" else seat | {"project": "fernway"})
     doc("face", key, {"key": key, "project": "fernway", "name": name, "icon": icon, "removed": False})
 doc("ticket-counter", "FW", 15)
 doc("chat-reactions", "fe110002", {
@@ -236,7 +239,7 @@ def filled(said, summary):
     used = sum(part["tokens"] for part in parts)
     return {"context": {"window": 1_000_000, "tokens": used, "percent": round(used / 10_000)}, "rateLimits": LIMITS,
             "breakdown": {"model": "claude-opus-5-6", "parts": parts, "autoCompactPercent": 92}}
-for (key, *_), said, summary in zip(PEOPLE, (61_000, 138_000, 174_000, 212_000, 147_000, 92_000, 164_000, 42_000, 353_000), (0, 0, 19_000, 24_000, 0, 0, 0, 0, 0)):
+for (key, *_), said, summary in zip(PEOPLE, (61_000, 138_000, 174_000, 212_000, 147_000, 92_000, 164_000, 42_000, 353_000, 21_000), (0, 0, 19_000, 24_000, 0, 0, 0, 0, 0, 0)):
     doc("usage", key, {"at": NOW, "usage": filled(said, summary)})
 doc("plan", "account", LIMITS)
 

@@ -34,7 +34,9 @@ export interface NewDomain {
   word: string;
 }
 
-export type NewRoom = Omit<NewDomain, "word">;
+export interface NewRoom extends Omit<NewDomain, "project" | "word"> {
+  project?: string;
+}
 
 interface NewPlace extends NewRoom {
   kind: "domain" | "room";

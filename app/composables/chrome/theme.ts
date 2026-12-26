@@ -1,8 +1,8 @@
 import { createSharedComposable, usePreferredColorScheme } from "@vueuse/core";
 import type { Ref, WritableComputedRef } from "vue";
+import type { ThemePick } from "~~/shared/types/settings";
 
 export type Theme = "dark" | "light";
-export type ThemePick = Theme | "auto";
 
 export interface ThemeSwitch {
   picked: Ref<ThemePick>;

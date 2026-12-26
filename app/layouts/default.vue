@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useResizeObserver } from "@vueuse/core";
+import { useElementSize, useResizeObserver } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 
 const sidecar = $sidecar();
@@ -11,6 +11,7 @@ const ticket = $ticket();
 const layout = $layout();
 const cover = $cover();
 const settings = $settings();
+const chief = $chief();
 const stage = $face();
 const { flow } = $project();
 const leaving = $leaving();
@@ -21,10 +22,14 @@ const saved = $saved();
 const side = computed(() => clamp(saved.org.width, Pane.tree.min, layout.sideCap ?? Number.POSITIVE_INFINITY));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
+const projectEl = useTemplateRef<HTMLElement>("projectEl");
+const limitsEl = useTemplateRef<HTMLElement>("limitsEl");
+const { width: limitsWidth } = useElementSize(limitsEl, undefined, { box: "border-box" });
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sidecar.failure);
 const isCovered = computed(() => flow.covers || leaving.isShown || settings.isOpen);
+const isBehind = computed(() => isCovered.value || chief.isCalled);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
 const isHalved = computed(
@@ -45,6 +50,7 @@ onMounted(() => {
 
 useFocusReturn(() => isDown.value);
 useFocusReturn(() => settings.isOpen);
+useFocusReturn(() => chief.isCalled);
 
 let queued = 0;
 
@@ -81,71 +87,75 @@ useResizeObserver(dockEl, ([entry]) => {
     :style="{
       '--side-w': `${layout.side}px`,
       '--side-open': `${side}px`,
+      '--limits-w': `${limitsWidth}px`,
       ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}),
     }"
   >
-    <aside
-      class="side"
-      aria-label="Every team and conversation"
-      data-region="workspace-tree"
-      :inert="isDown || isCovered"
-    >
-      <ChromeSide />
-    </aside>
+    <div ref="projectEl" class="project">
+      <aside
+        class="side"
+        aria-label="Every team and conversation"
+        data-region="workspace-tree"
+        :inert="isDown || isBehind"
+      >
+        <ChromeSide />
+      </aside>
 
-    <PaneResizer
-      v-if="!isNarrow"
-      v-model="saved.org.width"
-      :inert="isCovered"
-      :initial="Pane.tree.initial"
-      label="Resize the sidebar"
-      :max="480"
-      :min="Pane.tree.min"
-    />
+      <PaneResizer
+        v-if="!isNarrow"
+        v-model="saved.org.width"
+        :inert="isBehind"
+        :initial="Pane.tree.initial"
+        label="Resize the sidebar"
+        :max="480"
+        :min="Pane.tree.min"
+      />
 
-    <footer class="edge" :inert="isDown || isCovered">
-      <DockStrip />
-      <ChromeLimits class="limits" />
-    </footer>
-
-    <div class="panes" data-region="panes" :inert="isCovered">
-      <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
-        <div class="body">
-          <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
-          <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
-            <slot />
-          </div>
-          <ChannelFront v-if="task.slug" :inert="isDown" />
-
-          <!-- One row, so the notes take whatever width the board leaves rather than
-             the two hugging opposite corners and colliding in the middle. -->
-          <div class="foot" data-region="dock-row">
-            <div class="foot-board" data-region="board-corner">
-              <slot name="board" />
+      <div class="panes" data-region="panes" :inert="isBehind">
+        <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
+          <div class="body">
+            <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
+            <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
+              <slot />
             </div>
+            <ChannelFront v-if="task.slug" :inert="isDown" />
 
-            <div ref="dockEl" class="foot-dock" data-region="dock-corner">
-              <slot name="dock" />
+            <!-- One row, so the notes take the width the board leaves and the two never collide in the middle. -->
+            <div class="foot" data-region="dock-row">
+              <div class="foot-board" data-region="board-corner">
+                <slot name="board" />
+              </div>
+
+              <div ref="dockEl" class="foot-dock" data-region="dock-corner">
+                <slot name="dock" />
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- The column stays mounted under it, so the conversation, its draft and its place are as they were. -->
-      <div v-if="ticket.project" class="desk">
-        <TicketBoardFront :inert="isDown" />
-      </div>
-
-      <Transition name="cover">
-        <div v-if="cover.rules" class="cover">
-          <RuleScreen :address="cover.rules.address" :from="cover.rules.from" :inert="isDown" />
+        <!-- The column stays mounted under it, so the conversation, its draft and its place are as they were. -->
+        <div v-if="ticket.project" class="desk">
+          <TicketBoardFront :inert="isDown" />
         </div>
-      </Transition>
 
-      <div id="tool-window" class="low" :inert="isDown" />
-      <DockPanel />
+        <Transition name="cover">
+          <div v-if="cover.rules" class="cover">
+            <RuleScreen :address="cover.rules.address" :from="cover.rules.from" :inert="isDown" />
+          </div>
+        </Transition>
+
+        <div id="tool-window" class="low" :inert="isDown" />
+        <DockPanel />
+      </div>
+
+      <footer class="edge" data-region="edge" :inert="isDown || isBehind">
+        <DockStrip />
+      </footer>
     </div>
 
+    <div ref="limitsEl" class="limits" :inert="isDown || isCovered"><ChromeLimits /></div>
+
+    <ChiefOver v-if="projectEl" :project="projectEl" />
     <SettingsOver />
     <ProjectOver />
     <Transition name="leave">
@@ -161,12 +171,19 @@ useResizeObserver(dockEl, ([entry]) => {
   @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-canvas transition-[grid-template-columns] duration-base ease-out motion-reduce:transition-none;
 }
 
-.edge {
-  @apply col-start-3 row-start-2 flex h-9 min-w-0 items-center;
+/* All of the project in one box, which steps back as one piece when Chief of Staff comes over it. */
+.project {
+  @apply relative col-span-full row-span-full grid origin-top grid-cols-subgrid grid-rows-subgrid;
 }
 
+.edge {
+  @apply col-start-3 row-start-2 flex h-9 min-w-0 items-center;
+  padding-right: var(--limits-w, 0px);
+}
+
+/* The plan is the user's own and no project's, so it stays as it is while the project steps back from under it. */
 .limits {
-  @apply ml-auto flex-none;
+  @apply relative col-start-3 row-start-2 self-center justify-self-end;
 }
 
 /* Laid over its own column rather than in it, so it can open over the chat and folds in step with the pane that opens. */
@@ -175,7 +192,7 @@ useResizeObserver(dockEl, ([entry]) => {
 }
 
 /* A sheet that fills the window covers the sidebar and the strip under it too. */
-.shell[data-full="true"] :is(.side, .edge) {
+.shell[data-full="true"] :is(.side, .edge, .limits) {
   @apply invisible;
 }
 

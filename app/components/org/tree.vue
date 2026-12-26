@@ -102,7 +102,7 @@ events.on("task.decided", heard);
       />
 
       <ProjectTreeDraft v-if="editor.hasDraft && !creation.made" />
-      <Tooltip v-else-if="!tree.projects.length" label="Folders in, an organization out">
+      <Tooltip v-else-if="!tree.projects.length" label="Folders in, a team of AI agents out">
         <Button class="new" size="sm" variant="ghost" @click="flow.openNew()">
           <Icon name="plus" :size="14" />
           New project

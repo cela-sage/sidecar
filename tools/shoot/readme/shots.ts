@@ -77,6 +77,15 @@ export const readme: ShotState[] = [
       { do: "wait", ms: 4_000 },
     ],
   }),
+  state({
+    id: "chief-of-staff",
+    state: "⌘K over Nora's chat, with Chief of Staff's answer over the prompt",
+    path: LEAD,
+    steps: [
+      { do: "press", key: "Mod+K" },
+      { do: "wait", ms: 1_000 },
+    ],
+  }),
   state({ id: "org-tree", state: "The chat with Fernway's Product lead, beside the sidebar", path: LEAD }),
   state({
     id: "channel",

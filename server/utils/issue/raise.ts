@@ -21,7 +21,7 @@ export interface IssueSpot {
 export interface Issue<Facts> extends IssueSpot {
   /** The id of the card the user answers it on. */
   card: string;
-  /** The conversation the Project Lead raised it in. */
+  /** The conversation it was raised in. */
   chat: string;
   at: number;
   /** What Sidecar knew as it was raised. */
@@ -31,6 +31,7 @@ export interface Issue<Facts> extends IssueSpot {
 export interface IssueTelling {
   /** What it is about, as the log names it. */
   about: string;
+  /** The project whose lead tells the user, or nothing where it is for Chief of Staff. */
   project?: string;
   text: string;
 }
@@ -38,7 +39,7 @@ export interface IssueTelling {
 export interface IssueRaising<Facts> extends IssueSpot {
   project?: string;
   facts: Facts;
-  /** What the Project Lead reads, with the id its card takes. */
+  /** What the agent reads, with the id its card takes. */
   words: (card: string) => string;
 }
 
@@ -73,17 +74,17 @@ const read = (spot: IssueSpot): Issue<unknown> | undefined =>
 
 const put = (issue: Issue<unknown>): void => Documents.put({ kind: KIND, key: keyOf(issue), value: issue });
 
-/** Has the Project Lead write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
+/** Has a Project Lead, or Chief of Staff for what is of no project, write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
 const tell = async ({ about, project, text }: IssueTelling): Promise<string | undefined> => {
   const lead = ProjectLeads.lasting(project);
   if (!lead) return undefined;
   const sent = await deliver({ key: lead.key, text: `${text}\n\n${OWN_WORDS}`, isRaised: true });
   if (sent.delivered) return sent.session;
-  console.error(`[issue] the Project Lead did not hear about ${about}: ${sent.reason}`);
+  console.error(`[issue] ${lead.key} did not hear about ${about}: ${sent.reason}`);
   return undefined;
 };
 
-/** What Sidecar noticed reached the Project Lead, so the user waits for its words though they asked for none. */
+/** What Sidecar noticed reached who tells the user, so the user waits for its words though they asked for none. */
 const reached = (key: string, text: string): void => {
   Owed.owe(key, { at: Date.now(), text, isNote: false, isRaised: true });
   if (!ChatAsked.at(key)) ChatAsked.put(key);

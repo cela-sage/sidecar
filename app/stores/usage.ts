@@ -8,7 +8,6 @@ const RETRY_MS = 2000;
 
 export const $usage = defineStore(() => {
   const sidecar = $sidecar();
-  const { lead: projectLead } = $project();
   const { draft } = $composer();
   const { list } = $command();
   const reading = ref<string>();
@@ -37,7 +36,7 @@ export const $usage = defineStore(() => {
   const plan = computed(() => data.value ?? { limits: [] });
 
   const shown = computed(() => [
-    ...new Set([sidecar.sessionKey, draft.key].flatMap((key) => (key && !projectLead.isUnsaid(key) ? [key] : []))),
+    ...new Set([sidecar.sessionKey, draft.key].flatMap((key) => (key && !Unsaid.is(key) ? [key] : []))),
   ]);
   const of = (key: string): SessionUsage | undefined => held.value[key];
 
@@ -50,7 +49,7 @@ export const $usage = defineStore(() => {
   };
 
   const read = (key: string): void => {
-    if (projectLead.isUnsaid(key)) return;
+    if (Unsaid.is(key)) return;
     reading.value = key;
     void load(key);
   };

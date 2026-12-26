@@ -1,10 +1,6 @@
-import { useDocumentVisibility } from "@vueuse/core";
 import type { Topics } from "~~/shared/types/events";
 
 export const $seen = defineStore(() => {
-  const sidecar = $sidecar();
-  const task = $task();
-  const visibility = useDocumentVisibility();
   const {
     data: keys,
     isLoaded,
@@ -25,15 +21,5 @@ export const $seen = defineStore(() => {
     await markSeen(key, endedAt).catch(load);
   };
 
-  const inFront = computed(() => [
-    ...(task.slug ? [] : [sidecar.sessionKey]),
-    ...($project().lead.isHearing ? [$project().lead.key] : []),
-  ]);
-
-  watchEffect(() => {
-    if (visibility.value !== "visible") return;
-    for (const key of inFront.value) if (key) void see(key);
-  });
-
-  return { heard, isLoaded, keys, load };
+  return { heard, isLoaded, keys, load, see };
 });

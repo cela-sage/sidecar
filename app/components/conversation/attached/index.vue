@@ -39,6 +39,7 @@ const cards = computed(() => attached.filter((one) => one.kind !== "file" || !ME
       />
       <ConversationAttachedAgent v-else-if="one.kind === 'agent'" :agent="one.key" />
       <ConversationAttachedColors v-else-if="one.kind === 'colors'" :domain="one.domain" />
+      <ConversationAttachedProjectColor v-else-if="one.kind === 'project-color'" :project="one.project" />
       <ConversationAttachedFaces v-else-if="one.kind === 'faces'" :agent="one.agent" />
       <ConversationAttachedLink v-else :title="one.title" :url="one.url" />
     </template>

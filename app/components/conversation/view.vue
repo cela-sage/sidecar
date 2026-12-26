@@ -26,14 +26,14 @@ const isEmpty = computed(
     !first.value &&
     !talk.blocks.value.length &&
     !talk.pending.value.length &&
-    (projectLead.isUnsaid(key.value) || talk.live.isReplayed.value),
+    (Unsaid.is(key.value) || talk.live.isReplayed.value),
 );
 watch(key, waiting.close);
 
 watch(
   key,
   (now) => {
-    if (!projectLead.isUnsaid(now)) void shell.load(now);
+    if (!Unsaid.is(now)) void shell.load(now);
   },
   { immediate: true },
 );

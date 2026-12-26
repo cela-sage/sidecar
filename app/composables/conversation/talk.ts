@@ -6,6 +6,7 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { FoldedBlocks } from "~/utils/conversation/fold";
 import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
 import { QuoteReactions } from "~~/shared/utils/quote";
+import type { SpotReactions } from "./spots.ts";
 import type { Conversation } from "./view.ts";
 
 export interface TalkOptions {
@@ -39,6 +40,8 @@ export interface Talk {
   /** What the agent is doing, in words. */
   line: Readonly<Ref<string>>;
   pending: ComputedRef<PromptSent[]>;
+  /** Given where they are not kept with a conversation. */
+  reactions?: SpotReactions;
   results: Readonly<Ref<Map<string, ConversationTurn>>>;
   tip: ComputedRef<string>;
 }
@@ -87,14 +90,13 @@ export const hasLanded = ({ at, text }: PromptSent, turns: ConversationTurn[]): 
 export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const sidecar = $sidecar();
   const { busy, presence, turn } = $conversation();
-  const { lead: projectLead } = $project();
   const saved = $saved();
   const helpers = $helper();
   const { delivery } = $composer();
   const questions = $questions();
   const shell = $shell();
   const talker = useTalker(() => key.value);
-  const live = useConversation(() => (!key.value || projectLead.isUnsaid(key.value) ? undefined : key.value));
+  const live = useConversation(() => (!key.value || Unsaid.is(key.value) ? undefined : key.value));
 
   const isFront = computed(() => key.value === sidecar.sessionKey);
   // A plain function, because the reader pushes into one array, and a computed that returns the same array wakes nobody.
@@ -136,10 +138,10 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     };
     const all = ConversationBlocks.of({ ...said, detail: "default" });
     const { blocks, doing } = ConversationBlocks.fold({ blocks: all, isLive: isBusy.value });
-    const started = helpers.startedBy(key.value).filter(({ startedAt }) => Date.parse(startedAt) >= from);
+    const started = helpers.startedBy(key.value);
     const joined = (list: ConversationBlock[]): ConversationBlock[] => {
       const told = list.filter((block) => block.kind !== "aside" || !isUntold(block.aside));
-      return ConversationBlocks.withHelpers(ConversationBlocks.join(told), started);
+      return ConversationBlocks.withHelpers({ blocks: ConversationBlocks.join(told), helpers: started, since: from });
     };
     if (saved.chat.detail === "default") return { blocks: joined(blocks), doing, work: doing.turns };
     const shown = ConversationBlocks.of({ ...said, detail: saved.chat.detail });
@@ -194,7 +196,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const pending = computed(() =>
     delivery.sent.filter((one) => one.key === key.value && !hasLanded(one, live.stream.value)),
   );
-  const isRead = computed(() => live.isReplayed.value || projectLead.isUnsaid(key.value));
+  const isRead = computed(() => live.isReplayed.value || Unsaid.is(key.value));
 
   watch([() => live.stream.value.length, () => delivery.sent.length], () => {
     for (const one of delivery.sent) if (one.key === key.value && hasLanded(one, live.stream.value)) delivery.drop(one);

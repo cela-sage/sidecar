@@ -16,7 +16,7 @@ watch(
 </script>
 
 <template>
-  <div class="side">
+  <div class="side" data-region="side-rows">
     <ChromeSideTop />
     <button class="find plain-button focusable" data-region="side-find" type="button" @click="search.open()">
       <Icon name="search" />

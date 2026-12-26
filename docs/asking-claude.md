@@ -1,18 +1,27 @@
 # Asking Claude
 
-The Project Lead has a chat like every agent, the first row of the sidebar, and it is where Sidecar opens until you have
-been somewhere else. ⌘K turns the one prompt at the foot to it from any screen, and esc gives the prompt back. The words you say
-there and its answers stand above the prompt while you stay, and in its chat from then on. On the board the prompt is
-the Project Lead's already, and ⌘K in Settings goes back to where you were.
+Chief of Staff is one for all of Sidecar and belongs to no project. ⌘K brings it over the whole project from any screen, and
+esc sends it back to its button beside Settings. In Settings the prompt is always its. What was said within the last hour is
+there each time, and scrolling up brings what came before. When it answers after you left, a dot stands on its button until
+you look. It knows what needs you in every project, changes your settings with `sidecar settings`, starts a project, gives one
+another name, face or folder, asks to remove one, and hands a project's work to whoever leads it with
+`sidecar relay --project`. A question about several projects goes to each one's lead, who answers Chief of Staff, and it texts you
+one answer. The rare long job no project owns goes to a little one of its own, as [Long jobs](workstreams.md#long-jobs) tells.
 
-Each project has its own Project Lead, a conversation seated PL on that project. A message goes to it through
-`POST /api/sessions/:key/message`, which wakes it when it is offline, so it lands in the same conversation with its whole
-history. A project that has none starts one on the first message through `POST /api/assistant`, which runs
-`claude --bg --agent executive-assistant` seated on that project in its folder, and no other project's starts. The agent
-and the home are set by `assistant: { agent, project }` in `~/.claude/sidecar/config.json`.
+Each project has a Project Lead with a name of its own, in the main colour of the project's logo. It has a chat like every
+agent, the first row of the sidebar, and it is where Sidecar opens until you have been somewhere else. On the board and over
+the rules the prompt is the Project Lead's.
 
-What waits on you stands over its messages, each question with its own answers, described under
-[Workstreams](workstreams.md). A question it asks itself shows in its chat like any agent's, with each option and
+Both are lasting conversations, Chief of Staff seated EA on no project and a Project Lead seated PL on its own. A message
+goes to one through `POST /api/sessions/:key/message`, which wakes it when it is offline, so it lands in the same
+conversation with its whole history. The first message starts it through `POST /api/assistant`, which runs
+`claude --bg --agent executive-assistant` in `~/.claude/sidecar/projects`, or `project-lead` in the folder there of the
+`project` it names.
+Another agent and the project that conversations with no other home start in are set by `assistant: { agent, project }` in
+`~/.claude/sidecar/config.json`.
+
+What waits on you stands over the Project Lead's messages, each question with its own answers, described under
+[Workstreams](workstreams.md). A question a lead asks itself shows in its chat like any agent's, with each option and
 its description, and ends on a free text row. A pick goes to `POST /api/asks/question:<ref>/answer` with the call's tool id and the
 answers keyed by question text, and the mod hands them to the waiting call, so the terminal's dialog closes and the model
 reads the same result a pick in the terminal gives. The terminal stays a place to answer, and whichever answers first
