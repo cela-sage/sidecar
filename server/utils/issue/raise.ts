@@ -74,20 +74,31 @@ const read = (spot: IssueSpot): Issue<unknown> | undefined =>
 
 const put = (issue: Issue<unknown>): void => Documents.put({ kind: KIND, key: keyOf(issue), value: issue });
 
-/** Has a Project Lead, or Chief of Staff for what is of no project, write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
-const tell = async ({ about, project, text }: IssueTelling): Promise<string | undefined> => {
-  const lead = ProjectLeads.lasting(project);
-  if (!lead) return undefined;
-  const sent = await deliver({ key: lead.key, text: `${text}\n\n${OWN_WORDS}`, isRaised: true });
-  if (sent.delivered) return sent.session;
-  console.error(`[issue] ${lead.key} did not hear about ${about}: ${sent.reason}`);
-  return undefined;
-};
-
 /** What Sidecar noticed reached who tells the user, so the user waits for its words though they asked for none. */
 const reached = (key: string, text: string): void => {
   Owed.owe(key, { at: Date.now(), text, isNote: false, isRaised: true });
   ChatAsked.first(key);
+};
+
+const begin = async (about: string, text: string): Promise<string | undefined> => {
+  const begun = await ProjectLeads.raise(text);
+  if (!begun.started) {
+    console.error(`[issue] Chief of Staff did not start for ${about}: ${begun.reason}`);
+    return undefined;
+  }
+  if (begun.key) reached(begun.key, text);
+  return begun.key;
+};
+
+/** Has a Project Lead, or Chief of Staff for what is of no project, write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
+const tell = async ({ about, project, text: told }: IssueTelling): Promise<string | undefined> => {
+  const lead = ProjectLeads.lasting(project);
+  const text = `${told}\n\n${OWN_WORDS}`;
+  if (!lead) return project ? undefined : begin(about, text);
+  const sent = await deliver({ key: lead.key, text, isRaised: true });
+  if (sent.delivered) return sent.session;
+  console.error(`[issue] ${lead.key} did not hear about ${about}: ${sent.reason}`);
+  return undefined;
 };
 
 /** Raises what is wrong with one thing, once until it is over. */

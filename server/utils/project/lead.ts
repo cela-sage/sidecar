@@ -77,9 +77,11 @@ const chatOf = (project?: string, sessions = liveSessions()): string =>
 
 interface Launching extends StartInput {
   where?: Project;
+  /** Sidecar has it say something first, so the words it starts with are not the user's. */
+  isRaised?: boolean;
 }
 
-const launch = async ({ from, text, slug, where }: Launching): Promise<Started> => {
+const launch = async ({ from, isRaised = false, text, slug, where }: Launching): Promise<Started> => {
   const { agent } = settings();
   const prompt = slug ? `While reading the task ${slug}:\n\n${text}` : text;
   const ran = await Roles.launch({
@@ -88,7 +90,7 @@ const launch = async ({ from, text, slug, where }: Launching): Promise<Started> 
     ...(where ? {} : { voice: CHIEF_VOICE }),
     prompt,
     by: from ?? "YOU",
-    isHis: !from,
+    isHis: !from && !isRaised,
     ...filled({ from }),
   });
   if ("failed" in ran) return { started: false, reason: ran.failed };
@@ -103,6 +105,9 @@ const launch = async ({ from, text, slug, where }: Launching): Promise<Started> 
   return { started: true, ...filled({ key: ran.key }) };
 };
 
+/** Starts Chief of Staff with what Sidecar has them tell the user. */
+const raise = (text: string): Promise<Started> => launch({ text, isRaised: true });
+
 /** Hands words to a project's lead, or to Chief of Staff where none is named, and starts whoever it is with them the first time. */
 const start = async ({ project, ...input }: StartInput): Promise<Started> => {
   const where = Projects.find(project);
@@ -111,4 +116,4 @@ const start = async ({ project, ...input }: StartInput): Promise<Started> => {
   return session ? wakeAndTell(session, input) : launch({ ...input, ...filled({ where }) });
 };
 
-export const ProjectLeads = { chatOf, home, lasting, seatIn, start };
+export const ProjectLeads = { chatOf, home, lasting, raise, seatIn, start };
