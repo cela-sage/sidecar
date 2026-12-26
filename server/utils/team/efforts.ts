@@ -44,7 +44,7 @@ const lend = async (key: string, effort: string): Promise<void> => {
   Documents.put({ kind: KIND, key, value: {} });
 };
 
-/** The task it was lent for is over, so the next sweep takes it back. */
+/** The work it was lent for is confirmed, so the next sweep takes it back. */
 const end = (given: string): void => {
   const key = lentTo(given);
   if (key) Documents.put({ kind: KIND, key, value: { isOver: true } });

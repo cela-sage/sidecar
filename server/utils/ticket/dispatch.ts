@@ -4,6 +4,7 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { failureText } from "../../../lib/text.ts";
 import { EventSweep } from "../event/index.ts";
 import { Projects } from "../project/index.ts";
@@ -15,7 +16,6 @@ import { Roles } from "../conversation/process/role.ts";
 import { Allocations } from "../team/allocations.ts";
 import { Seating } from "../team/seating.ts";
 import { Seats } from "../team/seats.ts";
-import { TeamBoards } from "../team/board.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { TaskLane } from "../workstream/lane.ts";
@@ -50,12 +50,15 @@ const briefOf = ({ slug, title, path }: TaskFile): string => {
   return [
     `Take the ticket ${slug} from todo: "${title}". Its description is ${path}.`,
     ...(back ? [back] : []),
-    `Split it into tasks on your board and start each subject with "${slug}: ", so the ticket shows them as its subtasks.`,
+    "Split it into parts and send each Individual Contributor its own as a message.",
     `If manual user setup (Mongo scripts, API keys, dashboard/auth configs) is needed before QA can test live, post a brief comment with \`sidecar task ${slug} comment "<exact steps>" --kind needs-you\` and pause with \`sidecar task ${slug} state waiting --reason "<what you need>" --on "user"\` instead of running done.`,
     `When ready for review, ensure builds, typechecks, lint, and tests passed on the final code, post a brief handover comment with \`sidecar task ${slug} comment "<commit, passed IC gates, how QA verifies live, any manual steps>" --kind handoff\`, then run: sidecar task ${slug} done`,
     BRIEF_CLOSING,
   ].join(" ");
 };
+
+const leadOf = (team: TaskFile, sessions: LiveSession[]): LiveSession | undefined =>
+  Seated.latestFirst(sessions.filter(({ seat }) => seat?.role === "AL" && Seated.worksOn(seat, team)))[0];
 
 const isFree = (lead: LiveSession): boolean => lead.presence !== "online" || isIdle(lead);
 
@@ -94,7 +97,7 @@ const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
   if (tickets.some(({ task }) => task.state === "running")) return;
   const [next] = queueOf(tickets);
   if (!next) return;
-  const lead = TeamBoards.leadOf(team.slug, sessions);
+  const lead = leadOf(team, sessions);
   if (!lead)
     return void startLead(team).catch((error: unknown) =>
       console.error(`[dispatch] ${team.slug} got no Accountable Lead: ${failureText(error)}`),

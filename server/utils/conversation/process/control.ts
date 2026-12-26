@@ -253,7 +253,7 @@ const run = async ({ session, act, target, project, reason, model, effort }: Con
   console.info(`[control] ${actor} ${done}${isFree ? "" : ` on ${user}'s Touch ID`}`);
   if (isFree)
     return {
-      said: `${label} works at ${tier.effort} effort until its task is ticked, unless ${user} picked a level for it`,
+      said: `${label} works at ${tier.effort} effort until its report is confirmed, unless ${user} picked a level for it`,
     };
   return { said: `${user} approved it on Touch ID, and Sidecar ${done}` };
 };

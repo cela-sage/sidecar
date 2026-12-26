@@ -4,7 +4,8 @@ import z from "zod";
 import { Pace } from "../../../lib/pace.ts";
 import { Documents } from "../../db/documents.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import { Subtasks } from "../../../shared/utils/subtasks.ts";
+import type { LiveSession } from "../../../shared/types/conversation/status.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { does, plural } from "../../../shared/utils/text.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -12,7 +13,6 @@ import { EventSweep } from "../event/index.ts";
 import { GitPlace } from "../git/place.ts";
 import { liveSessions, onlineKeys } from "../conversation/list/index.ts";
 import { Moves } from "../conversation/list/move.ts";
-import { TeamBoards } from "../team/board.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
@@ -112,13 +112,14 @@ const foldersOf = (key: string, since: string): string[] => {
 const sinceOf = (slug: string): string =>
   TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "running")?.at ?? "";
 
-// A lead runs done from its project's folder, so the worktrees are found from everyone who built the ticket: the caller and each owner of its subtasks.
+// A lead runs done from its project's folder, so the worktrees are those of whoever on its team was at work since the ticket started.
 const demandLanded = async ({ slug, team, caller }: WorktreeLanding): Promise<void> => {
-  const owners = team ? Subtasks.of(TeamBoards.of(team).tasks, slug).flatMap((one) => one.owner ?? []) : [];
-  const keys = uniq([...(caller.key ? [caller.key] : []), ...owners]);
-  if (!keys.length) return;
   const sessions = liveSessions({ scope: "seated" });
   const since = sinceOf(slug);
+  const wasAtWork = ({ lastActive = 0 }: LiveSession): boolean => new Date(lastActive).toISOString() >= since;
+  const crew = team ? sessions.filter((one) => Seated.worksOn(one.seat, team) && wasAtWork(one)) : [];
+  const keys = uniq([...(caller.key ? [caller.key] : []), ...crew.map(({ key }) => key)]);
+  if (!keys.length) return;
   const builders = keys.flatMap((key) => {
     const started = sessions.find((one) => one.key === key)?.cwd;
     const folders = [...(started ? [started] : []), ...foldersOf(key, since), ...WorktreeBook.heldBy(key, since)];
