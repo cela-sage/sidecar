@@ -109,13 +109,10 @@ const foldersOf = (key: string, since: string): string[] => {
   return uniq(folders);
 };
 
-const sinceOf = (slug: string): string =>
-  TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "running")?.at ?? "";
-
 // A lead runs done from its project's folder, so the worktrees are those of whoever on its team was at work since the ticket started.
 const demandLanded = async ({ slug, team, caller }: WorktreeLanding): Promise<void> => {
   const sessions = liveSessions({ scope: "seated" });
-  const since = sinceOf(slug);
+  const since = TaskHistory.movedAt(slug, "running") ?? "";
   const wasAtWork = ({ lastActive = 0 }: LiveSession): boolean => new Date(lastActive).toISOString() >= since;
   const crew = team ? sessions.filter((one) => Seated.worksOn(one.seat, team) && wasAtWork(one)) : [];
   const keys = uniq([...(caller.key ? [caller.key] : []), ...crew.map(({ key }) => key)]);

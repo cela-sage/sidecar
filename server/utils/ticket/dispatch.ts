@@ -27,14 +27,15 @@ const RETRY_MS = 60_000;
 
 const tries = Pace.tries(RETRY_MS);
 
-const sinceOf = ({ slug }: TaskFile): string =>
-  TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "todo")?.at ?? "";
-
 const queueOf = (tickets: TaskFile[]): TaskFile[] =>
   sortBy(
     tickets
       .filter(({ task }) => task.state === "todo")
-      .map((file) => ({ file, rank: Workstreams.rankOf(file.task), since: sinceOf(file) })),
+      .map((file) => ({
+        file,
+        rank: Workstreams.rankOf(file.task),
+        since: TaskHistory.movedAt(file.slug, "todo") ?? "",
+      })),
     ["rank", "since"],
   ).map(({ file }) => file);
 
