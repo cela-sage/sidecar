@@ -5,6 +5,7 @@ import type { LiveSession } from "~~/shared/types/conversation/status";
 const { session } = defineProps<{ session: LiveSession }>();
 
 const { presence } = $conversation();
+const chief = $chief();
 </script>
 
 <template>
@@ -18,6 +19,7 @@ const { presence } = $conversation();
     <span class="ends">
       <ConversationHeadMade />
       <ConversationHeadMore :session="session" />
+      <ChiefLeave v-if="chief.isInFront" />
     </span>
   </nav>
 </template>

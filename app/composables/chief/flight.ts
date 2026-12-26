@@ -46,6 +46,7 @@ const HOME: Record<FlightPart, FlightStep> = {
 };
 
 export interface ChiefFlightOptions {
+  isGrounded: () => boolean;
   isOut: () => boolean;
   isTexting: () => boolean;
 }
@@ -56,20 +57,20 @@ export interface ChiefFlight {
   parts: ComputedRef<Record<FlightPart, number>>;
 }
 
-export const useChiefFlight = ({ isOut, isTexting }: ChiefFlightOptions): ChiefFlight => {
+export const useChiefFlight = ({ isGrounded, isOut, isTexting }: ChiefFlightOptions): ChiefFlight => {
   const goals: Partial<Record<FlightPart, () => boolean>> = {
     hint: () => isOut() || isTexting(),
     say: isTexting,
     told: isTexting,
   };
   const motion = usePreferredReducedMotion();
-  const isReduced = computed(() => motion.value === "reduce");
+  const isStill = computed(() => isGrounded() || motion.value === "reduce");
   const steps = mapValues(OUT, (_, part) => {
     const isGoing = goals[part] ?? isOut;
     const step = computed(() => (isGoing() ? OUT[part] : HOME[part]));
     return useTransition(() => Number(isGoing()), {
       delay: computed(() => step.value.at),
-      disabled: isReduced,
+      disabled: isStill,
       duration: computed(() => step.value.ms),
       easing: computed(() => step.value.ease),
     });

@@ -12,6 +12,7 @@ const layout = $layout();
 const cover = $cover();
 const settings = $settings();
 const chief = $chief();
+const front = $frontProject();
 const stage = $face();
 const { flow } = $project();
 const leaving = $leaving();
@@ -28,6 +29,9 @@ const { width: limitsWidth } = useElementSize(limitsEl, undefined, { box: "borde
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sidecar.failure);
+const projectSpace = computed(() =>
+  chief.isCrossing && !chief.isInFront ? `project:${front.project?.key}` : undefined,
+);
 const isCovered = computed(() => flow.covers || leaving.isShown || settings.isOpen);
 const isBehind = computed(() => isCovered.value || chief.isCalled);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
@@ -90,7 +94,7 @@ useResizeObserver(dockEl, ([entry]) => {
       ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}),
     }"
   >
-    <div ref="projectEl" class="project">
+    <div ref="projectEl" class="project" :data-space="projectSpace" data-space-move="zoom">
       <aside
         class="side"
         aria-label="Every team and conversation"
@@ -111,7 +115,12 @@ useResizeObserver(dockEl, ([entry]) => {
       />
 
       <div class="panes" data-region="panes" :inert="isBehind">
-        <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
+        <div
+          v-show="!ticket.project"
+          class="column"
+          :data-space="chief.isCrossing && chief.isInFront ? 'chief' : undefined"
+          :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
+        >
           <div class="body">
             <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
             <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
@@ -146,7 +155,7 @@ useResizeObserver(dockEl, ([entry]) => {
       </div>
 
       <footer class="edge" data-region="edge" :inert="isDown || isBehind">
-        <DockStrip />
+        <DockStrip v-if="!chief.isInFront" />
       </footer>
     </div>
 
@@ -169,7 +178,7 @@ useResizeObserver(dockEl, ([entry]) => {
 }
 
 .project {
-  @apply relative col-span-full row-span-full grid origin-top grid-cols-subgrid grid-rows-subgrid;
+  @apply relative col-span-full row-span-full grid origin-top grid-cols-subgrid grid-rows-subgrid bg-canvas;
 }
 
 .edge {

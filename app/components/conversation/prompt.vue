@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar } from "@cela/design";
+import { AgentAvatar, IconButton, Tooltip } from "@cela/design";
 import { useElementVisibility } from "@vueuse/core";
 import type { ComposerInput } from "~/types/composer";
 import type { MentionSign } from "~/utils/mentions";
@@ -126,7 +126,7 @@ const onEscape = (event: KeyboardEvent): void => {
     closePanel();
   } else if (isToAsker.value) waiting.writingTo = undefined;
   else if (isChiefs && chief.isCalled) chief.dismiss();
-  else if (canStop.value) void delivery.stop();
+  else if (canStop.value && !chief.isInFront) void delivery.stop();
 };
 
 useShortcuts(
@@ -145,7 +145,7 @@ watch(
 );
 watch(
   () => chief.focusAsked,
-  () => (isChiefs ? !chief.job : at.value === chief.talk) && focus(),
+  () => (isChiefs || at.value === chief.talk) && !chief.job && focus(),
 );
 watch(
   () => draft.endAsked,
@@ -212,6 +212,9 @@ onMounted(settle);
       </template>
       <template #plus="{ shelf }">
         <ComposerPlus v-model:open="isPlusOpen" :shelf="shelf" :signs="signs" @files="attach" @sign="start" />
+        <Tooltip v-if="isChiefs && chief.isCalled && chief.key" kbd="⌘K" label="Open the whole chat">
+          <IconButton icon="maximize" label="Open the whole chat" @click="chief.enter" />
+        </Tooltip>
       </template>
       <template #lead="{ shelf }">
         <template v-if="!hearer && at === sidecar.sessionKey">

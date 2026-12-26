@@ -3,10 +3,11 @@ const HEIGHT = 260;
 
 const dock = $dock();
 const agents = $agentShells();
+const chief = $chief();
 
 const shown = computed(() => dock.shown);
 const isEmptyRun = computed(() => dock.tool === "run" && !shown.value);
-const isShown = computed(() => dock.isOpen && dock.isReady && (!!shown.value || isEmptyRun.value));
+const isShown = computed(() => dock.isOpen && dock.isReady && !chief.isInFront && (!!shown.value || isEmptyRun.value));
 const agent = computed(() => (shown.value?.task ? agents.shellOf(shown.value) : undefined));
 const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.failing ?? []) : []));
 </script>

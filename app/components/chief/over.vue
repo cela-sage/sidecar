@@ -21,6 +21,7 @@ const home = ref<LayoutBox & { face: number }>({ face: 22, height: 32, width: 68
 
 const { height: told } = useElementSize(texts, undefined, { box: "border-box" });
 const { isHome, isLanded, parts } = useChiefFlight({
+  isGrounded: () => chief.isInFront,
   isOut: () => chief.isCalled,
   isTexting: () => !!chief.textsFrom && !!told.value,
 });
@@ -105,6 +106,7 @@ const veil = computed(() => ({
     data-region="chief-over"
     :data-landed="isLanded && chief.isCalled"
     :data-narrow="parts.wide < 0.5"
+    :data-space="chief.isCrossing ? 'chief' : undefined"
     :role="chief.isCalled ? 'dialog' : 'group'"
     :style="box"
   >
