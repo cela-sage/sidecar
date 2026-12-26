@@ -3,25 +3,17 @@ import { isError } from "h3";
 import z from "zod";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
-import { RuleStore } from "../../../../lib/rule/store.ts";
-import type { AskOf, DismissDetail, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
+import type { AskOf, DismissDetail, DismissKind } from "../../../../shared/types/asks.ts";
 import { OwnerAsks } from "../../../../shared/utils/owner.ts";
-import * as Events from "../../../db/events.ts";
 import { Asks } from "../../asks/store.ts";
 import { Owner } from "../../owner.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import { deliver } from "../../conversation/reach/inbox.ts";
 import { refreshJobs } from "../../conversation/list/jobs.ts";
-import { removeSession } from "../../conversation/process/removal.ts";
-import type { Caller } from "../../workstream/caller.ts";
-import { TaskFiles } from "../../workstream/file.ts";
-import { TaskLane } from "../../workstream/lane.ts";
-import { TaskTrash } from "../../workstream/trash.ts";
-import { Projects } from "../../project/index.ts";
-import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
-import { andList, does, plural } from "../../../../shared/utils/text.ts";
+import { andList } from "../../../../shared/utils/text.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { DismissCheck } from "./check.ts";
+import { DismissLand } from "./land.ts";
 import { DismissTargets } from "./targets.ts";
 
 const Body = z.object({
@@ -37,97 +29,11 @@ export interface Dismissed {
 
 type DismissAskRow = AskOf<"dismiss">;
 
-interface Removal {
-  kind: DismissKind;
-  rows: DismissRow[];
-  removed: string[];
-  onStep?: (rows: DismissRow[], removed: string[]) => void;
-}
-
-interface Removed {
-  rows: DismissRow[];
-  removed: string[];
-  names: string[];
-  failed?: string;
-}
-
 interface Ending {
   state?: "answered" | "void";
   how: "approved" | "no";
   text: string;
 }
-
-const OWNER: Caller = { who: "YOU" };
-const NOUNS: Record<DismissKind, string> = {
-  team: "conversation",
-  domain: "lead",
-  agent: "conversation",
-  project: "conversation",
-};
-
-const archive = async (slug: string): Promise<void> => {
-  await TaskLane.dismiss({ given: slug, caller: OWNER });
-};
-
-// Lanes archive while the project exists, then go to the trash, so a project onboarded again gets their slugs.
-const endProject = async (key: string): Promise<void> => {
-  const open = TaskFiles.all().filter((one) => one.task.project === key && !Workstreams.isArchived(one.task.state));
-  for (const file of open.filter((one) => !Workstreams.isDomain(one.task))) await archive(file.slug);
-  for (const file of open.filter((one) => Workstreams.isDomain(one.task)))
-    await TaskLane.dismissDomain({ given: file.slug, caller: OWNER });
-  for (const file of TaskFiles.all().filter((one) => one.task.project === key)) TaskTrash.trash(file);
-  TaskTrash.trashRules(key, RuleStore.folderOf(key));
-  Projects.remove(key);
-  Events.publish({ topic: "projects.changed", key: "", data: {} });
-};
-
-const LAND: Record<DismissKind, (slug: string) => Promise<void>> = {
-  team: archive,
-  domain: async (slug) => {
-    await TaskLane.dismissDomain({ given: slug, caller: OWNER });
-  },
-  agent: async () => undefined,
-  project: endProject,
-};
-
-const saidOf = (kind: DismissKind, { rows, names }: Pick<Removed, "rows" | "names">): string => {
-  const gone = names.length ? `${andList(names)} ${does(names.length, "is")} removed` : "";
-  if (kind === "agent") return gone || "nothing was removed";
-  const labels = rows.filter((one) => one.isDone).map((one) => one.name);
-  const done = `${andList(labels)} ${does(labels.length, "is")} dismissed and archived`;
-  return gone ? `${done}, and ${gone}` : done;
-};
-
-const doneSub = (kind: DismissKind, { goes }: DismissRow): string => {
-  if (kind === "agent") return "removed";
-  return goes.length ? `archived, its ${plural(goes.length, NOUNS[kind])} removed` : "archived";
-};
-
-const removeRows = async ({ kind, rows, removed: before, onStep }: Removal): Promise<Removed> => {
-  let removed = [...before];
-  let now = rows;
-  const names: string[] = [];
-  const swap = (row: DismissRow): DismissRow[] => now.map((one) => (one.key === row.key ? row : one));
-  for (const row of rows.filter((one) => !one.gone)) {
-    for (const key of row.goes.filter((one) => !removed.includes(one))) {
-      const [name = key] = DismissTargets.namesOf([key]);
-      const outcome = await removeSession(key);
-      if (outcome.refused) {
-        const left = row.goes.filter((one) => !removed.includes(one)).length;
-        now = swap({ ...row, sub: `${left} of its ${plural(row.goes.length, NOUNS[kind])} left` });
-        const failed = `${name} did not stop: ${outcome.refused}, so ${row.name} stays until the rest go`;
-        return { rows: now, removed, names, failed };
-      }
-      removed = [...removed, key];
-      names.push(name);
-      onStep?.(now, removed);
-    }
-    await LAND[kind](row.key);
-    now = swap({ ...row, gone: doneSub(kind, row), isDone: true });
-    onStep?.(now, removed);
-  }
-  return { rows: now, removed, names };
-};
 
 const tell = (ask: DismissAskRow, text: string): void => {
   if (!ask.from) return;
@@ -167,9 +73,9 @@ const run = async (
   await refreshJobs();
   const rows = DismissCheck.rowsOf({ kind, given: targets, caller });
   if (!session) {
-    const result = await removeRows({ kind, rows, removed: [] });
+    const result = await DismissLand.remove({ kind, rows, removed: [] });
     if (result.failed) throw new Refusal(result.failed, 2);
-    return { said: saidOf(kind, result) };
+    return { said: DismissLand.saidOf(kind, result) };
   }
   const why = reason?.trim();
   if (!why) throw new Refusal(`dismissing asks ${SidecarConfig.user()}, so say why with --reason "<why>"`, 2);
@@ -222,7 +128,7 @@ const approve = async (ask: DismissAskRow): Promise<DismissAskRow> => {
   }
   await scanned(ask);
   let current = withDetail(ask, { line: undefined, isFailed: undefined });
-  const result = await removeRows({
+  const result = await DismissLand.remove({
     kind: ask.detail.target,
     rows: ask.detail.rows,
     removed: ask.detail.removed,
@@ -240,7 +146,7 @@ const approve = async (ask: DismissAskRow): Promise<DismissAskRow> => {
     tell(stopped, `${SidecarConfig.user()} approved it, but ${result.failed}.`);
     return stopped;
   }
-  const said = saidOf(ask.detail.target, result);
+  const said = DismissLand.saidOf(ask.detail.target, result);
   const done = withDetail(current, { rows: result.rows, removed: result.removed });
   return finish(done, { how: "approved", text: `${said}.` });
 };
