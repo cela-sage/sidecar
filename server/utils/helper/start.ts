@@ -1,9 +1,9 @@
 import { SidecarConfig } from "../../../lib/config.ts";
-import { Projects } from "../../../lib/project/store.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
 import type { Helper } from "../../../shared/types/helper.ts";
-import type { Project } from "../../../shared/types/workstream/state.ts";
+import { filled } from "../../../shared/utils/filled.ts";
+import { HelperJob } from "../../../shared/utils/helper.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { Roles } from "../conversation/process/role.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -17,8 +17,7 @@ export interface HelperBrief {
   brief: string;
 }
 
-interface Launching {
-  project: Project;
+interface Launching extends Pick<Helper, "project"> {
   title: string;
   prompt: string;
   by: string;
@@ -32,8 +31,9 @@ export interface HelperAgain {
 
 const launch = async ({ project, title, prompt, by }: Launching): Promise<string> => {
   const ran = await Roles.launch({
-    seat: { role: "OA", project: project.key },
+    seat: { role: "OA", ...filled({ project }) },
     name: title,
+    isAcross: !project,
     prompt,
     by,
     ...(by === "YOU" ? {} : { from: by }),
@@ -43,30 +43,24 @@ const launch = async ({ project, title, prompt, by }: Launching): Promise<string
   return ran.key;
 };
 
-const homeOf = (key?: string): Project => {
-  const project = Projects.find(key);
-  if (!project?.folder) throw new Refusal("a little one works in a project's folder, and there is none here", 2);
-  return project;
-};
-
 /**
- * A Project Lead gives a long job to a little one, which works on it in a thread of its room. It starts before its post
- * is written, so a start that fails leaves no job in the room.
+ * Chief of Staff or a Project Lead gives a long job to a little one, which works on it in a thread of its room. It starts
+ * before its post is written, so a start that fails leaves no job in the room.
  */
 const byLead = async ({ session, title, brief }: HelperBrief): Promise<Helper> => {
   const { key: by, seat, who } = TaskCaller.of(session);
-  if (who !== "PL" || !by) throw new Refusal("only a Project Lead has little ones", 2);
-  const project = homeOf(seat?.project);
-  const room = HelperRoom.of(project).slug;
+  if (!HelperJob.splits(who) || !by) throw new Refusal("only Chief of Staff and a Project Lead have little ones", 2);
+  const project = seat?.project;
   const text = `**${title}**\n\n${brief}`;
-  const key = await launch({ project, title, prompt: text, by });
-  HelperRoom.join({ room, key: by, role: "PL", title: "Project Lead" });
+  const key = await launch({ title, prompt: text, by, ...filled({ project }) });
+  const room = HelperRoom.of(project).slug;
+  HelperRoom.join({ room, key: by, ...HelperRoom.leadOf(project) });
   HelperRoom.join({ room, key, role: "OA", title });
   const post = HelperThread.post({ room, by, text, to: key });
   return HelperStore.put({
     id: post.id,
     room,
-    project: project.key,
+    ...filled({ project }),
     title,
     keys: [key],
     phase: "working",
@@ -108,8 +102,8 @@ const handover = ({ helper, by: asker, text }: HelperAgain): string => {
 /** Starts a new little one on a job whose last one went home. */
 const again = async (asked: HelperAgain): Promise<Helper> => {
   const { helper, by } = asked;
-  const { room, title } = helper;
-  const key = await launch({ project: homeOf(helper.project), title, prompt: handover(asked), by });
+  const { project, room, title } = helper;
+  const key = await launch({ title, prompt: handover(asked), by, ...filled({ project }) });
   HelperRoom.join({ room, key, role: "OA", title });
   return { ...helper, keys: [...helper.keys, key] };
 };

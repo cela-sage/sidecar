@@ -58,10 +58,10 @@ const seen = (id: string): Helper => leave(id, "seen");
 /** Sends a little one home whatever became of its job. */
 const dismiss = (id: string): Helper => leave(id, "dismissed");
 
-/** A Project Lead sends home one of its own. */
+/** Chief of Staff or a Project Lead sends home one of its own. */
 const dismissBy = (session: string, id: string): Helper => {
   const { seat, who } = TaskCaller.of(session);
-  if (who !== "PL") throw new Refusal("only a Project Lead sends a little one home", 2);
+  if (!HelperJob.splits(who)) throw new Refusal("only Chief of Staff and a Project Lead send a little one home", 2);
   if (HelperStore.of(id)?.project !== seat?.project) throw new Refusal(`none of your little ones works on ${id}`, 2);
   return dismiss(id);
 };

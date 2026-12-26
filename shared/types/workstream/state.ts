@@ -83,7 +83,7 @@ export interface ArtifactTask extends TicketFields {
   project?: string;
   state: TaskState;
   lead?: string;
-  /** `room` is the Project Lead's own, where each thread is a job a little one does. */
+  /** `room` is a Project Lead's own or Chief of Staff's, where each thread is a job a little one does. */
   kind?: "permanent" | "domain" | "room";
   domain?: string;
   emoji?: string;
