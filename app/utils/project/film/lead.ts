@@ -18,14 +18,11 @@ import {
 import type { Act, Actor, Film, Ink, Point, Who } from "@cela/design/film";
 
 export interface LeadFilm {
-  /** Where the line across the chart runs. */
   bar: number;
-  /** The middle of its card's top edge, where the chart's line comes down. */
   card: Point;
   chief: { at: Point; size: number };
   face: Point;
   isLeaving?: boolean;
-  /** Holds the faces that the drawn ones stand in for. */
   scene: HTMLElement;
   size: number;
   who: Who;
@@ -33,7 +30,6 @@ export interface LeadFilm {
 
 export interface Leaving extends Pick<LeadFilm, "face" | "size"> {
   now: number;
-  /** How they held themselves until then. */
   pose?: Act["pose"];
   someone: Actor;
 }
@@ -41,10 +37,8 @@ export interface Leaving extends Pick<LeadFilm, "face" | "size"> {
 export interface Newcomer {
   born: number;
   face: Point;
-  /** Where it looks first, then ahead. */
   look: number;
   size: number;
-  /** When the film hands over to the real face, which it blinks into. */
   until: number;
 }
 
@@ -52,10 +46,8 @@ const RUN = 0.5;
 const LET_GO = 0.1;
 const MELT = 0.16;
 
-/** When the ink of someone who leaves starts to run. */
 export const RUNS = LET_GO + MELT * 0.6;
 
-/** A drop that has just landed becomes someone. */
 export const arrive = ({ born, face: [x, y], look, size, until }: Newcomer): { act: Act; inks: Ink[] } => {
   const grown = mix(0.72, 1, Ease.out(share(born, -0.04, 0.36)));
   const isDrop = born > 0 && born < 0.3;
@@ -82,7 +74,6 @@ export const arrive = ({ born, face: [x, y], look, size, until }: Newcomer): { a
   };
 };
 
-/** Someone shuts their eyes and turns back into a drop. */
 export const melt = ({ face: [x, y], now, pose, size, someone }: Leaving): void => {
   const melted = Ease.inOut(share(now, 0.06, MELT));
   someone.act({
@@ -97,7 +88,6 @@ export const melt = ({ face: [x, y], now, pose, size, someone }: Leaving): void 
   });
 };
 
-/** One lead joins the chart or goes: the ink runs between Chief of Staff and its card, down the lines that are there. */
 export const lead = (root: HTMLElement, options: LeadFilm): Film => {
   const {
     bar,

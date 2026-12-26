@@ -35,7 +35,7 @@ const copyOf = ({ api, tools }: Paths): Copy | undefined => {
   return text ? { api: text, ...(beside ? { tools: beside } : {}), version: versionOf(text) } : undefined;
 };
 
-// A mod's folder keeps the built-in tools beside the API and the skill's copy keeps both in one file, while the MCP listing is one session's servers.
+// The MCP listing is one session's servers, so it is left out.
 const lay = (): void => {
   const checkout = dirname(Git.readSync(".", "rev-parse", "--path-format=absolute", "--git-common-dir").trim());
   const engine = `/tmp/claude-${process.getuid?.()}/bundled-skills/*/*/plugin-authoring/types/claude-code.d.ts`;

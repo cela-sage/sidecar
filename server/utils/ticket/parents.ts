@@ -23,7 +23,6 @@ const isAre = (slugs: string[]): string => (slugs.length < 2 ? "is" : "are");
 const move = (parent: TaskFile, to: { state: TaskState; reason: string }): Promise<TaskFile> =>
   TaskLane.state({ given: parent.slug, caller: SWEEP, ...to });
 
-// Each child had its own review, so the parent is moved as the user and lands in finished with no step of its own, and it reopens when a child does.
 const follow = async (parent: TaskFile, children: TaskFile[]): Promise<void> => {
   const { state } = parent.task;
   if (!children.length || Workstreams.isArchived(state)) return;

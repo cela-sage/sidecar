@@ -19,7 +19,6 @@ const approved = atom({ plugin: "sidecar", key: "approved" }, []);
 // The validator reads an atom only in the file that declares it, so this repeats the one the review hooks write.
 const runningTurn = atom({ plugin: "sidecar", key: "running" }, {});
 
-/** A command that failed still ran, and only a refusal leaves its row standing. A grant queued for it dies with the run. */
 export async function tellRan($: EngineInterface, { api, tool, input, error }: Ran): Promise<void> {
   if (error?.includes(DENIED)) return;
   const command = BlockedWords.callOf(tool, input);

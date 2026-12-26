@@ -13,7 +13,6 @@ export interface Given<Text extends string, List extends string, Switch extends 
   values: { [K in Text]?: string } & { [K in List]?: string[] } & { [K in Switch]?: boolean };
 }
 
-/** Refuses a flag it is not told of. A `text` flag takes a value, a `lists` one a value each time, a `switches` one none. */
 function read<Text extends string = never, List extends string = never, Switch extends string = never>(
   args: string[],
   flags: Flags<Text, List, Switch>,
@@ -27,7 +26,6 @@ function read(args: string[], { text = [], lists = [], switches = [] }: Flags<st
   return parseArgs({ args, options, allowPositionals: true });
 }
 
-/** What a flag such as `--from` names: a file, or with `-` what is piped in. */
 const textOf = (from: string): string => {
   if (from === "-") return readFileSync(0, "utf8");
   if (!existsSync(from)) throw new Refusal(`there is no file at ${from}`, 2);

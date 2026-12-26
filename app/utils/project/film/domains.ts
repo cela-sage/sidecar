@@ -25,22 +25,18 @@ export interface DomainsFilm {
   bar: number;
   chief: { at: Point; size: number };
   leads: {
-    /** The middle of its card's top edge, where the chart's line comes down. */
     card: Point;
     face: Point;
     start: number;
     who: Who;
   }[];
-  /** Holds the faces that the drawn ones stand in for. */
   scene: HTMLElement;
-  /** How large a lead's face is on its card. */
   size: number;
 }
 
 const RUN = 0.55;
 const UP = 0.04;
 
-/** What Sidecar read goes up to Chief of Staff's seat and pours down the chart: a drop into each card, and each drop a lead. */
 export const domains = (
   root: HTMLElement,
   { bar, chief: { at: seat, size: grown }, leads, scene, size }: DomainsFilm,

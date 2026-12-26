@@ -3,7 +3,6 @@ import type { Film, Ink, Point } from "@cela/design/film";
 
 export interface TeamsFilm {
   columns: {
-    /** Where the ink leaves the lead's card, on the line its teams hang from. */
     from: Point;
     rows: {
       at: Point;
@@ -13,7 +12,6 @@ export interface TeamsFilm {
   }[];
 }
 
-/** Each lead lets go of a drop per team; they run down the line under the card and turn into the teams' marks. */
 export const teams = (root: HTMLElement, { columns }: TeamsFilm): Film => {
   const stage = openStage(root);
   const [column] = columns;

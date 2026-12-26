@@ -28,7 +28,6 @@ const onPress = ({ target }: MouseEvent, turn?: string): void => {
   else if (!target.closest("a, button") && !getSelection()?.toString()) chief.call();
 };
 
-// The chat opens once the answer is in, so one that never got there says so right where it was pressed.
 const isAnswered = computed(
   () => !!pressed.value && !!press.of({ card: 0, conversation: conversation.value, turn: pressed.value }).card,
 );

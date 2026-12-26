@@ -80,7 +80,6 @@ const answered = ({ boundaries, by, events, pending }: Walking, entry: Entry): v
   events.push(...eventsOf({ call, at, by, failed, cwd: Json.text(entry.cwd), result: entry.toolUseResult }));
 };
 
-/** Where one transcript's turns begin and what was done in them, `by` naming the agent it belongs to. */
 export const walk = (path: string, by = ""): Walked => {
   const walking: Walking = { boundaries: [], by, events: [], pending: new Map(), spawns: new Map() };
   for (const entry of readRecords({ path, from: "head", bytes: Number.MAX_SAFE_INTEGER })) {

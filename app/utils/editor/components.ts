@@ -25,7 +25,6 @@ const isCard = (name: string): boolean => {
   return entry?.form === "block" && CARDED.has(entry.slash?.group ?? "");
 };
 
-// A card's body may hold blank lines and nested components, so it runs to the line of its own colons.
 const closeOf = (lines: string[], colons: string): number => {
   let depth = 0;
   for (const [index, line] of lines.entries()) {
@@ -47,7 +46,6 @@ const readCard: Read = (src) => {
   return { type: "card", raw: src.startsWith(`${text}\n`) ? `${text}\n` : text, kind, text };
 };
 
-// A card holds the comark it was written as, so it writes back the bytes it read and draws from them.
 const Card = Node.create({
   name: "card",
   ...heldAsWritten("card"),

@@ -2,7 +2,6 @@ import { type CubicBezierPoints, usePreferredReducedMotion, useTransition } from
 import { mapValues, omit } from "es-toolkit";
 
 export interface FlightStep {
-  /** Milliseconds after the press. */
   at: number;
   ease: CubicBezierPoints;
   ms: number;
@@ -12,7 +11,6 @@ const SWIFT: CubicBezierPoints = [0.3, 0, 0.1, 1];
 const LAND: CubicBezierPoints = [0, 0, 0.2, 1];
 const GENTLE: CubicBezierPoints = [0.45, 0, 0.15, 1];
 
-// One move out of the pill: it leaves its place, widens into the prompt and grows up into the chat, while the project steps back. What it texts unasked it grows into where it stands, `told` and then the words.
 const OUT = {
   across: { at: 0, ease: SWIFT, ms: 280 },
   back: { at: 0, ease: SWIFT, ms: 320 },
@@ -48,22 +46,16 @@ const HOME: Record<FlightPart, FlightStep> = {
 };
 
 export interface ChiefFlightOptions {
-  /** It is called over the project. */
   isOut: () => boolean;
-  /** It stands in its place and tells what it texts. */
   isTexting: () => boolean;
 }
 
 export interface ChiefFlight {
-  /** It stands in its place beside Settings. */
   isHome: ComputedRef<boolean>;
-  /** Every part is where it goes. */
   isLanded: ComputedRef<boolean>;
-  /** How far each part is from its place in the pill, at 0, to its place over the project, at 1. */
   parts: ComputedRef<Record<FlightPart, number>>;
 }
 
-/** The way of Chief of Staff's pill over the project and back. Each part moves from wherever it is, so a press halfway turns it around. */
 export const useChiefFlight = ({ isOut, isTexting }: ChiefFlightOptions): ChiefFlight => {
   const goals: Partial<Record<FlightPart, () => boolean>> = {
     hint: () => isOut() || isTexting(),

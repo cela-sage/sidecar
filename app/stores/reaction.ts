@@ -19,7 +19,6 @@ export const $reaction = defineStore(() => {
 
   const ownOf = (key: string, spot: string): ChatReaction[] => of(key, spot).filter(({ by }) => by === "you");
 
-  // It shows at once, and what the server says replaces it either way.
   const react = async ({ key, ...ask }: ReactionAsk): Promise<void> => {
     const { about, emoji, remove = false, spot } = ask;
     const others = of(key, spot).filter((one) => one.by !== "you" || one.emoji !== emoji);

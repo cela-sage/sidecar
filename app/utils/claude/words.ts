@@ -1,10 +1,8 @@
 import type { ClaudeState } from "~~/shared/types/claude";
 import type { Download } from "~~/shared/types/download";
 
-/** What Chief of Staff says about the agents still on an older Claude Code. */
 export interface ClaudeOffer {
   ask: string;
-  /** What the button says, which is there only while it waits on the user. */
   label?: string;
 }
 
@@ -25,7 +23,6 @@ const failedOf = (names: string[]): ClaudeOffer => ({
   label: "Try again",
 });
 
-/** What waits, where `names` are the agents whose restart did not work. */
 const offerOf = (
   { agreed, behind, installed, restarting }: ClaudeState,
   names: string[] = [],
@@ -59,5 +56,4 @@ const detailOf = (state: ClaudeState, { download, offer }: ClaudeNews): string |
   return offer ? `${version}${offer.label ? ", and" : "."} ${offer.ask}` : version;
 };
 
-/** The words for Claude Code's versions. */
 export const ClaudeWords = { AGREED, detailOf, lineOf, offerOf };

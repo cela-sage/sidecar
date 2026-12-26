@@ -86,7 +86,6 @@ watch(
   @apply overflow-hidden rounded-xl border border-line bg-surface-raised px-3.5 py-2.5;
 }
 
-/* A drawing sits in one box with its bar, as InkDocBlocks draws it, and its source opens between the two. */
 .fence[data-drawn="true"] {
   @apply gap-0 overflow-hidden rounded-lg border border-line bg-surface;
 }

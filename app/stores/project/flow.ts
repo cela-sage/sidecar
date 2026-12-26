@@ -6,10 +6,8 @@ import { $editor } from "./editor.ts";
 
 export type FlowPlace = { view: "closed" } | { view: "new"; step: DraftStep };
 
-/** The last screen waits for the window it opens into, then plays the opening over it. */
 export type OpeningPhase = "idle" | "landing" | "opening";
 
-/** What the ink is drawing over the stage. */
 export type StageFilm = "create" | "domains" | "lead" | "name" | "reading" | "teams";
 
 const BEFORE: Partial<Record<FlowStep, DraftStep>> = {
@@ -56,14 +54,12 @@ export const $flow = defineStore(() => {
     place.value = { step: next, view: "new" };
   };
 
-  /** Goes to a step. Everyone on the stage walks there, so only the way in from outside is the page's to move. */
   const goTo = async (next: DraftStep): Promise<void> => {
     if (step.value === next) return;
     if (step.value) return show(next);
     await Space.move(() => show(next));
   };
 
-  // Nothing is made by the draft of a project, so one left while it starts goes back to the step before that.
   const stepLeft = (): DraftStep => {
     const { domains, isAwaiting, step: left } = editor.draft;
     if (isAwaiting) return "reading";
@@ -78,7 +74,6 @@ export const $flow = defineStore(() => {
   const close = (): void => {
     place.value = { view: "closed" };
   };
-  /** The project runs, so the stage opens into its window. */
   const finish = (): void => {
     isDone.value = true;
   };
@@ -87,7 +82,6 @@ export const $flow = defineStore(() => {
     close();
   };
 
-  /** One step back, and out to where it was opened from on the first. */
   const goBack = async (): Promise<void> => {
     const before = step.value && BEFORE[step.value];
     if (before) return goTo(before);
@@ -113,7 +107,6 @@ export const $flow = defineStore(() => {
     );
   };
 
-  /** An agent was asked for a project, or for more folders in one. */
   const heard = ({ project: key }: Topics["project.asked"]): void => {
     const project = task.projects.find((one) => one.key === key);
     if (project) void addFolders(project);

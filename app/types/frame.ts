@@ -11,7 +11,6 @@ export interface ViewRect {
   y: number;
 }
 
-/** The part of the window the frame is actually seen through, after every clipping ancestor. */
 export interface ViewBox {
   bottom: number;
   left: number;

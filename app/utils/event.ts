@@ -22,7 +22,6 @@ const at = (path: string): string => urlOf({ path, here: window.location, id: cr
 const open = (path: string): EventSource => new EventSource(at(path));
 
 export interface StreamKeepOptions {
-  /** Asked at every try, so a path can say where the last stream stopped. */
   pathOf: () => string;
   onOpen: (source: EventSource) => void;
   onLost?: () => void;

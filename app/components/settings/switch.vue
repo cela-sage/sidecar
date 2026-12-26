@@ -4,7 +4,6 @@ import type { ConfigSwitch } from "~~/shared/types/config";
 
 const { detail, isOnAtFirst, name, read, save } = defineProps<{
   detail: string;
-  /** How it stands until the server has said. */
   isOnAtFirst?: boolean;
   name: string;
   read: () => Promise<ConfigSwitch>;

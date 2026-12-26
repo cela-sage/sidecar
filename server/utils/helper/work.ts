@@ -51,21 +51,18 @@ const tell = async ({ key, by, text }: Telling): Promise<boolean> => {
   return sent.delivered;
 };
 
-/** Keeps words written to a little one in its thread, which puts it back to work. */
 const record = ({ helper, by, text }: HelperTold): string => {
   const { id } = HelperThread.post({ room: helper.room, by, text, thread: helper.id, to: HelperJob.keyOf(helper) });
   HelperStore.put({ ...helper, phase: HelperJob.next(helper.phase, "texted"), doneAt: undefined });
   return id;
 };
 
-/** What the user writes in a little one's own chat stays in its thread too. */
 const heardDirect = (key: string, text: string): void => {
   const helper = HelperStore.byKey(key);
   if (!helper || HelperJob.keyOf(helper) !== key) return;
   HelperThread.reached({ room: helper.room, id: record({ helper, by: "YOU", text }), key, isTold: true });
 };
 
-/** What the user writes to nobody in particular in the room is for whoever leads it to answer, there or with a little one. */
 const askLead = async ({ room, text, thread }: Omit<HelperWords, "author">): Promise<ChannelPost> => {
   const { project } = ChannelSync.open(room).task;
   const lead = ProjectLeads.lasting(project);
@@ -92,7 +89,6 @@ const askLittle = async (held: Helper, { by, text }: HelperSaid): Promise<Channe
 const leads = (room: string, { by, who }: Author): boolean =>
   HelperJob.splits(who) && Seating.of(by)?.project === ChannelSync.open(room).task.project;
 
-/** Words in the room go to the little one of their thread, and anywhere else they are between the user and whoever leads it. */
 const hear = async ({ room, author, text, thread }: HelperWords): Promise<ChannelPost> => {
   const { by, who } = author;
   if (who !== "YOU" && !leads(room, author))
@@ -107,7 +103,6 @@ const hear = async ({ room, author, text, thread }: HelperWords): Promise<Channe
   return HelperThread.post({ room, by, text, thread: root });
 };
 
-/** The user's emoji on what a little one wrote before its job is done answers it, so it hears it at once. */
 const heardReaction = async (post: ChannelPost, emoji: string): Promise<void> => {
   const helper = HelperStore.byKey(post.by);
   if (!helper || !HelperJob.isOpen(helper) || HelperJob.keyOf(helper) !== post.by) return;
@@ -128,7 +123,6 @@ const tellLead = async ({ id, project, room, title }: Helper, result: string[]):
   await Issues.tell({ about: `the result of ${id}`, text, ...filled({ project }) });
 };
 
-/** A little one says its job is done, and stays until the user has seen the result. */
 const done = async ({ session, result }: HelperDone): Promise<Helper> => {
   const { key } = TaskCaller.of(session);
   const helper = key ? HelperStore.byKey(key) : undefined;

@@ -9,12 +9,9 @@ import { BareHome } from "./home.ts";
 import { Env } from "../../lib/env.ts";
 
 export interface TestCopy {
-  /** The checkout it runs. */
   code: string;
-  /** Its own stand-in for the Claude config folder. */
   config: string;
   hasChats: boolean;
-  /** Without it the copy starts as a Mac that never had Claude Code, and what it installs stays in the copy. */
   hasClaude: boolean;
   log: string;
 }
@@ -57,7 +54,6 @@ const serveChats = ({ code, config }: TestCopy): ChildProcess =>
     stdio: ["ignore", "pipe", "pipe"],
   });
 
-/** Serves a test copy and answers with its stop. The chats are seeded by a server that stops again, so only one after the seed is up. */
 const start = async (copy: TestCopy): Promise<() => void> => {
   if (!copy.hasClaude) await BareHome.make(homeOf(copy));
   const agents = Agents.standIn(copy);

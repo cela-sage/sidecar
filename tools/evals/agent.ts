@@ -82,7 +82,6 @@ const print = async (moment: Moment, folder: string): Promise<string> => {
   return stdout;
 };
 
-/** One turn of a real agent on Sidecar's own prompts, with what it sent, did and wrote in order. */
 export const answer = async (moment: Moment): Promise<Turn> => {
   const folder = mkdtempSync(join(tmpdir(), "sidecar-evals-"));
   const trace = await print(moment, folder).finally(() => rmSync(folder, { recursive: true, force: true }));

@@ -40,7 +40,6 @@ export interface TicketIdsLandOptions {
   write: Write;
 }
 
-// Only a landing numbers a ticket, so the tickets filed before ids wait for the backfill and keep their filing order.
 const land = ({ task, stamped, write }: TicketIdsLandOptions): Numbered => {
   const { id, was = [] } = Stamp.ids(stamped);
   const project = task.project !== stamped.project && Workstreams.isTicket(task) ? task.project : undefined;

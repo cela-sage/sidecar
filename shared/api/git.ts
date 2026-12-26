@@ -45,7 +45,6 @@ export interface GitRollback {
   path: string;
 }
 
-/** Whole files, some lines of one file, or what one turn wrote. */
 export type GitStage =
   | { from?: string; isOn: boolean; path: string; rows: GitRows; stamp: string }
   | { isOn: boolean; path?: string; turn?: number }

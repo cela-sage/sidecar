@@ -28,7 +28,6 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   });
 });
 
-// The tree waits for every input that moves its rows or opens a domain, so it is laid out once and a still pointer stays on its row.
 export const useOrgTreeLoaded = (): ComputedRef<boolean> => {
   const sidecar = $sidecar();
   const task = $task();

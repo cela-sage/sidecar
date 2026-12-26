@@ -30,7 +30,6 @@ const typeOf = (name: string): string => {
   return type.startsWith("text/") || type.endsWith("+xml") ? `${type}; charset=utf-8` : type;
 };
 
-// A preview in Files has nothing listening for a run, so a notebook draws there without its run buttons.
 const pageOf = async ({ file, name }: Pick<Media.Send, "file" | "name">): Promise<string> => {
   const text = readTextSafe(file) ?? "";
   const title = basename(name);
@@ -71,7 +70,6 @@ const send = async (event: H3Event, { file, name, asPage }: Media.Send): Promise
 export const Media = { send };
 
 export namespace Media {
-  // `file` is what is read and `name` what it is, since a review original sits in a blob with no extension.
   export interface Send {
     file: string;
     name: string;

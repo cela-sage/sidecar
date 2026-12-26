@@ -84,7 +84,6 @@ const open = (given: string, session?: string): TaskFile => {
   return found;
 };
 
-/** The same for a ticket, where `why` ends the sentence that refuses anything else. */
 const openTicket = (given: string, why: string): TaskFile => {
   const file = open(given);
   if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket${why}`, 2);
@@ -127,7 +126,6 @@ const retitle = (file: TaskFile, title: string): TaskFile => {
   return { ...file, title };
 };
 
-// A team or a domain takes the slug of its new name, and its old slug stays in was so an exact old name still finds it.
 const reslug = (file: TaskFile, slug: string): TaskFile => {
   const path = pathOf(slug);
   const was = [...(file.task.was ?? []), file.slug];

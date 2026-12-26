@@ -22,7 +22,6 @@ export interface DiffTextOptions {
 }
 
 export interface DiffText {
-  /** Lets go of the text, and keeps an edit that was not saved for the next time its file opens. */
   dispose: () => void;
   failure: Ref<string | undefined>;
   isDirty: Ref<boolean>;
@@ -39,7 +38,6 @@ let opened = 0;
 
 const textOf = (lines: readonly string[]): string => lines.join("\n");
 
-/** The two texts of a diff, and the edit of the right one until it is saved. */
 export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => {
   const sidecar = $sidecar();
   const review = $review();
@@ -55,7 +53,6 @@ export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => 
     isDirty.value = !!models && models.modified.getValue() !== base.text;
   };
 
-  // A draft is kept over what the disk now says, and the save that follows is refused until the edit is undone.
   const followDisk = ({ modified, original }: Models): void => {
     const { current, hash, original: before } = file();
     if (original.getValue() !== textOf(before)) original.setValue(textOf(before));

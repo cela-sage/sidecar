@@ -9,20 +9,15 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 const BUSY_LOAD_MS = 2_000;
 
 export interface Conversation {
-  /** What the mascot acts out: the newest tool call, or thinking while nothing has come back yet. */
   mascot: ComputedRef<MascotState>;
-  /** Asked, with nothing back yet. */
   isAwaiting: Readonly<Ref<boolean>>;
-  /** More was said than is shown yet, since the server lets the messages of a burst in one by one. */
   isBehind: Ref<boolean>;
   stream: ShallowRef<ConversationTurn[]>;
-  /** The blocks of the reply as it is being written, after everything said. */
   writing: ShallowRef<ConversationTurn[]>;
   results: ShallowRef<Map<string, ConversationTurn>>;
   model: Maybe<string>;
   effort: Maybe<string>;
   mode: Maybe<string>;
-  /** The snapshot has been read and replayed, so `mascot` acts out the open call and not an empty start. */
   isReplayed: Ref<boolean>;
   hasOlder: ComputedRef<boolean>;
   older: () => Promise<boolean>;
@@ -73,8 +68,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     stream.addEventListener("missed", () => void load(key));
   };
 
-  // A replay can leave a call dangling on the live-stream timers; settle now so reload skips the flash.
-  // An unreadable snapshot leaves the mascot at rest rather than acting out a guess, and what is on screen stays until the new one is here.
+  // A replay can leave a call dangling on the live-stream timers, so they settle now and a reload skips the flash.
   const load = async (key: string): Promise<void> => {
     const mine = ++ticket;
     disconnect();

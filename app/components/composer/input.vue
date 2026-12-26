@@ -21,7 +21,6 @@ export interface ComposerPieceItem {
   tip?: string;
 }
 
-/** Who hears a post here: a member's name is always the member's, and @all reaches them all. */
 export interface ComposerRoster {
   members: string[];
   tones: (text: string) => ToneRange[];
@@ -43,16 +42,13 @@ const {
 } = defineProps<{
   candidates?: OrgConversation[];
   commands?: SessionCommand[];
-  /** A leading ! runs in a terminal here, so a ticket is offered from the second word on. */
   hasShell?: boolean;
   isTall?: boolean;
   label: string;
   pieces?: ComposerPieceItem[];
   placeholder: string;
   roster?: ComposerRoster;
-  /** A command picked here is sent at once, where one typed to many needs a name first. */
   runsCommands?: boolean;
-  /** Where the open list stands inside the prompt, in place of floating over the input. */
   shelf?: HTMLElement;
   tickets?: TaskMeta[];
 }>();

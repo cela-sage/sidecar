@@ -6,7 +6,6 @@ export interface BroughtOptions {
   to: string;
 }
 
-// What a command run in this checkout committed itself, as its reflog names it.
 const MADE_HERE = /^(commit|cherry-pick|rebase|revert|am|merge)\b/;
 const REFLOG_MAX = 500;
 
@@ -16,7 +15,6 @@ const madeHere = async (root: string): Promise<Set<string>> => {
   return new Set(rows.flatMap(([sha = "", did = ""]) => (MADE_HERE.test(did) ? [sha] : [])));
 };
 
-/** The files that commits made elsewhere changed as HEAD moved, by a pull, a merge or a switch. */
 const between = async ({ root, from, to }: BroughtOptions): Promise<Set<string>> => {
   const [raw, own] = await Promise.all([
     Git.read(root, "log", "--name-only", "--no-renames", "--format=%x1e%H", `${from}..${to}`),

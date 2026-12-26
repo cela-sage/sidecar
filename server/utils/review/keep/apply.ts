@@ -9,7 +9,6 @@ export interface Rewrite {
   session: string;
   kind: ReviewPastKind;
   rewrites: readonly TextChange[];
-  /** The part of those rewrites that is committed already. */
   due: readonly HeadChange[];
 }
 
@@ -30,7 +29,7 @@ const told = ({ kind, rewrites, due }: Rewrite): string => {
   return `The user ${did} ${names} in Sidecar.${commit} Read a file again before you edit it.`;
 };
 
-/** Writes the files. The commit goes first, so one git refuses leaves them as they are. */
+/** The commit goes first, so one git refuses leaves the files as they are. */
 export const apply = async (rewrite: Rewrite): Promise<void> => {
   const { session, kind, rewrites, due } = rewrite;
   if (!rewrites.length) return;

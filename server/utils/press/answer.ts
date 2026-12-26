@@ -33,7 +33,6 @@ const ask = (context: PressContext<PressAskCard>): Promise<PressRecord> => {
   });
 };
 
-// Sidecar acts itself on a question it had the agent ask, so the agent hears from Sidecar what was done.
 const act = async (context: PressContext<PressQuestionCard>, pick: string): Promise<PressMade | undefined> => {
   const answered = context.id ? await IssueAnswers.answer({ card: context.id, pick }) : undefined;
   if (!answered) return undefined;

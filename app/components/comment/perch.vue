@@ -18,7 +18,6 @@ watch(height, (px) => emit("height", px));
 </template>
 
 <style scoped>
-/* Its foot is the space to the next note, or to the end of the page. */
 .perched {
   @apply pb-(--notes-gap);
 }

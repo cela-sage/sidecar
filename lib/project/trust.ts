@@ -33,7 +33,7 @@ const write = (dir: string): void => {
   writeAtomic({ path, text: JSON.stringify(given, undefined, 2), mode: 0o600 });
 };
 
-/** Only for a folder Sidecar made for itself: a folder of the user's is theirs to accept. The lock is the one Claude Code takes to write the same file. */
+/** The lock is the one Claude Code takes to write the same file, and a folder of the user's is theirs to accept. */
 const give = async (dir: string): Promise<void> => {
   if (isGiven(dir)) return;
   const waited = (seconds: number): void => console.info(`[trust] waited ${seconds} s for ${file()}`);

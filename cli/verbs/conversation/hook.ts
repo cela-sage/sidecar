@@ -55,7 +55,6 @@ const hear = async ({ event, ...asked }: HookRun): Promise<HookReply | undefined
   }
 };
 
-// The rules a server that is down could not pick are handed over at the next turn, so the start gives Sidecar's own.
 const unanswered = ({ event, input, page }: HookRun): HookReply =>
   event === "start" && page === 1 && !REPLAYS.has(input.source)
     ? { output: readFileSync(join(Sidecar.root(), "rules", "sidecar.md"), "utf8") }

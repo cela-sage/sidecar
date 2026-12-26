@@ -69,7 +69,6 @@ const pick = (option: string): void => {
   @apply flex flex-wrap gap-2;
 }
 
-/* An answer is a few words, and one that runs longer than the message is wide breaks its line. */
 .answer {
   @apply h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal;
 }

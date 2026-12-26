@@ -270,7 +270,6 @@ useEventListener(
   @apply grid flex-none grid-cols-2 border-b border-b-line bg-surface-raised py-1.25 pr-0 pl-13.5 ink-text-caption text-ink-tertiary;
 }
 
-/* The rendered sides have no line-number gutter, so each label starts at its own half. */
 .heads[data-preview="true"] {
   @apply gap-x-px pl-0;
 }
@@ -279,7 +278,6 @@ useEventListener(
   @apply pl-3.5;
 }
 
-/* The editor owns its scrolling, so this only gives it the pane's remaining height. */
 .diff {
   @apply min-h-0 flex-1;
 }

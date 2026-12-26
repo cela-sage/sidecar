@@ -9,7 +9,6 @@ const { depth = 0, text } = defineProps<{ depth?: number; text: string }>();
 </template>
 
 <style scoped>
-/* Under a row of the tree, starting where the row's name starts. */
 .failure {
   @apply px-2 pt-0.5 pb-1.5;
 }

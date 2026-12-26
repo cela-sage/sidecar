@@ -14,7 +14,6 @@ export interface Drawing {
   width: number;
   height: number;
   you: { x: number; y: number };
-  /** The main colour of the project's logo, which its lead wears. */
   logo: string;
   faces: Face[];
   channel: { x: number; y: number; width: number; height: number };

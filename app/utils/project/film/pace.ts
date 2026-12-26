@@ -40,7 +40,6 @@ const LEAVE = 0.24;
 
 const unread = (): Times => ({ full: NEVER, land: NEVER, start: NEVER });
 
-// Reads finish whenever they finish, and several can finish at once, so this gives each its own moment on the film's clock.
 export const readingPace = ({ count, onEnd, onLeave }: ReadingPaceOptions): ReadingPace => {
   const times = Array.from({ length: count }, unread);
   let leaving = NEVER;
@@ -71,7 +70,6 @@ export const readingPace = ({ count, onEnd, onLeave }: ReadingPaceOptions): Read
     onEnd();
   };
 
-  // Nobody knows how far along a read is, so the ink slows down the longer it takes and only fills once it is done.
   const levelOf = (at: number, now: number): number => {
     const { full, start } = of(at);
     if (now <= start) return 0;

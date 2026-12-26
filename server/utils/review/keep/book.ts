@@ -11,7 +11,6 @@ import { Contents, type Content } from "./content.ts";
 
 const Side = z.object({ blob: z.string().optional() });
 
-// `blob` is the file before the agent, `seen` the file as its last change left it, and `mixedWith` who else changed the same lines.
 const Tracked = Side.extend({
   seen: Side.optional(),
   root: z.string().optional(),
@@ -103,7 +102,6 @@ const contentOf = (session: string, { blob }: Side): Content | undefined => {
   return typeof text === "string" ? { text } : undefined;
 };
 
-/** The file that holds this text in the review's store, and none where there is no text. */
 const keptAt = (session: string, content: Content): { blob: string; file: string } | undefined => {
   const { blob } = sideOf(session, content);
   return blob ? { blob, file: blobAt(session, blob) } : undefined;

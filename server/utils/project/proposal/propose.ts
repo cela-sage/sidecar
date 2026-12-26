@@ -13,7 +13,6 @@ const DOMAINS = `The project is a company, and a domain is one of its department
 const TEAMS =
   "A team is a squad, one lasting part of a single function's work, such as one macro feature inside Product, so its home is the domain whose expert judges that work. No two teams share a name, whatever their domains, because the name is the team's channel.";
 
-// A person waits on this one, so it draws the chart alone and the rules are written once the chart is up.
 const CHART_SYSTEM = `You set up a software project's organisation. You get what was read in each folder and the project's CLAUDE.md and README files. Answer in JSON Lines and nothing else, no code fence.
 
 The first line is {"project":true,"name":"<name>","tag":"<tag>","icon":"<icon>","summary":"<summary>"}. The name is what people call this product, written the way its README or its site writes it, or the way a person would when no file says it, and never the folder's name with its dashes, its version or its typos: paper-trail-web is Paper Trail. The tag is two to five capital letters that stand for the name, because every ticket's number starts with it. The icon is the one of these whose meaning is nearest what the project is about: ${PROJECT_ICONS.join(", ")}. The summary is one sentence of at most twenty words that says what the project is, to someone who has never seen it.
@@ -72,7 +71,6 @@ export interface ProposeAsk {
   files: string[];
   domains: ProposedDomain[];
   teams: ProposedTeam[];
-  /** Nothing is set up yet, so only the chart is asked for. */
   isNew: boolean;
   signal: AbortSignal;
   onProject: (line: ProjectLine) => void;

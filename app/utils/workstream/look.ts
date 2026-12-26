@@ -7,7 +7,6 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { capital, deslug } from "../text/label.ts";
 import type { TaskStory } from "./timeline";
 
-// Violet runs on its own, hollow while it waits on someone else, red waits on you, grey is archived.
 export type TaskLook = "running" | "waiting" | "needs" | "archived";
 export type StepKind = TaskLook | "past" | "future" | "decided";
 export type StepJoint = "none" | "solid" | "primary" | "dashed";
@@ -86,11 +85,9 @@ const domainOf = (catalogue: ArtifactMeta[], { task }: TaskMeta): TaskMeta | und
 
 export interface PlaceName {
   name: string;
-  /** The team's domain, given only when another team of its project shares the name. */
   domain?: string;
 }
 
-// A slug is the CLI's word, so every screen names a team or a domain from here and never prints the slug.
 const nameOf = (catalogue: ArtifactMeta[], slug: string): PlaceName => {
   const all = withDomains(catalogue);
   const meta = all.find((one) => one.slug === slug);
@@ -108,7 +105,6 @@ const nameOf = (catalogue: ArtifactMeta[], slug: string): PlaceName => {
   return domain ? { name, domain } : { name };
 };
 
-/** The name said in one line, with its domain after it where another team shares the name. */
 const saidOf = (catalogue: ArtifactMeta[], slug: string): string => {
   const { name, domain } = nameOf(catalogue, slug);
   return domain ? `${name} in ${domain}` : name;
@@ -183,7 +179,6 @@ const agentOrder = (a: LiveSession, b: LiveSession): number =>
   AGENT_ORDER.indexOf(agentStateOf(a)) - AGENT_ORDER.indexOf(agentStateOf(b)) ||
   (b.lastActive ?? 0) - (a.lastActive ?? 0);
 
-// The seats in a team or on a ticket, as Sidecar seated them.
 export interface TeamGroup {
   domain: string;
   teams: TaskMeta[];
@@ -194,7 +189,6 @@ export interface TeamGroupsOptions {
   query?: string;
 }
 
-// Every list of teams reads alike: under its domain's title, the domains and the teams each in order of name.
 const teamGroupsOf = (catalogue: ArtifactMeta[], { project, query = "" }: TeamGroupsOptions): TeamGroup[] => {
   const words = query.trim().toLowerCase();
   const shown = withDomains(catalogue).filter(
@@ -210,7 +204,6 @@ const railOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSessio
     .filter((session) => (!session.archived || session.presence === "online") && Seated.worksOn(session.seat, ticket))
     .sort(agentOrder);
 
-/** Whose word settled an escalation. */
 const settledBy = ({ recordedBy, who }: AskDecision): string => {
   if (recordedBy) return `Settled by ${recordedBy}, on your word`;
   return `Settled by ${settlerName(who)}`;

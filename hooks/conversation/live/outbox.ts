@@ -70,7 +70,6 @@ async function send(
   return isHeard(said) ? said : undefined;
 }
 
-// One post is on its way at a time, so rows arrive in their order and a server that was down gets what it missed.
 export async function flush($: EngineInterface, api: string): Promise<void> {
   if (isSending || isDown) return;
   isSending = true;

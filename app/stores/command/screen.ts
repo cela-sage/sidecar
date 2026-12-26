@@ -9,7 +9,7 @@ interface Expected {
   stirredAt: number;
 }
 
-// A screen in a background session holds every later message until someone presses Esc there, and each Claude Code release can add a command no list knows.
+// A screen in a background session holds every later message until someone presses Esc there.
 export const $screen = defineStore(() => {
   const sidecar = $sidecar();
   const toasts = $toasts();

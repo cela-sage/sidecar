@@ -22,7 +22,6 @@ export type FramedTold =
   | { type: "wide"; wide: boolean }
   | { type: "zoom"; zoom: number };
 
-/** A block in the page's own viewport, which Sidecar offsets by where its frame sits. */
 export interface WebHit {
   height: number;
   key: string;
@@ -49,7 +48,6 @@ export interface OutlineAsk {
   selector: string;
 }
 
-/** `end` is the last line selected, in the page's own viewport like the hit. */
 export interface WebSelection {
   end: PageBox;
   hit: WebHit;
@@ -58,7 +56,6 @@ export interface WebSelection {
 
 export interface WebPage {
   icon?: string;
-  /** Whether the page wants a sign-in, as a login form or a refusal does. */
   isSignIn?: boolean;
   title: string;
   url: string;

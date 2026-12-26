@@ -23,11 +23,9 @@ export interface EffortChoice {
 export interface ModeChoice {
   key: string;
   mode: string;
-  /** What switches to it, without the slash. */
   command: string;
 }
 
-/** The model, effort and mode picked for each conversation, which stand in until a turn names what runs. A model picked in the middle of a turn waits for its end. */
 export const $choice = defineStore(() => {
   const busy = $busy();
   const toasts = $toasts();
@@ -39,7 +37,6 @@ export const $choice = defineStore(() => {
   const modes = ref<Partial<Record<string, Chosen>>>({});
   const waiting = ref<Partial<Record<string, string>>>({});
 
-  /** A level the conversation took, from the menu or from an /effort the user typed. */
   const noteEffort = ({ key, effort }: EffortChoice): void => {
     efforts.value = { ...efforts.value, [key]: { at: Date.now(), value: effort } };
   };
@@ -73,7 +70,6 @@ export const $choice = defineStore(() => {
     else await send(choice);
   };
 
-  /** Sends a model that Claude Code lost once more. */
   const resendModel = async (key: string): Promise<void> => {
     const lost = models.value[key];
     if (!lost || lost.isResent) return;

@@ -6,7 +6,6 @@ const STUCK_MS = 500;
 // A Mac that slept looks like one long wait.
 const ASLEEP_MS = 60_000;
 
-/** Notes when the server answered nobody for a while because one piece of work held it. */
 const watch = (): (() => void) => {
   const delay = monitorEventLoopDelay({ resolution: 20 });
   delay.enable();

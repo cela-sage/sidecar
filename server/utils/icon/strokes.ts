@@ -2,7 +2,6 @@ import { clamp } from "es-toolkit";
 import z from "zod";
 
 const Point = z.tuple([z.number(), z.number()]);
-/** A line goes straight to a point, or bends through one on its way to the next. */
 const Step = z.union([Point, z.object({ by: Point, to: Point })]);
 
 const Circle = z.object({ circle: Point, r: z.number().positive() });
@@ -45,7 +44,6 @@ const along = ({ from, to }: Side, far: number): Point => {
   return [from[0] + (x / length) * far, from[1] + (y / length) * far];
 };
 
-// The circle through three points, which says an arc without the flags a path asks for.
 const arcOf = ({ from, by, to }: Side): Arc | undefined => {
   if (!by) return undefined;
   const [b, c] = [less(by, from), less(to, from)];
@@ -132,7 +130,6 @@ const boundsOf = (strokes: IconStroke[]): { height: number; middle: Point; width
 
 const half = (value: number): number => Math.round(value * 2) / 2;
 
-// A drawing that fits is only moved, by half pixels, so its lines stay crisp, and one too large is made smaller too.
 const fitted = (strokes: IconStroke[]): IconStroke[] => {
   const { height, middle, width } = boundsOf(strokes);
   const scale = Math.min(1, LIVE / Math.max(width, height, 1));
@@ -186,13 +183,10 @@ const pathOf = (stroke: IconStroke): string => {
   return `M${at(x + r, y)}${turn}${at(x - r, y)}${turn}${at(x + r, y)}z`;
 };
 
-/** One path, in the middle of the 16px grid and inside its live area. */
 const path = (strokes: IconStroke[]): string => fitted(strokes).map(pathOf).join("");
 
-/** The lines drawn so far, each where it was put, since what comes next still moves their middle. */
 const sketch = (strokes: IconStroke[]): string => strokes.map(pathOf).join("");
 
-/** What Ink's rules say against a drawing, in words that say how to draw it better. */
 const faultsOf = (strokes: IconStroke[]): string[] => {
   const { height, width } = boundsOf(strokes);
   const lines = strokes.filter((stroke) => !("dot" in stroke)).length;

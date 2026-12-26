@@ -12,7 +12,6 @@ const talker = useTalker(() => sidecar.sessionKey);
 const { go, here, places } = useFacePlaces();
 
 const changed = computed(() => review.files.length);
-// The pill is the list's own first line, so what is open stands there alone.
 const pages = computed(() => made.entries.value.filter((one) => here.value || one.slug !== made.selected.value));
 const others = computed(() => places.value.filter((one) => one !== here.value));
 

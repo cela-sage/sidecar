@@ -4,15 +4,12 @@ import { useChromeCookies, type ChromeCookies } from "./cookies.ts";
 
 export interface ChromeSignIn extends Pick<ChromeCookies, "copy" | "failure" | "isCopying"> {
   decline: () => Promise<void>;
-  /** The site that wants a sign-in, while Sidecar may still ask for Chrome's. */
   host: ComputedRef<string | undefined>;
 }
 
-// A page of this Mac is the user's own, which they sign in to with an account made for it.
 const siteOf = ({ isSignIn, url }: WebPage): string | undefined =>
   isSignIn && !Web.isLocal(url) ? new URL(url).hostname.replace(/^www\./, "") : undefined;
 
-/** Chrome's cookies for a page that wants a sign-in, copied only on a yes. */
 export const useChromeSignIn = (): ChromeSignIn => {
   const web = $web();
   const wanting = computed(() => web.page && siteOf(web.page));

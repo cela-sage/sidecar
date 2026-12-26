@@ -6,7 +6,6 @@ import { goingHome } from "./home";
 import { greetingAt, type LeavePace, type LeaveStates } from "./pace";
 import { leavingPeople, type Landing } from "./people";
 
-/** A project's lead in the sidebar. */
 export interface LeaveLead {
   seat: LeaveSeat;
   who: Who;
@@ -16,10 +15,8 @@ export interface LeaveFilm {
   columns: LeaveColumn[];
   folders: string[];
   lead: LeaveLead;
-  /** The lead of the next project, once the user goes on to one. */
   nextOf: () => LeaveLead | undefined;
   pace: LeavePace;
-  /** Asked on every frame, because how long a removal takes is the server's to say. */
   statesOf: () => LeaveStates;
 }
 
@@ -31,10 +28,6 @@ const MELTED = 0.22;
 const BEAT = 4.6;
 const WAKES = 0.66;
 
-/**
- * The first run backwards. The organization jumps out of the sidebar into its chart, everyone runs back into its lead
- * as they are removed, and the ink lets the project's folders out again.
- */
 export const leave = (root: HTMLElement, options: LeaveFilm): Film => {
   const { folders, nextOf, pace, statesOf } = options;
   const unit = Math.min(root.offsetWidth / SCREEN.width, root.offsetHeight / SCREEN.height);
@@ -67,7 +60,6 @@ export const leave = (root: HTMLElement, options: LeaveFilm): Film => {
     seatOf: nextSeat,
   });
 
-  // It looks around while it waits, and at whoever comes up to it.
   const looksAt = (now: number, landings: Landing[]): Pick<Pose, "pitch" | "yaw"> => {
     const melting = pace.meltingAt() - 0.3;
     if (!landings.length)

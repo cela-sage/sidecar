@@ -7,7 +7,6 @@ export interface BackgroundOne {
 }
 
 export interface BackgroundOutput extends BackgroundOne {
-  /** How much of it is already on screen. */
   from: number;
 }
 

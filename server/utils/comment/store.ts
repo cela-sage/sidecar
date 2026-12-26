@@ -15,7 +15,6 @@ const write = (path: string, threads: unknown[]): void =>
 
 const at = (path: string): number | undefined => Documents.at(KIND, documentSlug(path));
 
-/** Moves a file with its comments, which are kept under its path. */
 const move = (from: string, to: string): void => {
   const was = documentSlug(from);
   renameSync(from, to);

@@ -56,5 +56,4 @@ const bareCall = {
   message: SERVER,
 };
 
-/** What lint refuses, because CLAUDE.md names one way for it. */
 export const Standards = { bareCall, gitRuns, imports, looseFetches, programs, syntax };

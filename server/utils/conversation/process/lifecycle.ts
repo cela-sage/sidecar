@@ -74,7 +74,6 @@ const resume = async (key: string): Promise<PresenceChange> => {
 // The mod reads the bare action under the [[sidecar]] marker as its own, so Claude never sees it.
 const stop = (key: string): Promise<Delivery> => deliver({ key, text: JSON.stringify({ do: "stop" }), canWake: false });
 
-// A command waits for the turn in flight, so the turn stops first, the way an @name interrupts it.
 const switching = async ({ command, args = "", ...follow }: Switching): Promise<Moved> => {
   const { key } = follow;
   const inFlight = Follows.going(key);

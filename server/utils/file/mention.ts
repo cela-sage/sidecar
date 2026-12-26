@@ -19,7 +19,7 @@ const isSaid = ({ role, kind }: ConversationTurn): boolean =>
 const wordsOf = ({ attached = [], text }: ConversationTurn): string =>
   [text, ...attached.flatMap((one) => (one.kind === "file" ? [one.path] : []))].join("\n");
 
-// Reads only what the transcript gained since the last ask, so a reply full of paths costs one read and not one each, and what was just said is not in it yet.
+// Reads only what the transcript gained since the last ask, so a reply full of paths costs one read and not one each.
 const saidIn = (key: string): string => {
   let known = kept.get(key) ?? { offset: 0, text: "" };
   let grown = conversationOf({ key, since: known.offset });

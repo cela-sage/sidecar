@@ -16,7 +16,6 @@ export interface ListingOptions {
   showIgnored: boolean;
 }
 
-// The live process knows its cwd first; an ended conversation still has its transcript's.
 export const cwdOf = (key: string, entries: RegistryEntry[] = liveEntries()): string | undefined => {
   const live = entries.find((entry) => keyOf(entry.id) === key)?.cwd;
   if (live) return live;
@@ -24,13 +23,11 @@ export const cwdOf = (key: string, entries: RegistryEntry[] = liveEntries()): st
   return ref ? identityOf(ref).cwd || cwdFromSlug(ref.slug) : undefined;
 };
 
-/** The folder the user knows the conversation by, whose files and branch it shows. */
 export const shownFolderOf = (key: string): string | undefined => {
   const cwd = cwdOf(key);
   return cwd && ProjectHome.shownFor(cwd);
 };
 
-// Git decides what is ignored, so nested .gitignore files, excludes and tracked exceptions all hold.
 export const ignoredOf = async (root: string, candidates: string[]): Promise<Set<string>> => {
   if (!candidates.length) return new Set();
   const { isOk, stdout } = await Git.answer({

@@ -19,7 +19,6 @@ const agent = computed((): Agent | undefined =>
 );
 const isHeld = computed(() => helpers.isHeld(helper));
 
-// Whoever reads the result here can still ask about it, so the little one goes home once its thread is left.
 onBeforeUnmount(() => void helpers.see(helper));
 </script>
 

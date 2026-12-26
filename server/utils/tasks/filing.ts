@@ -52,7 +52,6 @@ const landed = ({ slug, caller, domain }: Required<Omit<Landing, "cwd">>): LaneC
   return { slug, backlog: domain };
 };
 
-// The router places a ticket that names no domain, so a new one waits in the inbox only when it cannot tell.
 const intoBacklog = async ({ slug, caller, domain, cwd }: Landing): Promise<LaneCreated> => {
   if (domain) return landed({ slug, caller, domain: Domains.bySlug(domain).slug });
   const home = Domains.leadHomeOf(caller.seat);
@@ -67,7 +66,6 @@ const intoBacklog = async ({ slug, caller, domain, cwd }: Landing): Promise<Lane
   return home ? { slug, assign: home.choices } : { slug };
 };
 
-// A bug filed from inside a team is a ticket of that team at once, where any other new one is still a spinoff.
 const createBug = async ({ title, description, caller, team, cwd }: BugAsked): Promise<LaneCreated> => {
   const filed = TaskLane.create({
     title,

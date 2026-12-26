@@ -12,9 +12,7 @@ export interface DeskShelveOptions {
 
 export interface DeskRenameOptions {
   key: string;
-  /** The new one. */
   title: string;
-  /** What it was called, for the sentence a refusal says. */
   name: string;
 }
 
@@ -87,7 +85,6 @@ export const $desk = defineStore(() => {
     }
   };
 
-  // Each action the tree or a page presses hands its failure back as a sentence, for the place that pressed it to show.
   const lead = async (row: OrgConversation, meta: TaskMeta): Promise<string | undefined> => {
     const was = sidecar.sessionOf(row.key)?.name;
     const joined = await join(meta.slug, row.key).catch(() => undefined);

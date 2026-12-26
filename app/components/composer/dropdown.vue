@@ -12,11 +12,9 @@ const {
   tip,
 } = defineProps<{
   conversation: string;
-  /** There is something picked to show. */
   isReady?: boolean;
   name: string;
   region: string;
-  /** Where the list stands inside the prompt. */
   shelf?: HTMLElement;
   tip: string;
 }>();

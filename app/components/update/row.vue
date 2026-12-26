@@ -60,7 +60,6 @@ const isShown = computed(() => !!sidecar.value || !!claude.offer);
   @apply translate-y-2 opacity-0;
 }
 
-/* The folded sidebar opens under the pointer, so there the mark alone says that something waits. */
 @container side (max-width: 9rem) {
   .icon {
     @apply mx-auto block;

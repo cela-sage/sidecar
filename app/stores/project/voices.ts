@@ -4,7 +4,6 @@ import { $editor } from "./editor.ts";
 
 const isUnwritten = (texts?: DraftTexts): boolean => !texts || !!texts.isDue;
 
-/** What each lead texts the user on the way in, and how it goes on texting once it starts. */
 export const $voices = defineStore(() => {
   const editor = $editor();
   const open = ref<string>();
@@ -67,7 +66,6 @@ export const $voices = defineStore(() => {
     });
   };
 
-  /** Writes the texts of the leads who have none. One that Claude did not write has a plain one, so nobody is left silent. */
   const writeMissing = async (): Promise<void> => {
     const leads = missing.value;
     const { signal } = stopper;
@@ -78,7 +76,6 @@ export const $voices = defineStore(() => {
         editor.amend(id, { texts: DraftVoices.landed(DraftVoices.anyway(at), texts) });
   };
 
-  /** Has one lead text the way the user says, or all of them. */
   const change = async (told: string, id?: string): Promise<void> => {
     const leads = domains.value.filter((one) => one.texts && (!id || one.id === id));
     if (leads.length) await during(leads, () => streamed(leads, told));
@@ -89,12 +86,10 @@ export const $voices = defineStore(() => {
     if (texts) editor.amend(id, { texts: DraftVoices.picked(texts, voice) });
   };
 
-  /** Gives one lead a voice, or all of them. */
   const give = (voice: VoicePick["name"], id?: string): void => {
     for (const one of domains.value) if (!id || one.id === id) pick(one.id, voice);
   };
 
-  /** The one of the five that words name, for the lead they name, the open one, or everyone. */
   const read = (said: string): { voice: VoiceName; lead?: DraftDomain } | undefined => {
     const voice = DraftVoices.named(said);
     if (!voice) return undefined;

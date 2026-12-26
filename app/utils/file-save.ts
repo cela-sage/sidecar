@@ -9,7 +9,6 @@ const UNSHOWN: Record<FileUnshown, string> = {
   binary: "The file is binary, so there is nothing to edit.",
 };
 
-/** What a save came to: the file's new hash, or why it did not land and, once it changed on disk, how to load it. */
 const outcomeOf = async (
   asked: Promise<FileSave>,
   reload = "Discard to load it, then edit again.",

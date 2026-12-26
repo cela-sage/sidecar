@@ -16,7 +16,6 @@ const {
   canEdit?: boolean;
   edition?: number;
   file?: string;
-  /** Pixels at the page's inline end that something laid over it holds, which the page's content leaves clear. */
   inset?: number;
   slug: string;
   src?: string;
@@ -38,7 +37,6 @@ const { run: readStatus } = useAction(api.artifact.status);
 const frame = ref<HTMLIFrameElement>();
 const height = ref(0);
 const loaded = ref(false);
-/** The status line of a page the server refused, which the frame says in place of the error page the browser loaded. */
 const failure = ref<string>();
 const theme = ref(look.theme.value);
 let isAgent = false;
@@ -143,9 +141,6 @@ defineExpose({
 </template>
 
 <style scoped>
-/* No card: a border and a shadow here read as a document sitting on a surface, and what this
-   is meant to read as is the file itself. It never shrinks, because the page inside cannot scroll
-   and a flex column that squeezed it would clip the rest with nothing to scroll. */
 .sheet {
   @apply relative flex min-h-full shrink-0 flex-col overflow-hidden;
 }

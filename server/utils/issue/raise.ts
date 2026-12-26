@@ -16,29 +16,22 @@ export type IssueKind = (typeof IssueKind)[number];
 
 export interface IssueSpot {
   kind: IssueKind;
-  /** The one thing something is wrong with, such as a path or a project's key. */
   about: string;
 }
 
 export interface Issue<Facts> extends IssueSpot {
-  /** The id of the card the user answers it on. */
   card: string;
-  /** The chat it was raised in, which may not have begun. */
   chat: string;
   at: number;
-  /** What Sidecar knew as it was raised. */
   facts: Facts;
 }
 
 export interface IssueTelling {
-  /** What it is about, as the log names it. */
   about: string;
-  /** The project whose lead tells the user, or nothing where it is for Chief of Staff. */
   project?: string;
   text: string;
 }
 
-/** What the agent reads to write its message from, with the id its card takes, or the message itself where no agent can write. */
 export type IssueWords = { words: (card: string) => string } | { script: Omit<Scripting, "card" | "project"> };
 
 export type IssueRaising<Facts> = IssueSpot & IssueWords & { project?: string; facts: Facts };
@@ -48,7 +41,6 @@ export interface IssueReading<Facts> extends IssueSpot {
 }
 
 export interface IssueOver extends IssueSpot {
-  /** What its card says from now on, where nobody answered it. */
   line: string;
 }
 
@@ -75,7 +67,6 @@ const read = (spot: IssueSpot): Issue<unknown> | undefined =>
 
 const put = (issue: Issue<unknown>): void => Documents.put({ kind: KIND, key: keyOf(issue), value: issue });
 
-/** What Sidecar noticed reached who tells the user, so the user waits for its words though they asked for none. */
 const reached = (key: string, text: string): void => {
   Owed.owe(key, { at: Date.now(), text, isNote: false, isRaised: true });
   ChatAsked.first(key);
@@ -91,7 +82,6 @@ const begin = async (about: string, text: string): Promise<string | undefined> =
   return begun.key;
 };
 
-/** Has a Project Lead, or Chief of Staff for what is of no project, write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
 const tell = async ({ about, project, text: told }: IssueTelling): Promise<string | undefined> => {
   const lead = ProjectLeads.lasting(project);
   const text = `${told}\n\n${OWN_WORDS}`;
@@ -102,7 +92,6 @@ const tell = async ({ about, project, text: told }: IssueTelling): Promise<strin
   return undefined;
 };
 
-/** Raises what is wrong with one thing, once until it is over. */
 const raise = async <Facts>({ about, facts, kind, project, ...said }: IssueRaising<Facts>): Promise<void> => {
   const spot = { about, kind };
   if (read(spot)) return;
@@ -118,7 +107,6 @@ const raise = async <Facts>({ about, facts, kind, project, ...said }: IssueRaisi
   });
 };
 
-/** The open issue with one thing, asked already and answered or not. */
 const of = <Facts>({ schema, ...spot }: IssueReading<Facts>): Issue<Facts> | undefined => {
   const issue = read(spot);
   const facts = schema.safeParse(issue?.facts);
@@ -128,17 +116,14 @@ const of = <Facts>({ schema, ...spot }: IssueReading<Facts>): Issue<Facts> | und
 const byCard = (card: string): Issue<unknown> | undefined =>
   Documents.all(KIND, Raised).find(({ value }) => value.card === card)?.value;
 
-/** Keeps what is known now, for a card with the same id that asks again. */
 const renew = <Facts>({ facts, ...spot }: IssueSpot & Pick<Issue<Facts>, "facts">): void => {
   const issue = read(spot);
   if (issue) put({ ...issue, facts });
 };
 
-/** Where its card is now, since what was raised in a chat that had not begun goes on in its first conversation. */
 const chatOf = ({ chat }: Issue<unknown>): string =>
   Unsaid.is(chat) ? ProjectLeads.chatOf(Unsaid.projectOf(chat)) : chat;
 
-/** Whether the user still has to answer, on a card that is there or on its way. */
 const isWaiting = async (spot: IssueSpot): Promise<boolean> => {
   const issue = read(spot);
   if (!issue) return false;
@@ -146,7 +131,6 @@ const isWaiting = async (spot: IssueSpot): Promise<boolean> => {
   return isOpen ?? Date.now() - issue.at < WRITES_MS;
 };
 
-/** Nothing is wrong with it any more, so its card closes by itself and the next issue with it is raised anew. */
 const over = async ({ line, ...spot }: IssueOver): Promise<void> => {
   tries.clear(keyOf(spot));
   const issue = read(spot);

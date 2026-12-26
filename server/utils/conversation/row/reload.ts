@@ -17,10 +17,8 @@ const askedOf = (key: string): Asked => Documents.get({ kind: KIND, key, schema:
 
 const save = (key: string, asked: Asked): void => Documents.put({ kind: KIND, key, value: asked.slice(-KEPT_MAX) });
 
-/** Sidecar has asked an agent to load its mod again, which happens once the agent is idle. */
 const ask = (key: string, from: number): void => save(key, [...askedOf(key), { from }]);
 
-/** The agent runs a freshly loaded mod, so every reload asked for so far is over. */
 const end = (key: string, at: number): void => {
   for (const one of Moves.before(key)) {
     const asked = askedOf(one);
@@ -35,7 +33,6 @@ const end = (key: string, at: number): void => {
 const isReload = ({ kind, text }: ConversationTurn): boolean =>
   (kind === "command" && text === COMMAND) || (kind === "printed" && text.startsWith(DONE));
 
-/** The turns with only the reloads the user ran, since Sidecar's own say nothing to them. */
 const without = (key: string, turns: ConversationTurn[]): ConversationTurn[] => {
   if (!turns.some(isReload)) return turns;
   const asked = Moves.before(key).flatMap(askedOf);

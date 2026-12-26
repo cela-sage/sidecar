@@ -8,7 +8,6 @@ const HALF_LINK = /!?\[([^[\]]*)(?:\](?:\([^()\s]*)?)?$/;
 const HALF_BOLD = /(^|[^*])\*$/;
 const CODE = /`[^`]*`/g;
 
-// A card shows nothing until its last line is there.
 const beforeCard = (lines: string[]): string[] => {
   const open: number[] = [];
   let isFenced = false;
@@ -23,7 +22,6 @@ const beforeCard = (lines: string[]): string[] => {
 
 const cellsOf = (row: string): number => row.split("|").length;
 
-// Two rows make a table, its head and the rule under it, and until then they are a line of bars.
 const beforeTable = (lines: string[]): string[] => {
   const start = lines.findLastIndex((line) => !ROW.test(line)) + 1;
   const [head, rule = ""] = lines.slice(start);
@@ -42,7 +40,6 @@ const lineSoFar = (line: string): string => {
   return closed(coded === line ? line.replace(HALF_LINK, "$1").replace(HALF_BOLD, "$1") : coded, "**");
 };
 
-/** A message as far as it is written, with what is only half there closed or held back, so its marks never show as text. */
 const soFar = (text: string): string => {
   const lines = beforeCard(text.split("\n"));
   if (lines.filter((line) => FENCE.test(line)).length % 2) return lines.join("\n");

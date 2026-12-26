@@ -1,7 +1,5 @@
-// The lines beside the sidebar and between two panes are room neither pane gets.
 const LINES = 2;
 
-// `stageTop` is where a page starts under the islands. The window's own width stands in until the shell is measured, and the room beside the sidebar is worked out, so a pane opens to the width it keeps.
 export const $layout = defineStore(() => {
   const width = ref(window.innerWidth);
   const height = ref(window.innerHeight);

@@ -67,7 +67,6 @@ const follow = (release: AppRelease, item: DownloadItem): void => {
   });
 };
 
-// One that broke goes on where it stopped, and a newer version clears what an older one left.
 const download = async (release: AppRelease): Promise<void> => {
   const flaw = swap.flaw();
   if (flaw) return hear({ kind: "refused", reason: flaw });
@@ -82,7 +81,6 @@ const download = async (release: AppRelease): Promise<void> => {
   from.downloadURL(release.url);
 };
 
-/** Looks for a newer version, and downloads the one it finds. */
 const look = async (): Promise<void> => {
   const release = await Releases.latest();
   if (!release || !Update.isNewer(release.version, app.getVersion())) {
@@ -133,7 +131,6 @@ const answer = (): void => {
 // `pnpm try --update` names a site of its own, whose next version is made up.
 const isTried = !app.isPackaged && Env.update.isElsewhere;
 
-/** Looks for a newer Sidecar from now on, where this app is the one to replace. */
 const start = ({ isInstalled }: { isInstalled: boolean }): void => {
   answer();
   if (!isInstalled && !isTried) return;
@@ -142,5 +139,4 @@ const start = ({ isInstalled }: { isInstalled: boolean }): void => {
   void lookQuietly();
 };
 
-/** Sidecar's next version, which downloads by itself and is put in place only once the user asks for it. */
 export const Updates = { start };

@@ -51,7 +51,6 @@ const pick = (tab: DockTab, close: () => void): void => {
   @apply bg-ink/5 text-ink;
 }
 
-/* A run that ended has no mark, and its name still lines up with the others. */
 .lead {
   @apply inline-flex min-w-4 flex-none items-center justify-center;
 }

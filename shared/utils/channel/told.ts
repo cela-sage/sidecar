@@ -60,5 +60,4 @@ const READ = {
   },
 };
 
-/** What the channel tools tell an agent, apart from the mod so a check can hand a model the same tools. */
 export const ChannelTold = { POST, READ };

@@ -43,7 +43,6 @@ export interface DismissChoice {
   actor: string;
   kind: DismissKind;
   names: string[];
-  /** The teams that go with a domain. */
   teams: string[];
   people: string[];
   why: string;

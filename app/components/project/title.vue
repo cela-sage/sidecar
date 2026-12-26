@@ -7,14 +7,12 @@ const rolls = ref(new Map<number, number>());
 
 const cueOf = (index: number): number => at + index * 0.05;
 
-// A word that changes before its moment is only written anew, and one the user has seen rolls over to the next.
 watch(words, (now, was) => {
   const past = (performance.now() - opened) / 1000;
   for (const [index, word] of now.entries())
     if (word !== was[index] && cueOf(index) <= past) rolls.value.set(index, (rolls.value.get(index) ?? 0) + 1);
 });
 
-// It rolls over in its place, and the line makes room for it.
 const roll = (el: Element): void => {
   const mask = el.parentElement;
   const was = mask?.querySelector<HTMLElement>(".roll-leave-active");

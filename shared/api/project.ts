@@ -15,7 +15,6 @@ export const project = {
     request("/api/projects", { body, method: "POST" }),
   find: async (body: { folders: string[]; text: string }): Promise<string> =>
     (await request<{ path: string }>("/api/projects/find", { body, method: "POST" })).path,
-  /** The favicon or logo the folders hold. */
   logo: async (folders: string[], signal: AbortSignal): Promise<string | undefined> =>
     (await request<{ path?: string }>("/api/projects/logo", { body: { folders }, method: "POST", signal })).path,
   keepTalk: (key: string, talk: z.input<typeof SetUpTalk.Said>[]): Promise<void> =>

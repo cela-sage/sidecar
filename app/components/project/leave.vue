@@ -49,7 +49,6 @@ useShortcuts({ Enter: goOn }, { layer: Layer.Surface, when: () => canGoOn.value 
   @apply absolute inset-0 bg-surface;
 }
 
-/* The real sidebar stays where it is, so its picture stands on ground of its own. */
 .aside {
   @apply absolute inset-y-0 left-0 isolate w-0 overflow-hidden bg-canvas;
 }
@@ -62,7 +61,6 @@ useShortcuts({ Enter: goOn }, { layer: Layer.Surface, when: () => canGoOn.value 
   app-region: drag;
 }
 
-/* The folders hang over the words, so these stand under the middle. */
 .screen {
   @apply absolute inset-0 flex flex-col items-center justify-end pb-[14vh] text-center;
 }
@@ -71,7 +69,6 @@ useShortcuts({ Enter: goOn }, { layer: Layer.Surface, when: () => canGoOn.value 
   @apply justify-center pb-0;
 }
 
-/* One line, however long the name of the project is. */
 .title {
   @apply m-0 ink-text-display-xl leading-none font-medium whitespace-nowrap;
   font-size: min(8.9vw, 14vh, calc(150vw / var(--letters)));
@@ -85,7 +82,6 @@ useShortcuts({ Enter: goOn }, { layer: Layer.Surface, when: () => canGoOn.value 
   @apply mt-7;
 }
 
-/* The film draws the title and brings the rest in. */
 .leave:not([data-still="true"]) [data-film] {
   @apply opacity-0;
 }

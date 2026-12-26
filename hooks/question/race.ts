@@ -29,7 +29,6 @@ const hear = async ({ poll, rest, isGone }: QuestionPort): Promise<Answers | und
   }
 };
 
-// The terminal stays a place to answer: whichever of the dialog and Sidecar answers first settles the call.
 const race = <T>(dialog: Promise<T>, port: QuestionPort): Promise<Raced<T>> => {
   let isSettled = false;
   const fromDialog = (async (): Promise<Raced<T>> => {

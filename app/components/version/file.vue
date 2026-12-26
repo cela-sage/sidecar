@@ -31,7 +31,6 @@ const shown = computed(() =>
   cwd && file.path.startsWith(`${cwd}/`) ? file.path.slice(cwd.length + 1) : homePath(file.path),
 );
 const paired = computed(() => (body.kind === "paired" ? body.file : undefined));
-// Only a diff that was waited on fades in, so stepping through turns already read stays instant.
 const waited = ref(body.kind === "reading");
 watch(
   () => body.kind,

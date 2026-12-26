@@ -37,7 +37,6 @@ watch(
 const entry = computed(() => (held.value?.slug === slug ? held.value : undefined));
 // The list already holds the address, so the webview can start before the read of the entry answers.
 const shell = computed<ArtifactMeta | undefined>(() => entry.value ?? sidecar.metaOf(slug));
-// Seeded as soon as the entry reads, so the arrows know the way back before the page has loaded.
 watch(entry, (got) => web.seed(got?.trail));
 const address = computed(() => web.page?.url ?? shell.value?.url);
 // Threads are keyed by the whole address, since one artifact can go from site to site.
@@ -56,7 +55,6 @@ const downLine = computed(() =>
     : `Nothing answers on ${host.value} right now. Reload to try again.`,
 );
 
-// The rewrite changed the words the thread quotes, so the block is found by where the note was made, its key, first.
 const changed = computed(() => {
   const open = threads.value.filter((thread) => fresh.value.includes(thread.id) && thread.status !== "resolved");
   const { pins } = anchorThreads({ anchors: anchors.value, marks: marks.value, threads: threads.value });
@@ -118,7 +116,6 @@ const onMarks = (next: FrameMark[]): void => {
 // The page can load before the read answers, and the trail it extends comes from that read, so the record waits for it.
 const READ_WAIT_MS = 15_000;
 
-// The record keeps the last page, its title and the way back to it, so the list and a reopen land where the person left off.
 const onPage = async (how: WebArrival): Promise<void> => {
   const at = web.page;
   if (!at) return;

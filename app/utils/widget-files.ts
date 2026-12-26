@@ -1,5 +1,4 @@
 export interface WidgetFilesAt {
-  /** The conversation whose files it shows. */
   key: string;
   pass: string;
   cwd?: string;
@@ -8,7 +7,6 @@ export interface WidgetFilesAt {
 const rootOf = ({ key, pass }: WidgetFilesAt): string =>
   new URL(`/shown/${encodeURIComponent(key)}/${pass}/`, location.origin).href;
 
-// A widget names a file the way its agent does, by a path, in its markup or from its script, and is given the file's address in its place.
 const scriptOf = ({ cwd = "", ...at }: WidgetFilesAt): string => `(() => {
   const ROOT = ${JSON.stringify(rootOf(at))};
   const HOME = ${JSON.stringify(FileRefs.absolute({ path: "~/", cwd }) ?? "/")};

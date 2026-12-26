@@ -17,7 +17,6 @@ export interface UnsavedTree {
   base: string;
   branch?: string;
   project?: string;
-  /** Why nobody works in it any more, as the start of a sentence. */
   over: string;
 }
 
@@ -25,7 +24,6 @@ const Asked = z.object({
   path: z.string(),
   base: z.string(),
   branch: z.string().optional(),
-  /** When Sidecar looked at the files it asks about. */
   at: z.string(),
   files: z.array(z.string()),
 });
@@ -50,10 +48,8 @@ const looked = async (path: string): Promise<Pick<Asked, "at" | "files">> => {
   return { at, files: await filesIn(path) };
 };
 
-// A ticket sent back can build in a new folder at the same path, which nobody was asked about.
 const isAnother = ({ at, path }: Asked): boolean => statSync(path).birthtimeMs > Date.parse(at);
 
-/** Whether what lies there now is not what the user was asked about, by name or by a later write. */
 const hasChanged = async ({ at, files, path }: Asked): Promise<boolean> => {
   const isLater = (file: string): boolean =>
     (statSync(join(path, file), { throwIfNoEntry: false })?.ctimeMs ?? 0) > Date.parse(at);
@@ -79,10 +75,8 @@ const unsavedWords = ({ files, path }: Asked, over: string): string => {
   ].join("\n\n");
 };
 
-/** Nothing is left there to ask about. */
 const gone = (path: string): Promise<void> => Issues.over({ ...spotOf(path), line: "Settled, the folder is gone" });
 
-/** Has the Project Lead ask the user, once, what becomes of changes nobody committed. */
 const about = async ({ over, path, base, branch, project }: UnsavedTree): Promise<void> => {
   const before = askedOf(path);
   if (before && !isAnother(before)) return;

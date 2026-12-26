@@ -1,7 +1,6 @@
 import type { ShallowRef } from "vue";
 
 export interface ApiBook<T> {
-  /** The last good answer by key, which a failed read leaves as it is. */
   book: ShallowRef<Partial<Record<string, T>>>;
   keep: (key: string, answer: T) => void;
   read: (key: string) => Promise<void>;
@@ -10,11 +9,9 @@ export interface ApiBook<T> {
 interface Landing<T> {
   answer: T;
   key: string;
-  /** Its place among everything asked and kept. */
   turn: number;
 }
 
-/** Reads one answer for each key and holds them side by side. One that a newer answer overtook on its way is dropped. */
 export const useApiBook = <T>(ask: (key: string) => Promise<T>): ApiBook<T> => {
   const book = shallowRef<Partial<Record<string, T>>>({});
   const landed = new Map<string, number>();

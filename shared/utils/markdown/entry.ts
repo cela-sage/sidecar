@@ -37,7 +37,6 @@ export interface InkSlash {
 export interface InkShape<Props extends z.ZodObject = z.ZodObject> {
   acts: boolean;
   content: InkContent;
-  /** The text an agent writes for it, which the slash row previews and the save check opens. */
   example?: string;
   fits?: (node: ElementNode) => boolean;
   flags?: Readonly<Record<string, readonly string[]>>;
@@ -56,7 +55,6 @@ export interface InkShape<Props extends z.ZodObject = z.ZodObject> {
 
 export const NONE = z.strictObject({});
 
-// A plain entry draws and never acts, so anyone may write it anywhere.
 export const plain = <Props extends z.ZodObject, Form extends InkForm>(
   shape: Omit<InkShape<Props>, "acts" | "form" | "where" | "writers"> & { form: Form },
 ): InkShape<Props> & { form: Form } => ({

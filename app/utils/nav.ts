@@ -19,7 +19,6 @@ const idOf = (place: Place): string => {
 
 const sameAs = (a: Place | undefined, b: Place): boolean => !!a && a.kind === b.kind && idOf(a) === idOf(b);
 
-// Opening a thread is not a move, so the same place only refreshes its entry and Back returns to the pane as it was.
 const EMPTY: NavHistory = { places: [], at: -1 };
 
 const visit = (history: NavHistory, place: Place): NavHistory => {

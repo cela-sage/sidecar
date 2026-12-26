@@ -22,7 +22,6 @@ const KIND = "probe";
 
 const holds = (dir: string, cwd: string): boolean => cwd === dir || cwd.startsWith(`${dir}/`);
 
-// removeSession stops only a job claude agents lists, and anything else running in a probe's folder is the probe's too.
 const stopped = async (key: string): Promise<boolean> => {
   const pid = entryOf(key)?.pid;
   if (!pid || !Processes.isAlive(pid)) return true;
@@ -46,14 +45,12 @@ const start = (): string => {
 
 const isMade = (dir: string): boolean => !!Documents.get({ kind: KIND, key: dir, schema: z.object({}) });
 
-// A start names its probe from the check's SIDECAR_PROBE, or inherits the probe of the conversation that asks for it.
 const ownerOf = ({ probe, me }: { probe?: string; me: string }): string | undefined => {
   if (probe && !isMade(probe))
     throw new Refusal(`${probe} is no folder sidecar probe made, so nothing starts in it`, 2);
   return probe ?? (me ? Seating.of(me)?.probe : undefined);
 };
 
-// What a probe owns is what it started, by its seat, and what runs in its folder without one, such as a bare claude.
 const ownedBy = (dir: string): string[] => {
   const listed = liveSessions().filter((one) => one.seat?.probe === dir || holds(dir, one.cwd));
   return uniq([...listed.map((one) => one.key), ...Seating.ofProbe(dir)]);

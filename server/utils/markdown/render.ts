@@ -34,7 +34,6 @@ const attrsOf = (props: Record<string, unknown>): string => {
   return out;
 };
 
-// A fence's own child holds its raw text once, so highlighting it here beats reaching back in from `code`.
 const fenceOf = (
   node: MdNode,
 ): { pre: Record<string, unknown>; code: Record<string, unknown>; lang: string; text: string } | undefined => {
@@ -105,7 +104,6 @@ const proposalOf = async ({ id, next, old }: Proposal, ctx: Context): Promise<st
 const withStyle = (html: string, css: Set<string>): string =>
   css.size ? `${html}\n<style>${[...css].join("\n")}</style>` : html;
 
-// Each h1 or h2 opens a section, which is the host the read view takes a comment's label from.
 const sectionsOf = async (nodes: MdNode[], ctx: Context): Promise<string> => {
   const sections: string[][] = [];
   for (const node of nodes) {

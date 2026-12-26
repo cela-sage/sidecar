@@ -15,7 +15,6 @@ useOlderPages({ live: talk.live, scroller, top });
 const { isAtEnd } = useChatColumn({ column, keyOf: () => key.value, scroller });
 
 const isLeads = computed(() => key.value === projectLead.talk);
-// It stands over the first turn, so it waits until that turn is read.
 const first = computed(() => {
   if (!isLeads.value || talk.live.hasOlder.value) return undefined;
   return talk.live.isReplayed.value || projectLead.isBegun(key.value) ? projectLead.firstStatus : undefined;

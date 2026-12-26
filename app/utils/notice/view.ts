@@ -3,10 +3,8 @@ import { CLAUDE_INSTALL } from "../../../shared/utils/claude.ts";
 import type { RaisedAsk } from "../../../shared/utils/raised-ask.ts";
 import type { StackCard } from "./card/kind";
 
-/** An ask as its asker texts it. */
 export interface AskView extends RaisedAsk {
   code?: string;
-  /** Where it stands among the questions asked with it. */
   step?: string;
 }
 
@@ -29,13 +27,11 @@ const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
   waits: () => AskWords.plan,
 };
 
-/** A press would answer what its row can't show, so it is opened and read first. The line that installs Claude Code fits its row. */
 const hidesMore = ({ kind }: StackCard, { code, written }: AskView): boolean =>
   (!!code && kind !== "setup") || !!written;
 
 const viewOf = <K extends StackCard["kind"]>(card: CardOf<K> & { kind: K }): AskView => VIEWS[card.kind](card);
 
-// Nobody works without Claude Code, then comes what stops an agent, then what was asked longest ago, and a finished ticket stops no one.
 const RANK: Record<StackCard["kind"], number> = {
   setup: 0,
   blocked: 1,

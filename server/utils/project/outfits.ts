@@ -12,7 +12,6 @@ const Lead = z.object({
   id: z.string(),
   name: z.string().trim().min(1),
   note: z.string().default(""),
-  /** What the user wants it to be, and what it wears now. */
   change: z
     .object({
       now: Outfits.Drawing.omit({ id: true }).optional(),
@@ -37,11 +36,9 @@ interface Dressing extends Omit<OutfitsWriting, "asked"> {
 
 const AT_ONCE = 3;
 
-/** One that the user asked for goes on as soon as it is drawn, and is looked at again only where it measures wrong. */
 const dress = async ({ lead: { change, color, id, name, note }, onLine, signal }: Dressing): Promise<void> => {
   signal.throwIfAborted();
   const runs = LeadArt.runsOf({ title: name, ...filled({ note }) });
-  // One that measures wrong waits for the second look, so a lead who starts early never wears it.
   const show = async (drawing: Drawing): Promise<boolean> => {
     const faults = await LeadSheets.faultsOf(drawing.wear);
     if (!faults.length) onLine({ drawing, id, kind: "drawing" });
@@ -60,7 +57,6 @@ const dress = async ({ lead: { change, color, id, name, note }, onLine, signal }
 
 const dressOne = limitAsync(dress, AT_ONCE);
 
-/** Sprout draws what the leads of a project wear while the user sets it up, each sent as it is done. */
 const write = async ({ asked, onLine, signal }: OutfitsWriting): Promise<void> => {
   const drawFor = (lead: Lead): Promise<void> =>
     dressOne({ lead, onLine, signal }).catch((error: unknown) => {

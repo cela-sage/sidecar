@@ -24,7 +24,6 @@ interface ActInput {
   ask: PressRequest;
 }
 
-// A way refuses a press that is missing the user's own input before the act runs, so only the act's failure reaches the agent.
 interface ActWay {
   go: (input: ActInput) => Run;
   no?: (input: ActInput) => Run;
@@ -125,7 +124,6 @@ const row = (context: Context, at: number): Promise<PressRecord> => {
   return PressSettle.settle(context.spot, { slot: at, run, failed: PressFixes.of(context, { action, row: at }) });
 };
 
-// A decision needs its own pick, so the card's one press for the rest leaves a decide row waiting.
 const rest = async (context: Context): Promise<PressRecord> => {
   let record = PressStore.of(context.spot);
   for (const [at, action] of context.card.actions.entries()) {

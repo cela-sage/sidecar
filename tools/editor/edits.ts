@@ -82,7 +82,6 @@ const samples = (opened: EditorSource.Opened): number[] => {
   return [...seen.values()];
 };
 
-// One edit per kind, one in each toggle's body and title and beside each placeholder, and one typed after a heading.
 const editsOf = (opened: EditorSource.Opened): Edit[] => {
   const edits: Edit[] = samples(opened).map((index) => ({ index, reword: reworded, where: "kind" }));
   const heading = opened.blocks.findIndex(({ node }) => ended(node.toJSON()));

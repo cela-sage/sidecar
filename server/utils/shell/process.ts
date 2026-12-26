@@ -11,9 +11,7 @@ export interface ShellStarting {
 }
 
 export interface ShellProcess {
-  /** The exit code, once it is over. */
   ended: Promise<number>;
-  /** Ends it with all it started, at once where `isForced`, and otherwise as ctrl-c does first. */
   stop: (isForced?: boolean) => Promise<void>;
 }
 
@@ -24,8 +22,7 @@ const LAST_WORDS_MS = 300;
 const STOP_MS = 3000;
 const STOP_POLL_MS = 50;
 
-// A login shell alone misses the rc's aliases and direnv's PATH, which the terminal's own prompt has, so ac would not be found.
-// What the shell itself complains about before the command, such as having no terminal, goes nowhere.
+// A login shell alone misses the rc's aliases and direnv's PATH, which the terminal's own prompt has.
 const argvOf = (command: string): [string, ...string[]] => {
   const own = Env.machine.shell;
   const [file, dialect] = SHELLS.has(basename(own)) ? [own, basename(own)] : ["/bin/zsh", "zsh"];

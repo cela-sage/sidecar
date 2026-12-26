@@ -61,7 +61,6 @@ const check = (key: string, { cause, presenceOf, turns, jobsByKey }: Seen): Stop
   return (job && jobStateOf(job.job)?.state === "blocked" ? lastFault(key, cause) : undefined) ?? "moved";
 };
 
-/** Who stopped halfway over one cause and still waits to go on, the latest first. */
 const list = (cause: StoppedCause): StoppedRow[] => {
   const now = seen(cause);
   return jobs()

@@ -25,7 +25,6 @@ const inChat = useChatSpots();
 const spots = computed(() => (block.isBare ? undefined : inChat));
 const color = computed(() => block.by && Agent.hue(Agent.colorOf(agentOf(block.by))));
 
-// Where several agents hear the line, only a name tells each of them whose words these are.
 const said = computed(() => {
   const at = When.stamp(block.turn.at);
   return block.by ? `what ${block.by.name} said at ${at}` : `your answer at ${at}`;

@@ -13,7 +13,6 @@ type By<T> = Record<string, T>;
 const kept = <T>(key: string, initial: T): RemovableRef<T> =>
   useLocalStorage<T>(key, structuredClone(initial), { mergeDefaults: true });
 
-/** Everything this window still knows after a reload, by what it is about. Review starts on the diff, because its hunks are what get approved there. */
 export const $saved = defineStore(() => {
   const artifact = reactive({ openedAt: kept<By<number>>("sc:opened", {}) });
 

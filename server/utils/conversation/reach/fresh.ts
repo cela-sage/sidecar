@@ -14,7 +14,6 @@ export type Tier = Pick<Relaunch, "model" | "effort">;
 
 export interface FreshAsk {
   key: string;
-  /** What happened to the old conversation, as the start of a sentence to the agent. */
   who: string;
   tier?: Tier;
 }
@@ -64,7 +63,6 @@ const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => 
   };
 };
 
-/** Starts the agent in a new conversation that keeps who it is, once its old process is gone. */
 const run = async ({ plan, by, kind }: FreshRun): Promise<Moved> => {
   const { key } = plan;
   const ran = await Roles.relaunch({ ...omit(plan, ["job", "key"]), by });

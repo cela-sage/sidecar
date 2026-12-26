@@ -16,7 +16,6 @@ import { TaskFiles } from "../workstream/file.ts";
 import { listDir } from "../../../lib/file.ts";
 import { Git } from "../../../lib/git.ts";
 
-/** `held` while its job runs, `left` once the job is over, and `gone` while only its branch is there. */
 const Phase = ["held", "left", "gone"] as const;
 export type WorktreePhase = (typeof Phase)[number];
 
@@ -24,13 +23,11 @@ const Tree = z.object({
   path: z.string(),
   base: z.string(),
   phase: z.enum(Phase),
-  /** The conversations that work in it, and the name of the last one that did. */
   keys: z.array(z.string()),
   by: z.string(),
   project: z.string().optional(),
   ticket: z.string().optional(),
   branch: z.string().optional(),
-  /** Whether the branch was made in this worktree, so it is nobody else's. */
   isOwnBranch: z.boolean(),
   at: z.string(),
 });
@@ -54,10 +51,8 @@ const put = (tree: AgentWorktree): void => Documents.put({ kind: KIND, key: tree
 
 const drop = (path: string): boolean => Documents.drop(KIND, path);
 
-/** The repository that holds the worktree `path` is in, also once the worktree is gone. */
 const baseOf = (path: string): string | undefined => (path.includes(HOME) ? path.split(HOME)[0] : undefined);
 
-/** Ties the worktrees beside `path` to their repository again, once both moved with a folder they are in. */
 const repair = async (path: string): Promise<void> => {
   const base = baseOf(path);
   if (!base) return;
@@ -78,7 +73,6 @@ const isMadeIn = async (path: string, branch: string): Promise<boolean> => {
   return !!born && checkouts.some((at) => Math.abs(at - born) <= TOGETHER_S);
 };
 
-/** The ticket a seat is on, which for a team's is the one its team is building. */
 const ticketOf = ({ team, ticket }: Seat): string | undefined => {
   if (ticket || !team) return ticket;
   const isBuilding = ({ task }: TaskFile): boolean =>
@@ -86,7 +80,6 @@ const ticketOf = ({ team, ticket }: Seat): string | undefined => {
   return TaskFiles.all().find(isBuilding)?.slug;
 };
 
-/** An agent changed a file under `root`, so a worktree there is its own until its job is over. One in the user's terminal is the user's. */
 const note = async ({ key, root }: WorktreeNote): Promise<void> => {
   const seat = Seating.of(key);
   if (!seat || seat.probe || !baseOf(root)) return;
@@ -110,7 +103,6 @@ const note = async ({ key, root }: WorktreeNote): Promise<void> => {
   });
 };
 
-/** The worktrees a conversation changed files in since then. */
 const heldBy = (key: string, since: string): string[] => {
   const keys = Moves.before(Moves.latest(key));
   return all()
@@ -118,7 +110,6 @@ const heldBy = (key: string, since: string): string[] => {
     .map(({ path }) => path);
 };
 
-/** A conversation is being removed, so a worktree nobody else works in has no job any more. */
 const leave = (key: string): void => {
   const going = Moves.before(Moves.latest(key));
   for (const tree of all().filter(({ phase }) => phase === "held")) {

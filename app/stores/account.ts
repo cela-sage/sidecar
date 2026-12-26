@@ -9,7 +9,6 @@ export const $account = defineStore(() => {
   const { run: endLogin } = useAction(api.account.logout);
   const { data: held, error, refresh: load } = useApi(api.account.held, { immediate: false });
 
-  // A command typed in a conversation's composer says its failure on that composer's line, and one typed nowhere in a toast.
   const refused = ({ name, error, key }: { name: string; error: unknown; key?: string }): CommandRan => {
     const line = failLine(error, `/${name} did not run.`);
     if (key) $composer().draft.fail(key, line);

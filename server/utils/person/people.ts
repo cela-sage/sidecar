@@ -88,7 +88,6 @@ const write = ({ id, value, change }: Changing): void => {
   Documents.put({ kind: KIND, key: id, value });
 };
 
-// Minted when first needed, an agent's first face or a Project Lead's first memory, so a conversation Sidecar never seated has none.
 const minted = (given: string): Held | undefined => {
   const key = Moves.latest(given);
   const had = living().get(key);
@@ -112,7 +111,6 @@ const step = ({ key: given, event }: Stepping): void => {
   write({ id: held.id, value, change: { change: "career", line } });
 };
 
-// A first face is a new agent, so its career opens on spawn, while an agent minted later opens on its next move.
 const mint = (given: string): void => {
   if (!living().has(Moves.latest(given))) step({ key: given, event: "spawn" });
 };
@@ -193,7 +191,6 @@ interface Souled {
   now: string;
 }
 
-// The drafter and sidecar soul both write here, so the cap is checked once and the history keeps what each write replaced.
 const soul = ({ key: given, personality, vibe }: SoulAsk): Souled => {
   if (personality.length > MAX_CHARS)
     throw new Refusal(`a personality holds at most ${MAX_CHARS} characters, and this one has ${personality.length}`, 2);

@@ -156,7 +156,6 @@ const goes = (input: ConfirmInput, from: string): void => {
     .finally(() => going.delete(input.key));
 };
 
-/** Where the conversation stood before its last words went, or nothing when they didn't go. */
 const send = async (input: ConfirmInput): Promise<string | undefined> => {
   const { given, author, key } = input;
   const from = LiveTurns.cursor();

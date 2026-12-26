@@ -1,15 +1,12 @@
 export interface LinkOpenOptions {
-  /** The folder a relative link is read against: the page's own, else the conversation's. */
   base?: string;
   lines?: [number, number];
-  /** The caller shows a failure on what it pressed, so open() hands the sentence back instead of a toast. */
   quiet?: boolean;
 }
 
 export interface Links {
   describe: (href: string, options?: LinkOpenOptions) => string | undefined;
   open: (href: string, options?: LinkOpenOptions) => Promise<string | undefined>;
-  /** True for what open() takes over: a web address or a file, never an in-page anchor or a mail link. */
   owns: (href: string) => boolean;
 }
 

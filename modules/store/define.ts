@@ -15,7 +15,6 @@ export function defineStore(first: string | (() => object), second?: () => objec
 
 type Stores = Record<string, () => object>;
 
-/** A domain's stores behind one call, `$git().log` or `const { log } = $git()`, each opened when it is first read. */
 export function defineStores<Domain extends Stores>(
   stores: Domain,
 ): () => { readonly [Name in keyof Domain]: ReturnType<Domain[Name]> };

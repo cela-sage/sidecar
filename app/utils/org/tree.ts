@@ -31,7 +31,6 @@ interface Seating {
   seen: Record<string, string>;
 }
 
-// A channel row marks only what no row under it shows: a raise, its ticket's state where that waits on you or someone else, then posts past your line, and a channel you never opened has no line to be unread past.
 const ownOf = (
   { slug, status }: { slug: string; status?: Mark },
   { heard, channels, seen }: Seating,
@@ -91,11 +90,9 @@ const domainOf = ({ meta, teams, seating }: DomainOptions): OrgDomain => {
   return { meta, word, leads, teams: arranged, mark: worst([...leads, ...arranged].map((one) => one.mark)) };
 };
 
-// A conversation with no role is yours, so it sits under the project its seat names or its folder belongs to.
 const projectOf = (session: LiveSession, projects: Project[]): string | undefined =>
   session.seat?.project ?? ProjectFolders.holding(projects, session.cwd)?.key;
 
-// A probe owns what it started and its check removes it, so the tree draws nothing a probe owns.
 const treeOf = ({
   sessions,
   catalogue,

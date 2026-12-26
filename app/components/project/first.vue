@@ -8,7 +8,6 @@ const emit = defineEmits<{ choose: [] }>();
 const { flow } = $project();
 const { status } = $setup();
 const canPick = ShellPicks.canPick();
-// It plays once, so coming back finds its last picture.
 const clock = flow.isFirstSeen ? { clock: "frame" as const, now: 60 } : {};
 
 const SAMPLE: FirstRun = {

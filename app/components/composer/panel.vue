@@ -5,7 +5,6 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
 const { title, toggle } = defineProps<{
   title: string;
-  /** What opens and closes it, so a press there is not one outside. */
   toggle?: string;
 }>();
 const emit = defineEmits<{ close: [] }>();

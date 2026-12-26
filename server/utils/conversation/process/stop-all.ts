@@ -16,7 +16,6 @@ export interface StopOptions {
 const COMMAND_MS = 30_000;
 const POLL_MS = 100;
 
-// The command ends background conversations alone, so a terminal session is neither counted nor stopped.
 const online = async (): Promise<string[]> =>
   (await refreshJobs()).filter((one) => one.background && one.pid).map((one) => one.key);
 

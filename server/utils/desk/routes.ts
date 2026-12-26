@@ -70,7 +70,6 @@ const projectLine = ({ project, domains }: Home): string => {
 const taskLine = (file: TaskFile): string =>
   `${file.slug}: ${oneLine(readFileSync(file.path, "utf8").replace(COMMENTS, "")).slice(0, TASK_CHARS)}`;
 
-// The assistant's home folder maps which project owns which subject, which only a route across projects needs.
 const systemOf = (project?: string): string => {
   if (project) return INSTRUCTION;
   const home = Projects.find(SidecarConfig.read().assistant?.project || "meta");
@@ -117,7 +116,6 @@ const routed = async ({ files, project }: Routing): Promise<Map<string, string>>
   );
 };
 
-// A shell sits in the project it works on, so only one in no project's folder routes across every project.
 const domainOf = async ({ file, cwd }: Filing): Promise<string | undefined> => {
   const project = cwd ? ProjectFolders.holding(Projects.list(), cwd)?.key : undefined;
   const home = (await routed({ files: [file], ...filled({ project }) })).get(file.slug);

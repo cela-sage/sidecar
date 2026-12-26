@@ -12,7 +12,6 @@ const folder = computed(() => sidecar.sessionOf(conversation.value)?.folder);
 const { run: readStat } = useAction(api.file.stat);
 const sizes = ref(new Map<string, number>());
 
-// A saved upload is served by the uploads route and has no size, so no conversation has to vouch for it.
 const named = computed(() =>
   paths.split("\n").flatMap((path) => {
     const kind = FileKind.of(path);

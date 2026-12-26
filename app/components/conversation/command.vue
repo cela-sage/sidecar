@@ -6,10 +6,8 @@ import type { ShellRun } from "~~/shared/types/shell";
 const { command, conversation, message, run, shown } = defineProps<{
   command: string;
   conversation: string;
-  /** The message it is attached to, where it can be run. */
   message?: string;
   run?: ShellRun;
-  /** How it went by its rows in the transcript. */
   shown?: ShellShown;
 }>();
 
@@ -104,7 +102,6 @@ const press = (): Promise<void> => attempt(() => shell.run({ key: conversation, 
   @apply px-3 pb-2.5;
 }
 
-/* Reversed as the chat is, so the newest lines stay in view as they come. */
 .printed {
   @apply flex max-h-48 scrollbar-thin flex-col-reverse overflow-y-auto border-t border-line px-3 py-2.5;
 }

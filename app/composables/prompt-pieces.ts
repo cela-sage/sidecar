@@ -1,7 +1,6 @@
 import type { ComputedRef } from "vue";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 
-/** What a chat's draft holds beside its words. */
 export const usePromptPieces = (
   keyOf: () => string | undefined = () => $composer().draft.key,
 ): ComputedRef<ComposerPieceItem[]> => {

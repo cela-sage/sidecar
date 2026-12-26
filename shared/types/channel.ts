@@ -50,11 +50,9 @@ export interface ChannelPost {
   by: string;
   text: string;
   thread?: string;
-  /** What a little one sent with its words. */
   attached?: MessageAttachment[];
   broadcast?: true;
   finished?: true;
-  /** The answers it offers, which the user presses in place of writing one. */
   options?: string[];
   reach: PostReach;
   answered?: string;

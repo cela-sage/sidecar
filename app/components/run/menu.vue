@@ -77,7 +77,6 @@ const ask = (): void => {
 </template>
 
 <style scoped>
-/* The command takes the same share as the name beside it, so neither runs into the other. */
 .command {
   @apply min-w-0 flex-1 basis-0 truncate text-right ink-text-meta text-ink-tertiary;
 }

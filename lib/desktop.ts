@@ -24,7 +24,6 @@ const serverProgram = (bundle: string, entry: string): string[] => [
   entry,
 ];
 
-/** Runs a program of the app's as Sidecar and not as the terminal or the editor this was started from. */
 const asItself = (bundle: string, ...program: string[]): [string, ...string[]] => [
   launcherProgram(bundle),
   "--as-itself",
@@ -33,7 +32,6 @@ const asItself = (bundle: string, ...program: string[]): [string, ...string[]] =
 
 const isInApp = (path: string): boolean => /\.app\/Contents\/Resources\//.test(path);
 
-/** What an app has to be signed as to be one of these teams' Sidecar, in Apple's language for it. */
 const signedBy = (teams: string[]): string => {
   const units = teams.map((team) => `certificate leaf[subject.OU] = "${team}"`);
   return `anchor apple generic and identifier "${BUNDLE_ID}" and (${units.join(" or ")})`;
@@ -47,10 +45,9 @@ export const Desktop = {
   hello: { devPeer: "x-sidecar-dev-peer", header: "x-sidecar-desktop", path: "/api/desktop/hello" },
   launcher: { id: "local.sidecar.server", in: launcherIn, name: LAUNCHER, node, program: launcherProgram },
   name: NAME,
-  /** Has the app show the one notification that follows and leave, for a server that has no running app to tell. */
   noticeFlag: "--notice",
   program,
   serverProgram,
-  // The teams that sign Sidecar's releases, the newest last, pinned in code so an app re-signed under any other team never sets its own pin.
+  // Pinned in code, so an app re-signed under any other team never sets its own pin.
   signature: { requirement: signedBy(signers), signedBy, team: signers.at(-1) ?? "", teams: signers },
 };

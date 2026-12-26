@@ -3,11 +3,8 @@ import type { UpdatePress, UpdateStep, UpdateStepKind } from "~~/shared/types/up
 
 export interface NextVersion {
   version: string;
-  /** How far it is, said after its version. */
   state: string;
-  /** What of it is here, until all of it is. */
   download?: Download;
-  /** What Chief of Staff says once it waits on the user. */
   ask?: string;
   press?: { label: string; does: UpdatePress };
 }
@@ -25,7 +22,6 @@ const downloadOf = ({ leftMs, received, release }: UpdateStep<"downloading">): D
 
 const CALM = "everyone keeps working";
 
-// The agents run on their own, while a terminal is held by the server that restarts.
 const stopping = (busy: number): string =>
   busy ? ` Only what runs in your ${busy === 1 ? "terminal" : plural(busy, "terminal")} stops.` : "";
 
@@ -52,11 +48,9 @@ const WORDS: Words = {
 
 const wordsOf = <K extends UpdateStepKind>(step: UpdateStep<K>, busy: number): Said => WORDS[step.kind](step, busy);
 
-/** The next version in words, where `busy` counts the terminals that something runs in. */
 const nextOf = (step: UpdateStep, busy: number): NextVersion | undefined => {
   const said = wordsOf(step, busy);
   return said && "release" in step ? { version: step.release.version, ...said } : undefined;
 };
 
-/** The words for Sidecar's own next version. */
 export const UpdateWords = { nextOf };

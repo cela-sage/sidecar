@@ -10,7 +10,6 @@ export const BROWSER_KEY: InjectionKey<BrowserKey> = Symbol("browser-key");
 
 const owners = shallowReactive(new Set<Ref<boolean>>());
 
-// An artifact in front owns ⌘R, so the run keys that share it step aside.
 export const areBrowserKeysLive = (): boolean => [...owners].some((shown) => shown.value);
 
 const keyOf = (event: KeyboardEvent): WebKey | undefined => {

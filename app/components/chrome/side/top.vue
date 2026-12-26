@@ -16,7 +16,6 @@ const bar = useTemplateRef<HTMLElement>("bar");
 const name = computed(() => front.project?.name ?? "No project");
 const waiting = computed(() => needs.here.cards.length);
 
-// The sidebar slides in from outside the window as a project opens, and the lights wait where they are until it stands.
 const isBarCovered = computed(() => flow.coversBar || flow.phase === "opening" || leaving.isShown || chief.isOut);
 useTrafficLights(() => (isBarCovered.value ? undefined : (bar.value ?? undefined)));
 
@@ -104,7 +103,6 @@ void task.loadProjects();
   @apply flex h-11 flex-none items-center justify-end gap-1.5;
 }
 
-/* The traffic lights share their row with Chief of Staff and Settings alone, so a long project name has a row to itself. */
 .shell:is([data-lights="true"], [data-narrow="true"]) .top {
   @apply h-auto flex-col items-start justify-start gap-0 pb-1.5;
 }
@@ -113,7 +111,6 @@ void task.loadProjects();
   @apply -mx-2 self-stretch px-2;
 }
 
-/* Chief of Staff is as wide as the strip of faces, so there it stands over the project, in the same place once the strip opens. */
 .shell[data-narrow="true"] .chief {
   @apply mr-auto;
 }
@@ -146,7 +143,6 @@ void task.loadProjects();
   @apply min-w-0 truncate;
 }
 
-/* What waits is said once the menu is open, on the first line it makes of this button. */
 .waiting {
   @apply hidden;
 }

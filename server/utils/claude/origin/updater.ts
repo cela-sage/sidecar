@@ -9,16 +9,13 @@ import { claudeOrigin } from "./find.ts";
 const UPDATE_MS = 10 * 60_000;
 
 export interface UpdaterEnd {
-  /** The exit code, or why it has none. */
   ended: number | string;
-  /** Every line it printed. */
   said: string[];
 }
 
 export interface ClaudeUpdater {
   download: DownloadReader;
   run: () => Promise<UpdaterEnd>;
-  /** What is left to clear away once the version is in. */
   tidy: () => Promise<void>;
 }
 

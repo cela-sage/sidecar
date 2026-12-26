@@ -10,7 +10,6 @@ import { type Bench, ProjectBench } from "./room.ts";
 
 export interface PictureAsk {
   path: string;
-  /** The part of it to show, or all of it. */
   square?: PictureSquare;
 }
 
@@ -30,7 +29,6 @@ const cut = async (path: string, { side, x, y }: PictureSquare): Promise<Buffer>
     .toBuffer();
 };
 
-/** Gives a picture on the bench a path that lasts: its own where the project holds it whole, and a copy in Sidecar's uploads where it was cut or made here. */
 const keep = async (bench: Bench, { path, square }: PictureAsk): Promise<string> => {
   const file = ProjectBench.fileOn(bench, path);
   if (!ProjectEdit.isPicture(file)) throw new Refusal(`${path} is not an image file Sidecar can show`);

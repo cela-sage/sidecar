@@ -7,7 +7,6 @@ export interface ReadyLead {
   also: string[];
   name: string;
   color: LookColor;
-  /** The plant that does what the job does, by its name in Ink. */
   wear: string;
 }
 
@@ -89,12 +88,10 @@ const demand = (domain: string): ReadyLead => {
   return lead;
 };
 
-/** Its plant, beside the ones that Sprout draws. */
 const drawingOf = ({ wear }: ReadyLead): Drawing => ({ id: wear, object: wear.replaceAll("-", " "), wear });
 
 const TALL = new Set(["strawberry", "tulip"]);
 
-/** A Domain Lead's eyes are wide open, and tall on the two plants that are drawn for it. */
 const eyesOn = (wear = ""): LookEyes => (TALL.has(wear) ? "tall" : "round");
 
 const NAMES = LEADS.map(({ name }) => name);

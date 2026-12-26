@@ -23,7 +23,6 @@ export const marked = ({ text, slug, from }: Envelope): string => {
 // The mod reads a marker at the head as Sidecar's own, so a caller who is not the page can't be let through with one.
 export const claimsMarker = (text: string): boolean => text.trimStart().search(MARKER) === 0;
 
-// No sender is the user at their terminal, so their words stay as they are.
 export const signed = ({ text, from }: Pick<Envelope, "text" | "from">): string => {
   if (!from) return text;
   const name = Faces.all().get(from)?.name;
@@ -32,7 +31,6 @@ export const signed = ({ text, from }: Pick<Envelope, "text" | "from">): string 
 
 export const BRIEF_CLOSING = "End your turn in at most two plain sentences.";
 
-// His words are the only ones that reach a session with no author on their first line.
 export const bySidecar = (text: string): string => SignedRelay.format({ by: SignedRelay.SIDECAR, words: text });
 
 // The harness records a queued copy and a wrapped one; only normalised do the two compare equal.

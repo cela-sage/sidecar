@@ -73,13 +73,11 @@ const firstOf = (json: JSONContent | undefined, name: string): JSONContent | und
   return (json.content ?? []).map((child) => firstOf(child, name)).find(Boolean);
 };
 
-// An inline entry's preview may hold several, such as a ticket tag and an agent tag, and a slash inserts the first.
 const inlined = (name: InkName): Maker => ({
   is: typed(name),
   content: (editor) => firstOf(editor.markdown?.parse(previewOf(name)), name),
 });
 
-// A node the blocks task builds adds its maker here, and an entry with none inserts its comark as a source block.
 const MAKERS: { [Name in InkName]?: Maker } = {
   paragraph: { is: typed("paragraph"), turn: (chain) => chain.setParagraph() },
   heading: {
@@ -150,7 +148,6 @@ const turning = (chain: ChainedCommands, kind: EditorKind): ChainedCommands | un
 
 const turn = (editor: Editor, kind: EditorKind): boolean => !!turning(editor.chain().focus(), kind)?.run();
 
-// The blocks around the selection are read from the outside in, so a list item reads as its list, and a source block has no kind.
 const kindOf = (editor: Editor): EditorKind | undefined => {
   const { $from } = editor.state.selection;
   for (let depth = 1; depth <= $from.depth; depth++) {

@@ -5,7 +5,6 @@ import { QuoteNotes } from "../../../shared/utils/quote/index.ts";
 import type { Attachment } from "../attachments.ts";
 import { ShellBlock } from "../shell/index.ts";
 
-/** Where a note sits on its surface, which the gutters and the lines of a diff or file draw while it waits. */
 export interface PromptNote {
   anchor?: PickAnchor;
   block?: string;
@@ -18,7 +17,6 @@ export interface PromptNote {
   top?: number;
 }
 
-/** A note on a passage of a message, the user's or an agent's, which goes as the passage quoted with the note under it. */
 export interface PromptRemark {
   message: string;
   note: string;
@@ -28,7 +26,6 @@ export interface PromptRemark {
 
 export interface PromptBlock {
   id: string;
-  /** Quotes the one message this draft answers, with the draft's own words as the answer. */
   isReply?: true;
   label: string;
   note?: PromptNote;
@@ -44,7 +41,6 @@ export interface Draft {
   blocks: PromptBlock[];
 }
 
-// A send can take seconds, so what was typed or attached while it was on its way stays and only what went is gone.
 const leftAfter = (now: Draft, went: Draft): Draft => ({
   text: now.text.startsWith(went.text) ? now.text.slice(went.text.length).trimStart() : now.text,
   files: now.files.filter((one) => !went.files.includes(one)),
@@ -79,7 +75,6 @@ const anchorsOf = (blocks: PromptBlock[]): Map<string, PickAnchor> =>
 const bangOf = ({ text, files, blocks }: Draft): string | undefined =>
   files.length || blocks.length ? undefined : ShellBlock.bangOf(text);
 
-// A quote on its own says nothing, so a reply waits for its words.
 const isEmpty = ({ text, files, blocks }: Draft): boolean =>
   !text.trim() && !files.length && blocks.every((one) => one.isReply);
 

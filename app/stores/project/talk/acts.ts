@@ -21,22 +21,18 @@ export interface ChiefWork {
 }
 
 export interface IconWork extends IconDraft {
-  /** What is said while it is being drawn. */
   says?: string;
 }
 
 interface FaceWork extends Partial<Pick<ChiefWork, "ask">>, Pick<ChiefWork, "signal"> {
-  /** The domain whose lead it is. */
   id: string;
   says?: string;
   told?: string;
 }
 
-// A change is drawn before the next one lands, so an ask that makes several is seen as each of them.
 const APART_MS = 420;
 const ANOTHER = "something else than it is now, which also says at a glance what the lead runs";
 
-/** What Chief of Staff does with an ask, one act at a time, with `doing` for what it says while it is busy. */
 export const $acts = defineStore(() => {
   const editor = $editor();
   const flow = $flow();
@@ -49,7 +45,6 @@ export const $acts = defineStore(() => {
   const { run: findImage } = useAction(api.project.logo);
   const doing = ref<string>();
 
-  // What is asked while the ink still runs is answered after it, so nothing on the stage is cut short.
   const filmed = async (): Promise<void> => {
     await nextTick();
     if (flow.filming) await until(() => flow.filming).toBeUndefined();
@@ -62,7 +57,6 @@ export const $acts = defineStore(() => {
 
   const KEEP: Reply = { pace: "now", say: "Keep it" };
 
-  /** Draws an icon, which they can keep or have drawn again. */
   const draw = async ({ says, ...draft }: IconWork): Promise<Partial<ChiefAnswer>> => {
     const { id, told } = draft;
     doing.value = says;
@@ -71,7 +65,6 @@ export const $acts = defineStore(() => {
     return { replies: [KEEP, { again, pace: "typed", say: "Try again" }] };
   };
 
-  /** Puts another face on a lead, which is drawn first unless one that is there already will do. */
   const dress = async ({ ask, id, says, signal, told }: FaceWork): Promise<Partial<ChiefAnswer>> => {
     await filmed();
     if (told || !outfits.another(id, ask)) {
@@ -84,7 +77,6 @@ export const $acts = defineStore(() => {
 
   const chooseImage: Reply = { pace: "now", run: () => void editor.pickImage(), say: "Choose an image" };
 
-  /** Puts up the favicon or logo that the folders hold under such a name, and says whether they do. */
   const findLogo = async (signal: AbortSignal): Promise<boolean> => {
     const image = await findImage(editor.draft.folders, signal);
     if (image) editor.setFace({ image });
@@ -93,7 +85,6 @@ export const $acts = defineStore(() => {
 
   const iconOf = (name: string): string => rules.named(name) ?? ProjectDrafts.PROJECT;
 
-  // Only a lead's rules have a card to show a suggestion in, so any other rule takes it at once.
   const changeRule = async ({ name, told }: Of<"rule">): Promise<void> => {
     const id = rules.named(name);
     if (!id) return;
@@ -103,7 +94,6 @@ export const $acts = defineStore(() => {
     if (rules.open !== id) rules.keep(id);
   };
 
-  // Several changes one after another come back with one undo.
   const change = async (one: ChartChange, ask: symbol): Promise<string | undefined> => {
     await filmed();
     const words = editor.editFor(ask, () => chart.run(one));
@@ -111,7 +101,6 @@ export const $acts = defineStore(() => {
     return words;
   };
 
-  /** Makes changes that are ready to be made, and answers with what there is to say about the first. */
   const make = async (changes: ChartChange[], signal: AbortSignal): Promise<string | undefined> => {
     const ask = Symbol("suggested");
     const said: string[] = [];
@@ -147,7 +136,6 @@ export const $acts = defineStore(() => {
     await change(line, work.ask);
   };
 
-  /** Does one act, and answers where it has something of its own to say or to offer. */
   const run = async (line: ChiefAct, work: ChiefWork): Promise<Partial<ChiefAnswer> | undefined> => {
     const { signal } = work;
     if (line.kind === "draw") {

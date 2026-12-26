@@ -15,7 +15,6 @@ const SIGNED_OUT: IssueSpot = { kind: "claude", about: "sign-in" };
 const INSTALL = "Install it";
 const OWN = "I'll do it myself";
 
-/** Whether the user picked a way out, and why the last one did not go through. */
 const Tried = z.object({ isTried: z.boolean().optional(), refused: z.string().optional() });
 
 interface Asking {
@@ -26,7 +25,6 @@ interface Asking {
   again: (why: string) => string;
 }
 
-/** Asks once, and again with the reason where what the user picked did not go through. */
 const ask = async ({ again, options, refused, spot, text }: Asking): Promise<void> => {
   const open = Issues.of({ ...spot, schema: Tried });
   const why = open && refused !== open.facts.refused ? refused : undefined;
@@ -82,7 +80,6 @@ const answer = async ({ about, pick }: IssueAnswer): Promise<IssueAnswered | und
   return method && signIn(method);
 };
 
-/** Has Chief of Staff say that Claude Code is gone or signed the user out, in Sidecar's words, since nobody can think without it. */
 const sweep = EventSweep.of({
   topics: ["account.changed", "login.changed", "projects.changed", "setup.changed"],
   run: async () => {

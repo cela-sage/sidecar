@@ -20,8 +20,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* ---------- page shell ---------- */
-
 .page {
   max-width: var(--measure, 760px);
   margin: 0 auto;
@@ -40,8 +38,6 @@ body {
     padding: 44px 18px 80px;
   }
 }
-
-/* ---------- type ---------- */
 
 h1,
 h2,
@@ -129,8 +125,6 @@ li + li {
   margin-top: 6px;
 }
 
-/* ---------- tables ---------- */
-
 table {
   border-collapse: collapse;
   width: 100%;
@@ -163,8 +157,6 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
-/* ---------- diagrams ---------- */
-
 .diagram {
   max-width: 100%;
   height: auto;
@@ -175,8 +167,6 @@ tbody tr:last-child td {
   font-size: 12.5px;
   fill: var(--ink);
 }
-
-/* ---------- motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   *,

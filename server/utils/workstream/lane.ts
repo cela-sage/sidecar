@@ -48,7 +48,6 @@ export interface LaneReachedOptions {
   caller: Caller;
 }
 
-// Archived is the user's mark, so a lead asking for it files the workstream finished and never undoes a mark they gave.
 const reached = ({ was, asked, caller }: LaneReachedOptions): TaskState => {
   if (!Workstreams.isArchived(asked) || caller.who === "YOU") return asked;
   return Workstreams.isArchived(was) ? was : "finished";
@@ -130,7 +129,6 @@ const leadsOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSessi
       (!one.archived || one.presence === "online") && one.seat?.role === "IC" && Seated.worksOn(one.seat, ticket),
   );
 
-// An Individual Contributor goes the way a conversation's delete takes it, so its process ends while its transcript stays on disk.
 const remove = async ({ given, caller }: { given: string; caller: Caller }): Promise<{ stopped: string[] }> => {
   const file = TaskFiles.open(given);
   if (!TaskTrash.holds(file)) throw new Refusal(`${file.slug} lives outside the artifacts, so it stays`, 2);
@@ -176,7 +174,6 @@ const describe = ({ given, caller, description }: DescribeInput): TaskFile => {
   return next;
 };
 
-// Only a temporary workstream closes, so what is permanent turns temporary on its way out.
 const retired = (file: TaskFile, caller: Caller): Promise<TaskFile> => {
   record(TaskFiles.makeTemporary(file), { ...saidBy(caller), kind: "kind", now: "temporary" });
   return state({ given: file.slug, caller, state: "archived" });

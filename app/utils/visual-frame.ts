@@ -7,7 +7,6 @@ export type VisualKind = "html" | "svg";
 
 export interface VisualLook {
   theme: string;
-  /** The colour of the agent who drew it, which its main part wears. */
   who?: string;
 }
 

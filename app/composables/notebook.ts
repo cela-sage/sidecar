@@ -55,7 +55,6 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
   const { run: runCells } = useAction(api.notebook.run);
   const { run: interrupt } = useAction(api.notebook.interrupt);
   const { run: restart } = useAction(api.notebook.restart);
-  // A press the notebook did not answer says so in its bar, and the next press clears it.
   const press = async (ask: (at: string) => Promise<unknown>): Promise<void> => {
     const at = toValue(slug);
     if (!at) return;
@@ -82,7 +81,6 @@ export const useNotebook = (slug: MaybeRefOrGetter<string | undefined>): Noteboo
     paint(cell.cell, state);
   };
 
-  // A reload is the file's own word, so only live cells are drawn back, and a run needs a press the user made.
   const attach = (next: FramedPage | undefined): void => {
     unbind?.();
     page = next;

@@ -56,7 +56,6 @@ const split = (text: string, { hidden, withHandles = false }: Reading): Node[] =
   return [...out, ...plain(text.slice(at))];
 };
 
-// Handles is the server's own reader, so what a post marks is what it notified. Who a word reaches is read at draw time.
 const withMentions = (nodes: Node[], reading: Reading): Node[] =>
   ProseWords.mark(nodes, { split: (text) => split(text, reading), verbatim: VERBATIM });
 

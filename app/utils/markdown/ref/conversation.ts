@@ -6,7 +6,6 @@ import { ProseWords } from "./words.ts";
 const KEY = /^[0-9a-f]{8}$/;
 const VERBATIM = new Set(["a", "code", "pre", "line-ref", "mention-ref", "tag"]);
 
-// The chip keeps the code as its fallback, so a key or title nobody knows stays code.
 const inCode = (node: ElementNode, titles?: ReadonlyMap<string, string>): Node | undefined => {
   const only = node[0] === "code" ? ProseWords.onlyText(node) : undefined;
   const key = only && (KEY.test(only) ? only : titles?.get(only));

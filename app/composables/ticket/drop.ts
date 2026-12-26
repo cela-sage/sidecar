@@ -6,7 +6,6 @@ import type { TaskMeta } from "~/utils/workstream/look";
 export interface TicketCarry {
   aim: (event: DragEvent, to: BoardColumnKey) => void;
   carried: Ref<TaskMeta | undefined>;
-  /** Why the last drop did nothing, on the column it was dropped on. */
   failure: Ref<{ column: BoardColumnKey; text: string } | undefined>;
   hot: Ref<BoardColumnKey | undefined>;
   land: (event: DragEvent, to: BoardColumnKey) => Promise<void>;

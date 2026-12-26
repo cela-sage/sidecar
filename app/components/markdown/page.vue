@@ -17,7 +17,6 @@ const title = computed(() => meta.value?.title || slug || path?.split("/").at(-1
 const words = computed(() => meta.value?.preview?.replace(title.value, "").trim());
 const failure = ref<string>();
 
-// Nothing here listens for a run, so a notebook draws without its buttons, as it does in Files.
 const pageSrc = computed(() => {
   if (slug) return `/artifact/${encodeURIComponent(slug)}?cells=static`;
   if (!path) return undefined;
@@ -62,7 +61,6 @@ const copySource = async (): Promise<void> => {
       @keydown.enter.prevent="open"
       @keydown.space.prevent="open"
     >
-      <!-- the page's own words, so its place is never empty while it loads -->
       <span class="still" aria-hidden="true">
         <span class="title">{{ title }}</span>
         {{ words }}
@@ -99,7 +97,6 @@ const copySource = async (): Promise<void> => {
   @apply relative h-105 overflow-hidden rounded-xl;
 }
 
-/* The width a page asks for, which the message around it caps. */
 .view::before {
   @apply block w-135 content-[""];
 }

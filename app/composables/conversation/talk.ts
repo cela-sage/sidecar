@@ -10,48 +10,34 @@ import type { SpotReactions } from "./spots.ts";
 import type { Conversation } from "./view.ts";
 
 export interface TalkOptions {
-  /** Empty while there is nobody to hear. */
   key: ComputedRef<string>;
-  /** Draws only what was said from this moment on. */
   since?: () => number;
 }
 
-/** What is said in one place, as the chat there draws it: with an agent, on a ticket or beside a file. */
 export interface Talk {
   agent: ComputedRef<Agent | undefined>;
   blocks: ComputedRef<ConversationBlock[]>;
-  /** Its live line opens on what was done so far. */
   canOpen: ComputedRef<boolean>;
-  /** The conversation whose files its words name, where it has one. */
   conversation: ComputedRef<string>;
-  /** What the running turn has done so far, which its live line opens. */
   doing: ComputedRef<FoldedBlocks["doing"]>;
-  /** Somebody hears a reaction to what was said here, and a reply. */
   hears: boolean;
   isBusy: ComputedRef<boolean>;
-  /** The turn is over and what it took is not known yet. */
   isCounting: ComputedRef<boolean>;
-  /** What was said before is all here, so what comes from now on is new. */
   isRead: ComputedRef<boolean>;
-  /** The live line says how far the work is, with nobody at it right now. */
   isResting: ComputedRef<boolean>;
   isTyping: ComputedRef<boolean>;
   key: ComputedRef<string>;
-  /** What the agent is doing, in words. */
   line: Readonly<Ref<string>>;
   pending: ComputedRef<PromptSent[]>;
-  /** Given where they are not kept with a conversation. */
   reactions?: SpotReactions;
   results: Readonly<Ref<Map<string, ConversationTurn>>>;
   tip: ComputedRef<string>;
 }
 
-/** A chat with an agent, read off its conversation. */
 export interface AgentTalk extends Talk {
   live: Conversation;
 }
 
-/** A chat from what was said in it and whatever else it has. */
 export const talkOf = (given: Partial<Talk> & Pick<Talk, "blocks" | "key">): Talk => ({
   agent: computed(() => undefined),
   canOpen: computed(() => !!given.doing?.value.turns.length),
@@ -72,11 +58,8 @@ export const talkOf = (given: Partial<Talk> & Pick<Talk, "blocks" | "key">): Tal
 
 // The transcript can stamp a message a moment before the page did.
 const EARLY_MS = 5000;
-// A run of quick calls changes the line faster than anyone reads it.
 const LINE_MS = 900;
 
-// A message queued behind a running turn is there only once delivered, so the sent copy stands in until then.
-/** Whether what was sent already stands among these turns, on its own or with the reactions the server puts ahead of it. */
 export const hasLanded = ({ at, text }: PromptSent, turns: ConversationTurn[]): boolean => {
   const words = QuoteReactions.without(text).trim();
   return turns.some(
@@ -118,7 +101,6 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     return face && { ...face, state: isThinking ? "thinking" : MASCOT_STATE[live.mascot.value] };
   });
 
-  // What a Project Lead or Chief of Staff says first reads as its own, so what Sidecar told it stays out of its chat.
   const isUntold = (aside: Aside): boolean => {
     const { role } = talker.value;
     return (role === "EA" || role === "PL") && saved.chat.detail !== "verbose" && Asides.isBySidecar(aside);
@@ -151,7 +133,6 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const doing = computed(() => folded.value.doing);
   const work = computed(() => folded.value.work);
 
-  // A message tells what came before it, so past one only a call without its result still runs.
   const isUnderWay = ({ at, kind, ref }: ConversationTurn): boolean => {
     const told = live.stream.value.findLast((one) => one.kind === "message")?.at ?? 0;
     return at > told || (kind === "acting" && !!ref && !live.results.value.has(ref));

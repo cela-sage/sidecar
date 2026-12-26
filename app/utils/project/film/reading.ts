@@ -26,18 +26,14 @@ import type { ReadingPace } from "./pace";
 
 export interface ReadFolder {
   name: string;
-  /** Where its icon sat on the step before. */
   from?: Point;
 }
 
 export interface Reading {
   pace: ReadingPace;
-  /** Chief of Staff over the folders, where it jumps from. */
   chief: { at: Point; size: number };
   folders: ReadFolder[];
-  /** Holds the face that the drawn one stands in for. */
   scene: HTMLElement;
-  /** Asked on every frame, because how long a folder takes is Claude's to say. */
   statesOf: () => { isDone: boolean; reads: FolderReadState[] };
 }
 
@@ -53,7 +49,6 @@ interface Fall {
   to: Point;
 }
 
-/** How far Chief of Staff presses down before it jumps, which Domains picks up. */
 export const CROUCH = 0.16;
 
 const SIZE = { from: 116, to: 156 };
@@ -63,7 +58,6 @@ const CLOSE = 0.5;
 const LABEL_MIN = 88;
 const HOURS = 6 * 60 * 60;
 
-/** Where Chief of Staff sits once it has read everything, and how large it is by then. Domains starts from here. */
 export const readingEnd = ({
   height,
   width,
@@ -73,7 +67,6 @@ export const readingEnd = ({
   y: height * 0.665,
 });
 
-/** Each folder fills with ink while Sidecar reads it, then falls into Chief of Staff, who is as large as what it has read. */
 export const reading = (root: HTMLElement, { chief: before, folders, pace, scene, statesOf }: Reading): Film => {
   const stage = openStage(root);
   const { x: middle, y: seat } = readingEnd(stage);
@@ -99,7 +92,6 @@ export const reading = (root: HTMLElement, { chief: before, folders, pace, scene
   });
   const shape = folderShape();
 
-  // The row closes up around what is left, so it always hangs over Chief of Staff.
   const homesAt = (now: number): number[] => {
     const room = pieces.map(({ at }) => 1 - Ease.inOut(share(now, pace.landOf(at) - FALL + 0.08, CLOSE)));
     let total = 0;
@@ -130,7 +122,6 @@ export const reading = (root: HTMLElement, { chief: before, folders, pace, scene
     ].map(([at = 0, yaw = 0, pitch = 0]) => [now - beat + at, yaw, pitch]);
   };
 
-  // A folder is an icon in a row, then hangs over Chief of Staff, then stretches as it is pulled in.
   const drawPiece = ({ at, drawn, home: from }: Piece, { home, now, to: [x, y] }: Fall): Ink | undefined => {
     const { full, land, start } = pace.of(at);
     const fall = share(now, land - FALL, FALL);

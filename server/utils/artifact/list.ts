@@ -12,7 +12,6 @@ const isDocument = (entry: string): boolean => {
 
 const isScratch = (entry: string): boolean => entry.startsWith(`${jobsHome()}/`);
 
-// Appended to on each stamp, so newest first is the file read backwards.
 const entriesOf = (key: string): string[] => {
   const raw = readTextSafe(join(artifactListsHome(), `session-${key}`));
   if (!raw) return [];

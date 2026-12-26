@@ -10,13 +10,9 @@ import { $rules } from "../rules.ts";
 import { $voices } from "../voices.ts";
 
 export interface Reply {
-  /** `now` has nobody to answer it, `read` is only seen, and `typed` waits for the answer to be typed. */
   pace: "now" | "read" | "typed";
-  /** What it does. One that does nothing by itself is sent as the user's own words. */
   run?: () => void;
-  /** The changes it makes to the chart, which are answered like any other ask. */
   does?: ChartChange[];
-  /** Does what was just done once more, another way. */
   again?: (signal: AbortSignal) => Promise<Partial<ChiefAnswer>>;
   say: string;
 }
@@ -30,10 +26,8 @@ const DECLINES = /^(?:(?:no|nope|nah)[\s,.!]*)?(?:keep\b.*)?$/i;
 
 const isSaid = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
 
-/** What it does is known here, and nobody has to think about its words. */
 const isKnown = ({ again, does, pace, run }: Reply): boolean => pace === "now" || !!(again ?? does ?? run);
 
-/** What there is to answer on each step, the first being the way on. */
 export const $replies = defineStore(() => {
   const editor = $editor();
   const flow = $flow();
@@ -131,14 +125,12 @@ export const $replies = defineStore(() => {
   const ofStep = computed(() => (flow.step ? LISTS[flow.step]() : []));
   const list = computed(() => (asked.value?.length ? asked.value : ofStep.value));
 
-  // Any words but a plain yes or no are for whoever asked, and so is a yes that nothing here can carry out.
   const toQuestion = (told: string, [yes, no]: Reply[]): Reply | undefined => {
     if (no?.again && AGAIN.test(told)) return no;
     if (AGREES.test(told) || (no?.again && YES.test(told))) return yes && isKnown(yes) ? yes : undefined;
     return DECLINES.test(told) && no?.run ? no : undefined;
   };
 
-  /** The reply that typed words stand for. */
   const heard = (told: string): Reply | undefined => {
     const same = [...list.value, ...ofStep.value].find((one) => isKnown(one) && isSaid(one.say, told));
     if (same) return same;

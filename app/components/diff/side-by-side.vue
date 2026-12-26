@@ -21,10 +21,8 @@ const {
   file: ReviewFile;
   isCompact?: boolean;
   isWrapped?: boolean;
-  /** History only reads; Review also edits the right pane and takes whole hunks. */
   isReadonly?: boolean;
   isBusy?: boolean;
-  /** Fills a parent with a height of its own; otherwise the diff is as tall as its lines, up to --transcript-max-h. */
   isFill?: boolean;
   marks?: { old: PickMarks; new: PickMarks };
   blame?: BlameMark[];
@@ -50,7 +48,6 @@ const DECISIONS: { icon: IconName; isAccept: boolean; label: string }[] = [
 ];
 
 const host = useTemplateRef<HTMLElement>("host");
-// A turn can touch dozens of files, so a card builds its editor only once it scrolls near the view.
 const isNear = ref(isFill);
 const height = ref(Math.min(Math.max(file.original.length, file.current.length) * LINE_HEIGHT + 8, ESTIMATE_MAX));
 const pane = shallowRef<DiffPane>();
@@ -58,12 +55,10 @@ const text = useDiffText({ file: () => file, isReadonly: () => isReadonly });
 const { failure, isDirty, isEditable } = text;
 const path = (): string => file.path;
 const oldNotes = useLineNotes({ isOriginal: true, path, surface: () => undefined });
-// History reads the same diff, and only Review's new side has a place to put the answer.
 const newNotes = useLineNotes({ path, surface: () => (isReadonly ? undefined : "review") });
 let picks: Record<Side, Picks> | undefined;
 let blames: Blames | undefined;
 
-// Two sides each keep a line a person reads, or the diff draws as one column, and Blame's column counts against its side.
 const inlineBelow = ({ api: monaco, diff }: DiffPane): number => {
   const font = diff.getModifiedEditor().getOption(monaco.editor.EditorOption.fontInfo);
   const char = font.typicalHalfwidthCharacterWidth || 7.2;
@@ -77,7 +72,6 @@ const paintPicks = (): void => {
 
 const wrapOf = (): "off" | "on" => (isWrapped ? "on" : "off");
 
-// A card inside History's scrolling list hands the wheel back once its own lines run out.
 const build = async (): Promise<void> => {
   const monaco = await Monaco.load();
   if (!host.value || pane.value) return;
@@ -214,7 +208,6 @@ onBeforeUnmount(() => {
   @apply size-full;
 }
 
-/* A save is the diff's own action, so its failure lies across the diff's top until the next save. */
 .save-failure {
   @apply absolute inset-x-0 top-0 z-2 border-b border-line bg-surface px-3 py-1.5;
 }

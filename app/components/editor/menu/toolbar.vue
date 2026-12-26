@@ -70,7 +70,6 @@ const press = (): void => {
   isPressing = true;
 };
 
-// A selected card or drawing has nothing to format, so the bar shows there only where Comment can reach it.
 const isSelected = ({ doc, selection }: EditorState): boolean => {
   if (!editor.isEditable || selection.empty) return false;
   if (selection instanceof NodeSelection) return !!onComment;
@@ -210,7 +209,6 @@ onBeforeUnmount(() => {
   --ink-fill: var(--surface);
 }
 
-/* The kind's list stays lit while it is open, as a ghost button is under the pointer. */
 .word[aria-expanded="true"] {
   @apply text-ink;
   background: var(--ink-fill, var(--surface-raised));

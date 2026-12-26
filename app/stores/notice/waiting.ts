@@ -15,17 +15,14 @@ type CardOf<K extends StackCard["kind"]> = Extract<StackCard, { kind: K }>;
 
 interface Said {
   card: StackCard;
-  /** What the user said to it, in one line. */
   line: string;
 }
 
 interface Held extends Said {
   phase: "held";
-  /** Sends the answer, which waits a moment so that Undo takes it back before anyone reads it. */
   send: () => Promise<void>;
 }
 
-/** An answer from its press until its row leaves. A late one came after somebody else's. */
 export type Told = Held | (Said & { phase: "late" | "sent" });
 
 export interface WaitingRow {
@@ -53,7 +50,6 @@ const raisedOf = ({ name, raise: { options, text } }: MentionCard): RaiseAnswer[
   ChannelRaise.answers({ name, options, text });
 const TAKES_WORDS: StackCard["kind"][] = ["escalation", "mention", "question", "signOff"];
 
-/** What waits on the user, as the list over the Project Lead's chat shows it: each ask is read and answered on its own. */
 export const $waiting = defineStore(() => {
   const front = $frontProject();
   const needs = $needs();
@@ -89,7 +85,6 @@ export const $waiting = defineStore(() => {
 
   const undo = (id: string): void => put(id);
 
-  /** Says it in the row for a moment, and then the row leaves. */
   const linger = (next: Told): void => {
     const { id } = next.card;
     put(id, next);
@@ -99,7 +94,6 @@ export const $waiting = defineStore(() => {
     );
   };
 
-  // Sending can take as long as the agent takes to wake, so the row leaves with its ask and not with the call.
   const settle = async (id: string): Promise<void> => {
     const held = told.value[id];
     if (held?.phase !== "held") return;
@@ -219,14 +213,12 @@ export const $waiting = defineStore(() => {
 
   const canSay = ({ kind }: StackCard): boolean => TAKES_WORDS.includes(kind);
 
-  /** Lets the prompt answer whoever asked, until the words are sent. */
   const writeBack = (id: string): void => {
     opened.value = id;
     writingTo.value = id;
   };
 
   const isStill = computed(() => isPointed.value || !!opened.value);
-  // What stops an agent comes first. While the pointer is on the list or one is being read no row moves, so it goes last until then.
   const arrange = (): void => {
     const ids = uniq([...order.value, ...listed.value.keys(), ...Object.keys(told.value)]);
     const cards = ids.flatMap((id) => cardOf(id) ?? []);

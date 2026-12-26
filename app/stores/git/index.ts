@@ -11,7 +11,6 @@ import { $tab } from "./tab.ts";
 import { $trees } from "./trees.ts";
 import { $view } from "./view.ts";
 
-/** Review's git tab, one store for each thing it holds: `const { commit, log } = $git()`. */
 export const $git = defineStores({
   arm: $arm,
   branches: $branches,

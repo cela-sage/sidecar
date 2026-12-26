@@ -34,7 +34,6 @@ export type TurnKind =
 export type TurnVia = "terminal" | "channel";
 
 export interface ShellDetail {
-  /** The run it was, for one Sidecar ran. */
   id?: string;
   exit?: number;
   ms?: number;
@@ -45,32 +44,22 @@ export interface ConversationTurn {
   role: "user" | "assistant" | "system";
   text: string;
   at: number;
-  /** The transcript record a message of his was written as, which is what a rewind names. */
   id?: string;
-  /** The transcript row it stands in and its place there, the same whether it was heard live or read. */
   row?: string;
   kind?: TurnKind;
   tool?: string;
   arg?: string;
   call?: ToolCall;
-  /** AskUserQuestion only, so the chat can offer the options instead of an opaque tool row. */
   ask?: Question[];
-  /** What a message the agent sent carries with its words. */
   attached?: MessageAttachment[];
-  /** The provider's tool_use id, so a result pairs back to its call. */
   ref?: string;
-  /** Started with run_in_background, so it is long-running by construction. */
   bg?: true;
-  /** Typed but not yet delivered, so the turn it belongs to has not started. */
   queued?: true;
-  /** Delivered into a turn already running, so the one in flight is not over. */
   joined?: true;
-  /** Done once the turn had its answer. */
   isAfter?: true;
   out?: string;
   diff?: ToolDiff;
   failed?: true;
-  /** `terminal` typed at the session's own prompt, `channel` a channel's note; a message typed in Sidecar carries none. */
   via?: TurnVia;
   picked?: PickedElement[];
   model?: string;
@@ -88,7 +77,6 @@ export interface ConversationSlice {
 
 export interface ConversationQuery {
   key: string;
-  /** The transcript a caller already found, which spares a read of every transcript on disk. */
   path?: string;
   since?: number;
   until?: number;

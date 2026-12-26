@@ -19,7 +19,6 @@ const withdraw = (): void => {
   offered = undefined;
 };
 
-// A past version has nowhere to show an answer, so the chip offers a note for the session.
 const offer = (): void => {
   withdraw();
   const selection = selectionIn(document);

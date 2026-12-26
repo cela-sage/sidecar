@@ -10,9 +10,7 @@ export interface RuleLevel {
 }
 
 export interface RulePlace {
-  /** Who the rules are of, and nobody while the seat is empty or the level is a whole project. */
   lead?: OrgConversation;
-  /** The project first, then down to the level itself. */
   levels: RuleLevel[];
   name: string;
   slug?: string;

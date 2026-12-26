@@ -25,7 +25,6 @@ const LATE_MS = 1500;
 const heardBy = new Map<string, Heard>();
 const stirs = new EventEmitter<{ stirred: [string] }>().setMaxListeners(0);
 
-/** Says that something in the state of a conversation's turn may have moved. */
 const stir = (key: string): void => void stirs.emit("stirred", key);
 
 const heard = (key: string, { spent, live, ended }: z.infer<typeof Post>): void => {
@@ -66,7 +65,6 @@ const of = (key: string): TurnState => {
   };
 };
 
-/** Hands over the state as it is and then each time it moves, and answers with how to stop. */
 const follow = (key: string, moved: (state: TurnState) => void): (() => void) => {
   let told: TurnState | undefined;
   const look = (): void => {

@@ -20,7 +20,6 @@ export type {
 
 const { isActNow, isForYou, isNews, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
 
-// A face acts out its mark only where it needs you or failed, so everything else stays a calm face.
 const faceStateOf = (mark: Mark): Agent.State => {
   if (isForYou(mark)) return "needs";
   if (mark === "working" || mark === "thinking") return mark;
@@ -64,12 +63,10 @@ const domainOf = ({ domains }: OrgProject, key: string): string | undefined => {
 
 export interface AboveOptions {
   key: string;
-  /** Who leaves with it. */
   leaving: string[];
   tree: OrgTree;
 }
 
-/** Who an agent answers to of those who stay: the lead of its team, then of its domain, then the Project Lead. */
 const aboveOf = ({ key, leaving, tree }: AboveOptions): string | undefined => {
   const group = placeOf(tree, key)?.group;
   const isIn = (rows: OrgConversation[]): boolean => rows.some((row) => row.key === key);
@@ -103,7 +100,6 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
   };
 };
 
-// Where someone sits, in the words under their name.
 const seatOf = (tree: OrgTree, key: string): string => {
   const { domain, project, role, team } = cardOf(tree, key) ?? {};
   if (role === "PL") return project ? `Leads ${project}` : "";
@@ -115,7 +111,6 @@ const seatOf = (tree: OrgTree, key: string): string => {
 
 const conversationsOf = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...tree.projects.flatMap(rowsOf)];
 
-// An agent is written by its key or its name, and a name two conversations share names neither.
 const keyOf = (tree: OrgTree, written: string): string | undefined => {
   if (placeOf(tree, written)) return written;
   const named = written.toLowerCase();
@@ -123,7 +118,6 @@ const keyOf = (tree: OrgTree, written: string): string | undefined => {
   return rows.length === 1 ? rows[0]?.key : undefined;
 };
 
-/** The card of an agent as it is written, by its key or its name. */
 const cardNamed = (tree: OrgTree, written: string): AgentCardInfo | undefined => {
   const key = keyOf(tree, written);
   return key ? cardOf(tree, key) : undefined;

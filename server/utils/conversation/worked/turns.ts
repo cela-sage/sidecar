@@ -12,7 +12,6 @@ const turnOf = ({ output, ...row }: Closed, isOpen: boolean): WorkedTurn => ({
   agentTokens: 0,
 });
 
-// A background agent can outlast its turn, and what it spends still belongs to the turn that started it.
 const of = (key: string): WorkedTurn[] => {
   const ref = transcriptOf(key);
   if (!ref) return [];
@@ -52,5 +51,4 @@ const metaOf = (key: string, id: string): ReturnType<typeof WorkedAgents.metaOf>
 
 const sessionIdOf = (key: string): string | undefined => transcriptOf(key)?.id;
 
-/** How long each turn of a conversation worked, on what, and what it cost. */
 export const Worked = { metaOf, of, pullRequestOf, sessionIdOf, spentBy, totalOf };

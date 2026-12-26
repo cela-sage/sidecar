@@ -5,7 +5,6 @@ const byline: InjectionKey<Ref<string>> = Symbol("prose-byline");
 const cast: InjectionKey<Ref<Cast>> = Symbol("prose-cast");
 const conversation: InjectionKey<string> = Symbol("prose-conversation");
 const files: InjectionKey<string> = Symbol("prose-files");
-/** The file whose lines the words name, where each one lights in it. */
 const linesOf: InjectionKey<Ref<string | undefined>> = Symbol("prose-lines-of");
 const framed: InjectionKey<boolean> = Symbol("prose-framed");
 const reply: InjectionKey<ComputedRef<ProseReply | undefined>> = Symbol("prose-reply");

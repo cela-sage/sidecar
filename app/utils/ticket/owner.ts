@@ -5,13 +5,11 @@ import { TicketOwner } from "../../../shared/utils/ticket/owner.ts";
 import { ChannelCast } from "../channel/cast.ts";
 
 export interface TicketFaceOptions {
-  /** Who leads the ticket's project. */
   lead: AgentFace;
   sessions: LiveSession[];
   task: ArtifactTask;
 }
 
-/** Whose face a ticket wears, which is the Project Lead's until another lead has it. */
 const of = ({ lead, sessions, task }: TicketFaceOptions): Speaker => {
   const held = TicketOwner.of(task, sessions);
   const own = held && ChannelCast.castOf({ members: [], removed: [] }, [held]).get(held.key);

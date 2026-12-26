@@ -24,7 +24,6 @@ const SAYS: Partial<Record<string, (input: Input) => string>> = {
   frames: ({ path = "" }) => `watching ${basename(path)}`,
 };
 
-/** What a tool does, as whoever waits for it reads it. */
 const of = ({ input, name }: AgentTool): string => shorten(SAYS[name]?.(Input.parse(input)) ?? "on it", MOST);
 
 export const ToolSaid = { of };

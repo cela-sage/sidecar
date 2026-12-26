@@ -167,7 +167,6 @@ const commandOf = (input: unknown): string | undefined => {
   return typeof command === "string" ? command : undefined;
 };
 
-// A conversation with no seat meets the classifier as before, since the CLI's own gates read the seat.
 // The plugin is installed by a path that can be a symlink to the checkout, and a note names the CLI by either.
 async function rootsOf($: EngineInterface): Promise<string[]> {
   const root = $.plugin.root;

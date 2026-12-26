@@ -11,7 +11,6 @@ const {
   kind,
   src,
 } = defineProps<{
-  /** Given only where notes on the rendering have somewhere to show, which turns block picking on. */
   file?: string;
   inset?: number;
   kind: FileKind;
@@ -44,7 +43,6 @@ const isFramed = computed(() => kind === "markdown" || kind === "notebook" || ki
 // The browser's PDF viewer will not run in a sandbox, and a PDF runs no script on the app's origin.
 const isPaged = computed(() => isFramed.value && kind !== "pdf");
 const framedSrc = computed(() => (isPaged.value ? PageFrame.srcOf(src, theme.value) : src));
-// Never wider than it really is, so a small icon is not blown up into a blur.
 const width = computed(() => (natural.value ? Math.min(natural.value, room.value) : room.value));
 const title = computed(() => decodeURIComponent(src.split("?")[0]?.split("/").pop() ?? ""));
 
@@ -54,7 +52,6 @@ const positionOf = (el: Element): PreviewScroll => {
   return { x: x > 0 ? el.scrollLeft / x : 0, y: y > 0 ? el.scrollTop / y : 0 };
 };
 
-// A page scrolls inside its own frame, sized to the pane, so its 100vh sections keep their height.
 const follow = (at: PreviewScroll): void => {
   if (isFramed.value) return page.tell({ type: "scroll", ...at });
   const el = scroller.value;
@@ -67,7 +64,6 @@ const onScroll = (): void => {
   if (scroller.value) emit("scrolled", positionOf(scroller.value));
 };
 
-// The content point under the pointer is put back under it once the new size has laid out.
 const zoomAt = async (event: WheelEvent): Promise<void> => {
   const box = content.value?.getBoundingClientRect();
   const was = zoom.value;
@@ -186,7 +182,6 @@ defineExpose({ follow });
   scrollbar-gutter: stable;
 }
 
-/* Auto margins centre the media while it fits and fall to zero once it overflows, so no edge is ever cut off. */
 .sizer {
   @apply m-auto flex-none;
 }
@@ -200,7 +195,6 @@ defineExpose({ follow });
   @apply opacity-100;
 }
 
-/* A checkerboard behind an image, so its transparent parts read as transparent. */
 .stage[data-kind="image"] .content {
   background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
 }

@@ -29,11 +29,9 @@ const MOST_BYTES = 256 * 1024 * 1024;
 const envOf = (added: Record<string, string> = {}): Record<string, string> =>
   Env.inherit({ GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", ...added });
 
-/** Everything git said to one command, also when it refused it. */
 const answer = ({ args, env, input = "", timeoutMs = WAITS_MS }: GitCall): Promise<CommandAnswer> =>
   Command.answer(["git", ...args], { env: envOf(env), input, timeoutMs });
 
-/** What a command prints, and an error when git refuses it. */
 const read = async (dir: string, ...args: string[]): Promise<string> => {
   const { isOk, stderr, stdout } = await answer({ args: ["-C", dir, ...args] });
   if (!isOk) throw new Error(`git ${args[0]} failed in ${dir}: ${stderr.trim()}`);
@@ -42,17 +40,14 @@ const read = async (dir: string, ...args: string[]): Promise<string> => {
 
 const unbroken = (printed: string): string => printed.replace(/\n+$/, "");
 
-/** What a command prints, without the line break it ends on, or nothing when git refuses it. */
 const ask = async (dir: string, ...args: string[]): Promise<string | undefined> => {
   const { isOk, stdout } = await answer({ args: ["-C", dir, ...args] });
   return isOk ? unbroken(stdout) : undefined;
 };
 
-/** Whether git says yes, for a command that answers with its exit. */
 const holds = async (dir: string, ...args: string[]): Promise<boolean> =>
   (await answer({ args: ["-C", dir, ...args] })).isOk;
 
-/** The same questions for a script that has nothing else to do meanwhile. */
 const sync = ({ args, dir, env, input = "" }: GitSyncCall): string =>
   execFileSync("git", ["-C", dir, ...args], {
     encoding: "utf8",
@@ -80,13 +75,11 @@ const shaOf = (dir: string, ref = "HEAD"): Promise<string | undefined> =>
 const hasBranch = (dir: string, name: string): Promise<boolean> =>
   holds(dir, "show-ref", "--verify", "-q", `refs/heads/${name}`);
 
-/** The branch checked out there, empty on a detached HEAD. */
 const branchOf = async (dir: string): Promise<string> => (await read(dir, "branch", "--show-current")).trim();
 
 const isAncestor = (dir: string, { commit, of }: { commit: string; of: string }): Promise<boolean> =>
   holds(dir, "merge-base", "--is-ancestor", commit, of);
 
-/** The commit two branches share last. */
 const forkOf = (dir: string, ...[left, right]: [string, string]): Promise<string | undefined> =>
   ask(dir, "merge-base", left, right);
 
@@ -97,13 +90,11 @@ const conflict = async (dir: string, ...[left, right]: [string, string]): Promis
   return !isOk;
 };
 
-/** How many commits a range holds, and an error where git knows no such range. */
 const count = async (dir: string, ...range: string[]): Promise<number> =>
   Number(await read(dir, "rev-list", "--count", ...range));
 
 const isClean = async (dir: string): Promise<boolean> => !(await read(dir, "status", "--porcelain")).trim();
 
-/** Writes the files of a commit into a folder that has no git of its own. */
 const unpack = async ({ commit, root, to }: GitUnpackOptions): Promise<void> => {
   mkdirSync(to, { recursive: true });
   const tar = join(to, "head.tar");
@@ -114,7 +105,6 @@ const unpack = async ({ commit, root, to }: GitUnpackOptions): Promise<void> => 
   rmSync(tar);
 };
 
-/** Every git command Sidecar runs. */
 export const Git = {
   answer,
   ask,

@@ -15,7 +15,6 @@ export interface ConversationReceipt {
 export interface ConversationReader {
   append: (turn: ConversationTurn) => void;
   effort: Maybe<string>;
-  /** Asked, with nothing back yet. */
   isAwaiting: Readonly<Ref<boolean>>;
   mascot: ComputedRef<MascotState>;
   mode: Maybe<string>;
@@ -27,12 +26,10 @@ export interface ConversationReader {
   settle: () => void;
   stream: ShallowRef<ConversationTurn[]>;
   turns: () => ConversationTurn[];
-  /** Takes the reply being written, whole each time it grows, and nothing once it is said. */
   write: (reply: ConversationTurn[]) => void;
   writing: ShallowRef<ConversationTurn[]>;
 }
 
-// One reader replays one run of turns in order, so an older page is read by its own reader and then goes in above.
 export const createReader = (): ConversationReader => {
   let turns: ConversationTurn[] = [];
   const stream = shallowRef<ConversationTurn[]>([]);
@@ -136,7 +133,6 @@ export const createReader = (): ConversationReader => {
     show(turn);
   };
 
-  // The row lands where the turn read it, so its receipt gives way rather than standing in for it.
   const dropReceipt = (row: ConversationTurn): void => {
     const receipt = [...received].find((turn) => TurnMatch.isReceipt(turn, row));
     if (!receipt) return;
@@ -149,7 +145,6 @@ export const createReader = (): ConversationReader => {
     if (reply.length) awaiting.value = false;
   };
 
-  // A row takes the place of the words the chat saw being written, so what is on screen stays where it is.
   const written = (turn: ConversationTurn): ConversationTurn => {
     const at = writing.value.findIndex((one) => TurnMatch.isWritten(one, turn));
     if (at < 0) return turn;
@@ -262,7 +257,6 @@ export const createReader = (): ConversationReader => {
     rest();
   };
 
-  // A page starts on a user prompt, so nothing on it pairs with a row of the page after.
   const prepend = (older: ConversationReader): void => {
     turns = [...older.turns(), ...turns];
     stream.value = [...older.stream.value, ...stream.value];

@@ -15,7 +15,6 @@ export interface Landing {
   asking?: string;
 }
 
-/** What stands on the channel's right: one post's thread, what its agents made, what they told each other or its document. */
 export type ChannelBeside =
   { kind: "document" } | { kind: "dms"; pair?: string } | { kind: "made" } | { kind: "thread"; root: string };
 
@@ -105,7 +104,6 @@ export const $channel = defineStore(() => {
     markSeen();
   };
 
-  /** Reads a channel the pointer is on its way to, so its first press opens on its posts. */
   const warm = async (slug: string): Promise<void> => {
     if (kept.has(slug)) return;
     const now = await read(slug).catch(() => undefined);
@@ -122,7 +120,6 @@ export const $channel = defineStore(() => {
     focusAsked.value += 1;
   };
 
-  // The page folds first, then what stood beside the channel, so Esc always goes one step back.
   const back = (): void => {
     if (page.value) page.value = undefined;
     else if (beside.value?.kind === "dms" && beside.value.pair) beside.value = { kind: "dms" };
@@ -168,7 +165,6 @@ export const $channel = defineStore(() => {
     void settle();
   };
 
-  // Chief of Staff has no channel on screen, so what stands in the room of its long jobs opens in the prompt.
   const landAtChief = ({ post, thread: root }: Landing): void => {
     const chief = $chief();
     const id = root ?? post;
@@ -226,7 +222,6 @@ export const $channel = defineStore(() => {
     return true;
   };
 
-  /** Answers a post that waits on you, a yes or a no as a reaction and words as a reply. */
   const answer = async ({ post: id, reply: { pick, text }, thread: root }: Answering): Promise<void> => {
     if (pick) await react({ post: id, emoji: pick });
     if (text) failures.value = { ...failures.value, [id]: await deliver({ text, thread: root }) };

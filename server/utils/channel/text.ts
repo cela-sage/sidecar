@@ -34,7 +34,6 @@ interface ReadText {
 const REACTION_QUOTE = 100;
 const READ_MAX = 30_000;
 
-/** Who a post reached, in the words its author reads. */
 const posted = ({ slug, post: { id, reach } }: PostedText): string => {
   const faces = Faces.names();
   const names = (list: string[]): string => list.map((key) => faces[key] ?? `\`${key}\``).join(", ");
@@ -121,7 +120,6 @@ const whoIn = ({ members, removed }: Taken): Who => {
   };
 };
 
-// A long read keeps its newest lines, since they are what a reader came for, and says how to reach the rest.
 const linesIn = (taken: Taken): string[] => {
   const who = whoIn(taken);
   const texts = taken.lines.map((line) => lineOf({ kind: line.kind, line, who }));
@@ -148,7 +146,6 @@ const reactionsIn = ({ reactions }: Taken): string[] =>
       ]
     : [];
 
-/** A channel as an agent reads it: who is in it, what was said and what the user reacted to. */
 const read = ({ taken, fresh }: ReadText): string => {
   const crew = taken.members.map(
     ({ key, role, presence, agent }) =>
@@ -163,7 +160,6 @@ const read = ({ taken, fresh }: ReadText): string => {
   ].join("\n");
 };
 
-/** What became of a reaction, and who took the post first where that is not the one who reacts. */
 const reacted = ({ slug, post, emoji: asked, remove, changed, first }: ReactedText): string => {
   const emoji = Emoji.parse(asked) ?? asked;
   const code = Emoji.codeOf(emoji);

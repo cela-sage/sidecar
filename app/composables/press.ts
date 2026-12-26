@@ -9,7 +9,6 @@ export type PressSend = Omit<PressRequest, "conversation" | "turn" | "channel" |
 
 export type PressShown = "asked" | "failed" | "pressing" | "returned" | "sent" | "replaced";
 
-/** What a card shows of its press, bound whole on `PressCard`. */
 export interface PressLook {
   state: PressShown;
   pressed: "action" | "dismiss";
@@ -21,12 +20,10 @@ export interface PressLook {
 
 export interface PressCardState {
   record: ComputedRef<PressRecord>;
-  /** What came of a press on the card itself, where a row keeps its own. */
   outcome: ComputedRef<PressOutcome | undefined>;
   face: ComputedRef<Agent | undefined>;
   seat: ComputedRef<Seat | undefined>;
   name: ComputedRef<string>;
-  /** Who does what over the card, such as "Sol asks, in Product". */
   kickerOf: (does: string) => string;
   world: ComputedRef<PressWorld>;
   pressing: Ref<PressSend | undefined>;
@@ -39,7 +36,6 @@ export interface PressCardState {
 
 const clockOf = (at?: string): string | undefined => (at ? When.clock(at) : undefined);
 
-// A card acts only inside a conversation's own reply, which is the only place Prose provides a reply to inject.
 export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>): PressCardState => {
   const reply = inject(ProseKeys.reply, undefined);
   const press = $press();
@@ -61,7 +57,6 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   const refuse = (line?: string): void => {
     refused.value = line ? { state: "failed", at: new Date().toISOString(), line } : undefined;
   };
-  // A copy with no reply or post behind it, such as a quoted card, says so on the press instead of doing nothing.
   const send = async (more: PressSend): Promise<void> => {
     const stamp = toValue(stamped);
     if (!stamp || pressing.value) return;
@@ -70,7 +65,6 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     refuse(await press.press({ ...spot.value, name: stamp.name, ...more }));
     pressing.value = undefined;
   };
-  // A row's press leaves the card asked, so only a press on the card itself shows as the card pressing.
   const shownOf = (outcome?: PressOutcome): PressShown => {
     if (pressing.value && typeof pressing.value.row !== "number") return "pressing";
     const shownBy: Record<PressState, PressShown> = {

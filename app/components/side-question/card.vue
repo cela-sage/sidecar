@@ -63,7 +63,6 @@ const undo = async (): Promise<void> => {
 
 const sendFailure = ref<string>();
 
-// A send that failed says so at the card's foot, and the line goes once the next send starts.
 const send = async (): Promise<void> => {
   if (!canSend.value) return;
   isSending.value = true;

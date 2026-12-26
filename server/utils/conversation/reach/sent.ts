@@ -30,7 +30,6 @@ const prune = (now: number): void => {
   }
 };
 
-// Only routes that passed the page check set these, so the server's record says whose words they are and whether a channel's note holds them.
 const record = ({ key, text, isRaised, fromPlugin }: Sending): void => {
   const now = Date.now();
   prune(now);
@@ -40,7 +39,6 @@ const record = ({ key, text, isRaised, fromPlugin }: Sending): void => {
   kept.set(id, [...(kept.get(id) ?? []), { isHis, isNote, isRaised, until: now + Env.message.sentMs }]);
 };
 
-// Answered once, so a copy replayed from a transcript finds nothing.
 const take = (sent: SentWords): SentAnswer => {
   prune(Date.now());
   const id = idOf(sent);

@@ -14,7 +14,6 @@ import { bareOf } from "./bare.ts";
 import { fold, join } from "./fold.ts";
 import { withHelpers } from "./helper.ts";
 
-/** What can be pressed under words to answer them, with what the last press ran into. */
 export interface SaidAnswers {
   failure?: string;
   options: QuestionOption[];
@@ -25,13 +24,9 @@ export interface SaidBlock {
   key: string;
   turn: ConversationTurn;
   answers?: SaidAnswers;
-  /** Who said it, where more than one agent can. */
   by?: Speaker;
-  /** They are not who the chat is with, so their name goes first. */
   isNamed?: true;
-  /** Its words are all there is to it, with no message behind them to answer, copy or date. */
   isBare?: true;
-  /** What a search or a link brought you to. */
   isMarked?: true;
   worked?: WorkedTurn;
 }
@@ -65,7 +60,6 @@ type ShellPlace = Pick<Extract<ConversationBlock, { kind: "shell" }>, "run" | "s
   startedAt: number;
 };
 
-// A hook's receipt names the engine, which nobody acts on, so only the Verbose detail shows it.
 const ENGINE = /^Hook\(/;
 
 const landedOf = ({ kind, out = "", shell, text }: ConversationTurn): ShellPlace[] => {
@@ -74,7 +68,6 @@ const landedOf = ({ kind, out = "", shell, text }: ConversationTurn): ShellPlace
   return [{ id, startedAt, shown: { command: text, ms, output: { exit, stdout: out } } }];
 };
 
-// A command draws where it started, since more can be said while it runs. One a message holds has its card there.
 const placesOf = ({ stream, runs }: Pick<BlocksOf, "stream" | "runs">): ShellPlace[] => {
   const landed = stream.flatMap(landedOf);
   const ids = new Set(landed.map(({ id }) => id));
@@ -92,7 +85,6 @@ export interface ConversationBlocksShellOptions {
   id: string;
 }
 
-// A command typed after ! in the terminal, whose output Claude Code writes in a row of its own.
 const typedOf = ({ out, turn, id }: ConversationBlocksShellOptions): void => {
   if (turn.kind === "shell-input") {
     out.push({ kind: "shell", key: id, shown: { command: turn.text } });
@@ -114,8 +106,7 @@ const keyOf = ({ at, begunAt, isWriting, row }: ConversationTurn, nth: number): 
 const spokenOf = (turn: ConversationTurn, key: string): ConversationBlock =>
   turn.role === "system" ? { kind: "note", key, turn } : { kind: "said", key, turn };
 
-// While a page before is unloaded, a Worked row or shell run older than the first loaded turn waits for its own page, so it goes in above with that page instead of under it.
-// A block is known by the transcript row it stands in, and one the chat saw being written by when it began, so nothing that goes in above or takes its place moves it.
+// A row older than the first loaded turn waits for its own page, so it goes in above and not under it.
 const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
   const from = (hasOlder && stream[0]?.at) || 0;
@@ -208,7 +199,6 @@ const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf
 
 const QUIET_MS = 60 * 60 * 1000;
 
-/** The time each block opens a new stretch of talk with, after an hour of quiet. */
 const timesOf = (blocks: ConversationBlock[]): Map<string, number> => {
   const times = new Map<string, number>();
   let before = 0;

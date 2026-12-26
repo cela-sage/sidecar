@@ -24,7 +24,6 @@ const isOpen = computed(() => isShown.value || !text.value.trim());
       @show="isShown = true"
     />
     <pre v-show="isOpen" class="source" spellcheck="false"><NodeViewContent as="code" /></pre>
-    <!-- A card holds links of its own that a click follows, so it opens its source on a double click. -->
     <div class="face" contenteditable="false" data-drawing @dblclick="edit">
       <!-- A node view mounts outside the page's Suspense, and the chat's renderer sets itself up asynchronously. -->
       <Suspense>

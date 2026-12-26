@@ -1,11 +1,9 @@
 export interface JsonLinesOptions<T> {
-  /** What it returns is waited for before the next line is read. */
   onLine: (line: T) => Promise<void> | void;
   shape: { parse: (raw: unknown) => T };
   signal: AbortSignal;
 }
 
-/** Reads an answer that comes one JSON value to a line, each as it arrives. */
 export const jsonLines = async <T>(body: ReadableStream<Uint8Array>, options: JsonLinesOptions<T>): Promise<void> => {
   const { onLine, shape, signal } = options;
   const reader = body.getReader();

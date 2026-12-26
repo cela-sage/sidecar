@@ -3,7 +3,6 @@ import type { Agent } from "@cela/design";
 import type { AgentPresence } from "~~/shared/types/conversation/status";
 import type { Speaker } from "~/utils/channel/cast";
 
-/** Who an agent is and whether they are up, as every face of theirs shows it. */
 export const agentOf = (one: Speaker): Agent & { asleep: boolean } => ({
   ...faceOf({ ...one.face, name: one.name, role: one.role }),
   asleep: isShut(one.role, one.presence),

@@ -63,7 +63,6 @@ const seatless = (act: string): Refusal =>
     2,
   );
 
-/** Lets only the user and Chief of Staff at what belongs to no project. */
 const demandChief = (session: string, what: string): void => {
   const { who } = of(session);
   if (who === "YOU" || who === "EA") return;

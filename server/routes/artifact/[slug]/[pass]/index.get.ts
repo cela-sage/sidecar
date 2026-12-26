@@ -27,7 +27,6 @@ const RENDER: Record<Exclude<ArtifactFormat, "media">, (input: Render) => Promis
 // The file on disk is rewritten by every rebuild, so a cached frame would show a stale page.
 const PAGE_HEADERS = { "cache-control": "no-store", "content-type": "text/html; charset=utf-8" };
 
-// A version comes through here as well, so a past page runs in the same sandbox, with the same agent, as the live one.
 export default defineEventHandler(async (event): Promise<string> => {
   const slug = getRouterParam(event, "slug");
   if (!slug) throw createError({ statusCode: 400, statusMessage: "missing slug" });

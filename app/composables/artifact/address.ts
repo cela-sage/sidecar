@@ -2,7 +2,6 @@ import type { ComputedRef, MaybeRefOrGetter, Ref } from "vue";
 import { addressOf, isLocalPath } from "~~/lib/web/target";
 
 export interface ArtifactAddressOptions {
-  /** Puts the caret in the field once it shows, the address selected so typing replaces it. */
   focus: () => void;
   slug: MaybeRefOrGetter<string>;
 }
@@ -49,7 +48,6 @@ export const useArtifactAddress = ({ focus, slug }: ArtifactAddressOptions): Art
     isEditing.value = false;
   };
 
-  // A file has no tab to navigate in place, so an address typed over one opens a Web artifact of its own.
   const commit = async (): Promise<void> => {
     const typed = draft.value.trim();
     isEditing.value = false;

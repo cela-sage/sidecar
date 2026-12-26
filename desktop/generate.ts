@@ -5,7 +5,6 @@ import { build } from "esbuild";
 
 const root = dirname(fileURLToPath(import.meta.url));
 
-// The comment agent, bundled to one script with no imports so the webview preload can inject it inline into the page.
 export const generate = async (): Promise<void> => {
   const out = await build({
     bundle: true,

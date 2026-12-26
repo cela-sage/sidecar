@@ -32,5 +32,4 @@ const setup: ZodType<ClaudeSetup> = z.union([
   z.object({ kind: z.literal("signing-in"), method: z.enum(LoginMethod) }),
 ]);
 
-/** What the events about Claude Code carry. */
 export const ClaudeShapes = { setup, state };

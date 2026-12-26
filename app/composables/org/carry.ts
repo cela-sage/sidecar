@@ -30,10 +30,8 @@ interface Held {
   to: number;
 }
 
-// A press that moves less than this is still a click on the row.
 const STARTS_PX = 5;
 
-/** Takes a domain, a team or an IC to another place in its own list, where the others make room for it. */
 export const useOrgCarry = (tree: () => HTMLElement | undefined): OrgCarry => {
   const org = useOrgTree();
   const order = $orgOrder();
@@ -59,7 +57,6 @@ export const useOrgCarry = (tree: () => HTMLElement | undefined): OrgCarry => {
     OrgStage.move(now.block, 0);
   };
 
-  /** Closes the list around what is held. A team's domain and its lead stand over it, so they close up too. */
   const lift = (root: HTMLElement, { block, kept, y }: Pressed): void => {
     const { ahead, behind, home, siblings } = OrgStage.around(block, root);
     const isClosing = kept !== "seats";
@@ -127,7 +124,6 @@ export const useOrgCarry = (tree: () => HTMLElement | undefined): OrgCarry => {
     OrgStage.clear(root);
   };
 
-  /** Opens everything again, and scrolls so that what was put down stays under the hand. */
   const land = (to: number): void => {
     const root = tree();
     pause();

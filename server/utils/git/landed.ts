@@ -6,7 +6,6 @@ export interface BranchAt {
   branch: string;
 }
 
-// Throwaway commits that no branch ever holds, so they need no name of the user's.
 const NOBODY = {
   GIT_AUTHOR_NAME: "Sidecar",
   GIT_AUTHOR_EMAIL: "sidecar@localhost",
@@ -23,7 +22,6 @@ const mainsOf = async (root: string): Promise<string[]> => {
   return found.flatMap((sha) => sha ?? []);
 };
 
-/** Where the branch and main stand, which is what a judgement holds for, and nothing once the branch is gone. */
 const tipsOf = async ({ root, branch }: BranchAt): Promise<string | undefined> => {
   const own = await Git.shaOf(root, `refs/heads/${branch}`);
   return own && [own, ...(await mainsOf(root))].join(" ");
@@ -39,7 +37,6 @@ const isSquashedInto = async ({ root, branch }: BranchAt, main: string): Promise
   return isOk && (await Git.read(root, "cherry", main, stdout.trim())).startsWith("-");
 };
 
-/** Whether main has everything on the branch, here or as origin was last fetched. */
 const isLanded = async (asked: BranchAt): Promise<boolean> => {
   const { root, branch } = asked;
   for (const main of await mainsOf(root)) {

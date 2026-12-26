@@ -38,7 +38,6 @@ const TERMS: Record<Role, SeatTerms> = {
 
 const RAISED = { model: "opus", effort: "high" };
 const TESTER: Required<SeatTerms> = { line: 500_000, model: "sonnet", effort: "xhigh" };
-// Fable and Mythos share the rank above Opus, so a raise to Opus moves a seat on neither.
 const MODELS = [/haiku/, /sonnet/, /opus/, /fable|mythos/];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 const CEILING = 600_000;
@@ -66,7 +65,6 @@ const teamOwn = (seat: Role, team?: string): Partial<SeatTerms> =>
 
 const termsOf = (seat: Role, team?: string): SeatTerms => ({ ...TERMS[seat], ...own(seat), ...teamOwn(seat, team) });
 
-// A tester sits as its team's Individual Contributor, so only that team's own terms move it, never the builders' seat.
 const testerTerms = (team?: string): Required<SeatTerms> => ({ ...TESTER, ...teamOwn("IC", team) });
 
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
@@ -77,11 +75,9 @@ const modelRank = (model: string): number => MODELS.findIndex((family) => family
 // An effort ranks by its exact name, because xhigh contains high.
 const effortRank = (effort: string): number => EFFORTS.findIndex((one) => one === effort);
 
-// A tie keeps the team's own value, so a variant it chose, such as a 1m window, survives the raise.
 const higher = (rank: (value: string) => number, [theirs, raised]: [string, string]): string =>
   rank(raised) > rank(theirs) ? raised : theirs;
 
-// A raised line is always the ceiling, so allocationCeiling moves it and seats.raised only its model and effort.
 const bar = (): Required<SeatTerms> => ({ ...RAISED, ...own("raised"), line: ceiling() });
 
 const raised = (team?: string): Required<SeatTerms> => {
@@ -104,7 +100,6 @@ const startsRaised = (team?: string): boolean => {
 const toldRaised = ({ model, effort, line }: SeatTerms = raised()): string =>
   `Your seat is raised to ${model} at ${effort} effort with a ${Count.whole(line ?? ceiling())} line, so the research and investigation your task needs are yours.`;
 
-// A contributor's role file holds research back until a line says its seat is raised, and a team's own terms can raise it from the start.
 const toldAtStart = (team?: string): string | undefined =>
   startsRaised(team) ? toldRaised(termsOf("IC", team)) : undefined;
 
@@ -128,7 +123,6 @@ const describe = ({ model, effort, line }: Partial<SeatTerms>): string =>
     .filter(Boolean)
     .join(" ");
 
-// Terms with no field clear the seat, and a team left with neither seat leaves the file.
 const setTeam = ({ team, seat, terms }: TeamTerms): void => {
   const all = SidecarConfig.read().teamSeats ?? {};
   const seats = { ...all[team], [seat]: Object.keys(terms).length ? terms : undefined };

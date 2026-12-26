@@ -42,7 +42,6 @@ const forgetLater = async (asking: Promise<string | undefined>): Promise<void> =
   if (token === asking) token = undefined;
 };
 
-// One hello serves until a 401 says the server restarted.
 const held = (): Promise<string | undefined> => {
   if (token) return token;
   const asking = ask();

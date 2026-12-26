@@ -5,7 +5,6 @@ import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import type { MentionSign } from "~/utils/mentions";
 
 const { shelf, signs = [] } = defineProps<{
-  /** Where the rows stand inside the prompt. */
   shelf?: HTMLElement;
   signs?: MentionSign[];
 }>();

@@ -33,7 +33,6 @@ const picks = $picks();
 const zoom = ref(1);
 const marks = ref<FrameMark[]>([]);
 const anchors = ref<FrameAnchor[]>([]);
-// Bumped on every read and save, so the rendering reloads whenever the disk may have moved.
 const version = ref(0);
 
 const pane = shallowRef<CodePane>();
@@ -43,7 +42,6 @@ let ticket = 0;
 const file = computed(() => homePath(path));
 const kind = computed(() => Preview.kindOf(path));
 const canToggle = computed(() => !!kind.value && Preview.isText(path) && !!content.value && "text" in content.value);
-// A binary or oversized file has no code to show, so it always renders; text renders while the toggle is on.
 const isPreviewing = computed(() => {
   const got = content.value;
   if (!kind.value || !got) return false;
@@ -59,7 +57,6 @@ const markDirty = (): void => {
   else unsaved.delete(path);
 };
 
-// A draft is kept over what the disk now says, and the save that follows is refused until it is reloaded.
 const show = (got: Extract<FileContent, { text: string }>): void => {
   if (!pane.value) return;
   const { api: monaco, editor } = pane.value;
@@ -127,7 +124,6 @@ const save = async (): Promise<void> => {
   toasts.show(`Saved ${basename(at)}`);
 };
 
-// Forgetting what was opened makes the next read a fresh open, so the disk text replaces the draft.
 const discard = async (): Promise<void> => {
   failure.value = undefined;
   disk.delete(path);
@@ -135,7 +131,6 @@ const discard = async (): Promise<void> => {
   await pull();
 };
 
-// No file field, as Review's file note: the tell already names it, and a line note's file is what paints the gutter.
 const noteFile = (): void => {
   comment.take({ kind: "file", label: basename(path), tell: `About ${file.value}:` });
 };
@@ -162,7 +157,6 @@ onMounted(async () => {
 
 let slow: ReturnType<typeof setTimeout> | undefined;
 
-// The last file stays up while a quick read lands, so only a slow one blanks to the loading line.
 watch(
   () => [conversation, path] as const,
   () => {
@@ -173,7 +167,6 @@ watch(
   },
 );
 
-// A turn that touched the file reloads it, unless a draft is open over it.
 watch(
   () => turn,
   () => void pull(),

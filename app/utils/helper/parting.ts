@@ -30,7 +30,6 @@ import { LEAVE, RETURN } from "./timing";
 export type PartingKind = "leave" | "return";
 
 export interface Parting {
-  /** How far the little one's place has moved since the film began, in pixels. */
   driftOf: () => Spot;
   kind: PartingKind;
   lead: Who;
@@ -51,19 +50,16 @@ const TIMES: Record<PartingKind, Times> = {
 };
 const GLIDE = { damping: 0.82, hz: 1 };
 const WIDE = 1.12;
-/** Its eyes sit high, so looking up any further they leave its head. */
 const UP = 12;
 /** Straight up it would leave through the top of the head, so it goes by the corner. */
 const CORNER = -0.29 * Math.PI;
 
-/** A face without its body, which is ink here. */
 const faceOnly = (stage: Stage, who: Who): Actor => {
   const face = actor(stage.cast, who);
   for (const body of face.node.querySelectorAll(":scope > g > path")) body.remove();
   return face;
 };
 
-/** A drop slips off the lead and wakes up as a little one, and goes back in when the job is done. */
 export const parting =
   ({ driftOf, kind, lead }: Parting) =>
   (root: HTMLElement): Film => {
@@ -124,7 +120,6 @@ export const parting =
       return [little.x + x / stage.unit, little.y + y / stage.unit];
     };
 
-    /** One glide from inside the lead to its place, so it never stops on the way. */
     const spotAt = (time: number): [number, number] => {
       const way = spring(time - LEAVE.bud, GLIDE);
       const place = placeNow();
@@ -139,7 +134,6 @@ export const parting =
     let snap: number = LEAVE.bud;
     while (snap < LEAVE.wake && farAt(snap) < edge + drop * 1.3) snap += 1 / 240;
 
-    /** Where the drop is until it wakes up: slipping out on a short neck, then on its own. */
     const leaving = (since: number): { inks: Ink[]; spot: [number, number]; size: number; speed: number } => {
       const spot = spotAt(since);
       const [ax, ay] = spotAt(since - 0.012);

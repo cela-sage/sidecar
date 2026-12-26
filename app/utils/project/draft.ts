@@ -8,10 +8,8 @@ import { NameIcon } from "../name-icon";
 import { DraftLeads, type DraftLead } from "./lead";
 import type { DraftText } from "./talk";
 
-/** Where the draft of a project stands. */
 export type DraftStep = "chart" | "folders" | "name" | "reading" | "running" | "voices";
 
-/** What is on stage, which asks for Claude Code first where there is none to read the folders. */
 export type FlowStep = DraftStep | "setup";
 
 export interface DraftTeam {
@@ -22,33 +20,26 @@ export interface DraftTeam {
   isRuleTyped?: boolean;
 }
 
-/** What a lead texted the user, in every voice it could have. */
 export interface DraftTexts {
   takes: Record<VoiceName, string>;
   voice: VoicePick["name"];
-  /** The voice the user described, with their own words for it. */
   own?: { label: string; line: string; told: string };
-  /** They speak of something that left the chart, so they are written again. */
   isDue?: boolean;
 }
 
-/** What Sprout drew for a lead, and the name its domain had then, since another name is another job. */
 export interface DraftOutfit extends Outfit {
   name: string;
-  /** The user asked for it, so an undo takes it back. */
   isAsked?: boolean;
 }
 
 export interface DraftDomain extends DraftTeam {
   folders: string[];
-  /** Who leads it. The name is picked here because the face is drawn from it, and the lead starts under it. */
   lead: string;
   color: LookColor;
   teams: DraftTeam[];
   icon?: string;
   outfit?: DraftOutfit;
   texts?: DraftTexts;
-  /** Added by the user, so a new proposal keeps it. */
   isMine?: boolean;
 }
 
@@ -61,23 +52,16 @@ export interface ProjectDraft {
   icon?: string;
   image?: string;
   proposalId?: string;
-  /** The folders the domains were proposed from. */
   counted: string[];
   domains: DraftDomain[];
-  /** The names the user took off the chart. */
   cut: string[];
-  /** The folders are being read, so what is proposed next replaces the domains. */
   isAwaiting: boolean;
-  /** What Chief of Staff would call it and show it as, which holds until the user chooses. */
   proposed: ProposedFace;
-  /** Where the user was, which a reload goes back to. */
   step: DraftStep;
   summary: string;
   rule: string;
   isRuleTyped: boolean;
-  /** What the folders give a reason to change on the chart. */
   suggestions: ChartSuggestion[];
-  /** What Chief of Staff and the user said on the way, which their chat starts with. */
   talk: DraftText[];
 }
 
@@ -110,7 +94,6 @@ const nameFrom = (folder = ""): string => {
 const TAG_MOST = 5;
 const TAG_CUT = 4;
 
-/** The tag a name stands for: the letters its words start with, or the start of its one word. */
 const tagOf = (name: string): string => {
   const [first = "", ...rest] = wordsOf(name);
   const letters = rest.length ? [first, ...rest].map((word) => word.charAt(0)).join("") : first;
@@ -119,10 +102,8 @@ const tagOf = (name: string): string => {
 
 const HEADING = /^#[ \t]+.*/;
 
-/** The rule under the name its place on the chart has now. */
 const titled = (rule: string, name: string): string => rule.replace(HEADING, () => `# ${name}`);
 
-/** The rule after a rename, where a heading that the user wrote as something else stays. */
 const renamed = ({ name, rule }: Pick<DraftTeam, "name" | "rule">, next: string): string =>
   rule.split("\n", 1)[0]?.trimEnd() === `# ${name}`.trimEnd() ? titled(rule, next) : rule;
 
@@ -183,7 +164,6 @@ const domainOf = ({ name, note, folders, icon }: ProposedDomain, teams: Proposed
   teams: teams.filter((one) => one.home === name).map(teamOf),
 });
 
-// A drop of one domain on another joins them, and Chief of Staff writes the rule of the two as one.
 const merged = (into: DraftDomain, from: DraftDomain): DraftDomain => ({
   ...into,
   folders: uniq([...into.folders, ...from.folders]),
@@ -200,7 +180,6 @@ export interface AdoptedOptions {
   teams: ProposedTeam[];
 }
 
-// What was read is new, so every rule is written again but the ones the user typed.
 const kept = <T extends DraftTeam>(was: T, now: T): T => ({
   ...now,
   id: was.id,
@@ -221,7 +200,6 @@ const withLeads = (domains: Unled[]): DraftDomain[] => {
   });
 };
 
-// A proposal names everything afresh, so a domain is matched by its name, then by its folders, and keeps its lead.
 const adopted = ({ before, domains, teams }: AdoptedOptions): DraftDomain[] => {
   const left = new Set(before);
   const next = domains.map((one): Unled => {
@@ -241,7 +219,6 @@ const adopted = ({ before, domains, teams }: AdoptedOptions): DraftDomain[] => {
   return withLeads([...next, ...[...left].filter((one) => one.isMine)]);
 };
 
-/** The chart as Claude is told of it. */
 const namesOf = (domains: DraftDomain[]): ChartNames =>
   domains.map(({ name, note, teams }) => ({
     name,
@@ -249,7 +226,6 @@ const namesOf = (domains: DraftDomain[]): ChartNames =>
     teams: teams.map((one) => ({ name: one.name, note: one.note })),
   }));
 
-/** The id a project goes by while it is being set up, beside the ids of its domains and teams. */
 const PROJECT = "project";
 
 export const ProjectDrafts = {

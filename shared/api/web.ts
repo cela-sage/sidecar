@@ -13,7 +13,6 @@ export interface WebPlace {
   url: string;
 }
 
-/** A Web artifact's own record, kept whole so an undo puts back what the removal took. */
 export type WebRecord = Record<string, unknown>;
 
 export const web = {

@@ -27,25 +27,20 @@ export interface TuneOptions {
 
 export interface Tuning {
   attach: (pane: CodePane) => void;
-  /** Lets go of the paragraph, and takes back a proposal nobody kept. */
   cancel: () => Promise<void>;
   close: () => void;
   open: () => void;
-  /** The file with the proposal in it, which the page beside shows until it is settled. */
   pending: Ref<string | undefined>;
   run: () => Promise<void>;
   settle: (action: "accept" | "revert") => Promise<void>;
   stop: () => void;
   tune: Ref<Tune | undefined>;
-  /** How many words the paragraph has and how many the proposal would leave. */
   words: ComputedRef<[number, number] | undefined>;
-  /** Where the box is drawn, under the paragraph it tunes. */
   zone: HTMLElement;
 }
 
 const ZONE = "tune";
 
-/** Has the assistant rewrite a paragraph of a workstream, which the user then keeps or takes back. */
 export const useTune = ({ pane, slug, text }: TuneOptions): Tuning => {
   const toasts = $toasts();
   const { run: edit } = useAction(api.artifact.edit);

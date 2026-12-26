@@ -10,7 +10,6 @@ const { entries, picked, selected } = useMade();
 
 const shown = useFaceShown();
 
-// Comment mode was armed against the page this face holds, which stays mounted out of sight.
 watch(shown, (on) => {
   if (!on) comment.disarm();
 });
@@ -27,12 +26,10 @@ watch(selected, (slug) => {
   if (slug) artifact.markOpened(slug);
 });
 
-// The page open in the pane was removed, wherever that happened, so the pane moves to the next one.
 watch(picked, (now, before) => {
   if (before && !now && before.slug === selected.value) selected.value = entries.value[0]?.slug;
 });
 
-// A link or Claude asked for the artifact already open, maybe on another page, which its record now names.
 const showAgain = async (slug: string): Promise<void> => {
   const meta = sidecar.metaOf(slug);
   if (meta?.kind !== "web") return;
@@ -42,7 +39,6 @@ const showAgain = async (slug: string): Promise<void> => {
     web.visit(new URL(got.url));
 };
 
-// A page made after the catalogue loaded is not in it yet, so the catalogue is read again before giving up.
 watch(
   () => follow.opening,
   async (slug) => {

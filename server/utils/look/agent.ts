@@ -31,7 +31,6 @@ interface TeamHomes {
 
 let held: TeamHomes | undefined;
 
-// Every list of conversations asks this, so the teams' files are read again only after one changed.
 const teamHomes = (): ReadonlyMap<string, string> => {
   const since = held && Events.read(held.offset, ["task.changed"]);
   if (held && since && !since.events.length) {
@@ -85,7 +84,6 @@ const rarest = (names: string[], countOf: (name: string) => number): string[] =>
 
 const textOf = ({ eyes, shape }: Sight): string => `${shape} ${eyes}`;
 
-/** The names whose shape the fewest others have, and among those the ones whose eyes on it are rarest too. */
 const apart = ({ names, others, role }: Apart): string[] => {
   const [shapes, sights] = [countBy(others, ({ shape }) => shape), countBy(others, textOf)];
   const byShape = rarest(names, (name) => shapes[bornAs(name, role).shape] ?? 0);

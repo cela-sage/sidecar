@@ -81,7 +81,6 @@ const fallbackLine = (key: string): string | undefined => {
   return total + 1 >= IN_ALL ? `Auto mode blocked ${total + 1} in this session, ${FALLS_BACK}` : undefined;
 };
 
-// An approval or a retry that auto mode refuses comes back here as the same row, which stays and says so.
 const heard = ({ key, tool, input, reason }: BlockedHeard): void => {
   const command = BlockedWords.callOf(tool, input);
   const what = BlockedWords.aimOf(input) ?? command;

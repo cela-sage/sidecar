@@ -7,7 +7,6 @@ const SIGNS: Partial<Record<string, Sign>> = { "+": "+", "-": "-" };
 
 const { diff } = defineProps<{ diff: ToolDiff }>();
 
-// Each side counts its own lines, so a removal reads the old file's number and an addition the new one's.
 const rows = computed(() =>
   diff.hunks.flatMap((hunk, at) => {
     let old = hunk.oldStart;

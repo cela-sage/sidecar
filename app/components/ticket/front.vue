@@ -16,7 +16,6 @@ const ticket = $ticket();
 const { acts, talk } = $board();
 const isMenuOpen = ref(false);
 const picking = ref<TicketPick>();
-/** The page is laid out, so the talk under it stays where it first shows. */
 const isDrawn = ref(false);
 
 const owner = computed(() => TicketFace.of({ lead: projectLead.look, sessions: sidecar.sessions, task: meta.task }));
@@ -25,7 +24,6 @@ const isReading = computed(() => ticket.beside === meta.slug);
 const standing = computed(() =>
   TicketStanding.of({ isWriting: talk.isWriting, name: owner.value.name, task: meta.task }),
 );
-// The page beside the talk has the title, so the head names who the talk is with.
 const head = computed(() =>
   isReading.value
     ? { detail: standing.value.own, title: owner.value.name }
@@ -54,7 +52,6 @@ const pages = computed(() => [
 ]);
 
 const { isCramped, limit, width } = usePageWidth();
-// The sidebar opens as the page leaves, and the page keeps the width it had.
 const { kept, left } = useLingering(() => ticket.beside && { slug: ticket.beside, width: width.value });
 
 watch(
@@ -165,7 +162,6 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !artifact.isFul
   @apply invisible;
 }
 
-/* The talk hangs under its page, and once the page stands beside it, it comes down to the prompt as any chat does. */
 .log::before,
 .log::after {
   @apply grow transition-[flex-grow] duration-slow ease-out content-[''] motion-reduce:transition-none;
@@ -201,7 +197,6 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !artifact.isFul
   @apply w-0;
 }
 
-/* The page keeps its width while the drawer closes over it, so what is in it leaves whole. */
 .beside {
   @apply box-border h-full w-(--beside-w) overflow-hidden border-l border-l-line;
 }

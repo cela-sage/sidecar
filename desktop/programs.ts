@@ -57,7 +57,6 @@ const bundleLauncher = async (app: string): Promise<void> => {
   );
 };
 
-/** Builds what reads Chrome's key, under the name macOS shows when it asks the user for that key. */
 const buildChromeKey = (into: string): void => {
   execFileSync("swiftc", ["-O", "-o", join(into, Desktop.name), join(root, "chrome-key", "main.swift")], {
     stdio: "inherit",

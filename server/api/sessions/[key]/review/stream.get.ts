@@ -2,7 +2,6 @@ import { reviewEdited } from "~~/server/utils/review/edited";
 import { ReviewShown } from "~~/server/utils/review/snapshot";
 import { Param, route } from "~~/server/utils/route";
 
-// An edit writes the book more than once, so a burst settles into one push.
 const SETTLE_MS = 120;
 // A branch switch and another program's save reach the disk with no word to Sidecar.
 const LOOK_MS = 3000;

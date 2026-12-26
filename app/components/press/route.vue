@@ -160,7 +160,6 @@ const openThread = (): void => {
   @apply grid size-11 flex-none place-items-center rounded-md bg-surface-raised;
 }
 
-/* The title beside the face says who it is, until the open menu makes its first line of this button. */
 .named {
   @apply hidden;
 }

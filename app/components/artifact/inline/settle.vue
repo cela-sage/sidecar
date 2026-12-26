@@ -23,7 +23,6 @@ const emit = defineEmits<{ accept: []; revert: [] }>();
   @apply absolute z-28 inline-flex translate-x-2 -translate-y-1/2 items-center gap-1 rounded-full bg-surface-raised p-1 shadow-float [--ink-fill:var(--surface)];
 }
 
-/* The pill holds only its two presses, so a failed one hangs under it on the same raised surface. */
 .failed {
   @apply absolute top-full left-0 mt-1 w-72 rounded-md bg-surface-raised px-2.5 py-1.5 shadow-float;
 }

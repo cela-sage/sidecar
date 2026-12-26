@@ -36,7 +36,6 @@ const hand = async ({ key, owed: { notes, to }, text, slug }: Going): Promise<De
   return sent;
 };
 
-/** What the user writes an agent in Sidecar, with every reaction of theirs it has not read. */
 const send = async (said: UserSaid): Promise<Delivery> => {
   const { key, text } = said;
   const owed = Reactions.take(key);
@@ -50,7 +49,6 @@ const send = async (said: UserSaid): Promise<Delivery> => {
   return sent;
 };
 
-/** What a command the user ran printed, which reaches its agent the way their message does. */
 const printed = async ({ key, text }: UserSaid): Promise<Delivery> => {
   const sent = await deliver({ key, text, fromPlugin: OwnPage.ORIGIN });
   if (sent.delivered) ChatAsked.put(key);
@@ -64,7 +62,6 @@ const sendReactions = async (key: string): Promise<void> => {
   if (!sent.delivered) Reactions.dropped(key, { ...owed, why: DELIVERY_WHY[sent.reason] });
 };
 
-/** The user's reaction reaches its agent by itself, unless a message takes it along or they take it back first. */
 const reacted = (key: string): void => Reactions.settled(key, () => sendReactions(key));
 
 export const UserWords = { printed, reacted, send };

@@ -9,16 +9,13 @@ export interface Figure {
   goo: number;
   knocks?: Knock[];
   pose: Partial<Pose>;
-  /** Seen from its middle, in a face's 32 units. */
   shape: Shape;
   size: number;
-  /** Pulled long along an angle, on top of its pose. */
   pull?: { angle: number; by: number };
   x: number;
   y: number;
 }
 
-/** A face's outline as ink, squashed and leaned from its feet the way Ink's avatar is, so the eyes drawn over it stay in place. */
 export const bodyOf = ({ goo, knocks = [], pose, pull, shape, size, x, y }: Figure, now: number): Body => {
   const { lift = 0, squash = 0, yaw = 0 } = pose;
   const lean = (LEAN * Math.sin((yaw * Math.PI) / 180) * Math.PI) / 180;

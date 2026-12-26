@@ -12,19 +12,16 @@ export interface RestartNote {
   version: string;
 }
 
-/** The version the user said everyone may restart on. */
 const agreed = (): string | undefined => Documents.get(AGREED);
 
 const agree = (version: string): void => Documents.put({ kind: AGREED.kind, key: AGREED.key, value: version });
 
-/** Notes that an agent is stopped only to start again, so a server that ends in between still owes it the start. */
 const left = ({ key, version }: RestartNote): void => Documents.put({ kind: GOING, key, value: version });
 
 const back = (key: string): boolean => Documents.drop(GOING, key);
 
 const away = (): Kept<string>[] => Documents.all(GOING, z.string());
 
-/** Runs a restart with its note, which stays when the agent did not come back. */
 const during = async <T>(note: RestartNote, restart: () => Promise<T>): Promise<T> => {
   going.add(note.key);
   left(note);
@@ -39,7 +36,6 @@ const during = async <T>(note: RestartNote, restart: () => Promise<T>): Promise<
 
 const isGoing = (key: string): boolean => going.has(key);
 
-/** Whether it is asleep only until its restart is over. One that refused the stop is still here. */
 const isAway = (key: string): boolean =>
   isGoing(key) || (!!Documents.at(GOING, key) && Presences.ofKey(key) === "offline");
 

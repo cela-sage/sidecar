@@ -3,7 +3,6 @@ import { talkOf } from "~/composables/conversation";
 import type { AskClaudeTurn } from "~/utils/side-question";
 
 const { file, thread, turns } = defineProps<{
-  /** The file's name, where a line named in an answer lights in it. */
   file?: string;
   thread: string;
   turns: AskClaudeTurn[];
@@ -45,7 +44,6 @@ watch(
 </template>
 
 <style scoped>
-/* Reversed for the same reason as the chat: the newest words stay in view as they come. */
 .turns {
   @apply @container/conversation flex max-h-85 scrollbar-thin flex-col-reverse overflow-y-auto overscroll-contain [--surface-raised:var(--surface)];
 }

@@ -54,7 +54,6 @@ const keyOf = (data: Fields): { key: string } | undefined => {
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
   list.find((one) => one === value);
 
-// The registry: a topic is publishable and readable only once it has a parser here.
 const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "artifact.created": (data) => {
     const slug = text(data.slug);

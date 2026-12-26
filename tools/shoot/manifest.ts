@@ -1,6 +1,5 @@
 import z from "zod";
 
-// What a run writes as index.json beside its shots, read again by the next run.
 export const Entry = z.object({
   id: z.string(),
   state: z.string(),

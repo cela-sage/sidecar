@@ -4,14 +4,11 @@ import type { Place } from "~~/shared/types/place";
 import { FollowTarget } from "~~/shared/types/review";
 
 export interface FollowPlace {
-  /** The face to show there, such as Files. */
   face?: string;
   key?: string;
-  /** An artifact to open there, which always shows in Artifacts. */
   slug?: string;
 }
 
-// A clicked notification points before the window it opens is listening, and what was pointed at longer ago is old news.
 const NEWS_MS = 30_000;
 
 export const $follow = defineStore(() => {
@@ -29,7 +26,6 @@ export const $follow = defineStore(() => {
     if (place.key) $nav().go({ kind: "conversation", key: place.key });
   };
 
-  // Chief of Staff has no place of its own, so it comes over what the window shows.
   const bringChief = async (): Promise<void> => {
     await until(() => !$nav().isAtHome || $nav().hasLanded).toBe(true);
     $chief().call();

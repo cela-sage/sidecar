@@ -6,7 +6,6 @@ import { reachOf } from "./reach.ts";
 
 export interface PreviewInput {
   url: URL;
-  /** Sidecar browser's own, so the site answers the lookup as it would that browser's tab. */
   userAgent?: string;
 }
 

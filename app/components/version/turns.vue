@@ -5,10 +5,8 @@ import type { Turn } from "~/utils/conversation/turn/list";
 
 const { history, now, shown } = defineProps<{
   history: History;
-  /** The file on screen, which the picked turn marks. */
   inView?: string;
   now: number;
-  /** The turns the list holds, without those that changed nothing while they are hidden. */
   shown: Turn[];
 }>();
 
@@ -19,7 +17,6 @@ const emit = defineEmits<{ file: [path: string]; pick: [turn: number] }>();
 const sidecar = $sidecar();
 const list = useTemplateRef<HTMLElement>("list");
 
-// The divider sits under the turns that landed since the reader last looked, and only when some did.
 const dividerAt = computed(() => {
   const seen = history.seen.value;
   const [first] = shown;

@@ -62,7 +62,6 @@ const cardOf = (project: Project, { files, sessions, prompts, digests, windows, 
 const hasContent = (card: BriefCard): boolean =>
   !!card.key || card.workstreams.length + card.waiting.length + card.decisions.length > 0;
 
-// A Project Lead reads its own project and the unassigned tickets, and any other reader, a terminal too, every project.
 const projectsFor = (sessions: LiveSession[], reader?: string): Project[] => {
   const seat = reader ? sessions.find((one) => one.key === reader)?.seat : undefined;
   const all = Projects.list();

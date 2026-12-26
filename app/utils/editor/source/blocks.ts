@@ -85,8 +85,7 @@ const unheld = (token: Lexed): string | undefined =>
   UNHELD[token.type] ??
   (token.task ? "to-do" : [...(token.tokens ?? []), ...(token.items ?? [])].map(unheld).find(Boolean));
 
-// A link definition is read across the whole file, so a block read alone would lose its links. A tokenizer may take the
-// blank lines above its block into its raw, and the block starts after them, so a rewrite of it keeps the blank line.
+// A link definition is read across the whole file, so a block read alone would lose its links.
 const placedOf = (text: string, { markdown }: Codec): Placed[] | undefined => {
   const { body, head } = TicketSource.split(text);
   const lexed = new markdown.instance.Lexer(markdown.instance.defaults).lex(body);
@@ -104,7 +103,6 @@ const placedOf = (text: string, { markdown }: Codec): Placed[] | undefined => {
   return at === head.length + body.length ? placed : undefined;
 };
 
-// A component's body may hold blank lines, so the block runs to the line of its own colons, past nested ones.
 const closeOf = ({ index, placed }: Cursor, colons: string): number => {
   let depth = 0;
   for (const [k, { token }] of placed.slice(index).entries()) {
@@ -117,8 +115,6 @@ const closeOf = ({ index, placed }: Cursor, colons: string): number => {
   return -1;
 };
 
-// A node that reads its own ::name block lexes it as one token of that name, and any other ::name block the registry knows
-// opens as one source block, such as a ::toggle whose props the node can't read.
 const componentAt = (cursor: Cursor): Grouped | undefined => {
   const first = cursor.placed[cursor.index];
   const [, colons = "", name = ""] = OPEN.exec(first?.token.raw ?? "") ?? [];

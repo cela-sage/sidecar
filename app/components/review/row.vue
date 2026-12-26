@@ -8,11 +8,9 @@ const {
   path,
   row,
 } = defineProps<{
-  /** An undo of it waits for a second press. */
   isAsked?: boolean;
   isCurrent?: boolean;
   path: string;
-  /** With none, the file stands undone and can be put back. */
   row?: ReviewRow;
 }>();
 

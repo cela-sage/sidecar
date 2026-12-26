@@ -1,10 +1,8 @@
 import type { FrameHit, ViewBox } from "~/types/frame";
 import type { SideAnchor } from "~/utils/side-question";
 
-/** Every field is read off the element's own `data-cmt-*`: chrome cannot describe what another domain drew. */
 export interface CommentTarget {
   block?: string;
-  /** The chat whose message it points at. */
   chat?: string;
   excerpt?: string;
   file?: string;
@@ -29,13 +27,11 @@ export interface CommentHover {
 }
 
 export interface CommentSpot extends CommentTarget {
-  /** Set only by a surface that has somewhere to show the answer. */
   ask?: SideAnchor;
   canEdit?: boolean;
   slug?: string;
 }
 
-// Given by the surface, since the held slug is whichever face asserted it last.
 export interface CommentOwner {
   canAsk?: boolean;
   canEdit?: boolean;
@@ -43,7 +39,6 @@ export interface CommentOwner {
   slug?: string;
 }
 
-/** A live text selection the chip offers to ask about; `end` is its last line in the window. */
 export interface CommentOffer {
   end: ViewBox;
   spot: CommentSpot;
@@ -55,7 +50,6 @@ export interface SpotOptions {
   quote?: string;
 }
 
-// Cut to what is on screen, so a tall block scrolled half out never rings the header or the islands above it.
 export const ringOf = (hit: FrameHit): CommentHover => {
   const clip = hit.clip ?? { bottom: Infinity, left: -Infinity, right: Infinity, top: -Infinity };
   const top = Math.max(hit.viewTop, clip.top);
@@ -73,7 +67,6 @@ export const ringOf = (hit: FrameHit): CommentHover => {
   };
 };
 
-// Edit rewrites the picked block, and a selection picks none.
 export const spotOf = ({ hit, owner = {}, quote }: SpotOptions): CommentSpot => {
   const { canAsk = false, canEdit = false, file = hit.page, slug } = owner;
   const label = hit.label || hit.path;

@@ -20,10 +20,8 @@ const timeOf = (block: ConversationBlock): string => {
 };
 
 const lastWorked = computed(() => blocks.value.findLastIndex(({ kind }) => kind === "worked"));
-// What a turn worked stands under its last words, so it is never what the chat ends on.
 const ending = computed(() => blocks.value.findLastIndex(({ kind }) => kind !== "worked"));
 
-// A little one's card is the Project Lead's to send, as its messages are, and whoever else speaks here is a hand of their own.
 const handOf = (block?: ConversationBlock): string | undefined => {
   if (block?.kind === "helper") return "said";
   return block?.kind === "said" && block.by ? `said by ${block.by.key || block.by.name}` : block?.kind;
@@ -32,7 +30,6 @@ const handOf = (block?: ConversationBlock): string | undefined => {
 const conversationOf = (block: ConversationBlock): string =>
   (block.kind === "said" && block.by?.key) || talk.conversation.value;
 
-// Messages one after another by the same hand read as one stack.
 const follows = (place: number): boolean => {
   const block = blocks.value[place];
   return !!block && handOf(blocks.value[place - 1]) === handOf(block) && !times.value.has(block.key);
@@ -42,7 +39,6 @@ const youIds = computed(() =>
   blocks.value.flatMap((block) => (block.kind === "you" && block.turn.id ? [block.turn.id] : [])),
 );
 
-// A line opened while its turn runs stays open once the turn is over.
 const opened = ref(new Set<string>());
 const setOpen = (isOpen: boolean, key?: string): void => {
   if (!key) return;
@@ -55,7 +51,6 @@ const { grownOf, hasLine, isArriving, isLineArriving, isLive, isSending } = useA
 const isNew = (block: ConversationBlock): boolean =>
   (block.kind === "said" || block.kind === "you") && isArriving(block.turn);
 
-// It gives up its room at once and leaves from where it stood, while the chat slides down past it.
 const stepOut = (el: Element): void => {
   if (!(el instanceof HTMLElement) || !el.parentElement) return;
   const gap = Number.parseFloat(getComputedStyle(el.parentElement).rowGap) || 0;

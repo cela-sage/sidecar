@@ -11,24 +11,18 @@ import { $rules } from "../rules.ts";
 import { $voices } from "../voices.ts";
 
 export interface StageLine {
-  /** Seconds into the step. */
   at: number;
   text: string;
-  /** It is part of the talk, and not only about what is on screen. */
   isTalk?: boolean;
-  /** A command, or how far a download is. */
   look?: "code" | "download";
 }
 
 const line = (text: string, at = 0): StageLine => ({ at, text });
 const talk = (text: string, at = 0): StageLine => ({ at, isTalk: true, text });
 
-// The film that brings everyone in is nearly over by then.
 const FILMED = 2;
-// The second thing said waits until the first has been read.
 const SECOND = 1.3;
 
-/** What is said to the user on each step, over the face of the one who says it. */
 export const $lines = defineStore(() => {
   const editor = $editor();
   const flow = $flow();

@@ -1,9 +1,7 @@
 const HOUR_MS = 3_600_000;
 
-/** In its pill beside Settings, on its way, or over the project. */
 export type ChiefPlace = "home" | "moving" | "over";
 
-/** Chief of Staff, the one of all of Sidecar and of no project. Its pill stands beside Settings, ⌘K brings it over the whole project, and Settings always has it. What was said within the hour, or not seen yet, is there when it comes, and `isRecalled` holds all that came before. The thread of one of its little ones opens there too, as `job`, and one that waits for the user is `isWaitedFor`, since no row says so. What it writes unasked its pill tells, from `textsFrom` on, until the user folds that. It `isOut` as soon as it leaves its pill, until it is back in it. */
 export const $chief = defineStore(() => {
   const sidecar = $sidecar();
   const settings = $settings();

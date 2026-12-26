@@ -3,19 +3,15 @@ import type { PromptBlock, PromptRemark } from "~/utils/composer";
 import { $draft } from "./draft.ts";
 
 export interface RemarkWords {
-  /** The scroller they are read in. */
   pane: HTMLElement;
   range: Range;
 }
 
 export interface RemarkStart {
   at: ViewBox;
-  /** The piece in the composer it was opened again from, which it stands over. */
   id?: string;
-  /** The chat its passage stands in, which is the one in front where nothing names another. */
   key?: string;
   remark: PromptRemark;
-  /** The selected words it stands at, which it follows. */
   words?: RemarkWords;
 }
 
@@ -28,7 +24,6 @@ export interface RemarkReopen extends Pick<RemarkStart, "at" | "key"> {
   id: string;
 }
 
-/** The note being written on a passage, which becomes a piece of the draft. */
 export const $remark = defineStore(() => {
   const draft = $draft();
   const open = shallowRef<OpenRemark>();
@@ -46,7 +41,6 @@ export const $remark = defineStore(() => {
     return { id, label: shorten(remark.note || remark.quote, 40), remark, text: remark.quote };
   };
 
-  /** Leaves it for something else, and what is written in it waits in its own conversation's draft. */
   const setAside = (): void => {
     const now = open.value;
     if (now && (!now.words || !isBlank.value)) draft.place(now.key, take(now));

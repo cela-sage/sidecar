@@ -37,7 +37,6 @@ const RETITLE_MS = 400;
 
 const live = new Map<string, Live>();
 
-// A detaching tab is gone to the page, so moving back attaches anew.
 const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving);
 
 const list = (): DockTab[] => staying().map((one) => one.tab);
@@ -71,7 +70,7 @@ const retitle = (one: Live): void => {
 const closingLine = ({ exitCode, signal }: Ending): string =>
   `\x1b[0m\r\n\x1b[2mProcess finished with ${signal ? `signal ${signal}` : `exit code ${exitCode}`}\x1b[0m\x1b[?25l`;
 
-// A run keeps its tab and output once it exits. node-pty reports a killed process as exit code 0 with the signal beside it.
+// node-pty reports a killed process as exit code 0 with the signal beside it.
 const endingOf = ({ stopping, backlog }: Live, { exitCode, signal }: Ending): Partial<DockTab> => {
   if (stopping) return { status: "stopped" };
   if (!exitCode && !signal) return { status: "passed" };
@@ -181,5 +180,4 @@ const freeNumber = (project: string): number => {
   return number;
 };
 
-/** Every terminal Sidecar holds open, what it printed and who watches it. */
 export const Terminals = { close, end, freeNumber, holding, join, keep, leave, list, resize, runOf, stop, write };

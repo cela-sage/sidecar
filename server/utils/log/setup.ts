@@ -4,7 +4,6 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { Account } from "../account.ts";
 import { ClaudeInstalls } from "../claude/install.ts";
 
-/** What runs here, told at the start and again when Claude Code or its account changes. */
 const tell = async (): Promise<void> => {
   const [claude, account] = await Promise.all([ClaudeInstalls.installed(), Account.read().catch(() => undefined)]);
   Log.note({

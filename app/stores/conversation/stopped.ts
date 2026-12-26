@@ -32,7 +32,6 @@ export const $stopped = defineStore(() => {
 
   const hear = useDebounceFn(load, SETTLE_MS);
 
-  // A Continue that failed keeps its sentence by conversation, for the stopped row to show under it.
   const sent = ({ key, at }: StoppedRow): Promise<StoppedResult> =>
     $notice()
       .bell.answerFor({ id: Notices.stoppedId(key, at), reply: { pick: "Continue" }, schema: Result })

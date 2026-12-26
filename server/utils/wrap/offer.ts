@@ -43,7 +43,6 @@ const raise = async (limit: TightLimit): Promise<void> => {
   await Issues.raise({ ...spotOf(limit.kind), facts, words: wordsOf(limit, sessions) });
 };
 
-/** Has Chief of Staff offer it once for each time a limit is nearly used up. */
 const look = async (): Promise<void> => {
   const tight = TightLimits.all();
   for (const kind of LimitKind)
@@ -53,7 +52,6 @@ const look = async (): Promise<void> => {
   if (limit && limit.percent < 100) await raise(limit);
 };
 
-/** Has Chief of Staff offer it now, unless the offer that waits for the user is about everyone at work. */
 const make = async (): Promise<void> => {
   const limit = TightLimits.fullest();
   const keys = WrapSeats.working().map(({ key }) => key);

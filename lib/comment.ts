@@ -10,7 +10,7 @@ const realPath = (path: string): string => {
   }
 };
 
-// Hashed on the real path, native so case settles too, so a symlink or another case of its name is one document; the hash keeps two README.md apart.
+// Hashed on the real path, native so case settles too, so a symlink or another case of its name is one document.
 export const documentSlug = (path: string): string => {
   const real = realPath(path);
   const stem = stemOf(real).replace(/[^a-zA-Z0-9._-]+/g, "-");

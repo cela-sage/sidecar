@@ -5,7 +5,6 @@ const { face, isAsleep, name, seat } = defineProps<{
   name: string;
   face?: Agent;
   isAsleep?: boolean;
-  /** What they are here for, under their name. */
   seat?: string;
 }>();
 </script>

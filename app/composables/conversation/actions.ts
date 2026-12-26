@@ -7,7 +7,6 @@ export type ConversationActionId =
 export interface ConversationAction {
   id: ConversationActionId;
   label: string;
-  /** What it does to the agent, where its name alone does not say. */
   detail?: string;
   danger?: boolean;
   disabled?: boolean;
@@ -16,7 +15,6 @@ export interface ConversationAction {
 
 interface Actions {
   groups: ComputedRef<ConversationAction[][]>;
-  /** What Rename starts from: an agent's own name, or a plain conversation's title. */
   called: ComputedRef<string>;
   rename: (title: string) => void;
 }
@@ -39,7 +37,6 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
     return one ? calledOf(one) : "";
   });
 
-  // The menu has closed by the time an action fails, so its failure is a toast that says where to try again.
   const toasted = async (run: Promise<string | undefined>, next?: string): Promise<void> => {
     const failure = await run;
     if (failure) toasts.show(next ? withNextStep(failure, next) : failure, "destructive");

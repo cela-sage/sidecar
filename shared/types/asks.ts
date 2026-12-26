@@ -50,7 +50,6 @@ export interface DismissRow {
   sub: string;
   isPlace: boolean;
   goes: string[];
-  /** The teams that go with a domain. */
   teams?: DismissTeam[];
   gone?: string;
   isDone?: true;
@@ -96,7 +95,6 @@ export interface BlockAsk extends SessionAsk {
   id: string;
 }
 
-/** Since when there has been no Claude Code on this Mac. */
 export interface SetupAsk {
   since: number;
 }

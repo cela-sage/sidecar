@@ -103,5 +103,4 @@ const INPUT = {
   },
 };
 
-/** What the message tool tells an agent, apart from the mod so a check can hand a model the same tool. */
 export const MessageTold = { DESCRIPTION, INPUT };

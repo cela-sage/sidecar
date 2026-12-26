@@ -4,13 +4,11 @@ import { does } from "../../../shared/utils/text.ts";
 import { capital } from "../text/label.ts";
 import { ChannelCast, type Cast } from "./cast.ts";
 
-/** Who sleeps and who wakes shows on their face, so the channel never says it. */
 export type ToldLine = Exclude<SystemLine, { kind: "offline" | "online" }>;
 
 type Kind = ToldLine["kind"];
 type SystemOf<K extends Kind> = Extract<ToldLine, { kind: K }>;
 
-/** What happened between posts, drawn as one centred line, with who did it in its tip. */
 export interface NoteItem {
   kind: "note";
   id: string;

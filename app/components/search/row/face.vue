@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import type { Speaker } from "~/utils/channel/cast";
 
-/** `by` is a conversation's key, or `YOU`. */
 const { by, name } = defineProps<{ by: string; name: string }>();
 
 const sidecar = $sidecar();

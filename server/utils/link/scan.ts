@@ -28,9 +28,7 @@ const WEB_TOOLS = new Set(["WebFetch", "WebSearch"]);
 
 export interface LinkAdoption {
   key: string;
-  /** Said just now, so every open window lists it at once; a catch-up on older turns tells none. */
   isLive?: boolean;
-  /** How far into the transcript every turn is adopted. */
   offset: number;
   turns: ConversationTurn[];
 }
@@ -59,7 +57,6 @@ interface FilePlacing {
 
 const count = (text: string, char: string): number => text.split(char).length - 1;
 
-// A markdown link's closing paren rides along on the match, while one the address itself opened stays.
 const trimmed = (match: string): string => {
   let url = match.replace(TRAILING, "");
   while (url.endsWith(")") && count(url, "(") < count(url, ")")) url = url.slice(0, -1).replace(TRAILING, "");
@@ -133,7 +130,6 @@ const placeFile = ({ isLive, key, path }: FilePlacing): void => {
     Events.publish({ topic: "artifact.created", key, data: { slug, title: basename(path), path } });
 };
 
-// Only what a turn hands over lists: the links and pages of a message either side sent, and the reply that ends Claude's turn, never its narration.
 const adopt = ({ key, isLive = false, offset, turns }: LinkAdoption): void => {
   if (!isKey(key)) return;
   const ledger = ledgerOf(key);
@@ -200,7 +196,6 @@ const catchUp = ({ key, path }: LinkCatchUp): void => {
 };
 
 export const Links = {
-  /** Takes what the mod just told, which the transcript already holds up to where it ends now. */
   adopt: ({ key, turns }: Pick<LinkAdoption, "key" | "turns">): void =>
     settled(() => adopt({ key, turns, offset: transcriptOf(key)?.size ?? 0, isLive: true }), key),
   catchUp: (ref: LinkCatchUp): void => settled(() => catchUp(ref), ref.key),

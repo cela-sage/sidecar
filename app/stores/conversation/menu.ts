@@ -1,7 +1,6 @@
 export interface ConversationTarget {
   key: string;
   title: string;
-  /** Opened from its own row in the tree, where Reveal in the tree has nothing to show. */
   isInTree?: boolean;
 }
 
@@ -13,7 +12,6 @@ export interface ConversationMenuAsk {
 
 const REVEAL_MS = 1600;
 
-// A conversation row is lit while its menu is open or the tree reveals it.
 export const $menu = defineStore(() => {
   const tree = useOrgTree();
   const folds = useOrgFolds();

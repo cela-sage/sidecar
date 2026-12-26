@@ -24,7 +24,6 @@ import { VersionRow } from "./row.ts";
 
 export interface IndexedFile {
   baseline: BaselineOrigin;
-  /** The commit before this file's first version, which holds its baseline when one was recorded. */
   base?: string;
   skipped?: string;
   versions: FileVersion[];
@@ -49,7 +48,6 @@ export interface StoreCommit {
 export interface StoredAt {
   key: string;
   sha: string;
-  /** The path as the store holds it. */
   file: string;
 }
 
@@ -167,7 +165,6 @@ const clearShape = (root: string, target: string): void => {
   }
 };
 
-/** Makes the store hold what a path was, where no content is a file that was deleted. */
 const put = (key: string, { path, content }: { path: string; content?: string }): void => {
   const root = treeOf(key);
   const target = join(root, storePath(path));
@@ -189,7 +186,6 @@ const contentOf = ({ key, sha, file }: StoredAt): string | undefined => {
 
 const bytesOf = (key: string): number => Disk.bytesOfSync(treeOf(key));
 
-// The store is a cache: every byte of it is rebuildable from the transcript, so dropping the coldest conversations costs nothing but the next rebuild.
 const prune = (keep: number): Pruned => {
   if (!existsSync(home())) return { kept: [], dropped: [], bytes: 0 };
   const stores = readdirSync(home()).map((key) => ({ key, at: mtimeOf(indexOf(key)) ?? 0 }));
@@ -200,7 +196,6 @@ const prune = (keep: number): Pruned => {
   return { kept, dropped, bytes: sumBy(kept, (key) => Disk.bytesOfSync(dirOf(key))) };
 };
 
-/** One git repository per conversation, holding each file it wrote as it stood after each turn. */
 export const VersionStore = {
   EMPTY_TREE: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
   bytesOf,

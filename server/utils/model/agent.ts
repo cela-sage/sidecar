@@ -17,7 +17,6 @@ export interface AgentRun {
   cwd?: string;
   effort?: string;
   maxTurns?: number;
-  /** Gives it tools of its own in place of `tools`, sealed into these folders. */
   sealed?: SealedRun;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -138,7 +137,6 @@ const shaped = async <T>({ shape, ...input }: AgentShaped<T> & { model: string }
   return parsed.data;
 };
 
-// A run sums its requests in usage, so the context it holds is what its last request read and wrote.
 const usedOf = ({ usage }: Result): number => {
   const last = usage?.iterations?.at(-1) ?? usage;
   return (
@@ -183,7 +181,6 @@ export interface AgentTool {
 
 export interface AgentStream extends AgentRun {
   onLine: (line: string) => void;
-  /** Hears each tool as it is used. */
   onTool?: (tool: AgentTool) => void;
 }
 

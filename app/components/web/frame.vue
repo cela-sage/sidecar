@@ -12,7 +12,6 @@ const {
   url,
 } = defineProps<{
   canAsk?: boolean;
-  /** Room the notes hold at the inline end, taken by narrowing the frame since padding a live site's root breaks fixed layouts. */
   inset?: number;
   slug: string;
   url: string;
@@ -165,7 +164,6 @@ webview[data-state="starting"] {
   @apply absolute inset-0 m-0 grid place-content-center text-center ink-text-body text-ink-secondary;
 }
 
-/* Done, it runs to the end before it fades, so a quick page still reads as finished rather than cut off. */
 .progress {
   @apply pointer-events-none absolute inset-x-0 top-0 bottom-auto z-1 h-0.5 origin-left bg-invert opacity-0;
   transition:

@@ -31,7 +31,6 @@ const stampOf = (path: string): string => {
 const isOwn = (path: string, root?: string): boolean =>
   (root ? relative(root, path) : path).split("/").includes(".claude");
 
-/** Both sides of a file with lines left to review. */
 const fileOf = async ({ key, path }: ReviewAt): Promise<ReviewFile | undefined> => {
   const session = ReviewKeep.sessionOf(key);
   const standing = session && (await ReviewKeep.standing({ session, path }));
@@ -97,7 +96,6 @@ const of = async (key: string): Promise<ReviewSnapshot> => {
   };
 };
 
-/** Where the file before the agent is kept, and none where there was no such file. */
 const originalOf = async ({ key, path }: ReviewAt): Promise<string | undefined> => {
   const session = ReviewKeep.sessionOf(key);
   const standing = session && (await ReviewKeep.standing({ session, path }));

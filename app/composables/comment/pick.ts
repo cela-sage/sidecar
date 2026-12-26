@@ -44,7 +44,6 @@ export const useCommentPick = ({
   // A frame on a face kept mounted out of sight has no box, and must not clear the ring a shown one lit.
   const isShown = (): boolean => !!frame.value?.getClientRects().length;
 
-  // Only what every clipping ancestor leaves is on screen, so the ring never spills past the pane; grown, no island floats over it.
   const visibleBox = (el: HTMLElement): ViewBox => {
     let seen: ViewBox = {
       bottom: window.innerHeight,
@@ -90,7 +89,6 @@ export const useCommentPick = ({
     offered = undefined;
   };
 
-  // Placed again on every scroll, so the chip rides with the words and steps aside once they leave the pane.
   const offer = (): void => {
     const el = frame.value;
     const hit = selection && hitOf(selection.hit);

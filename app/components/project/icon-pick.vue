@@ -11,7 +11,6 @@ const scroller = useTemplateRef<HTMLElement>("scroller");
 const { end, start } = useScrollEdge(scroller);
 
 const spacedOf = (name: string): string => name.replace(/([A-Z0-9])/g, " $1").toLowerCase();
-// The ones that only work a control, such as an arrow, are found by their name and never offered.
 const words = computed(() => query.value.trim());
 const icons = computed(() => {
   const asked = words.value.toLowerCase();
@@ -26,7 +25,6 @@ const enter = (): void => {
   else if (words.value) emit("draw", words.value);
 };
 
-// The menu steps through its rows, so the arrows move by a row or a column only while they stay in the grid.
 const step = (event: KeyboardEvent): void => {
   if (!grid.value) return;
   const tiles = [...grid.value.querySelectorAll<HTMLElement>("button")];
@@ -83,7 +81,6 @@ onMounted(() => grid.value?.querySelector("[aria-checked='true']")?.scrollIntoVi
 </template>
 
 <style scoped>
-/* The scrollbar stands beside the icons and never over one. */
 .scroller {
   @apply -mr-1 max-h-40 scrollbar-thin overflow-y-auto overscroll-contain pr-3;
 }

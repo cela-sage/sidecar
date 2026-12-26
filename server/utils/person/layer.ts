@@ -44,7 +44,6 @@ export interface PersonLayerAsk {
   seat?: Seat;
 }
 
-// A little one lives for one job, so it has no memory, career or voice of its own.
 const of = ({ key, seat }: PersonLayerAsk): Layer | undefined => {
   if (!seat || seat.role === "OA") return undefined;
   const person = People.of(key);

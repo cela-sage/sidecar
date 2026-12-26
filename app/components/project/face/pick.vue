@@ -5,7 +5,6 @@ const { icon, image, name, under } = defineProps<{
   name: string;
   icon?: string;
   image?: string;
-  /** What the list opens under, so it never covers it. */
   under?: HTMLElement;
 }>();
 const emit = defineEmits<{ face: [face: { icon?: string; image?: string }] }>();

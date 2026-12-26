@@ -42,7 +42,6 @@ const topOf = (row: HTMLElement): number => {
   return above instanceof HTMLElement && above.role === "presentation" ? above.offsetTop : row.offsetTop;
 };
 
-// The list only ever stops where a row or a heading starts, so the row at its top is always whole.
 const reveal = (row: HTMLElement, box: HTMLElement): void => {
   const pad = Number.parseFloat(getComputedStyle(box).paddingTop) || 0;
   const need = row.offsetTop + row.offsetHeight + pad - box.clientHeight;

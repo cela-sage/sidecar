@@ -19,7 +19,6 @@ const fieldOf = (input: unknown, name: string): string | undefined => {
   return typeof value === "string" ? value : undefined;
 };
 
-/** A tool call as one line, which is how a blocked one, its retry and its run are known to be the same. */
 const callOf = (tool: string, input: unknown): string =>
   (tool === "Bash" ? fieldOf(input, "command") : undefined) ?? `${tool} ${JSON.stringify(input)}`;
 

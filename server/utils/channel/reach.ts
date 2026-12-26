@@ -75,7 +75,6 @@ export interface NoteInput {
   thread: string;
 }
 
-// A removed agent gives its name back, so a live namesake outranks the channel's removed one, which an @ reaches only when nobody alive holds the name.
 const resolve = (word: string, { members, left, everyone, removed }: Roster): Named[] => {
   const lower = word.toLowerCase();
   if (isKey(lower)) return [{ key: Moves.latest(lower) }];
@@ -126,7 +125,7 @@ const aside = ({ slug, outside, seatOf }: AsideInput): string => {
   return `${listed(outside)} not in #${slug}, and an agent can @ only the channel's members${relay}`;
 };
 
-// An @name wakes its member, but @all reaches online members only: after Stop all agents it would restart the channel. The user's words with no @ go to one agent, so a post of theirs always has someone to answer it.
+// @all reaches online members only: after Stop all agents it would restart the channel.
 const aim = (input: AimInput): PostMentions => {
   const { slug, author, text, members, left, everyone, removed, thread, isDomain, archived } = input;
   const { isConversation, seatOf } = input;
@@ -178,7 +177,6 @@ const OPENERS: Record<NoteKind, (input: NoteInput) => string> = {
   answer: ({ slug }) => `${SidecarConfig.userAtStart()} answered your @${Handles.USER} in #${slug}:`,
 };
 
-// A reply with no @ notifies no one, so the hint names the agent that asked.
 const note = (input: NoteInput): string => {
   const { kind, slug, handle, text, post, thread } = input;
   const reply = {

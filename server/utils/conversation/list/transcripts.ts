@@ -27,7 +27,6 @@ export interface TranscriptRef {
 export interface TranscriptIdentity {
   cwd?: string;
   gitBranch?: string;
-  // Best first. Plural because the best candidate can still turn out to be a rendered id.
   names: string[];
 }
 
@@ -81,7 +80,6 @@ export const readRange = ({ path, from, to }: TranscriptRangeOptions): { text: s
   }
 };
 
-/** The row that starts at this byte. */
 export const rowAt = (path: string, from: number): Record<string, unknown> | undefined => {
   const size = statSync(path, { throwIfNoEntry: false })?.size ?? 0;
   for (let bytes = ROW_BYTES; from < size; bytes *= 4) {
@@ -99,7 +97,6 @@ export interface ReadBackOptions {
   visit: (line: Buffer, at: number) => boolean;
 }
 
-// Each whole line holding the mark, newest first with the byte it starts at, until `visit` says stop; `end` is past the last whole line.
 export const readBack = ({ path, from, to, mark, visit }: ReadBackOptions): { end: number } | undefined => {
   try {
     const fd = openSync(path, "r");
@@ -226,7 +223,6 @@ export type Identified = z.infer<typeof Identified>;
 
 let identities: KeptMap<Identified> = new Map();
 
-// The server keeps them in its database, so after a restart only a transcript that changed is read again.
 export const keepIdentities = (store: KeptMap<Identified>): void => {
   identities = store;
 };
@@ -239,7 +235,6 @@ export const identityOf = (ref: TranscriptRef): TranscriptIdentity => {
   return value;
 };
 
-// A session's subagents sit in a folder named by its id beside its transcript, which only the extension tells apart.
 const refAt = (path: string): TranscriptRef | undefined => {
   const id = path.endsWith(".jsonl") ? basename(path, ".jsonl") : "";
   if (!isSessionId(id)) return undefined;
@@ -267,20 +262,17 @@ const walk = (): Map<string, TranscriptRef> => {
 let kept: Map<string, TranscriptRef> | undefined;
 let walkedAt = 0;
 
-/** Every transcript on disk, by key. */
 export const allTranscripts = (): ReadonlyMap<string, TranscriptRef> => {
   kept = walk();
   walkedAt = Date.now();
   return kept;
 };
 
-/** The mod names the transcript of a conversation it speaks for, so a new one is known without a walk. */
 export const noteTranscript = (path: string): void => {
   const ref = dirname(dirname(path)) === projectsHome() ? refAt(path) : undefined;
   if (ref) kept?.set(ref.key, ref);
 };
 
-// A transcript grows while its conversation runs, so its size is read as it is asked for, and only a key nobody named walks the folders.
 export const transcriptOf = (key: string): TranscriptRef | undefined => {
   const known = (kept ?? allTranscripts()).get(key);
   const ref = known && refAt(known.path);

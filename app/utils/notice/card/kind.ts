@@ -134,7 +134,6 @@ export interface Home {
 export interface CardsAround {
   sessions: LiveSession[];
   projectOf: (home: Home) => Project | undefined;
-  /** A team's or domain's name said in plain words, from its slug. */
   nameOf: (slug: string) => string;
 }
 

@@ -3,11 +3,9 @@ import { IconButton, Tooltip } from "@cela/design";
 
 const { canGrow = false, closes } = defineProps<{
   canGrow?: boolean;
-  /** The key that closes it too. */
   closes?: string;
 }>();
 const emit = defineEmits<{ close: [] }>();
-/** Where the page in the pane puts what can be done with it. */
 const actions = defineModel<HTMLElement>("actions");
 
 const artifact = $artifact();

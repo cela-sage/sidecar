@@ -5,7 +5,6 @@ import { $diff } from "./diff.ts";
 import { $list } from "./list.ts";
 import { $tab } from "./tab.ts";
 
-/** What goes into the next commit: a file, a hunk, a line, or all that one turn changed. */
 export const $stage = defineStore(() => {
   const sidecar = $sidecar();
   const tab = $tab();

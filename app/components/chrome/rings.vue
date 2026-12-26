@@ -52,7 +52,6 @@ const comment = $comment();
   @apply pointer-events-none fixed inset-0 z-34;
 }
 
-/* Drawn beside the element, never in a view's DOM; content-box puts the border outside the block on every side. */
 .ring {
   @apply absolute -m-0.5 box-content block rounded-md border-2 border-line-strong;
 }
@@ -73,7 +72,6 @@ const comment = $comment();
   @apply outline-2 outline-offset-2 outline-focus-ring;
 }
 
-/* Sat on the outline's corner, above it, so the tag never covers what was picked. */
 .chip[data-at="corner"] {
   @apply -translate-y-full rounded-b-none;
 }

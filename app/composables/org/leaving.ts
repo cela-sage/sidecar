@@ -36,9 +36,7 @@ export interface LeavingRow {
 }
 
 export interface OrgLeaving {
-  /** Someone in the sidebar runs up to whoever they answered to, and their row folds behind them. */
   agent: (leaver: LeavingRow) => void;
-  /** The row of a team or a domain folds. */
   place: (row: HTMLElement, slug: string) => void;
 }
 
@@ -47,7 +45,6 @@ export const useOrgLeaving = (): OrgLeaving => {
 
   const isQuiet = (): boolean => Motion.isReduced() || !!leaving.project;
 
-  // What a team or a domain holds folds with it.
   const isHeld = (row: HTMLElement): boolean => {
     const place = row.parentElement?.closest<HTMLElement>("[data-id]");
     return !!place && (leaving.left.has(place.dataset.id ?? "") || isHeld(place));

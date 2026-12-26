@@ -13,7 +13,6 @@ const tell = async (): Promise<void> => {
   Events.publish({ topic: "catalogue.changed", data: {} });
 };
 
-/** Looks at the catalogue whenever a page, a ticket or a comment may have moved it, and tells when it did. */
 const sweep = EventSweep.of({
   topics: ["artifact.created", "task.changed"],
   run: tell,

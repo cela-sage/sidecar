@@ -1,4 +1,3 @@
-/** How much of a limit was used by then. */
 export interface LimitMark {
   at: number;
   percentUsed: number;
@@ -7,28 +6,22 @@ export interface LimitMark {
 export interface RateLimit {
   kind: string;
   percentUsed: number;
-  /** How it filled up since it started, as often as Sidecar heard of it. */
   marks?: LimitMark[];
-  /** Missing until the limit is first used. */
   resetsAt?: string;
-  /** The model whose share of the week it is, by the name the account gives it. */
   model?: string;
 }
 
-/** What was paid by use this month, in units of `currency`, where the account says how much. */
 export interface PlanSpend {
   currency: string;
   limit?: number;
   used?: number;
 }
 
-/** What the transcripts on this Mac cost at list prices, in dollars. */
 export interface PlanEstimate {
   month: number;
   today: number;
 }
 
-/** What the account has, and only that: its limits, what it pays by use, or Sidecar's own count where it reports neither. */
 export interface PlanReading {
   limits: RateLimit[];
   estimate?: PlanEstimate;
@@ -78,7 +71,6 @@ export interface MeasuredCompaction {
   summary?: number;
 }
 
-/** What a seat asks of its conversation's compaction: when, and what to keep. */
 export interface CompactionRule {
   line?: number;
   focus?: string;

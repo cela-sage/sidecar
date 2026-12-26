@@ -2,7 +2,6 @@ export interface Busy {
   doing: boolean;
   asking: boolean;
   compacting?: true;
-  // A tool call is open, so the turn is Working. A turn with none open is Thinking: reading, reasoning or writing.
   acting?: true;
 }
 
@@ -38,8 +37,6 @@ const next = (was: Busy, turn: BusyTurn): Busy => {
   return SPEAKING.has(turn.kind ?? "") ? { doing: true, asking: false } : IDLE;
 };
 
-// A mod that reports its turns is the only thing that starts one, so a transcript row can only say a question is open
-// or a tool is running inside the turn the mod reported.
 const told = ({ asking, acting }: Busy, { turn, compact }: Edges): Busy => ({
   doing: turn || compact || asking,
   asking,

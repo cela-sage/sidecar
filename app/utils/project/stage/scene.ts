@@ -9,7 +9,6 @@ export interface FoldersPlaces {
   list: { h: number; y: number };
 }
 
-/** Chief of Staff over the folders, both higher the more folders there are, and past that the list scrolls. */
 export const foldersOf = (room: Size, count: number): FoldersPlaces => {
   const [middle, rest] = from(room, [0, -110]);
   const full = (count + 1) * (FOLDER.h + FOLDER.gap) - FOLDER.gap;
@@ -19,19 +18,16 @@ export const foldersOf = (room: Size, count: number): FoldersPlaces => {
   return { chief: { at: [middle, y], size: FACE }, list: { h: Math.min(full, floor - top), y: top } };
 };
 
-/** Chief of Staff as large as everything it reads, over the prompt. */
 export const readingOf = ({ height, width }: Size): Seat => ({ at: [width / 2, height * 0.665], size: 156 });
 
 export interface CastPlaces {
   chief: Seat;
   leads: Seat[];
-  /** Where the Project Lead stands, once there is one. */
   own?: Seat;
 }
 
 const RULED = { size: 72, y: 224 };
 
-/** One lead alone at the top, where Chief of Staff was, with the others gone to the sides. */
 export const rulesOf = (room: Size, { at, count }: { at: number; count: number }): CastPlaces => {
   const top: Seat = { at: [room.width / 2, RULED.y], size: RULED.size };
   const leads = Array.from({ length: count }, (_, one): Seat =>
@@ -47,7 +43,6 @@ export interface VoicesPlaces extends CastPlaces {
 const TEXTS = { lane: 250, size: FACE, y: 78 };
 const OPEN = { lane: 196, size: 72, y: 148 };
 
-/** The leads side by side under their first text, or closer together with all the voices of the open one over it. */
 export const voicesOf = (room: Size, { count, open = -1 }: { count: number; open?: number }): VoicesPlaces => {
   const isOpen = open >= 0;
   const { lane: most, size, y } = isOpen ? OPEN : TEXTS;
@@ -64,7 +59,6 @@ export interface NamePlaces extends CastPlaces {
   mark: Seat & { corner: number };
 }
 
-/** Everyone has run together into the project's mark. */
 export const nameOf = (room: Size, count: number): NamePlaces => {
   const at = from(room, [0, -40]);
   return {
@@ -76,7 +70,6 @@ export const nameOf = (room: Size, count: number): NamePlaces => {
 
 const LED = { chief: { size: 72, y: -152 }, leads: 180, own: { size: 104, y: -10 } };
 
-/** Chief of Staff over the leads, who all make room between them for the Project Lead. */
 export const runningOf = (room: Size, { count, isLed = false }: { count: number; isLed?: boolean }): CastPlaces => {
   const apart = laneOf(room, { count, most: 150 });
   const leads = { apart, count, size: Math.min(64, apart - 16) };

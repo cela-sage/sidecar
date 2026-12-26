@@ -6,13 +6,10 @@ import { onClickOutside } from "@vueuse/core";
 type Place = "docked" | "folded" | "full" | "open";
 
 interface Seat {
-  /** How far the open list reaches from the split's corner. */
   right: number;
   top: number;
-  /** Where its button stands in the list's own corner. */
   x: number;
   y: number;
-  /** What the first line of the list leaves free for that button. */
   room: number;
 }
 
@@ -20,7 +17,6 @@ const { count, icon, label, picked, region } = defineProps<{
   count?: number;
   icon: IconName;
   label: string;
-  /** Something of the list is open in the content, so a folded list waits behind its button in the content's head. */
   picked: boolean;
   region: string;
 }>();
@@ -48,7 +44,6 @@ const place = computed<Place>(() => {
   return isOpen.value ? "open" : "folded";
 });
 
-// The list keeps the look of an open one until it is back in its button.
 const look = computed<Place>(() => (isFolding.value ? "open" : place.value));
 
 watch(isFolded, () => (isOpen.value = false));
@@ -56,7 +51,6 @@ watch(isFolded, () => (isOpen.value = false));
 const faceRoot = useFaceRoot();
 const focusFace = (): void => faceRoot()?.focus({ preventScroll: true });
 
-// A pick folds the list or swaps the face's view, and the control that held the focus goes with it, so the face takes the focus and its keys keep working.
 watch(
   place,
   (next, was) => {
@@ -69,7 +63,6 @@ onMounted(() => {
   if (document.activeElement === document.body) focusFace();
 });
 
-// The open list grows out of its button in the face's head and keeps it in the corner, so a second press folds it back.
 watch(
   isOpen,
   (open) => {
@@ -103,7 +96,6 @@ const settle = async (panel: Element, done: () => void): Promise<void> => {
   isFolding.value = false;
 };
 
-// A menu or popover opened from the open list sits in the body, so a press in it keeps the list open.
 onClickOutside(tool, () => (isOpen.value = false), {
   ignore: [`[data-fold="${region}"]`, '[role="menu"]', ".ink-popover"],
 });
@@ -204,7 +196,6 @@ provide(
   @apply absolute bottom-2 z-28 w-80 rounded-xl bg-surface shadow-float;
 }
 
-/* It hangs from the corner its button keeps, so it stands still while the box around it grows. */
 .held {
   @apply flex min-h-0 w-full flex-1 flex-col self-end;
 }

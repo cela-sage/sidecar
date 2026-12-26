@@ -13,7 +13,6 @@ import { ChannelRaise, type RaiseAnswer } from "./raise.ts";
 export type Raise = "none" | "waiting" | "answered";
 
 export interface ThreadSummary {
-  /** The post its thread hangs on, itself unless it is a reply. */
   root: string;
   count: number;
   last?: string;
@@ -30,10 +29,8 @@ export interface PostItem {
   text: string;
   pictures: string[];
   pages: string[];
-  /** What a little one sent beside its words. */
   attached: MessageAttachment[];
   raise: Raise;
-  /** What can be pressed to answer it while it waits on you. */
   answers: RaiseAnswer[];
   reactions: ReactionItem[];
   missed?: string;
@@ -53,7 +50,6 @@ const PEEK_MAX = 120;
 
 const { namesOf, speaker, you } = ChannelCast;
 
-// Its answers stand under it, so a raise reads from the first word after the call.
 const CALL = new RegExp(String.raw`^\s*@${Handles.USER}[\s,:]+`, "iu");
 
 const shownOf = ({ by, reach, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>

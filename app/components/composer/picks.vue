@@ -9,7 +9,6 @@ const emit = defineEmits<{ pick: [row: PromptPick]; point: [at: number] }>();
 const list = useTemplateRef<ComponentPublicInstance>("list");
 const isGrouped = computed(() => !!picks[0]?.group);
 
-// The caret stays in the prompt, so nothing else brings the row the arrows reached into view.
 watch(
   () => cursor,
   () => list.value?.$el.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" }),

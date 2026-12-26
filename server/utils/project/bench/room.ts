@@ -10,7 +10,6 @@ import { expandHome, realOf } from "../../../../lib/sidecar/paths.ts";
 import type { SealedRun } from "../../model/sealed.ts";
 import { BenchTools } from "./tools.ts";
 
-/** Where Chief of Staff works on folders that are no project yet: it reads them, and what it makes lies in a room that goes when it is done. */
 export interface Bench {
   folders: string[];
   room: string;
@@ -43,7 +42,6 @@ const fileOn = ({ folders, room }: Bench, path: string): string => {
   throw new Refusal(`${path} is outside the picked folders`);
 };
 
-/** Answers a tool that a run on a bench calls, whose address only that run was told. */
 const answer = (id: string, request: Request): Promise<Response> => {
   const bench = benches.get(id);
   if (!bench) throw new Refusal("that work is over");

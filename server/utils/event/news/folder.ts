@@ -18,23 +18,19 @@ export interface FolderWatch {
 
 interface Written {
   path: string;
-  /** It came or went, so the folder it is in lists something else. */
   isListing: boolean;
 }
 
 interface Folder {
   root: string;
-  /** What was written in it since it was last told of. */
   written: Map<string, boolean>;
   stops: (() => void)[];
 }
 
 interface Held {
   key: string;
-  /** The folder the user knows the conversation by. */
   cwd: string;
   folders: Map<string, Promise<Folder>>;
-  /** Its git moved, or the conversation went to another folder. */
   isMoved: boolean;
 }
 
@@ -117,7 +113,6 @@ const drop = (key: string): void => {
   news.drop(key);
 };
 
-/** Lets go of a conversation's folders a while after its last window closed, unless one opened it again. */
 const left = (key: string): void => {
   setTimeout(() => LiveTurns.isWatched(key) || drop(key), Env.news.graceMs).unref();
 };
@@ -129,7 +124,6 @@ const hold = (key: string): Held => {
   return held;
 };
 
-/** Tells of every write in these folders from now on, as long as a window has the conversation open. */
 const watch = async ({ folders, key }: FolderWatch): Promise<void> => {
   const held = holds.get(key) ?? hold(key);
   for (const folder of folders)
@@ -137,7 +131,6 @@ const watch = async ({ folders, key }: FolderWatch): Promise<void> => {
   await Promise.all(held.folders.values());
 };
 
-/** Looks whether a conversation went to another folder, whose files and git are then the ones to show. */
 const look = (): void => {
   for (const held of holds.values()) {
     const cwd = shownFolderOf(held.key);
@@ -151,5 +144,4 @@ const close = (): void => {
   for (const key of holds.keys()) drop(key);
 };
 
-/** Hears what is written in the folder a conversation works in, whoever writes it, once a window has read it. */
 export const FolderNews = { close, left, look, watch };

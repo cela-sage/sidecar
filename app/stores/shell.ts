@@ -21,7 +21,6 @@ export const $shell = defineStore(() => {
 
   const of = (key: string): ShellRun[] => runs.value[key] ?? [];
 
-  // A command that did not start comes back as its sentence, and each place that pressed Run shows it.
   const run = ({ key, command, message }: ShellPressed): Promise<string | undefined> =>
     failureOf(
       async () => {

@@ -2,9 +2,7 @@ import type { ProjectCreated } from "~~/server/utils/project/edit";
 import type { OrgListed } from "~/utils/org";
 
 export interface OrgArranging extends OrgListed {
-  /** Everyone in the list, in the order they stand now. */
   all: string[];
-  /** The new order of those on screen. */
   shown: string[];
 }
 
@@ -17,7 +15,6 @@ export const $orgOrder = defineStore(() => {
     saved.value = { ...saved.value, [kept]: { ...saved.value[kept], [home]: [...order, ...gone] } };
   };
 
-  /** A new project stands in the order its chart was drawn in. */
   const begin = ({ domains, key }: ProjectCreated): void => {
     const { domains: before, streams } = saved.value;
     saved.value = {

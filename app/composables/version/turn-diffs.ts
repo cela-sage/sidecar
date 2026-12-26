@@ -7,7 +7,6 @@ import type { RestoreOptions } from "./restore";
 export type FileBody = DiffState | { kind: "reading" } | { kind: "pending" };
 
 interface Read {
-  /** Both sides' commits, so a running turn's next edit is read anew and nothing else is. */
   pair: string;
   state: DiffState;
 }
@@ -15,7 +14,6 @@ interface Read {
 // Each pair is a node process under the store's lock, so a 40-file turn must not wait on all of them at once.
 const AT_ONCE = 4;
 
-/** What the picked turn changed in each of its files, read as the turn is opened. */
 export const useTurnDiffs = ({ picked, versions }: RestoreOptions): ((file: TurnFile) => FileBody) => {
   const sidecar = $sidecar();
   const { run: ask } = useAction(api.version.pair);

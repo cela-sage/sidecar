@@ -18,12 +18,10 @@ interface CommandGoing {
 }
 
 export interface PromptCompose {
-  /** Whose lead hears it, and Chief of Staff where none is named. */
   project?: string;
   said: string;
 }
 
-/** Sending what the draft holds: a message, a command or a shell line. */
 export const $prompt = defineStore(() => {
   const sidecar = $sidecar();
   const chief = $chief();
@@ -37,7 +35,6 @@ export const $prompt = defineStore(() => {
   const outbox = new Map<string, Outgoing[]>();
   const isDraining = new Set<string>();
 
-  // Asked from a team's place or over its rules, Chief of Staff and the Project Lead are told which one, so "why is this late" needs no name.
   const aboutOf = (at: string): string | undefined => {
     if (at !== chief.talk && at !== projectLead.talk) return undefined;
     const { rules } = $cover();
@@ -76,7 +73,6 @@ export const $prompt = defineStore(() => {
     void drain(key);
   };
 
-  // A pick or a note on a page is kept as a thread there before it goes, so its agent can answer it in place.
   const keepThreads = async ({ blocks, text }: Draft): Promise<void> => {
     await draft.picturesLanded();
     const kept = await pickThreads.save({ anchors: PromptDrafts.anchorsOf(blocks), words: text.trim() });
@@ -120,7 +116,6 @@ export const $prompt = defineStore(() => {
     if (draft.key && !draft.isEmpty && !isSending.value) await sendTo(draft.key, where);
   };
 
-  /** Puts words in the prompt of whoever makes that change, which the user then sends. */
   const compose = ({ project, said }: PromptCompose): void => {
     if (project) {
       $frontProject().pick(project);

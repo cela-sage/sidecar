@@ -69,7 +69,6 @@ const press = ({ target }: MouseEvent): void => {
   mask: linear-gradient(#000 45%, transparent);
 }
 
-/* A short one says it all, so its button only shows to whoever comes to it by key. */
 .open {
   @apply sr-only;
 }

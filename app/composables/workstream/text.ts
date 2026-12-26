@@ -12,15 +12,11 @@ export interface WorkstreamTextOptions {
 
 export interface WorkstreamText {
   discard: () => Promise<void>;
-  /** What is written now. */
   draft: Ref<string>;
   failure: Ref<string | undefined>;
-  /** True while a proposal waits on the user, so nothing is saved by itself or pasted. */
   isHeld: Ref<boolean>;
   isStale: Ref<boolean>;
-  /** Whether the page holds words the disk does not. */
   isUnsaved: () => boolean;
-  /** Reads the disk again, whose words the next save stands on. */
   pull: () => Promise<Shown | undefined>;
   save: () => Promise<boolean>;
   edited: () => void;
@@ -28,7 +24,6 @@ export interface WorkstreamText {
 
 const SAVE_MS = 800;
 
-/** A workstream's markdown as it is written, saved a moment after each edit. */
 export const useWorkstreamText = ({ onSaved, pane, slug }: WorkstreamTextOptions): WorkstreamText => {
   const { run: readSource } = useAction(api.artifact.source);
   const { run: saveSource } = useAction(api.artifact.save);

@@ -12,8 +12,7 @@ const Found = z.object({
   result: z.object({ value: z.object({ x: z.number(), y: z.number() }).optional() }),
 });
 
-// Text matches whole first, then as a start, because a menu row's text runs on into its key hint.
-// The aim is the middle of the first line box, so a link that wraps is hovered on its words and not between its lines.
+// A menu row's text runs on into its key hint, so text matches whole first and then as a start.
 const locate = ({ at, text }: StepTarget, then = ""): string => `(() => {
   const words = (el) => (el.textContent ?? "").replace(/\\s+/g, " ").trim();
   const shown = [...document.querySelectorAll(${JSON.stringify(at)})].filter((el) => {

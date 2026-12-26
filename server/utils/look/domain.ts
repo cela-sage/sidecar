@@ -13,7 +13,6 @@ import { type DomainAt, type DomainLook, LookStore } from "./store.ts";
 export interface LookOpening {
   file: TaskFile;
   color?: LookColor;
-  /** What was drawn for its lead before the domain was there. */
   outfit?: Outfit;
 }
 
@@ -86,7 +85,6 @@ const colors = (slug: string): ColorPicks => {
   return { choices, color: lookOf(file).color, title: file.title };
 };
 
-/** Every domain opened before domains had a look gets one, so a project's agents never wait for theirs. */
 const settle = (): void => {
   for (const file of live()) lookOf(file);
 };

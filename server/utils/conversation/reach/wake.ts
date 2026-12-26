@@ -60,7 +60,7 @@ const folderOf = async ({ key, cwd }: LiveSession): Promise<string> => {
   throw new Error(`its folder ${cwd} is gone and its seat names no project folder to start in`);
 };
 
-// respawn restarts a job in its last folder with its first agent and refuses where either is gone, so that job resumes instead, which claude does under a new key.
+// respawn restarts a job in its last folder with its first agent and refuses where either is gone, so that job resumes under a new key.
 const start = async (session: LiveSession): Promise<string> => {
   const job = heldJobOf(session.key)?.job;
   if (job && isForgotten(session.key, job)) {

@@ -30,14 +30,12 @@ const takes = computed(() => DraftVoices.takesOf(texts));
 </template>
 
 <style scoped>
-/* Over the middle of the lead, or as near to it as the sides of the stage let it. */
 .takes {
   --side: --spacing(8);
 
   @apply absolute bottom-20 left-0 grid w-max max-w-150 translate-x-[clamp(calc(var(--side)-var(--x)),-50%,calc(var(--w)-var(--side)-var(--x)-100%))] grid-cols-[minmax(--spacing(24.5),max-content)_auto] gap-y-1.5;
 }
 
-/* The names stand in one column, as wide as the longest, and only what is drawn takes the pointer. */
 .take {
   @apply pointer-events-none col-span-2 grid grid-cols-subgrid border-0 bg-transparent p-0 text-left outline-none;
   animation: take var(--duration-arrive) var(--ease-out) calc(var(--up) * 40ms + 120ms) backwards;

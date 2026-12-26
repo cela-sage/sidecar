@@ -1,23 +1,18 @@
 import { until } from "@vueuse/core";
 
-/** How long a press waits for the words of the thread, so it grows to its real height at once. */
 const WAIT_MS = 200;
 
 type Holder = "chat" | "thread";
 
 export interface ThreadGrowthOptions {
   chat: () => HTMLElement | undefined;
-  /** The chat stands still, so a card in it has a place to grow from. */
   isPlaced: () => boolean;
-  /** The words of the thread are there. */
   isRead: () => boolean;
-  /** The little one whose card it grows out of. */
   key: () => string | undefined;
 }
 
 export interface ThreadGrowth {
   foldUp: (thread: Element, done: () => void) => Promise<void>;
-  /** Which of the two gives the prompt its height, while the other stands under or over it. */
   holder: Readonly<Ref<Holder>>;
   isMoving: Readonly<Ref<boolean>>;
   unfold: (thread: Element, done: () => void) => Promise<void>;
@@ -31,7 +26,6 @@ interface Pair {
 
 interface Move {
   card: Keyframe;
-  /** Shown only in the thread, so it comes after the box and goes before it. */
   isExtra?: boolean;
   part: Element;
   thread: Keyframe;
@@ -51,7 +45,6 @@ const partOf = (whole: Element, name: Carried["name"]): Element | undefined =>
 const fieldOf = (prompt: HTMLElement): HTMLElement | undefined =>
   prompt.querySelector<HTMLElement>(".ink-composer") ?? undefined;
 
-/** Takes a part from where the card draws it to where the thread does. */
 const carried = ({ card, name, thread }: Carried): Move[] => {
   const part = partOf(thread, name);
   const from = partOf(card, name)?.getBoundingClientRect();
@@ -68,7 +61,6 @@ const carried = ({ card, name, thread }: Carried): Move[] => {
   ];
 };
 
-/** The thread's own box starts as the card's, with the name and the face where the card has them. */
 const movesOf = ({ chat, id, thread }: Pair): Move[] => {
   const card = chat.querySelector(`[data-helper="${id}"]`)?.closest('[data-thread="card"]');
   const from = card?.getBoundingClientRect();
@@ -117,7 +109,6 @@ const optionsOf = (isOpening: boolean, isExtra = false): KeyframeAnimationOption
   return { delay, duration: isOpening ? whole.duration - delay : Motion.duration("instant"), fill: "both" };
 };
 
-/** A Transition's hooks for a little one's thread, which grows out of its card in the chat, over that chat, and folds back into it. */
 export const useThreadGrowth = ({ chat: chatOf, isPlaced, isRead, key }: ThreadGrowthOptions): ThreadGrowth => {
   const holder = ref<Holder>(key() ? "thread" : "chat");
   const isMoving = ref(false);
@@ -139,7 +130,6 @@ export const useThreadGrowth = ({ chat: chatOf, isPlaced, isRead, key }: ThreadG
     );
   };
 
-  /** One that folds up while it still opens turns round from where it is. */
   const turn = (): Animation[] => {
     const running = moves.filter((one) => one.playState === "running");
     for (const one of running) one.reverse();

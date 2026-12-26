@@ -44,8 +44,7 @@ const error = (failure: Error): void =>
 // Made as the server is asked, since only then does the stack say what was pressed.
 const asked = new WeakMap<FetchContext, Error>();
 
-// A read that found nothing or no server is no refusal, since the lost connection has a line of its own, and what the
-// log could not tell is told again.
+// A read that found nothing or no server is no refusal, since the lost connection has a line of its own.
 const refused = (context: FetchContext): void => {
   const { options, request, response } = context;
   const method = options.method ?? "GET";
@@ -60,7 +59,6 @@ const refused = (context: FetchContext): void => {
   });
 };
 
-/** Hears what the server refuses, on every ask of the window. */
 const hearing: FetchHooks = {
   onRequest: (context) => void asked.set(context, new Error()),
   onRequestError: (context) => {
@@ -77,5 +75,4 @@ const leave = (): void => {
   held = held.filter((entry) => !isCut(entry));
 };
 
-/** What the window has to tell the log, held until the server has it. */
 export const LogQueue = { error, hearing, keep, leave, note, onNoted: noted.on, take };

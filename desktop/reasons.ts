@@ -1,7 +1,6 @@
 const works = (what: string): string => `An agent or a command in Sidecar wants to work with ${what}.`;
 const page = (what: string): string => `A page you opened in Sidecar wants ${what}.`;
 
-/** What macOS says under its question, for each thing it asks the user about in Sidecar's name. */
 export const REASONS: Record<string, string> = {
   NSAppDataUsageDescription: works("another app's data"),
   NSAppleEventsUsageDescription: works("this app for you"),

@@ -13,7 +13,6 @@ const seatOf = ({ team }: Pick<RuleAddress, "team">): RuleFile => {
   return { name: `The ${team ? "Individual Contributor" : "Domain Lead"} role`, path };
 };
 
-/** What an agent at this level loads beside Sidecar's rules: yours, its seat's, and on a team each folder's own. */
 const of = ({ folders }: Project, address: Pick<RuleAddress, "team">): RuleFile[] => {
   const inFolders = folders.map((one): RuleFile => ({
     name: `${basename(one)}/CLAUDE.md`,

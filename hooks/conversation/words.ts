@@ -11,7 +11,6 @@ type On = Parameters<Register>[0];
 
 // Held by the host rather than the module, since a reload during the turn resets module variables.
 const queued = atom({ plugin: "sidecar", key: "queued" }, []);
-// The user's channel notes on their way in, each spent by the row it shapes.
 const notes = atom({ plugin: "sidecar", key: "notes" }, []);
 // The validator reads an atom only in the file that declares it, so this repeats the one the review hooks write.
 const runningTurn = atom({ plugin: "sidecar", key: "running" }, {});
@@ -53,7 +52,6 @@ async function takeQueued($: EngineInterface): Promise<string[]> {
 const nextCall = (): Promise<void> =>
   underWay.size ? Promise.resolve() : new Promise((resolve) => void waiting.push(resolve));
 
-/** A tool call of the main conversation begins, so the turn is sure of another step. */
 export const beginCall = (id: string): void => {
   underWay.add(id);
   for (const go of waiting.splice(0)) go();
@@ -80,13 +78,11 @@ async function enter($: EngineInterface, { api, text }: Entering): Promise<void>
 }
 
 // Claude Code lets words that enter a running turn approve nothing, so near its end they wait and start their own.
-// It also takes none from a hook on the tool call itself, so the hook that received them waits for one.
 async function joinWords($: EngineInterface, api: string): Promise<void> {
   await nextCall();
   await Promise.all((await takeQueued($)).map((text) => enter($, { api, text })));
 }
 
-/** The user's words start a turn, or wait for the running one to reach its next step. */
 export async function submitWords($: EngineInterface, { api, text, isNote }: Words): Promise<boolean> {
   if (isNote) await update($, notes, (list) => [...list, text]);
   if (!(await isTurnRunning($))) return submitted($, text);
@@ -95,13 +91,11 @@ export async function submitWords($: EngineInterface, { api, text, isNote }: Wor
   return true;
 }
 
-/** Words the turn ended without taking in start the next one. */
 export async function settleWords($: EngineInterface): Promise<void> {
   for (const text of await takeQueued($))
     if (!(await submitted($, text))) $.ui.toast(`Sidecar could not hand your words to this conversation: ${text}`);
 }
 
-// The chat tells a channel note the user wrote from words they typed by this shape, which only the mod gives a row.
 export const registerWords = (on: On, api: string): void => {
   on(
     "session.append",

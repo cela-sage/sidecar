@@ -9,7 +9,6 @@ interface RowsAsk<S extends z.ZodType> {
   schema: S;
 }
 
-/** The rows a query finds, each read through its schema, and one that does not parse is left out and logged. */
 export const readRows = <S extends z.ZodType>({ query, sql, params = [], schema }: RowsAsk<S>): z.output<S>[] =>
   sqlite()
     .prepare(sql)

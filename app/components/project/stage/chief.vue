@@ -16,7 +16,6 @@ const state = computed(() => (ask.isTyping || isInstalling.value ? "thinking" : 
 const isFirstUp = computed(() => flow.step === "folders" || flow.step === "setup");
 const { said, scene } = useStageSaid();
 const isTyping = computed(() => ask.isTyping && !chief.saying);
-// A download goes on whatever is asked meanwhile.
 const shown = computed(() => (isTyping.value ? said.value.filter(({ look }) => look === "download") : said.value));
 
 watch(
@@ -69,7 +68,6 @@ watch(
   @apply absolute bottom-[calc(var(--size)/2+--spacing(4))] left-0 flex w-0 flex-col items-center gap-1.5 transition-[bottom] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
-/* What a lead wears stands over its head. */
 .chief[data-ruling="true"] .says {
   @apply bottom-[calc(var(--size)/2+--spacing(8))];
 }

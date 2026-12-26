@@ -56,7 +56,6 @@ const act = async (ask: PressRequest): Promise<PressRecord> => {
   return handle({ card, ask, author, name, spot: { conversation, turn, card: at }, ...filled({ id }) });
 };
 
-// Route all and a row's own press can land together, and only one may act on a card at a time.
 const press = async (ask: PressRequest): Promise<PressRecord> => {
   const id = `${ask.conversation}:${ask.turn}:${ask.card}`;
   if (running.has(id)) throw new Refusal("this card is acting on a press already", 2);

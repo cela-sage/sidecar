@@ -117,7 +117,6 @@ const logout = async (): Promise<void> => {
   told({ kind: "signed-out" });
 };
 
-/** The sign-in that waits in the browser, or why the last one did not go through. */
 const signIn = (): { method?: LoginMethod; refused?: string } => filled({ method: signingIn?.method, refused });
 
 export const Account = { login, logout, read, signIn };

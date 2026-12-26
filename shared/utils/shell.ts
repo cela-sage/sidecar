@@ -3,12 +3,10 @@ export interface ShellSaved {
   size: string;
 }
 
-/** Which run of Sidecar's it was, how long it took and when it started. */
 export interface ShellRan {
   id: string;
   ms: number;
   startedAt: number;
-  /** A message holds its command, whose card shows how it went. */
   isAttached: boolean;
 }
 
@@ -26,7 +24,6 @@ export interface ShellPrinted {
   command: string;
   exit: number;
   ran: ShellRan;
-  /** The file that holds all of an output too long to send. */
   saved?: ShellSaved;
   stdout: string;
 }
@@ -47,18 +44,15 @@ const escaped = (text: string): string => text.replaceAll("&", "&amp;").replaceA
 const unescaped = (text: string): string =>
   text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
-/** The last whole lines of what a command printed. */
 const tail = (text: string, chars: number): string => {
   if (text.length <= chars) return text;
   const end = text.slice(-chars);
   return `...\n${end.slice(end.indexOf("\n") + 1)}`;
 };
 
-// A run that failed says why at its end, so the preview is that and not the start Claude Code shows.
 const persisted = (stdout: string, { path, size }: ShellSaved): string =>
   `<persisted-output>\nOutput too large (${size}). Full output saved to: ${path}\n\nPreview (last 2KB):\n${escaped(tail(stdout, PREVIEW_CHARS))}\n</persisted-output>`;
 
-/** A command and what it printed, as its agent gets them. */
 const format = ({ command, exit, ran: { id, isAttached, ms, startedAt }, saved, stdout }: ShellPrinted): string => {
   const body = saved ? persisted(stdout, saved) : escaped(stdout);
   const stderr = exit === STOPPED_EXIT ? INTERRUPTED : "";

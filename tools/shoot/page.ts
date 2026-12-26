@@ -75,7 +75,7 @@ const settle = async (send: Send): Promise<void> => {
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
 };
 
-// Chrome starts at scale 2 and a shot emulates only its size, since an emulated scale misses a sandboxed frame, which runs in its own process and lays out at half its box.
+// An emulated scale misses a sandboxed frame, which runs in its own process, so Chrome starts at scale 2.
 export const launchShooter = async ({ width, height }: Viewport): Promise<Shooter> => {
   const chrome = await launchChrome({ width, height, scale: 2, timeoutMs: LOAD_MS });
   const cdp = await Cdp.connect(chrome.wsUrl, 10_000).catch((error: unknown) => {
@@ -91,7 +91,7 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
     else console.error("[shoot] Chrome paused a request that did not parse");
   });
 
-  // A shot only reads, refusing and naming any write, and its clip makes Chrome paint a fresh frame rather than hand back the last one.
+  // The clip makes Chrome paint a fresh frame rather than hand back the last one.
   const shoot = async ({ url, theme, width, height, steps = [], storage = {} }: Shot): Promise<Taken> => {
     const { browserContextId } = Context.parse(
       await cdp.send({ method: "Target.createBrowserContext", params: { disposeOnDetach: true } }),

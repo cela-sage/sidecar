@@ -14,7 +14,6 @@ const COMMITS = 200;
 const MOST = { chars: 2_500, each: 4, places: 40 };
 const PLACE_DEPTH = 2;
 
-/** How often the last commits changed each file, which says where the work happens. */
 const changesIn = async (folder: string): Promise<Record<string, number>> => {
   const args = ["log", `-${COMMITS}`, "--format=", "--name-only", "--relative", "--", "."];
   return countBy((await Git.ask(folder, ...args))?.split("\n") ?? [], (file) => file);
@@ -29,7 +28,6 @@ const placesOf = (files: string[]): string => {
     .join("\n");
 };
 
-/** The code of a folder: where it lies, and the top of the files it starts from and of the ones that change most. */
 const sourcesIn = async (folder: string): Promise<FolderSource[]> => {
   const files = (await ProjectFiles.sources(folder)).filter(
     (file) => CODE.test(file) && !NOT_WRITTEN.test(file) && !ProjectFiles.isSample(file),

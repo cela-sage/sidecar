@@ -30,7 +30,6 @@ export interface RealNameOptions {
   id: string;
 }
 
-// The rejected build rendered a bare hex id as a title; a name that IS the id is not a name.
 export const realName = ({ candidate, key, id }: RealNameOptions): string | undefined => {
   if (!candidate) return undefined;
   const trimmed = candidate.trim();
@@ -90,7 +89,6 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   };
 };
 
-// A running conversation Sidecar seated gets a face, dealt from its project's set. A Project Lead has one before it first runs.
 const withFace = (session: LiveSession): LiveSession => {
   const { seat } = session;
   if (session.agent || !seat || Seated.isCalled(seat)) return session;
@@ -104,12 +102,9 @@ type Scope = "all" | "live" | "seated";
 export interface SessionsQuery {
   scope?: Scope;
   key?: string;
-  /** Lists these alone, whatever the scope. */
   only?: string[];
 }
 
-// `live` is what can still change: processes and jobs, plus the conversation on screen.
-// `seated` keeps, of everything `all` lists, only conversations with a seat, for a sweep that wakes an offline lead or agent.
 export const liveSessions = ({ scope = "all", key, only }: SessionsQuery = {}): LiveSession[] => {
   const entries = new Map(liveEntries().map((entry) => [keyOf(entry.id), entry]));
   const running = new Map(jobs().map((job) => [job.key, job]));
@@ -141,7 +136,6 @@ export const liveSessions = ({ scope = "all", key, only }: SessionsQuery = {}): 
 export const sessionOf = (key: string, scope?: Scope): LiveSession | undefined =>
   liveSessions({ key, ...filled({ scope }) }).find((one) => one.key === key);
 
-/** Who is awake, with each agent that sleeps only until its restart is over, so its worktree stays. */
 export const onlineKeys = (): Set<string> => {
   const online = liveSessions({ scope: "live" }).filter(({ presence }) => presence === "online");
   return new Set([...online, ...ClaudeBook.away()].map(({ key }) => key));

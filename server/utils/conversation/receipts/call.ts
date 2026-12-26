@@ -92,7 +92,6 @@ const filePathOf = ({ call: { input }, result }: Answered): string | undefined =
   return path && isAbsolute(path) ? path : undefined;
 };
 
-/** What an answered tool call did: ran a command, read a file or changed one. */
 export const eventsOf = (answered: Answered): TurnEvent[] => {
   const { call, at, by, failed } = answered;
   if (call.name === "Bash" || call.name === "bash") return ranOf(answered);

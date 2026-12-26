@@ -25,7 +25,6 @@ const all = (): Map<string, Seat> => {
 
 const of = (key: string): Seat | undefined => all().get(Moves.latest(key));
 
-// One seat per conversation, replacing what its earlier keys held, and a move keeps the probe that started it.
 const sit = (given: string, seat: Seat): void => {
   const key = Moves.latest(given);
   const probe = seat.probe ?? of(key)?.probe;

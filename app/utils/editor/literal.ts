@@ -12,8 +12,7 @@ const HTML = new Set(
 
 const TAG = /^<\/?([A-Za-z][\w-]*)(?:\s[^<>\n]*)?>/;
 
-// A placeholder written like a tag, such as <name> or <their name>, is the writer's own text. Marked reads it as inline
-// HTML, so this mark takes it first, and its text is written back as typed because the writer leaves code marks alone.
+// Marked reads a placeholder such as <their name> as inline HTML, so this mark takes it first and writes it back as typed.
 export const Literal = Mark.create({
   name: "literal",
   code: true,

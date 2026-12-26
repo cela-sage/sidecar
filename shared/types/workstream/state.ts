@@ -40,7 +40,6 @@ export const Who = [...Role, "YOU", "UNSEATED"] as const;
 export type Who = (typeof Who)[number];
 export type LeadRole = Extract<Role, "IC" | "AL">;
 
-// Only a Project Lead settles a question as itself, since any other `--settle` closes it on the Domain Lead's word.
 export type Settler = Extract<Role, "DL" | "PL">;
 
 export const AskKind = ["escalation", "hire"] as const;
@@ -88,7 +87,6 @@ export interface ArtifactTask extends TicketFields {
   project?: string;
   state: TaskState;
   lead?: string;
-  /** `room` is a Project Lead's own or Chief of Staff's, where each thread is a job a little one does. */
   kind?: "permanent" | "domain" | "room";
   domain?: string;
   emoji?: string;
@@ -112,9 +110,7 @@ export interface TaskFile {
 
 export interface ProjectLead {
   name: string;
-  /** The main color of the project's logo, or one of Ink's where it has none. */
   color?: LeadColor;
-  /** What the user picked over it, which stands until they ask for auto. */
   picked?: LeadColor;
   voice?: VoicePick;
 }

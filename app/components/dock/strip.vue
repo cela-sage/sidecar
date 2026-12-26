@@ -70,7 +70,6 @@ useShortcuts({
   @apply bg-ink/10 text-ink;
 }
 
-/* The dot stands where the icon does, so the word keeps its place as a run starts and ends. */
 .mark {
   @apply inline-flex size-3.5 flex-none items-center justify-center;
 }

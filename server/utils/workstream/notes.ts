@@ -25,7 +25,6 @@ export interface Heard {
   slug?: string;
 }
 
-// A probe's conversation is a throwaway the probe sweeps, so nothing it says or is told lands in a real workstream's history.
 const hearersOf = ({ caller: { seat }, kind, slug }: Heard): TaskFile[] => {
   if (seat?.probe) return [];
   if (slug && kind === "message") return TaskFiles.all().filter((one) => one.slug === slug);

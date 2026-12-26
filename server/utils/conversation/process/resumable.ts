@@ -147,7 +147,6 @@ const allReads = async (): Promise<Read[]> => {
   return out;
 };
 
-// A conversation's root is its seat's project, or the project whose folder holds it.
 const rootsOf = (): ((read: Pick<Read, "key" | "folder">) => string) => {
   const projects = Projects.list();
   const seats = Seating.all();

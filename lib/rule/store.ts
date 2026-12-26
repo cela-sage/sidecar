@@ -102,7 +102,6 @@ const demandScope = ({ name, text }: ScopeAsk): string => {
   return scope;
 };
 
-/** The scope with each part it lacks filled in, for a rule the user wrote in a shape of their own. */
 const filledScope = ({ name, text, owns, leaves }: ScopeParts): string => {
   const parts = [
     ...(partOf(text, OWNS) ? [] : [`**${OWNS}:** ${owns}`]),

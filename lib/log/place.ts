@@ -11,7 +11,6 @@ import { Json } from "../json.ts";
 
 export interface PlacedFrame {
   column: number;
-  /** The built file, whose source map sits beside it. */
   file: string;
   line: number;
 }
@@ -24,7 +23,6 @@ const Kept = z.object({
 });
 
 const TRAIL = 8;
-// A map names a file from where the build lies, and only Sidecar's own folders are told.
 const SOURCE = /^(?:\.\.\/)*((?:app|desktop|lib|modules|server|shared)\/.+)$/;
 // What every error or request passes through, so it says nothing about where one began.
 const PASSED = [
@@ -77,7 +75,6 @@ const framesOf = ({ message, stack = "" }: Error): PlacedFrame[] =>
     return [{ column: col, file: file.startsWith("file:") ? fileURLToPath(file) : file, line }];
   });
 
-/** Whether Sidecar's built code holds this very sentence, so it was written there and nothing was filled into it. */
 const isWritten = (sentence: string, frames: PlacedFrame[]): boolean =>
   sentence.includes(" ") &&
   uniq(frames.filter(({ file }) => mapOf(file)).map(({ file }) => file)).some((file) => {

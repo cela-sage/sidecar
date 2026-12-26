@@ -14,7 +14,6 @@ interface Held {
 const AGAIN_MS = 60_000;
 const REPEATS = new Set<LogFact["kind"]>(["error", "failed", "note", "refused", "slow"]);
 
-// What differs from one time to the next, where the rest says it is the same thing again.
 const VARIES = new Set(["at", "key", "ms"]);
 
 const held = new Map<string, Held>();
@@ -22,7 +21,6 @@ let source: LogSource | undefined;
 let setup: SetupFact | undefined;
 let day = "";
 
-// Each day's file opens with the setup, so one file is enough to send along with an issue.
 const put = (entry: LogEntry): void => {
   const file = LogDay.fileOf(Date.now());
   if (file !== day) {
@@ -48,13 +46,11 @@ const settle = (what: string): void => {
   if (one?.times) tryPut({ ...one.entry, at: new Date().toISOString(), times: one.times });
 };
 
-// Of the slow ones, the slowest is worth telling.
 const again = (same: Held, entry: LogEntry): void => {
   same.times += 1;
   if ("ms" in entry && "ms" in same.entry) same.entry.ms = Math.max(entry.ms ?? 0, same.entry.ms ?? 0);
 };
 
-/** Keeps a fact. The same one again within a minute is counted, and told once when the minute is over. */
 const note = (fact: LogFact, { at = Date.now(), from = source }: LogNote = {}): void => {
   if (!source || !from) return;
   if (fact.kind === "setup") setup = fact;
@@ -68,12 +64,10 @@ const note = (fact: LogFact, { at = Date.now(), from = source }: LogNote = {}): 
   tryPut(entry);
 };
 
-/** Until a process says which part of Sidecar it is, it keeps nothing, so a script that borrows its code writes no log. */
 const open = (from: LogSource): void => {
   source = from;
 };
 
-/** Tells what is still being counted, for a process that is about to end. */
 const close = (): void => {
   for (const what of held.keys()) settle(what);
 };

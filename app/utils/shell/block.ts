@@ -1,6 +1,5 @@
 const BANG = /^\s*!\s?/;
 
-// ![Title] opens a mention of a ticket, which no command line starts with.
 const isBang = (text: string): boolean => /^\s*!(?!\[)/.test(text);
 
 const commandOf = (text: string): string =>

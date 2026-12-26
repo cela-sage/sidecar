@@ -105,7 +105,6 @@ const pageOn = (line: Node[], pages: ArtifactMeta[]): ArtifactMeta | undefined =
 
 const joined = (lines: Node[][]): Node[] => lines.flatMap((line, at) => (at ? ["\n", ...line] : line));
 
-// Only a paragraph's own line frames, so a path in a sentence or a bullet stays a link and the model chooses by where it puts it.
 const withPages = (nodes: Node[], pages: ArtifactMeta[]): Node[] =>
   nodes.flatMap((node): Node[] => {
     if (!pages.length || typeof node === "string" || node[0] !== "p") return [node];

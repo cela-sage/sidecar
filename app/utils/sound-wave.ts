@@ -17,7 +17,6 @@ const peakOf = (samples: Float32Array): number => {
 const samplesOf = async (body: ArrayBuffer): Promise<Float32Array> =>
   (await new OfflineAudioContext(1, 1, SAMPLES_A_SECOND).decodeAudioData(body)).getChannelData(0);
 
-/** How loud a sound is from its start to its end, 0 to 1. A whole sound is decoded in memory for it, so few are at once. */
 const of = limitAsync(async (read: ReadBytes): Promise<number[]> => {
   const samples = await samplesOf(await read());
   const step = Math.max(1, Math.floor(samples.length / PEAKS));
@@ -26,7 +25,6 @@ const of = limitAsync(async (read: ReadBytes): Promise<number[]> => {
   return peaks.map((peak) => Math.max(QUIET, peak / top));
 }, AT_ONCE);
 
-/** The whole sound in as many bars as there is room for, each as tall as its loudest part. */
 const fit = (peaks: readonly number[], room: number): number[] => {
   const bars = Math.min(room, peaks.length);
   if (bars < 1) return [];
@@ -35,7 +33,6 @@ const fit = (peaks: readonly number[], room: number): number[] => {
   );
 };
 
-/** What stands for a sound that can't be read. */
 const FLAT: readonly number[] = range(PEAKS).map(() => QUIET);
 
 export const SoundWave = { FLAT, fit, of };

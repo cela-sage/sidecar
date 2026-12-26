@@ -19,10 +19,9 @@ export interface ReviewHooks {
   turned: (sessionId: string, turn: AgentTurn) => Promise<unknown>;
 }
 
-// The server keeps the review, so an edit waits on a server that is down only this long before it runs unreviewed.
 const REVIEW_WAIT_MS = 2000;
 
-// A plugin hooks each event once, so the main loop's turn id reaches Sidecar's Stop through here, held by the host so a reload keeps it.
+// A plugin hooks each event once, so the main loop's turn id reaches Sidecar's Stop through here.
 const runningTurn = atom({ plugin: "sidecar", key: "running" }, {});
 
 let cwd = "";
@@ -70,7 +69,7 @@ export const startReview = (at: string): void => {
   cwd = at;
 };
 
-// One hooks module per plugin, so register.tsx hands its `on` over, and turn.complete says how a subagent ended since the agent list already dropped it.
+// One hooks module per plugin, so register.tsx hands its `on` over.
 export const registerReview = (on: Parameters<Register>[0], { api, answered, turned }: ReviewHooks): void => {
   on("turn.start", async ($, e, next) => {
     const { agentId } = e;

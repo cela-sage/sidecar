@@ -58,7 +58,6 @@ interface Performed {
 
 interface Act {
   reach: (aimed: Aimed) => string | undefined;
-  /** Whether this caller does it on its own say, with no Touch ID. */
   isFree?: (aimed: Aimed) => boolean;
   blocked: (key: string, label: string) => string | undefined;
   run: (performed: Performed) => Promise<string>;
@@ -86,7 +85,6 @@ const named = ({ model, effort }: Tier): string | undefined => {
   return model && !Control.isModel(model) ? `${model} is not a model's id or alias` : undefined;
 };
 
-// A model change makes a conversation read everything again, while an effort change keeps its cache.
 const lent = ({ caller, tier: { model, effort } }: Aimed): string | undefined => {
   if (!DismissReach.isLead(caller)) return undefined;
   if (model) return "a lead turns only the effort, so leave out --model";
@@ -171,7 +169,6 @@ const ACTS: { [A in AgentAct]: Act } = {
   },
 };
 
-// The asker's seat in words, such as "Checkout Individual Contributor".
 const seatOf = (seat?: Seat): string | undefined => {
   const role = seat?.role;
   if (!role || role === "EA" || role === "PL") return undefined;

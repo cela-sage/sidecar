@@ -15,22 +15,18 @@ export interface RuleNote {
 
 export interface RuleEditsOptions {
   conversation: string;
-  /** The list on screen, and none while the screen shows something else. */
   list: () => RuleList | undefined;
-  /** Runs after each write. */
   onWrite: () => void;
 }
 
 export interface RuleEdits {
   add: () => Promise<void>;
-  /** The rule added a moment ago, by its id. */
   added: Ref<string | undefined>;
   canAdd: ComputedRef<boolean>;
   isWrong: ComputedRef<boolean>;
   note: ComputedRef<RuleNote | undefined>;
   place: Ref<SavePlace>;
   remove: (row: RuleRow) => Promise<void>;
-  /** What the list holds, and what was removed a moment ago where it stood. */
   rows: ComputedRef<RuleRow[]>;
   typed: Ref<string>;
   undo: (id: string) => Promise<void>;
@@ -49,7 +45,6 @@ const ADDED_STANDS_MS = 1600;
 
 const idOf = ({ list, place, rule }: PermissionRule): string => `${list} ${place} ${rule}`;
 
-/** Adding, removing and putting back a conversation's permission rules, one write at a time. */
 export const useRuleEdits = ({ conversation, list, onWrite }: RuleEditsOptions): RuleEdits => {
   const { rules } = $permission();
   const typed = ref("");

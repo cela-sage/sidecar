@@ -19,7 +19,6 @@ const actions = useConversationActions(
   () => target.value,
   () => (view.value = "rename"),
 );
-// The head holds Wake up beside this menu.
 const groups = computed(() => actions.groups.value.map((group) => group.filter((one) => one.id !== "resume")));
 
 watch(isOpen, (open) => {

@@ -22,13 +22,11 @@ const PLAN = new RegExp(
 const UNDERWAY = new RegExp(`^${OPENER}(?:i['’]m\\s+|i am\\s+)?(?:still\\s+)?([a-z]{2,}ing)\\b(.*)$`, "isu");
 const NOT_VERBS = new Set(["anything", "during", "everything", "interesting", "missing", "nothing", "something"]);
 
-// Only these open a command's description as an order, so "Final check of the build" is left as it was written.
 const ORDERS = new Set(
   "add analyse analyze append apply archive ask assemble attach bring browse build bump calculate capture check choose clean clear clone collect combine commit compare compile compute condense configure confirm connect convert copy count create curl cut debug decide decode define delete deploy describe detect determine diff disable discover download draw enable encode ensure enumerate estimate evaluate examine execute expand explore export extract fetch figure filter find finish fix flag format gather generate get give go grep identify import inspect insert install introduce investigate join keep kill launch learn lint list load locate look make measure merge migrate modify move navigate normalise normalize open organise organize parse patch pick poll post prepare print probe produce prove publish pull push put query read rebase rebuild recreate redo reduce refresh regenerate register reinstall reload remove rename render reopen replace replay reply reproduce rerun reset resolve restart restore resume retrieve retry revert rewrite run sample save scan search seed see select send set show simplify sort split start stop submit summarise summarize swap switch sync take tell test tidy trace transform translate trim try turn typecheck unpack unzip update upload use validate verify visit wait warm watch wrap write".split(
     " ",
   ),
 );
-// These are as often the name of a thing, so one is an order only with something it is given to do.
 const EITHER = new Set(
   "group index label log map mark name note number order outline pin plan process profile record report review score tag time".split(
     " ",
@@ -46,7 +44,6 @@ const going = (verb: string): string => {
 const isOrder = (word: string, after: string): boolean =>
   ORDERS.has(word.toLowerCase()) || (EITHER.has(word.toLowerCase()) && GIVEN.test(after));
 
-/** An order as something under way, with every step it joins on: "run it and check" is "running it and checking". */
 const underWay = (verb: string, after: string): string =>
   going(verb) +
   after.replace(/\b(and|then) ([a-z]+)\b(?=(.*))/gisu, (whole, join: string, next: string, rest: string) =>
@@ -64,7 +61,6 @@ const doingIn = (sentence: string): string | undefined => {
   return underway && !NOT_VERBS.has(underway.toLowerCase()) ? asLine(`${underway}${rest}`) : undefined;
 };
 
-/** What a remark says is being done, or nothing where it only says how something went. */
 const ofRemark = ({ isWriting, text }: ConversationTurn): string | undefined => {
   const said = [...sentences.segment(Plain.of(text))].map(({ segment }) => segment.trim()).filter(Boolean);
   const whole = isWriting ? said.filter((one) => /[.!?:]$/u.test(one)) : said;
@@ -89,13 +85,11 @@ const PHRASES: Partial<Record<string, (arg: string) => string>> = {
   Write: (arg) => `Writing ${basename(arg)}`,
 };
 
-/** What a script was started to do, said as something under way. */
 const ofOrder = (words: string): string => {
   const [, verb = "", after = ""] = /^([a-z]+)\b(.*)$/isu.exec(words) ?? [];
   return asLine(isOrder(verb, after) ? underWay(verb, after) : words);
 };
 
-/** What a command does as its caller put it, or nothing where only the command itself is there. */
 const ofCommand = ({ arg, call }: ConversationTurn): string | undefined =>
   call?.kind !== "run" || !arg || call.command.trim().startsWith(arg) ? undefined : ofOrder(arg);
 
@@ -108,7 +102,6 @@ const ofCall = ({ arg = "", call, tool = "" }: ConversationTurn): string | undef
   return called && asLine(`${called.doing} ${called.what || arg}`);
 };
 
-/** What an agent is doing now in one line, its own words before any Sidecar has for the call. */
 const lineOf = (turns: ConversationTurn[]): string | undefined => {
   const calls = turns.filter(({ kind }) => kind === "acting");
   const newest = calls.at(-1);

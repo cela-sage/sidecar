@@ -22,12 +22,10 @@ const KEPT = join(COPY, "app");
 interface WindowOptions {
   code: string;
   config: string;
-  /** Where it finds its next version, when it has one to offer. */
   site?: string;
   version: string;
 }
 
-/** Opens the branch's own shell on the copy's data as this version, waits until its window is quit and gives its exit code. */
 const openWindow = async ({ code, config, site, version }: WindowOptions): Promise<number> => {
   const shell = join(COPY, "shell");
   for (const folder of [KEPT, shell]) mkdirSync(folder, { recursive: true });
@@ -40,7 +38,6 @@ const openWindow = async ({ code, config, site, version }: WindowOptions): Promi
   return new Promise((done, failed) => opened.on("close", (status) => done(status ?? 1)).on("error", failed));
 };
 
-/** Opens the copy with a next version to offer, and once more as that version when its Restart closed it. */
 const openUpdating = async (copy: WindowOptions): Promise<void> => {
   const { site, stop, version } = await NextVersion.offer(copy.version);
   const open = async (): Promise<void> => {
@@ -49,7 +46,6 @@ const openUpdating = async (copy: WindowOptions): Promise<void> => {
   await open().finally(stop);
 };
 
-/** Opens a fetched branch with its own tools, so a change to the test copy itself can be tried too. */
 const handOver = async (code: string, flags: string[]): Promise<void> => {
   const tool = join(code, "tools", "try", "run.ts");
   const own = spawn(process.execPath, [...process.execArgv, tool, ...flags], { stdio: "inherit" });

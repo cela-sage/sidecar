@@ -6,18 +6,15 @@ const NOT_SWITCHED_MS = 6000;
 
 export interface ModelPick {
   effort: ComputedRef<string | undefined>;
-  /** A pick Claude Code lost, which has not been sent once more yet. */
   isDropped: ComputedRef<boolean>;
   isPicked: ComputedRef<boolean>;
   isWaiting: ComputedRef<boolean>;
   model: ComputedRef<string | undefined>;
 }
 
-/** The model and level a conversation runs with, where a pick stands in until a turn names what really runs. */
 export const useModelPick = ({ isBusy, key, live }: AgentTalk): ModelPick => {
   const { choice } = $conversation();
   const now = useNow({ interval: 1000 });
-  // A turn that lands after a pick names the model and the level the session really runs, switched, refused or lowered.
   const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
   const model = computed(() => {
     const pick = choice.models[key.value];
@@ -43,7 +40,6 @@ export const useModelPick = ({ isBusy, key, live }: AgentTalk): ModelPick => {
   return { effort, isDropped, isPicked, isWaiting, model };
 };
 
-/** The mode a conversation runs in, where a move stands in until a turn names it. */
 export const useModePick = ({ key, live }: AgentTalk): ComputedRef<string | undefined> => {
   const { choice } = $conversation();
   return computed(() => {

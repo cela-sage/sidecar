@@ -1,6 +1,5 @@
 import type { useTemplateRef } from "vue";
 
-/** Brings the post a link or a search names into view in the pane that draws it. */
 export const useMarkedPost = (root: ReturnType<typeof useTemplateRef<HTMLElement>>): void => {
   const channel = $channel();
   watch(

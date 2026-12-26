@@ -19,9 +19,7 @@ export interface ServerAsk<T> {
 }
 
 export interface HookAsk<T> extends Omit<ServerAsk<T>, "isOnce"> {
-  /** How long a server that is down may take to come back. */
   waitMs: number;
-  /** How long one that is there may take to answer. */
   answerMs: number;
 }
 
@@ -117,11 +115,9 @@ const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
 // The server's working directory is not this one, so a relative path has to arrive whole.
 const givenOf = (slug: string): string => (slug.includes("/") && existsSync(slug) ? resolve(slug) : slug);
 
-/** Asks one of the CLI's own routes, named from `/api/cli` on, as this conversation. */
 const ask = <T>({ path, body, ...rest }: ServerAsk<T>): Promise<T> =>
   post({ ...rest, path: `/api/cli/${path}`, body: { session: Host.session(), ...body } });
 
-/** Asks for something to be done, once, and prints how the server says it went. */
 const say = async (path: string, body: object): Promise<number> => {
   const { said } = await ask({ path, body, reply: Said, isOnce: true });
   console.log(said);

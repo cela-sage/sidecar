@@ -38,7 +38,6 @@ export const whiteAt = ({ white, x, y, isMirrored }: EyeAt): string => {
   return `<path transform="translate(${x} ${y})${isMirrored ? " scale(-1 1)" : ""}" d="${white.path ?? ""}"/>`;
 };
 
-// The Chief of Staff in the idle still pose, which faces front, so each eye sits at the face point plus its offset.
 export const iconSvg = ({ theme, ground, inset = 0 }: FaceOptions): string => {
   const { spec } = globalThis.InkAvatar;
   const look = globalThis.InkAvatar.look("Chief of Staff", "chief");

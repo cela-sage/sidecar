@@ -44,7 +44,6 @@ const shapesFor = (key: string, role?: Role): readonly LookShape[] => {
 
 const idOf = ({ eyes, shape }: Sight): string => `${shape} ${eyes}`;
 
-// Its own face comes first, then every other pair of eyes once, so no two choices look at you the same way.
 const plain = (key: string, { role }: Seat): (FaceChoice & { look: Sight })[] => {
   const born = Faces.bornAs(key, role);
   const [eyesAt, shapes] = [EYES.indexOf(born.eyes), shapesFor(key, role)];

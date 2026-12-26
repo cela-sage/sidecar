@@ -4,10 +4,8 @@ const {
   label,
   share,
 } = defineProps<{
-  /** Whether nothing can be counted now, so it breathes instead of growing. */
   isWaiting?: boolean;
   label: string;
-  /** From 0 to 1. */
   share: number;
 }>();
 const percent = computed(() => Math.round(Math.min(share, 1) * 100));

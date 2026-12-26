@@ -50,5 +50,4 @@ const pairsOf = ({ words }: Terms): string =>
     .flatMap((a, at, kept) => kept.slice(at + 1).map((b) => `(${quoted(a)} ${quoted(b)})`))
     .join(" OR ");
 
-/** What the user typed, and the ways to match it: every word, the last one still open, or any two. */
 export const SearchTerms = { allOf, openOf, pairsOf, parse, typedOf };

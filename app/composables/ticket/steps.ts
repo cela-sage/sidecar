@@ -4,7 +4,6 @@ import type { TaskMeta } from "~/utils/workstream/look";
 
 export type TicketStepState = "done" | "now" | "next";
 
-/** A ticket of its own that the open one was split into. */
 export interface TicketStep {
   name: string;
   slug: string;
@@ -13,7 +12,6 @@ export interface TicketStep {
 }
 
 export interface TicketSteps {
-  /** What is being done, or how much of it is, and nothing where there are no steps. */
   line: ComputedRef<string>;
   steps: ComputedRef<TicketStep[]>;
 }

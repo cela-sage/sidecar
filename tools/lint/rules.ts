@@ -159,7 +159,6 @@ const kebabCaseFile: Rule.RuleModule = {
   }),
 };
 
-/** The rules of the code style that no plugin holds. */
 export const Rules = {
   "comment-in-body": commentInBody,
   "kebab-case-file": kebabCaseFile,

@@ -7,7 +7,6 @@ import { type FSWatcher, watch } from "chokidar";
 
 export interface FileChange {
   hash: string;
-  /** Sidecar wrote it, so what is on screen already shows it. */
   isOwn: boolean;
   path: string;
 }
@@ -143,7 +142,6 @@ const caughtUp = async ({ after, dir, folder }: CatchUp): Promise<ReadonlyMap<st
   return held;
 };
 
-// Each read waits for the one before it, so a change reported before a read began is in what it returns.
 const entries = (dir: string): Promise<ReadonlyMap<string, FolderEntry>> => {
   const folder = folderOf(dir);
   const read = caughtUp({ after: folder.read, dir, folder });
@@ -161,7 +159,6 @@ const forget = (dir: string): void => {
   if (folder) folder.entries = undefined;
 };
 
-/** Says the path of whatever is written under a folder, however deep, and whether it came or went, and hands back its stop. */
 const under = (dir: string, heard: (path: string, isListing: boolean) => void): (() => void) => {
   const lose = (error: unknown): void => console.error(`[watched] nothing written under ${dir} is heard`, error);
   try {

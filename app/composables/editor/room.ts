@@ -16,7 +16,6 @@ export interface MenuRoomAsk {
 const MARGIN = 8;
 const TALLEST = 360;
 
-// A scroller's bottom padding is where floating chrome such as a composer sits, so a menu stops above it.
 const edgesOf = (from: Element): { bottom: number; top: number } => {
   const scroller = scrollerOf(from);
   const box = scroller?.getBoundingClientRect();

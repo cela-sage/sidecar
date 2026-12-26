@@ -37,7 +37,6 @@ interface Spoken {
   isHis?: boolean;
 }
 
-// The card of an attached command shows what it printed, and a queued copy only says that it is on its way.
 const shellTurns = (row: ShellPiece, { at, queued }: Spoken): ConversationTurn[] => {
   if (row.kind === "input") return [{ role: "system", text: row.command, at, kind: "shell-input" }];
   const { stdout, exit } = row.output;
@@ -204,7 +203,6 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
   ];
 };
 
-/** What a transcript row says, whether the file holds it or the mod just heard it. */
 export const entryTurns = (entry: Record<string, unknown>): ConversationTurn[] => {
   const row = Json.text(entry.uuid);
   const turns = readRow(entry);

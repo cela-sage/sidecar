@@ -44,7 +44,6 @@ const targetOf = ({ index, path, from, to }: RangeAsk): FileVersion | undefined 
   return to === "next" ? versions.find((one) => one.turn > from) : versionAt({ index, path, turn: to });
 };
 
-// An index written before `base` was recorded falls back to the first version's parent.
 const baseOf = ({ index, path }: Omit<VersionAsk, "turn">): string => {
   const entry = index.files[path];
   if (entry?.base) return entry.base;
@@ -91,7 +90,6 @@ const diff = (ask: RangeAsk): FileDiff => {
   return { path, from, to, computed: true, patch, added: added || 0, removed: removed || 0 };
 };
 
-// Both sides whole, so a page can lay them side by side. One the file is missing from, created or deleted, reads as empty.
 const pair = (ask: RangeAsk): FilePair => {
   const { index, path, from, to } = ask;
   const sides = sidesOf(ask);

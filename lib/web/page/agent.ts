@@ -56,7 +56,6 @@ const hitOf = (el: Element | undefined): WebHit | undefined => {
   };
 };
 
-// A re-render swaps a picked node for a new one, which its selector finds again.
 const outlinesOf = (): WebOutline[] => {
   const out: WebOutline[] = [];
   const docs = framesIn(document);
@@ -265,5 +264,4 @@ window.addEventListener("message", (event: MessageEvent) => {
   else applySidecar(message);
 });
 
-// Said once the document is parsed, so Sidecar shows the page without waiting on every subresource and nested frame.
 post({ type: "ready" });

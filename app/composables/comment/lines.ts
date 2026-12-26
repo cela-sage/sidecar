@@ -3,20 +3,16 @@ import { EditorNotes, type NoteAt, type NoteOffer, type Notes, type NotesOptions
 import type { SideSurface } from "~/utils/side-question";
 
 export interface LineNotesOptions {
-  /** The left side of a diff, whose lines are the file's as it was. */
   isOriginal?: boolean;
   path: () => string;
-  /** Where a question about these lines shows its answer, and nothing where the lines are only read. */
   surface: () => SideSurface | undefined;
 }
 
 export interface LineNotes {
   attach: (options: Pick<NotesOptions, "api" | "editor" | "isTaken">) => void;
-  /** Draws the notes again, for a file whose text was just put in the editor. */
   paint: () => void;
 }
 
-/** Notes on the lines of a code editor: the one you write, the offer beside a selection and the ones it holds. */
 export const useLineNotes = ({ isOriginal = false, path, surface }: LineNotesOptions): LineNotes => {
   const comment = $comment();
   const tray = useTray();

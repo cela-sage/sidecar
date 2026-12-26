@@ -156,7 +156,6 @@ const liveOf = ({ key, earlier, now = Date.now() }: BackgroundLiveOptions): Live
   });
 };
 
-// The runs of a project are read from disk each time, so only a conversation that started a workflow asks for them.
 const flowsOf = (key: string): LiveWorkflow[] => {
   const isFlow = (one: { kind?: string; type?: string }): boolean => (one.type ?? one.kind) === "workflow";
   const hasFlow = !!told.get(key)?.some(isFlow) || !!jobOf(key).fan?.some(isFlow);
@@ -191,14 +190,12 @@ const runningOf = (key: string): RunningRow[] => {
   ];
 };
 
-/** Whether scripts are all a conversation has running, with no turn of its own. */
 const isOnlyScripts = (key: string): boolean => {
   const { inFlight, tempo } = jobOf(key);
   const kinds = inFlight?.kinds ?? [];
   return tempo === "idle" && !!kinds.length && kinds.every((kind) => kind === "local_bash");
 };
 
-/** What still runs once a conversation's own turn is over, as an order in its words. */
 const leftOf = async (key: string): Promise<string | undefined> => {
   const [left] = runningOf(key);
   if (!left) return undefined;

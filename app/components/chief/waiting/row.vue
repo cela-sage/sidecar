@@ -160,7 +160,6 @@ const choose = (said: string): void => {
   @apply flex-none;
 }
 
-/* Answers that don't fit beside the question go under it. */
 .body {
   @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5;
 }

@@ -5,7 +5,6 @@ import type { Helper } from "~~/shared/types/helper";
 import { LEAVE } from "~/utils/helper/timing";
 
 export interface HelperPartingOptions {
-  /** When the message that carries the card was sent. */
   at: () => number | undefined;
   card: TemplateRef<HTMLElement>;
   face: TemplateRef<HTMLElement>;
@@ -16,7 +15,6 @@ export interface HelperPartings {
   end: () => void;
   film: ShallowRef<HelperPartingFilm | undefined>;
   hasFace: Ref<boolean>;
-  /** The card is there to read, and not yet waiting for its little one to land. */
   isOpen: Ref<boolean>;
 }
 
@@ -38,10 +36,6 @@ const leadFace = (): Element | undefined => [...document.querySelectorAll(LEAD)]
 
 const isMoved = (a: DOMRect, b: DOMRect): boolean => Math.abs(a.x - b.x) > DRIFT || Math.abs(a.y - b.y) > DRIFT;
 
-/**
- * Plays a little one splitting off the Project Lead into its card, which stays closed from its first frame until it lands,
- * and going back when it is sent home. The chat goes on under a film, so the film follows both faces to its end.
- */
 export const useHelperParting = ({ at, card, face, helper }: HelperPartingOptions): HelperPartings => {
   const helpers = $helper();
   const isFocused = useWindowFocus();

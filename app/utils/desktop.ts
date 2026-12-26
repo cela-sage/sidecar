@@ -9,7 +9,6 @@ export interface PopupOpen {
 }
 
 export interface ShellUpdate {
-  /** Looks for a newer version now. */
   look(): Promise<void>;
   onTold(cb: (update: AppUpdate) => void): () => void;
   press(press: UpdatePress): void;
@@ -20,14 +19,12 @@ export interface SidecarShell {
   chromeCopy?(): Promise<ChromeCopy>;
   closePopup(id: number): void;
   declineCookies?(): Promise<void>;
-  /** Copies Chrome's cookies once macOS let Sidecar, and throws where it didn't. */
   importCookies?(): Promise<void>;
   isFullScreen: boolean;
   onCookies?(cb: () => void): () => void;
   onFullScreen(cb: (full: boolean) => void): () => void;
   onPopupClosed(cb: (id: number) => void): () => void;
   onPopupOpen(cb: (open: PopupOpen) => void): () => void;
-  /** Hears which agents are stopping before Sidecar quits, and none once the user stays. */
   onStopping?(cb: (keys: string[]) => void): () => void;
   openInChrome(url: string): void;
   partition: string;
@@ -36,7 +33,6 @@ export interface SidecarShell {
   pickImage?(): Promise<string | undefined>;
   placeLights(rect: ViewRect): void;
   placePopup(id: number, rect: ViewRect): void;
-  /** Starts a server that stopped, over a stop made in a terminal only where the user asked, and says whether it answers. */
   startServer?(isAsked: boolean): Promise<boolean>;
   update?: ShellUpdate;
 }

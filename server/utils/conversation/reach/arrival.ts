@@ -6,7 +6,6 @@ const count = (key: string, by: number): void => {
   else arriving.delete(key);
 };
 
-/** Marks words as on their way to an agent, until it has read them or turned them away. */
 const during = async <T>(key: string, send: () => Promise<T>): Promise<T> => {
   count(key, 1);
   try {

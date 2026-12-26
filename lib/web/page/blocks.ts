@@ -1,17 +1,14 @@
 import { oneLine } from "../../../shared/utils/text.ts";
 
 export interface BlockAtOptions {
-  /** The block lit now, kept while the pointer crosses the gap to the next one. */
   hot?: Element;
   wide?: boolean;
 }
 
-// What a container holds directly is a block too, so a thread anchored before picks got finer still finds its mark.
 export const WALK = "body, main, section, article, .page, .panel, .stage";
 export const OUTER = `html, ${WALK}`;
 export const MEDIA = "img, svg, canvas, video, iframe";
 export const SKIP = "script, style, template, noscript";
-// Smaller than this a media element is an icon, which reads as part of its sentence.
 const MEDIA_MIN = 32;
 
 export const norm = (text = ""): string => oneLine(text);
@@ -20,7 +17,6 @@ export const displayOf = (el: Element): string => {
   return el.ownerDocument?.defaultView?.getComputedStyle(el).display ?? "block";
 };
 
-// An inline-block chip or link reads as part of its sentence, so only a box in the flow is a block.
 const flows = (el: Element): boolean => {
   const display = displayOf(el);
   return !display.startsWith("inline") && display !== "contents";
@@ -31,7 +27,6 @@ export const sizable = (el: Element): boolean => {
   return Math.min(height, width) >= MEDIA_MIN;
 };
 
-// Words in no box of their own are this box's, so it is the block a reader means.
 const ownsText = (el: Element): boolean => {
   for (const child of el.childNodes) {
     if (child.nodeType === child.TEXT_NODE && norm(child.nodeValue ?? "")) return true;
@@ -47,7 +42,6 @@ export const boxOf = (node: Element): Element | undefined => {
   return el && !el.matches(OUTER) ? el : undefined;
 };
 
-// A same-text wrapper is skipped, so ⌥ always lights something bigger than what it widens.
 const outerOf = (el: Element): Element => {
   const words = norm(el.textContent);
   for (let up = el.parentElement; up && !up.matches(OUTER); up = up.parentElement) {

@@ -44,7 +44,6 @@ const stamp = (at?: Moment, now: Moment = Date.now()): string => {
   return isToday(ms, now) ? clock(ms) : `${day(ms)} · ${clock(ms)}`;
 };
 
-/** The least that places a message in a list: its time today, its day this week, else its date. */
 const brief = (at?: Moment, now: Moment = Date.now()): string => {
   const ms = msOf(at);
   if (!ms) return "";
@@ -52,7 +51,6 @@ const brief = (at?: Moment, now: Moment = Date.now()): string => {
   return new Date(now).getTime() - ms < 6 * DAY ? WEEKDAY.format(ms) : day(ms);
 };
 
-/** A moment still to come, as short as it stays clear: its time today, with its day this week, else its date. */
 const coming = (at?: Moment, now: Moment = Date.now()): string => {
   const ms = msOf(at);
   if (!ms) return "";
@@ -70,13 +68,10 @@ const age = (at?: Moment, now: Moment = Date.now()): string => {
   return `${plural(Math.floor(ago / DAY), "day")} ago`;
 };
 
-/** The day and time here with their zone, as an agent is told what now is. */
 const full = (at: Moment = Date.now()): string => `${FULL.format(new Date(at))} (${FULL.resolvedOptions().timeZone})`;
 
-/** The day here as a document's header holds it, 2026-12-25. */
 const isoDay = (at: Moment = Date.now()): string => ISO_DAY.format(new Date(at));
 
-/** The day and time here as a file's name holds them, 2026-12-25-09-41-07. */
 const file = (at: Moment = Date.now()): string => ISO_SECOND.format(new Date(at)).replace(/[ :]/g, "-");
 
 // How long work has run, with no seconds past the first minute, so a running line does not tick.
@@ -87,7 +82,6 @@ const elapsed = (ms: number): string => {
   return `${Math.floor(ms / HOUR)} hr${minutes ? ` ${minutes} min` : ""}`;
 };
 
-/** How long something has gone on, in its largest whole unit. */
 const span = (ms: number): string => {
   const units = { day: DAY, hour: HOUR, minute: MINUTE };
   const [unit, size] = Object.entries(units).find(([, one]) => ms >= one) ?? ["minute", MINUTE];

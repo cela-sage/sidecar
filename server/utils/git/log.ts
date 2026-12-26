@@ -65,7 +65,6 @@ const rowsOf = (raw: string, local: Set<string>): GitLogRow[] =>
       };
     });
 
-/** The commits of a range, newest first, as a list names them. */
 const commitsIn = async (root: string, { most = 100, range }: GitRange): Promise<GitCommit[]> =>
   Parse.commits(
     await Git.read(root, "log", "-z", `--max-count=${most}`, "--format=%h%x1f%s%x1f%ct", ...(range ? [range] : [])),

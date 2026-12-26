@@ -5,7 +5,6 @@ import { PlanCharts, type PlanChart } from "./chart.ts";
 
 interface LimitName {
   name: string;
-  /** How much of its time has to pass, and how much of it has to be used, before its pace says something. */
   paced: { passed: number; used: number };
   isBack: string;
 }
@@ -15,7 +14,6 @@ const LIMITS: Record<LimitKind, LimitName> = {
   seven_day: { name: "Week", paced: { passed: 0.1, used: 80 }, isBack: "your week is back" },
 };
 
-/** How much of the week a model may take at most. */
 const PARTS = { fable: 0.5 };
 
 const USES = [
@@ -30,20 +28,15 @@ export interface PlanLine {
   id: string;
   name: string;
   value: string;
-  /** From 0 to 1, missing where there is no limit to fill. */
   share?: number;
-  /** How much of the week it may take at most, for a model with a part of its own. */
   part?: number;
   about?: string;
   aside?: string;
-  /** It is used up, or will be before it starts again. */
   isTight: boolean;
-  /** The strip already says how much of it is used. */
   isInStrip?: true;
   chart?: PlanChart;
 }
 
-/** One line of the menu the strip opens. */
 export interface PlanRow {
   id: string;
   name: string;
@@ -55,7 +48,6 @@ export interface PlanRow {
   chart?: PlanChart;
 }
 
-/** One that stands in the strip itself, with its percentage. */
 export interface PlanBar {
   id: string;
   label: string;
@@ -65,9 +57,7 @@ export interface PlanBar {
 export interface PlanView {
   lines: PlanLine[];
   bars: PlanBar[];
-  /** What the strip says of an account with nothing to fill a bar. */
   says?: string;
-  /** What the fullest one asks of the user, missing while there is plenty and once it is used up. */
   advice?: string;
   isEstimate: boolean;
 }
@@ -94,7 +84,6 @@ const adviceOf = (bars: PlanBar[]): string | undefined => {
   return share < 1 ? stepOf(share)?.advice : undefined;
 };
 
-/** What the strip leaves out: when a limit in it starts again or runs out, and how much of anything else is used. */
 const rows = ({ lines }: PlanView): PlanRow[] =>
   lines.flatMap(({ about, aside, chart, id, isInStrip, isTight, name, part, share, value }): PlanRow[] => {
     const row = { id, name, isTight };
@@ -119,7 +108,6 @@ const aboutLimit = ({ back, now, out, percent }: { back?: number; now: number; o
   return { about: `Resets ${momentOf(back, now)}` };
 };
 
-/** One of the plan's limits, where one that started again since it was read counts from nothing until the next reading. */
 const limitLine = ({ kind, marks, percentUsed, resetsAt }: RateLimit & { kind: LimitKind }, now: number): LimitLine => {
   const { name, paced } = LIMITS[kind];
   const ms = LIMIT_MS[kind];
@@ -170,7 +158,6 @@ const spentOf = ({ currency, limit, used }: PlanSpend): string => {
 const leftOf = ({ currency, limit = 0, used = 0 }: PlanSpend): string =>
   `${Count.paid(Math.max(limit - used, 0), currency)} left`;
 
-/** Usage credits beside a plan's limits, which are what goes on once one of them is used up. */
 const creditsLine = (spend: PlanSpend, out?: LimitLine): PlanLine => {
   const { limit, used = 0 } = spend;
   const isSpent = !!limit && used >= limit;
@@ -185,7 +172,6 @@ const creditsLine = (spend: PlanSpend, out?: LimitLine): PlanLine => {
   };
 };
 
-/** The month of an account that pays by use, which may have a spending limit. */
 const monthLine = (spend: PlanSpend, now: number): PlanLine => {
   const { limit, used = 0 } = spend;
   const line = { id: "month", name: "This month", value: spentOf(spend), isInStrip: true } as const;
@@ -233,7 +219,6 @@ const limitsView = ({ limits, spend }: PlanReading, now: number): PlanView => {
   };
 };
 
-/** What the strip and its panel say of the account, with a line for each thing it has and none for what it lacks. */
 const view = (reading: PlanReading, now: number): PlanView => {
   if (reading.estimate) return estimateView(reading.estimate);
   const { limits, spend } = reading;
@@ -241,7 +226,6 @@ const view = (reading: PlanReading, now: number): PlanView => {
   return { ...seen, ...filled({ advice: adviceOf(seen.bars) }) };
 };
 
-/** The longest stretch the account counts, its week or its month. */
 const longest = ({ lines }: PlanView): PlanLine | undefined =>
   lines.find(({ id }) => id === "seven_day" || id === "month");
 

@@ -27,12 +27,10 @@ export interface PostInput {
   thread?: string;
   broadcast?: boolean;
   finished?: boolean;
-  /** What the user can press to answer it, so only a post that raises something to them carries any. */
   options?: string[];
   isFromPage?: boolean;
 }
 
-// A face outlives its conversation, so a drawn key with no session left is one that was removed.
 const removedOf = (sessions: LiveSession[]): Named[] => {
   const known = new Set(sessions.map((one) => one.key));
   return [...Faces.all()].flatMap(([key, { name }]) => (known.has(key) ? [] : [{ key, name }]));

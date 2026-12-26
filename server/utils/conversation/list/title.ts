@@ -45,7 +45,6 @@ const titleIn = (line: Buffer, unless?: string): string | undefined => {
   return title && title !== unless ? title : undefined;
 };
 
-// Searched back from the end, so a title written late costs only the bytes after it.
 const lastTitle = ({ path, from, to, unless }: TitleSearch): { title?: string; end: number } | undefined => {
   let title: string | undefined;
   const read = readBack({
@@ -66,7 +65,6 @@ export type Titled = z.infer<typeof Titled>;
 
 let titled: KeptMap<Titled> = new Map();
 
-// The server keeps them in its database, so after a restart a title is searched for only past where the last search ended.
 export const keepTitles = (store: KeptMap<Titled>): void => {
   titled = store;
 };

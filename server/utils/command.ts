@@ -50,7 +50,6 @@ const TERMINAL_SCREENS = new Set([
   "teleport",
 ]);
 
-// What serves a terminal, an account page or a session's own process, which means nothing in a chat.
 const UNLISTED = new Set([
   "background",
   "chrome",
@@ -192,7 +191,6 @@ const save = (key: string, held: { at: number; cwd?: string; list: ClaudeCommand
 
 const newest = (all: Held[]): Held | undefined => maxBy(all, ({ at }) => at);
 
-// A session that never answered, one older than the mod's answer or asleep, gets what its neighbours know.
 const kept = (key: string): ClaudeCommand[] => {
   const own = read(key);
   if (own) return own.list;
@@ -215,13 +213,11 @@ const held = (key: string): SessionCommand[] => {
 const canonical = (name: string): string =>
   Object.entries(ALIASES).find(([, aliases]) => aliases?.includes(name))?.[0] ?? name;
 
-/** Every conversation offers first what the user ran last, wherever they ran it. */
 const use = (name: string): void => {
   Documents.put({ kind: USED, key: USED_KEY, value: { ...usedAt(), [canonical(name)]: Date.now() } });
   Events.publish({ topic: "commands.changed", data: {} });
 };
 
-// A mod from before 0.48.0 hands the ask to Claude as words, so only a session that has given a list is asked.
 const refresh = (key: string): void => {
   if (!read(key)) return;
   void deliver({ key, text: JSON.stringify({ do: "commands" }), canWake: false }).catch((error: unknown) =>
@@ -239,7 +235,6 @@ const answer = (key: string, list: ClaudeCommand[]): void => {
 // The mod reports only under the key its process started on, so a key the process moved to counts that report.
 const heardAt = (key: string): number => Math.max(...Moves.before(key).map((one) => read(one)?.at ?? 0));
 
-// A move that keeps two agents apart records no hop, and the process that made it runs its mod already.
 const carryHeard = ({ from, to }: Moved): void => {
   const at = heardAt(from);
   if (!at) return;

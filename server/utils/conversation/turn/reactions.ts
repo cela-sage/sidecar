@@ -32,7 +32,6 @@ export interface ReactionsDropped {
   why?: string;
 }
 
-/** What an agent has not read yet, as the notes that tell it, up to the newest one. */
 export interface ReactionsOwed {
   notes: QuoteNote[];
   to: number;
@@ -73,7 +72,6 @@ const save = (key: string, value: ChatReactions): void => {
 
 const nameOf = (spot: string, emoji: string): string => `${spot} ${emoji}`;
 
-/** Puts a reaction on or takes it back. One its agent read before is no news when it is given again. */
 const write = ({ about, by, emoji: asked, key, remove = false, spot }: ReactionWrite): boolean => {
   const emoji = emojiOf(asked);
   const kept = all(key);
@@ -115,7 +113,6 @@ const change = (key: string, { next, to }: ReactionsChange): void => {
   if (kept.length) save(key, Object.fromEntries(kept));
 };
 
-/** The agent has read the user's reactions up to this moment. */
 const heard = (key: string, to: number): void => {
   change(key, { next: (one) => ({ ...omit(one, ["missed"]), isHeard: true }), to });
   const names = Object.entries(all(key)).flatMap(([spot, list]) =>
@@ -124,13 +121,11 @@ const heard = (key: string, to: number): void => {
   read.set(key, new Set([...(read.get(key) ?? []), ...names]));
 };
 
-/** What carried them never landed, so the next message does, and `why` says so on each where nothing else tells it. */
 const dropped = (key: string, { to, why }: ReactionsDropped): void => {
   carried.delete(key);
   if (why) change(key, { next: (one) => ({ ...one, missed: why }), to });
 };
 
-/** Sends what the user reacted with by itself, once they leave it alone for a moment, so several go as one. */
 const settled = (key: string, send: () => Promise<void>): void => {
   clearTimeout(going.get(key));
   const later = setTimeout(() => {
@@ -149,7 +144,6 @@ const newestRead = (key: string): string | undefined => {
   return maxBy(heardOnes, ({ at }) => at)?.spot;
 };
 
-/** An agent's reaction, on the newest message the user wrote it, or beside theirs where that is a reaction. */
 const answer = ({ emoji, key }: ReactionAnswer): void => {
   const own = pageOf({ key }).turns.filter(isOwn);
   const last = own.at(-1);

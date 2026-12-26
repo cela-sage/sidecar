@@ -33,7 +33,6 @@ const readOf = (src: string): Read | undefined => {
 const comarkOf = (title: string, body: string): string =>
   `::toggle{title=${title.includes('"') ? `'${title}'` : `"${title}"`}}\n${body}\n::`;
 
-// A toggle written as a details fold, or as comark's ::toggle, is written back in the form it came in.
 export const Toggle = Node.create({
   name: "toggle",
   group: "block",
@@ -49,7 +48,6 @@ export const Toggle = Node.create({
       },
     };
   },
-  // Turning a line into a toggle makes its text the title, over an empty body that takes the caret.
   addCommands() {
     return {
       setToggle:

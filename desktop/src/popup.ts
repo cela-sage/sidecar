@@ -1,6 +1,5 @@
 import type { BrowserWindow } from "electron";
 
-/** A place in the window, as the page measures it. */
 export interface Rect {
   height: number;
   width: number;
@@ -66,5 +65,4 @@ const open = ({ child, url, opener }: Opened): void => {
 
 const close = (id: number): void => popups.get(id)?.win.close();
 
-/** The windows a page opens to sign in, held over the place the app draws for them. */
 export const Popups = { close, open, place, reglue };

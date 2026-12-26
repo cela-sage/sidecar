@@ -2,9 +2,7 @@ import type { ComputedRef, Ref } from "vue";
 import type { CastPlaces, ChartPlaces, DraftDomain, FlowStep, FoldersPlaces, Seat, Size } from "~/utils/project";
 
 export interface StageCastOptions {
-  /** The domains as the stage has them, where one that leaves stays until its ink has run back up. */
   drawn: Ref<DraftDomain[]>;
-  /** The leads whose teams are out, by domain. */
   hung: Ref<Set<string>>;
   room: () => Size;
 }
@@ -12,17 +10,14 @@ export interface StageCastOptions {
 export interface StageCast {
   chart: ComputedRef<ChartPlaces>;
   folders: ComputedRef<FoldersPlaces>;
-  /** How wide the place of one lead is. */
   lane: ComputedRef<number>;
   mark: ComputedRef<Seat & { corner: number }>;
   places: ComputedRef<CastPlaces>;
   running: ComputedRef<CastPlaces>;
-  /** The leads side by side, before one of them is open. */
   voices: ComputedRef<CastPlaces>;
 }
 
 const COVERS_PX = 16;
-// Words do not fill a line to its end.
 const LOOSE = 1.12;
 
 const linesOf = (note: string, width: number): number => {
@@ -30,7 +25,6 @@ const linesOf = (note: string, width: number): number => {
   return wide <= width ? 1 : Math.ceil((wide * LOOSE) / Math.max(1, width));
 };
 
-/** Where everyone stands now, as one answer to the step, the chart and what is open. */
 export const useStageCast = ({ drawn, hung, room }: StageCastOptions): StageCast => {
   const { creation, editor, flow, rules, voices: voice } = $project();
 

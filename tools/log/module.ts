@@ -13,10 +13,7 @@ const Manifest = z.object({ version: z.string() });
 const commitOf = (repo: string): string | undefined =>
   Env.build.commit ?? Git.askSync(repo, "rev-parse", "--short", "HEAD");
 
-/**
- * Gives the log what it needs from a build: which one it is, and where each line of it is written. The window's maps
- * move out of what the server hands out, before Nitro lists those files.
- */
+/** The window's maps move out of what the server hands out, before Nitro lists those files. */
 export default defineNuxtModule({
   meta: { name: "log" },
   setup: (_, nuxt) => {

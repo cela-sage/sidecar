@@ -71,7 +71,6 @@ const watch = (message: unknown): void => {
   child.once("exit", () => over(child, Math.round(performance.now() - from)));
 };
 
-/** Hears what this process writes to its console and how long the commands it runs take, through Node's own channels. */
 const start = (from: LogSource): void => {
   Log.open(from);
   for (const [method, kind] of Object.entries(LINES)) subscribe(`console.${method}`, (args) => hear(kind, args));

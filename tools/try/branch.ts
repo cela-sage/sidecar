@@ -10,7 +10,6 @@ const REF = "refs/sidecar/try";
 
 const subjectOf = (root: string): string => Git.readSync(root, "log", "-1", "--format=%h %s").trim();
 
-/** Puts a pull request or a branch in a checkout of its own. It is kept, so the next one only installs what differs. */
 const fetch = (root: string, asked: string): string => {
   const code = join(Sidecar.home(), "try");
   const pull = PULL.exec(asked)?.[1];
@@ -23,7 +22,6 @@ const fetch = (root: string, asked: string): string => {
 const pnpm = (code: string, ...args: string[]): void =>
   void execFileSync("pnpm", args, { cwd: code, stdio: "inherit" });
 
-/** Builds a commit once, so opening it again takes seconds, and a checkout with changes of its own every time. */
 const build = (code: string): void => {
   const mark = join(code, ".output-check", "commit");
   const commit = Git.askSync(code, "status", "--porcelain") ? undefined : Git.askSync(code, "rev-parse", "HEAD");

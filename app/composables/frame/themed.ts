@@ -3,7 +3,6 @@ import type { MaybeRefOrGetter, TemplateRef } from "vue";
 import type { Theme } from "~/composables/chrome/theme";
 
 export interface ThemedFrameOptions {
-  /** The colour of the agent who drew what the frame holds. */
   who?: MaybeRefOrGetter<string | undefined>;
 }
 
@@ -12,11 +11,9 @@ export interface ThemedFrame {
   isLoaded: Ref<boolean>;
   isSeen: Readonly<Ref<boolean>>;
   onLoad: () => void;
-  /** What the page is first drawn in, since a new address would load it again. */
   theme: Theme;
 }
 
-/** A page of its own drawn in place, in the template's `frame` under its `root`. It loads once seen, and follows the theme. */
 export const useThemedFrame = ({ who }: ThemedFrameOptions = {}): ThemedFrame => {
   const look = useTheme();
   const frame = useTemplateRef<HTMLIFrameElement>("frame");

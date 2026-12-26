@@ -36,8 +36,7 @@ export interface SideZonesPlaceOptions {
   host: HTMLElement;
 }
 
-// Monaco's own peek view does the same: the zone only holds the room, and an overlay widget carries what you click.
-// setValue keeps the zones yet destroys every decoration, and a turn rewriting the file does exactly that.
+// setValue keeps the zones yet destroys every decoration, which a turn rewriting the file does.
 const attach = ({ api, editor }: SideZonesOptions): SideZones => {
   const placed = new Map<string, Placed>();
   const lit = editor.createDecorationsCollection();

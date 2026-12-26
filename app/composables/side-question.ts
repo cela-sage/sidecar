@@ -7,7 +7,6 @@ export interface Screen {
   sessionState: ComputedRef<SessionState>;
 }
 
-/** Never the raw key while anything more human is on hand — the id is the last resort. */
 export const nameOf = (session: LiveSession): string => {
   return session.name || basename(session.cwd) || session.key;
 };

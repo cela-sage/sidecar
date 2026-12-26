@@ -21,17 +21,13 @@ import type { Folder, Ink, Point, Stage } from "@cela/design/film";
 import { toss } from "../film/toss";
 
 export interface GoingHome {
-  /** The ink of a moment, `now` counted from when the lead melts and `closing` from the user's press. */
   render: (now: number, closing: number) => Ink[];
 }
 
 export interface GoingHomeOptions {
-  /** Where the project's lead melts, and how large its drop is. */
   melted: { at: Point; radius: number };
   folders: string[];
-  /** Holds the last screen, whose parts are marked `title`, `lead` and `go`. */
   scene: HTMLElement;
-  /** Where the full stop goes as the next project opens. */
   seatOf: () => { at: Point; size: number } | undefined;
 }
 
@@ -47,14 +43,12 @@ interface Shelved {
   tilt: number;
 }
 
-/** In seconds from when the lead melts. */
 const T = { go: 2.3, lead: 2, leap: 0.22, out: 0.7, stop: 1.6, title: 1.24 };
 const POOL = 92;
 const TILTS = [-7, 5, -3, 6, -5, 4, -6];
 const FALL = 0.36;
 const HOME = 0.6;
 
-/** The lead's ink lets the folders out, falls into the full stop of what the screen says, and goes on to the next project. */
 export const goingHome = (stage: Stage, { folders, melted, scene, seatOf }: GoingHomeOptions): GoingHome => {
   const middle = stage.width / 2;
   const part = (name: string): HTMLElement | undefined =>

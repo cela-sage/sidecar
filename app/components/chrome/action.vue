@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Chip, IconButton, type IconName, Tooltip } from "@cela/design";
 
-// An inset one sits with others inside a single island instead of being an island of its own.
 export type ActionShape = "inset" | "island" | "pill";
 
 const KEYCAP: Record<string, string> = { alt: "⌥", cmd: "⌘", ctrl: "⌃", enter: "↵", esc: "esc", opt: "⌥", shift: "⇧" };
@@ -23,7 +22,6 @@ const capsOf = (keys: string): string =>
     .map((key) => KEYCAP[key.toLowerCase()] ?? key)
     .join("");
 
-// A tip names its keys in braces, "Close · {cmd W}": one key cap goes to the tooltip's kbd, several stay in the words.
 const keys = computed(() => [...tip.matchAll(/\{([^}]+)\}/g)].map(([, one = ""]) => one));
 const kbd = computed(() => (keys.value.length === 1 && keys.value[0] ? capsOf(keys.value[0]) : undefined));
 const words = computed(() =>

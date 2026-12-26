@@ -3,7 +3,6 @@ import { FileKind } from "../../../../shared/utils/file.ts";
 import { ProjectFiles } from "../files.ts";
 
 export interface FoundMedia {
-  /** Code that may draw the project's mark by itself, such as a logo component. */
   drawn: string[];
   films: string[];
   pictures: string[];
@@ -13,7 +12,6 @@ const MOST = { drawn: 10, films: 12, pictures: 40 };
 const MARKS = /brand|icon|logo/i;
 const DRAWS = /\.(?:astro|css|html|[jt]sx|svelte|swift|vue)$/i;
 
-/** The pictures and films in the folders by their full paths, the ones nearest to the top first. */
 const list = async (folders: string[]): Promise<FoundMedia> => {
   const inEach = folders.map(async (folder) =>
     (await ProjectFiles.sources(folder))

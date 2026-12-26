@@ -8,7 +8,6 @@ const {
   picked,
   isAnswering,
 } = defineProps<{
-  /** The question is already said above its options. */
   isBare?: boolean;
   question: Question;
   picked?: string;

@@ -9,9 +9,7 @@ interface Wearer {
 defineProps<{
   failure?: string;
   label: string;
-  /** What is picked, or what a press would pick. */
   line: string;
-  /** Who and what takes the color, the largest first. */
   wearers: Wearer[];
 }>();
 
@@ -36,7 +34,6 @@ defineSlots<{
 </template>
 
 <style scoped>
-/* A chat inside a prompt has one shade for what is raised, so the controls are tinted over the card's own. */
 .card {
   --ink-fill: color-mix(in oklab, var(--ink) 6%, transparent);
 

@@ -67,7 +67,6 @@ const pick = (root: string): DesignSource => {
   };
 };
 
-// A build that runs with this in its environment reads the installed package whatever the setting says.
 const installedEnv = { SIDECAR_DESIGN_INSTALLED: "1" };
 
 export const DesignCheckout = { pick, installedEnv };

@@ -45,7 +45,6 @@ const choose = (option: string): void => {
   @apply flex flex-wrap items-center gap-2;
 }
 
-/* It keeps one width whatever is picked, so Confirm stays where the pointer left it. */
 .field {
   @apply h-auto min-h-8 w-80 py-1.5;
 }

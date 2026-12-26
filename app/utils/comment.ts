@@ -65,10 +65,7 @@ const byLabel = ({
   return { key: `label:${needle}`, label: anchor.label, state: "label", top: anchor.top, weak: false };
 };
 
-/**
- * A thread that cannot be placed is an orphan, never a pin at the top of the page: the artifact
- * was rewritten under it and saying so beats pointing at the wrong paragraph.
- */
+/** A thread that cannot be placed is an orphan, because a pin at the top of the page points at the wrong paragraph. */
 export const anchorThreads = ({ anchors = [], marks = [], threads }: AnchorInput): Anchoring => {
   const orphans: ReviewThread[] = [];
   const found = new Map<string, Pin>();
@@ -102,7 +99,6 @@ export interface StackedNote {
   top: number;
 }
 
-/** Each note keeps the height of its line, and one that would cover the note above goes right under it. */
 export const stackNotes = (notes: StackedNote[]): Map<string, number> => {
   const tops = new Map<string, number>();
   let free = 0;
@@ -114,7 +110,6 @@ export const stackNotes = (notes: StackedNote[]): Map<string, number> => {
   return tops;
 };
 
-/** A comment on a page and what came back, as the chat draws them. */
 export const noteBlocksOf = ({ body, by, id, replies }: ReviewThread): ConversationBlock[] =>
   [{ body, by, id }, ...replies].map((one) =>
     ConversationBlocks.bareOf({ id: one.id, isMine: one.by === "user", text: one.body }),

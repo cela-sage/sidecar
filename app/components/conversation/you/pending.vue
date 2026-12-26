@@ -4,7 +4,6 @@ import type { PromptSent } from "~/stores/composer/delivery";
 
 const { isArriving, sent } = defineProps<{ isArriving: (one: PromptSent) => boolean; sent: PromptSent[] }>();
 
-// A reaction on its way already shows on its bubble, so a message that is only one draws nothing.
 const shown = computed(() =>
   sent
     .map((one) => ({ ...one, isNew: isArriving(one), text: QuoteReactions.without(one.text) }))

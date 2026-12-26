@@ -6,7 +6,6 @@ const sidecar = $sidecar();
 const keys = ref<string[]>([]);
 const stage = useTemplateRef<HTMLDialogElement>("stage");
 
-// Sidecar itself closes here, so Chief of Staff shuts their eyes with everyone else.
 const agents = computed(() =>
   keys.value.map((key) => {
     const { agent, presence, seat, ...session } = sidecar.sessionOf(key) ?? {};

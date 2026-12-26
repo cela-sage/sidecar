@@ -51,7 +51,6 @@ const boxOf = ({ x, y, width, from }: Message): Box => {
   return { left: left - PAD, top: y - 18, width: width + 2 * PAD };
 };
 
-// A message is on for its turn, and the last one stays a little longer, because it is the one that waits for you.
 const turnOf = (name: string, stay: number): string => `
 @keyframes ${name} { 0% { opacity: 1; transform: scale(0); } ${at(GROW)}, ${at(stay)} { opacity: 1; transform: none; } ${at(stay + FADE)}, 100% { opacity: 0; transform: none; } }
 @keyframes ${name}-words { 0%, ${at(stay + FADE)}, 100% { opacity: 1; } ${at(GROW / 4)}, ${at(stay)} { opacity: 0; } }`;
@@ -68,7 +67,6 @@ export const MESSAGE_STYLE = `
 .gaze { animation: ${LOOP}s ${EASE} infinite; }${turnOf("turn", APART)}${turnOf("last", 2 * APART)}
 @media (prefers-reduced-motion: reduce) { .message, .words, .gaze { animation: none; } }`;
 
-/** The words of a message on its line, and the bubble they grow into from the corner next to whoever says it. */
 export const messageSvg = ({ message, index, isLast }: MessageOptions): string => {
   const { text, by, way, x, y, from = "" } = message;
   const { left, top, width } = boxOf(message);
@@ -84,7 +82,6 @@ export const messageSvg = ({ message, index, isLast }: MessageOptions): string =
   ].join("");
 };
 
-/** How a face's eyes follow the messages, turning to each one as it grows. */
 export const gazeOf = ({ face: { x, y }, name, messages }: GazeOptions): string => {
   const looks = messages.map((message) => {
     const { left, top, width } = boxOf(message);

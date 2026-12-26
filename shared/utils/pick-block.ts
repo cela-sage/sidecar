@@ -9,7 +9,6 @@ export interface PickThreadRef {
   slug: string;
 }
 
-/** The markup the block carries, so the card can list exactly what is sent. */
 const htmlOf = (pick: ElementPick): string => clip(pick.html, HTML_MAX);
 
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");

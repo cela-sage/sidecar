@@ -23,7 +23,6 @@ const demand = ({ who }: Caller): void => {
   throw new Refusal(`only the Accountable Lead, the Domain Lead or ${SidecarConfig.user()} sets an allocation`, 2);
 };
 
-/** Moves the line a conversation compacts at, in the middle of its turn too, since what answers its figures is that line. */
 const give = (allocation: Allocation): void => {
   Seats.allocate(allocation);
   UsageStore.askAgain(allocation.key);

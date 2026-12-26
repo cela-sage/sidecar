@@ -18,7 +18,6 @@ import { HelperStore } from "./store.ts";
 
 export interface HelperPost extends Pick<ChannelPost, "attached" | "by" | "text" | "thread"> {
   room: string;
-  /** The little one that hears it. */
   to?: string;
 }
 
@@ -40,7 +39,6 @@ const answered = new Map<string, number>();
 const of = ({ id, room }: Pick<Helper, "id" | "room">): ChannelPost[] =>
   [...ChannelSync.refold(room).posts.values()].filter((one) => one.id === id || one.thread === id);
 
-/** What a little one texted since anybody else last wrote, or its last message where that is nothing. */
 const newestOf = (helper: Helper, key: string): string[] => {
   const posts = of(helper);
   const told = posts.slice(posts.findLastIndex(({ by }) => by !== key) + 1);
@@ -61,7 +59,6 @@ const post = ({ room, to, ...said }: HelperPost): ChannelPost => {
   return read(room, ChannelStore.append(room, { kind: "post", mentions, ...said }).id);
 };
 
-/** Marks whether the little one took the words, as any channel marks who a post reached. */
 const reached = ({
   room,
   id,
@@ -78,7 +75,6 @@ const reached = ({
   return read(room, id);
 };
 
-/** What a little one texts the user lands in its thread, which is all that stays of it. */
 const text = async ({ helper, key, text: words, attached = [] }: HelperMessage): Promise<void> => {
   const files = await HelperFiles.kept(helper, attached);
   post({
@@ -90,7 +86,6 @@ const text = async ({ helper, key, text: words, attached = [] }: HelperMessage):
   });
 };
 
-/** Its emoji goes on the newest message the user wrote in its thread. */
 const react = ({ helper, key, emoji }: HelperReaction): void => {
   const last = of(helper).findLast((one) => one.by === "YOU");
   if (!last) throw new Refusal("the user has written nothing here yet, so there is no message to react to", 2);
@@ -98,11 +93,9 @@ const react = ({ helper, key, emoji }: HelperReaction): void => {
   ChannelSync.changed(helper.room);
 };
 
-// One that was just started or written to is idle for a moment before its turn begins.
 const STILL_AFTER_MS = 60_000;
 const WORKS = new Set<TurnKind | undefined>(["acting", "message", "narration"]);
 
-/** One that ends its turn with no message is still heard, through its last words. */
 const closed = async (helper: Helper, key: string): Promise<void> => {
   const answer = LiveTurns.recent(key).findLast(({ kind }) => kind === "answer");
   if (!answer || answered.get(key) === answer.at || answer.text.trim() === MessageTool.DONE) return;
@@ -112,7 +105,6 @@ const closed = async (helper: Helper, key: string): Promise<void> => {
 
 const newest = new Map<string, LiveTurned>();
 
-/** Its turn is over with the job not done, so it waits for the user, unless something it started still runs. */
 const rest = async (id: string, key: string): Promise<void> => {
   const last = newest.get(key);
   const runs = await Background.leftOf(key);
@@ -121,7 +113,6 @@ const rest = async (id: string, key: string): Promise<void> => {
   HelperStore.move(helper, { event: runs ? "resumed" : "stopped", runs });
 };
 
-/** Follows its turns. */
 const heard = async (turned: LiveTurned): Promise<void> => {
   const { key, turns } = turned;
   const helper = HelperStore.byKey(key);
@@ -137,7 +128,6 @@ const heard = async (turned: LiveTurned): Promise<void> => {
 const isStill = (session: LiveSession): boolean =>
   isIdle(session) && Date.now() - (session.lastActive ?? 0) > STILL_AFTER_MS;
 
-/** Looks at what no turn tells: a process that is gone, and an end that came while Sidecar did not listen. */
 const settle = async (): Promise<void> => {
   const online = new Map(
     liveSessions({ scope: "live" }).flatMap((one) => (one.presence === "online" ? [[one.key, one]] : [])),

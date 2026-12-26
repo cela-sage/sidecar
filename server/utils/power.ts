@@ -9,7 +9,6 @@ const setAwake = ({ isOn }: ConfigSwitch): void => {
   Events.publish({ topic: "settings.changed", key: "", data: {} });
 };
 
-/** Tells whether the Mac is to stay awake, now and after each change of the settings, and answers with how to stop. */
 const follow = (tell: (now: ConfigSwitch) => void): (() => void) => {
   tell(awake());
   return Events.follow(["settings.changed"], () => tell(awake()));

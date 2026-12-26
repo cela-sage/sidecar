@@ -37,7 +37,6 @@ interface Early {
 const isSameLogo = (one: Branded, other: Branded): boolean =>
   one.image === other.image && isEqual(one.folders, other.folders);
 
-/** The look at the logo of the project that is being set up, which is over before anyone sees its lead. */
 let early: Early | undefined;
 
 const promptOf = async ({ name, folders, image }: Branded): Promise<string> => {
@@ -74,7 +73,6 @@ const colorOf = async (project: Branded): Promise<LeadColor | undefined> => {
   return color;
 };
 
-/** Looks for the color while the project is still being set up. What fails there is looked for again once it is made. */
 const prepare = (project: Branded): void => {
   const color = colorOf(project);
   void color.catch(() => undefined);
@@ -93,7 +91,6 @@ const keep = (key: string, lead: ProjectLead): void => {
   Events.publish({ topic: "projects.changed", key: "", data: {} });
 };
 
-/** Gives a project's lead the color of its logo, which Claude looks for in its folders. */
 const paint = limitAsync(async (project: Project): Promise<void> => {
   const color = await found(project).catch((error: unknown) =>
     console.error(`[look] no color found for the lead of ${project.key}`, error),
@@ -102,7 +99,6 @@ const paint = limitAsync(async (project: Project): Promise<void> => {
   if (color && lead) keep(project.key, { ...lead, color });
 }, AT_ONCE);
 
-/** Puts what the user picked on a lead. Auto takes the pick off, and has Claude look at the logo again where there was none. */
 const wear = (key: string, given: GivenColor): void => {
   const project = Projects.find(key);
   if (!project?.lead) throw new Refusal(`no project '${key}'`, 2);
@@ -121,7 +117,6 @@ const nameFor = ({ token }: Pick<Project, "token">): string => {
   return picked;
 };
 
-/** Names every lead that has no name yet, and looks for the color of each that has none. */
 const settle = (): void => {
   for (const project of Projects.list()) if (!project.lead) Projects.setLead(project.key, { name: nameFor(project) });
   Faces.settleLeads();

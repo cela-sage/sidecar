@@ -11,7 +11,6 @@ export interface StagePlay {
   kind: StageFilm;
   make: StageShowing["make"];
   onEnd?: () => void;
-  /** The faces that are hidden before the film draws its first picture, by name. */
   veiled?: string[];
 }
 
@@ -22,7 +21,6 @@ export interface StagePlayer {
   showing: Readonly<ShallowRef<StageShowing[]>>;
 }
 
-/** Plays one film after another over the stage, where the last picture of one stays until the next has drawn its first. */
 export const useStagePlayer = (scene: () => HTMLElement | undefined): StagePlayer => {
   const { flow } = $project();
   const showing = shallowRef<StageShowing[]>([]);

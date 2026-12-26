@@ -43,7 +43,6 @@ const isTypingKey = (event: KeyboardEvent): boolean =>
   !event.altKey &&
   (event.key.length === 1 || event.key === "Backspace" || event.key === "Enter");
 
-// A thread is placed by its quote and then by its section's label, which an h1 or h2 opens, as on the read page.
 const piecesOf = (view: Editor): Piece[] => {
   const pieces: Piece[] = [];
   const add = (piece: Omit<Piece, "key">): void =>
@@ -101,7 +100,6 @@ const offerOf = (view: Editor): CommentOffer | undefined => {
   return { end: { bottom, left, right, top }, spot: spotOf({ hit: hitOf(piece), owner: owner(), quote }) };
 };
 
-// ⌘⇧K notes the selection, or the block the caret is in, so a drawing or a card a selection cannot reach takes a note too.
 const note = (event: KeyboardEvent): boolean => {
   if (isTypingKey(event)) artifact.isTyping = true;
   if (kOf(event) !== "comment") return false;
@@ -140,7 +138,6 @@ useEventListener(window, "pointermove", () => {
   artifact.isTyping = false;
 });
 
-// The toolbar's Comment and ⌘⇧K offer the selection and take it in the same step, so both open one note box and no chip shows.
 const noteHere = (): void => {
   const view = editor.value;
   const at = view && offerOf(view);
@@ -194,7 +191,6 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply sticky top-0 z-10 bg-canvas px-6 py-2;
 }
 
-/* In the middle while that leaves the inset clear, else as far from the end as the inset asks, less the page's own padding. */
 .document {
   @apply relative ms-auto me-[max(0px,calc((100%-var(--page-w))/2),calc(var(--inset)-var(--spacing)*16))] flex max-w-(--page-w) flex-col px-16 py-8;
 }
@@ -207,7 +203,6 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply flex flex-col gap-2 ink-text-body-lg outline-none;
 }
 
-/* The page's type stops at a block's own drawing, such as a card, which draws the way the chat draws it. */
 .page :deep(.tiptap h1:not([data-drawing] *)) {
   @apply m-0 ink-text-title font-medium;
 }
@@ -285,7 +280,6 @@ defineExpose({ element: (): HTMLElement | undefined => root.value ?? undefined, 
   @apply flex min-w-0 flex-col gap-2;
 }
 
-/* A toned word takes the colour the ticket editor gives it. */
 .page :deep(.tiptap span[data-tone="error"]) {
   @apply text-danger;
 }

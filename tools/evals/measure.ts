@@ -10,7 +10,6 @@ export interface Check {
 const HEARD = "the user gets a message or a reaction";
 const ROOM: Room = { messages: 3, words: 60 };
 const CLOSING_WORDS = 12;
-// The whole of a card or a fence, whose words are drawn and not read as a text.
 const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
 const DRAWING = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
 const OWN_LOOK =
@@ -23,7 +22,6 @@ const TYPED_BY_NOBODY =
 
 const wordsOf = (text = ""): number => text.replace(DRAWN, "").match(/[\p{L}\p{N}][\p{L}\p{N}'’.:-]*/gu)?.length ?? 0;
 
-// A link shows its words and hides its address, so only the words count.
 const readOf = (texted: Texted[]): string =>
   texted.map(({ text = "" }) => text.replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "")).join("\n\n");
 
@@ -36,7 +34,6 @@ const found = (pattern: RegExp, text: string): string | undefined => {
 
 const isNod = ({ heard: said }: Moment): boolean => QuoteReactions.isAlone(said);
 
-/** The rule that is broken whatever else is good: a user who wrote words always gets a message or a reaction. */
 const heard = (moment: Moment, texted: Texted[]): Check[] => {
   if (moment.by || isNod(moment)) return [];
   const isHeard = texted.some(({ text, attached, react }) => text || attached?.length || react?.length);
@@ -79,7 +76,6 @@ const texts = (moment: Moment, texted: Texted[]): Check[] => {
 const isText = ({ kind }: Act): boolean => kind === "texted";
 const isWork = ({ kind }: Act): boolean => kind === "worked";
 
-// One message at most is a hello, which has nothing to add when the work turns up nothing.
 const work = (moment: Moment, acts: Act[]): Check[] => {
   const starts = acts.findIndex(isWork);
   if (starts < 0) return [check("it does the work", "it did none of it")];

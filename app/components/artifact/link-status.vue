@@ -76,7 +76,6 @@ onScopeDispose(() => clearTimeout(dwell));
 </template>
 
 <style scoped>
-/* Sized by its content in both states, which interpolate-size lets the width ease between. */
 .status {
   @apply pointer-events-none absolute bottom-[calc(var(--float-clear,0px)_+_--spacing(2))] left-2 z-29 flex w-fit max-w-[min(--spacing(150),calc(100%_-_--spacing(4)))] flex-col overflow-hidden rounded-lg border border-line bg-surface transition-[width,border-radius,box-shadow] duration-base ease-out motion-reduce:transition-none;
   interpolate-size: allow-keywords;
@@ -86,7 +85,6 @@ onScopeDispose(() => clearTimeout(dwell));
   @apply w-80 rounded-lg shadow-float;
 }
 
-/* A 0fr row opening to 1fr is the one height transition that needs no measuring. */
 .grow {
   @apply grid grid-rows-[0fr] transition-[grid-template-rows] duration-base ease-out motion-reduce:transition-none;
 }
@@ -127,7 +125,6 @@ onScopeDispose(() => clearTimeout(dwell));
   @apply line-clamp-2 ink-text-caption text-ink-secondary;
 }
 
-/* The head gives way first and the tail never does, so a long link is cut in the middle with its file name in view. */
 .address {
   @apply flex min-w-0 px-2 py-1 ink-text-meta-strong whitespace-pre text-ink-secondary;
 }

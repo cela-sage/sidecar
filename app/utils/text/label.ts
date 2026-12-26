@@ -23,7 +23,6 @@ export const sizeLabel = (bytes: number): string => {
   }).format(bytes / from);
 };
 
-// A tag is as wide as its words, so a long name is cut here at a word, never by the tag's box.
 export const cutAtWord = (text: string, most = 36): string => {
   if (text.length <= most) return text;
   const space = text.lastIndexOf(" ", most);
@@ -37,7 +36,6 @@ export const basename = (path: string): string => {
 
 export const capital = (text: string): string => upperFirst(text);
 
-/** Slugs are the fallback when an artifact carries no title of its own. */
 export const deslug = (slug: string): string => {
   const words = slug.replace(/[-_]+/g, " ").trim();
   return capital(words) || slug;
@@ -50,16 +48,13 @@ export interface PastLineOptions {
   size?: string;
 }
 
-// A past conversation reads its facts in one order wherever it is listed: how long ago, its branch, then its folder.
 export const pastLine = ({ at, branch, folder, size }: PastLineOptions): string =>
   [When.age(at), branch, size, folder].filter(Boolean).join(" · ");
 
-/** "user" is the seed's own word for the person at the keyboard; the design shows the author as YOU. */
 export const authorOf = (by: string): string => {
   return by === "user" ? "you" : by;
 };
 
 const COUNTS = "No One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve".split(" ");
 
-/** A count that opens a sentence, in words as far as twelve. */
 export const countWord = (count: number): string => COUNTS[count] ?? String(count);

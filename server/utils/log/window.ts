@@ -2,7 +2,6 @@ import { dirname, join } from "node:path";
 import { Log, LogPlaces } from "../../../lib/log/index.ts";
 import type { LogFact, LogFrame, WindowEntry, WindowFact } from "../../../shared/types/log.ts";
 
-// The build keeps the maps of the window's files beside the server, out of what it hands out.
 const mapsHome = (): string => join(dirname(dirname(process.argv[1] ?? "")), "maps");
 
 const placedOf = (frames: LogFrame[]): ReturnType<typeof LogPlaces.of> =>

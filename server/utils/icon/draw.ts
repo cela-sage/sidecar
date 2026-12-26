@@ -9,10 +9,8 @@ import { IconStrokes, type IconStroke } from "./strokes.ts";
 
 const Asked = z.object({
   told: z.string().trim().min(1).max(1000),
-  /** What the icon stands for, such as the project's name. */
   name: z.string().default(""),
   now: FaceIcon.Shape.optional(),
-  /** They saw the one now and want another. */
   isAgain: z.boolean().optional(),
 });
 
@@ -121,13 +119,11 @@ const drawn = async (asking: IconAsking): Promise<string> => {
   return icon;
 };
 
-/** Has Claude draw what is told by Ink's rules, once more when the first drawing breaks one, and gives the icon as its path. */
 const draw = (asking: IconAsking): Promise<string> =>
   drawn(asking).catch((error: unknown) => {
     throw new Refusal(`the icon was not drawn: ${errorText(error)}`);
   });
 
-/** Draws it where someone is watching, who sees each line as it comes. */
 const show = async (asking: Required<IconAsking>): Promise<void> =>
   asking.onLine({ icon: await draw(asking), kind: "drawn" });
 

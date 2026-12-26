@@ -11,7 +11,6 @@ export interface FacePlaceLook {
 
 export interface FacePlaces {
   go: (place: FacePlace) => void;
-  /** The place the pane is at, none for a page, and the one it was at while it closes. */
   here: ComputedRef<FacePlace | undefined>;
   places: ComputedRef<FacePlace[]>;
 }
@@ -38,7 +37,6 @@ export const useFacePlaces = (): FacePlaces => {
     }),
   );
 
-  // A pane too narrow for the list beside the file shows the list, since a file is reached from it.
   const go = (place: FacePlace): void => {
     if (place === "git") view.tab = "git";
     if (place === "changes") view.tab = "ledger";

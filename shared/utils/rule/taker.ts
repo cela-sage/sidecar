@@ -13,7 +13,6 @@ const isNamed = (text: string, name: string): boolean => {
   return new RegExp(`(?<!${LETTER})${word}(?!${LETTER})`, "u").test(text);
 };
 
-/** Who a line leaves its work to: the name in brackets at its end, else the only one its words name. */
 const of = (text: string, names: string[]): string | undefined => {
   const last = LAST.exec(text)?.[1];
   if (last && names.includes(last)) return last;

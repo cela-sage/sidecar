@@ -47,7 +47,6 @@ const wordsOf = ({ file: { slug }, thread }: Omit<Climbing, "caller">): string =
   ].join("\n");
 };
 
-/** Hands what a Domain Lead can't settle to its Project Lead, and says whether it got there. */
 const climb = async ({ caller, file, thread }: Climbing): Promise<boolean> => {
   const { project } = file.task;
   if (caller.who !== "DL" || !caller.key || !project) return false;
@@ -74,7 +73,6 @@ const escalate = async ({ kind: asked, text, options, quote, ...rest }: Escalate
   };
 };
 
-// Only the user decides, from a terminal or through an agent they told, so the answer reaches the asker as theirs with no author line.
 const HIS = { isHis: true } as const;
 
 const settledOf = async (decided: Decided, sender: Parameters<typeof TaskAsks.tell>[1]): Promise<LaneDecided> => ({
@@ -113,5 +111,4 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
   return settledOf(TaskAsks.decide({ given, caller, answer, ...more }), HIS);
 };
 
-/** A question on its way up, as the CLI asks it, judges it and settles it. */
 export const ClimbCli = { decide, escalate, judge };

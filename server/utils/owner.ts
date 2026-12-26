@@ -62,7 +62,6 @@ const held = (ms: number): OwnerRefusal => ({
   why: `because you said no to the same ask less than ${Math.ceil(ms / 60_000)} minutes ago`,
 });
 
-// An agent told no could ask again at once, or reworded, so a no holds what it named as the same ask and raises no prompt.
 const refusalOf = async ({ reason, held: ask }: OwnerAsk): Promise<OwnerRefusal | undefined> => {
   const ms = Env.owner.heldMs;
   const at = ask ? saidNo.get(ask) : undefined;
@@ -77,15 +76,12 @@ const refusalOf = async ({ reason, held: ask }: OwnerAsk): Promise<OwnerRefusal 
   return refusal;
 };
 
-/** Lets an agent ask again for what it was told no, once the user writes to it. */
 const release = (key: string): void => {
   for (const ask of saidNo.keys()) if (ask.startsWith(`${key}\n`)) saidNo.delete(ask);
 };
 
-/** What an agent is told of a prompt that brought no yes. */
 const told = ({ kind }: OwnerRefusal): string => TOLD[kind](SidecarConfig.user());
 
-/** Asks for an agent, whose refusal says in words what became of the ask. */
 const demand = async (ask: OwnerAsk): Promise<void> => {
   const refusal = await refusalOf(ask);
   if (refusal) throw new Refusal(told(refusal), 2);

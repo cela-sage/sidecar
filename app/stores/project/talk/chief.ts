@@ -11,23 +11,18 @@ export interface ChiefExchange {
 }
 
 export interface ChiefAsked {
-  /** The domain whose lead is open, whom words that name nobody are about. */
   on?: string;
   signal: AbortSignal;
-  /** The last of what the two of them said before it. */
   talk: ChiefExchange[];
   told: string;
 }
 
-/** What is said back. One that asks something holds what answers it, or nothing when any words do. */
 export interface ChiefAnswer {
   text: string;
-  /** The words did not reach anyone, so they are back in the prompt. */
   isLost?: boolean;
   replies?: Reply[];
 }
 
-// What Chief of Staff offers to press is said back in the user's own words, and a question can come with nothing to press.
 const spoken = ({ replies: offers = [], text }: Extract<ChiefLine, { kind: "say" }>): ChiefAnswer => {
   const isAsking = offers.length > 0 || text.endsWith("?");
   return { text, ...(isAsking ? { replies: offers.map((say): Reply => ({ pace: "typed", say })) } : {}) };
@@ -36,7 +31,6 @@ const spoken = ({ replies: offers = [], text }: Extract<ChiefLine, { kind: "say"
 const DONE = "there you go";
 const DOING_MS = 900;
 
-/** Chief of Staff on a project that is being set up, who does what it is asked and says so. What it is doing stays up long enough to be read. */
 export const $chiefTalk = defineStore(() => {
   const editor = $editor();
   const acts = $acts();
@@ -48,7 +42,6 @@ export const $chiefTalk = defineStore(() => {
   );
   const saying = computed(() => (acts.doing ? paced.value : undefined));
 
-  /** Takes back what it said it was doing. */
   const quiet = (): void => {
     acts.doing = undefined;
   };
@@ -94,7 +87,6 @@ export const $chiefTalk = defineStore(() => {
     return spoke.length === 1 ? { text: DONE, ...answer, ...spoke[0] } : answer;
   };
 
-  /** Puts up the logo that the folders hold under such a name, and looks further where they hold none. */
   const findLogo = async (asked: ChiefAsked): Promise<ChiefAnswer | undefined> =>
     (await acts.findLogo(asked.signal)) ? { text: "found it 👌" } : ask(asked);
 

@@ -4,7 +4,6 @@ import { capital } from "../../text/label.ts";
 export interface ToolCalled {
   did: string;
   doing: string;
-  /** What it was done to, in words, or nothing where only its argument says it. */
   what: string;
 }
 
@@ -50,9 +49,7 @@ const BRANDS = new Map(
     .map((name): [string, string] => [name.toLowerCase(), name]),
 );
 
-// What a thing has many of reads as "the comments on an issue" and never as "the issue comments".
 const PARTS = new Set(["attachments", "comments", "files", "labels", "replies", "reviews"]);
-// Past one of these a name tells how it is done.
 const HOW = new Set(["by", "for", "from", "using", "via", "with"]);
 
 const IDENTIFIER = /^(?=.{16,}$)[0-9a-f]+(-[0-9a-f]+)+$/i;
@@ -76,7 +73,6 @@ const thingOf = (words: string[]): string => {
   return isMany(last) ? `the ${said(words)}` : oneOf(words);
 };
 
-/** A tool by what it does, "Reading" with "a Jira issue", or its name in words where that tells nothing. */
 const of = (tool: string): ToolCalled | undefined => {
   const own = OWN.get(tool);
   if (own || !tool.startsWith("mcp__")) return own;

@@ -12,7 +12,6 @@ const PROMPT_MARK = Buffer.from('"type":"user"');
 
 export interface ConversationPage {
   before?: number;
-  /** Where the live turns go on from this page. */
   cursor: string;
   turns: ConversationTurn[];
 }
@@ -45,7 +44,6 @@ const closed = (turns: ConversationTurn[]): ConversationTurn[] => {
   return turns;
 };
 
-// A page starts on a prompt so the rows it pairs stay together, and a prompt the whole read hides as an echo starts none.
 export const pageOf = ({ key, before }: PageQuery): ConversationPage => {
   const ref = transcriptOf(key);
   const cursor = LiveTurns.cursor();

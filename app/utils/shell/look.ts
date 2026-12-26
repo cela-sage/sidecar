@@ -1,7 +1,6 @@
 import type { ShellRun, ShellState } from "~~/shared/types/shell";
 import { ShellRow, type ShellOutput } from "~~/shared/utils/shell";
 
-/** A command as its rows in the transcript tell it. */
 export interface ShellShown {
   command?: string;
   ms?: number;
@@ -17,7 +16,6 @@ export interface ShellLook {
 
 export interface ShellLookOf {
   run: ShellRun;
-  /** Who gets what it prints. */
   name: string;
   now: number;
 }
@@ -25,7 +23,6 @@ export interface ShellLookOf {
 interface Ended {
   exit: number;
   ms?: number;
-  /** Who has what it printed by now. */
   name?: string;
 }
 

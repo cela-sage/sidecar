@@ -37,13 +37,11 @@ const { foldUp, holder, isMoving, unfold } = useThreadGrowth({
   @apply relative z-1;
 }
 
-/* Both stand on the same foot, and the chat keeps its place and its words under the thread. */
 .prompt[data-holder="thread"] .chat,
 .prompt[data-holder="chat"] .thread {
   @apply absolute inset-x-0 bottom-0;
 }
 
-/* Until its words are read the thread is there for the keys alone. */
 .prompt[data-holder="thread"][data-moves="false"] .chat,
 .prompt[data-holder="chat"][data-moves="false"] .thread {
   @apply opacity-0;

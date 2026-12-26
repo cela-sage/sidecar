@@ -18,7 +18,6 @@ const Launched = z.object({
   title: z.string().optional(),
 });
 
-/** Stands a sleeping process in for each agent a test copy would start, so it shows as online, and only a Project Lead answers. */
 const standIn = ({ code, config }: StandIn): { hear: (line: string) => void; stop: () => void } => {
   const stops: (() => void)[] = [];
   const hear = (line: string): void => {

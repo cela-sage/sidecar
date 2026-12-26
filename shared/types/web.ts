@@ -1,5 +1,4 @@
 export interface WebOpenReply {
-  /** Made by this open, rather than an artifact of the conversation already showing the address. */
   isNew: boolean;
   slug: string;
   url: string;
@@ -11,9 +10,7 @@ export interface WebTrail {
   urls: string[];
 }
 
-/** What Sidecar holds of the user's Chrome, as the shell knows it. */
 export interface ChromeCopy {
-  /** Whether a page that wants a sign-in may still ask for the cookies, which it does until one yes or one no. */
   canAsk: boolean;
   copiedAt?: number;
   isChromeHere: boolean;

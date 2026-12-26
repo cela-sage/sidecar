@@ -46,14 +46,14 @@ const hide = (key: string): void => {
   TurnBus.edge(key, { compact: false, at: Date.now() });
 };
 
-/** Shows a conversation as compacting. A conversation closed meanwhile never says it is over, so it shows for a few minutes at most. */
+/** A conversation closed meanwhile never says it is over, so it shows for a few minutes at most. */
 const show = (key: string): void => {
   hide(key);
   shown.set(key, setTimeout(hide, Env.context.compactMs, key).unref());
   TurnBus.edge(key, { compact: true, at: Date.now() });
 };
 
-/** It has compacted, and where the login keeps Sidecar's mod from hearing that, the transcript has the messages' size and a breakdown the rest. */
+/** Some logins keep the mod from hearing a compaction, and then the transcript has the messages' size and a breakdown the rest. */
 const land = async (key: string): Promise<void> => {
   const path = transcriptOf(key)?.path;
   if (!path) return;

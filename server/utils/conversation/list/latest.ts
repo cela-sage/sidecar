@@ -24,15 +24,12 @@ const SENT: Record<MessageAttachment["kind"], string> = {
 
 interface Heard {
   latest?: LatestMessage;
-  /** Words that may still turn out to be a remark on the way to the next step. */
   remark?: LatestMessage;
-  /** Nothing was done since the last message, so words after it only close the turn. */
   isTold?: boolean;
 }
 
 interface Known {
   heard: Heard;
-  /** The size of the transcript it was read from, until the mod tells what comes after. */
   size?: number;
 }
 
@@ -49,7 +46,6 @@ const wordlessOf = ([first, ...rest]: MessageAttachment[] = []): string => {
   return rest.length ? `Sent ${rest.length + 1} things` : SENT[first.kind];
 };
 
-// The answers of a question are buttons, so its line says only what comes before them.
 const saidOf = (text: string): string =>
   Plain.of(text.replace(QUESTION, (_, asked: string) => asked.replace(CHOICE, ""))) || Plain.of(text);
 
@@ -94,5 +90,4 @@ const of = ({ key, path, size }: TranscriptRef): LatestMessage | undefined => {
   return newestOf(heard);
 };
 
-/** The newest message of a conversation, told by the mod and read from the transcript only for one it has told nothing of. */
 export const Latest = { forget: ({ path }: LivePlace): void => void known.delete(path), hear, of };

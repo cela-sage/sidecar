@@ -29,7 +29,6 @@ const fitOf = ({ isSvg, natural, window }: { isSvg: boolean; natural: Size; wind
   return isSvg ? scale : Math.min(scale, 1);
 };
 
-// A picture that fits its window has nothing to pan, so it stays in the middle.
 const held = ({ pan, shown, window }: { pan: Point; shown: Size; window: Size }): Point => {
   const slack = (shown.width - window.width) / 2;
   const middle = centreOf(window).y;

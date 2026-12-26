@@ -55,7 +55,6 @@ const reasonOf = (error: unknown): string => {
   return `${error.message}: ${said}`;
 };
 
-// A broken connection or a busy GitHub gets two more tries, and a refusal such as a lost login gets none.
 const retrying = ({ error, retriesLeft, retryDelay }: RetryContext): boolean => {
   if (error instanceof Refused && error.status < 500 && error.status !== 429) return false;
   log.warn(

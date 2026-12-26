@@ -11,13 +11,11 @@ import { LeadBriefs } from "./brief.ts";
 import { LeadSheets } from "./sheet.ts";
 
 interface Job {
-  /** What the lead runs. */
   runs: string;
   signal?: AbortSignal;
 }
 
 export interface Sketching extends Job {
-  /** What it wears, which the user's words can be about. */
   now?: Omit<Drawing, "id">;
   offered?: string[];
   onDrawing: (drawing: Drawing, awaited: number) => void;
@@ -88,7 +86,6 @@ const looked = async ({ color, drawings, runs, signal }: Reviewing): Promise<str
   }
 };
 
-/** Sprout sees its own drawings and draws the weak ones again. Where that fails, they stay as they are. */
 const review = async (asked: Reviewing): Promise<Reviewed> => {
   const { drawings, signal } = asked;
   const answer = await looked(asked).catch((error: unknown) => {

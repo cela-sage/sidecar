@@ -8,11 +8,9 @@ export interface TicketAct {
 
 export interface TicketAsk {
   acts: TicketAct[];
-  /** What the presses answer, where nobody has just said it. */
   line: string;
 }
 
-/** What the open ticket can be answered with instead of words. While it is returning, the next words say what to change. */
 export const $acts = defineStore(() => {
   const ticket = $ticket();
   const talk = $talk();

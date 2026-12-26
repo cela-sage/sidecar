@@ -11,7 +11,7 @@ async function noteOf($: EngineInterface, api: string): Promise<SeatTexts | unde
   return seatTextsOf(JSON.parse(said ?? "null"));
 }
 
-/** Hands over the rules this conversation lacks or holds an older copy of, before its turn begins, since a row added later misses the first request. */
+/** A row added later misses the first request, so the rules go in before the turn begins. */
 export async function tellRules($: EngineInterface, api: string): Promise<void> {
   const note = await noteOf($, api);
   if (!note?.texts.length) return;

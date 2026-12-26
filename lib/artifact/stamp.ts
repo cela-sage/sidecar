@@ -98,7 +98,6 @@ const ids = ({ id, was }: StampFields): Pick<ArtifactTask, "id" | "was"> => ({
   ...(was ? { was: was.split(",").map((one) => one.trim()) } : {}),
 });
 
-// A task with no project is unassigned whatever its state line says.
 const task = (stamped: StampFields): ArtifactTask | undefined => {
   const { domain, emoji, icon, kind, lead, project, state } = stamped;
   const parsed = STATE.safeParse(state);

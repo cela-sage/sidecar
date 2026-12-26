@@ -9,5 +9,4 @@ const color = (name: string, theme: Theme): string => {
   return found;
 };
 
-/** Ink's own values, for a picture that the server draws. */
 export const InkTokens = { color };

@@ -12,5 +12,4 @@ export type { Move } from "./open";
 export { readingPace } from "./pace";
 export { RISE, type Rise } from "./rise";
 
-/** The liquid films of a project as it is made and as it goes, each drawn over the screen it ends as. */
 export const ProjectFilms = { create, domains, lead, leave, name, open, reading, rise, teams };

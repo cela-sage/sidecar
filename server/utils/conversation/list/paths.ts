@@ -25,7 +25,6 @@ export const jobsHome = (): string => {
   return join(configRoot(), "jobs");
 };
 
-// One file per session, `session-<key>`, holding artifact slugs a line at a time.
 export const artifactListsHome = (): string => {
   return join(configRoot(), "artifacts");
 };
@@ -42,7 +41,6 @@ export const conversationsHome = (): string => {
   return join(Sidecar.home(), "conversations");
 };
 
-/** What a conversation leaves on disk beside its transcripts, where `job` is the folder its job runs in. */
 export const filesOf = (key: string, job: string = key): string[] => {
   return [
     join(jobsHome(), job),
@@ -55,7 +53,6 @@ export const filesOf = (key: string, job: string = key): string[] => {
   ];
 };
 
-// The join every other reader keys on: the first 8 hex of the session uuid.
 export const keyOf = (id: string): string => {
   return id.slice(0, KEY_LENGTH).toLowerCase();
 };

@@ -53,5 +53,4 @@ const agentsAmong = (keys: string[]): Set<string> => {
   return new Set(found.map((one) => one.by));
 };
 
-/** What search holds of a row: an agent, a channel, a post or a direct message. */
 export const SearchDocs = { agentsAmong, read, repliesTo };

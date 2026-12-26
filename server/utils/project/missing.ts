@@ -24,7 +24,6 @@ const isGone = (path: string): boolean => {
   }
 };
 
-// A drive that is not connected takes its folders with it and brings them back.
 const isUnplugged = (path: string): boolean => {
   const [, root = "", drive] = path.split(sep);
   return root === "Volumes" && !!drive && isGone(join(sep, root, drive));
@@ -76,7 +75,6 @@ const look = async (project: Project): Promise<void> => {
   await Issues.raise({ ...spot, facts: { gone }, words });
 };
 
-/** Has Chief of Staff ask the user, once, where the folders went that are not there any more. */
 const sweep = EventSweep.of({
   topics: ["projects.changed"],
   run: async () => {

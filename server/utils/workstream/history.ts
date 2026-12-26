@@ -125,7 +125,6 @@ const append = (slug: string, entry: HistoryEntry): void =>
 
 const read = (slug: string): HistoryEntry[] => Streams.read({ stream: streamOf(slug), schema: Entry });
 
-/** When it last got to a state, as an ISO time. */
 const movedAt = (slug: string, state: TaskState): string | undefined =>
   read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === state)?.at;
 

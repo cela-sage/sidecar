@@ -39,7 +39,6 @@ watch(busy, (now) => {
   if (now) failure.value = undefined;
 });
 
-// A note that did not send says so at the card's foot, and the line goes once the next press starts.
 const showFailure = (error: unknown): void => {
   failure.value = withNextStep(failReason(error) ?? "That note could not be sent", "Send it again in a moment.");
 };
@@ -55,7 +54,6 @@ const save = async (more: { action: "reply"; body: string; by: string } | { acti
   if (sidecar.artifact) sidecar.artifact = { ...sidecar.artifact, threads };
 };
 
-// One press at a time, whose failure stays at the card's foot.
 const during = async (press: NonNullable<typeof busy.value>, work: () => Promise<void>): Promise<void> => {
   if (busy.value) return;
   busy.value = press;

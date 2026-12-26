@@ -21,5 +21,4 @@ connect({
   },
 });
 
-/** What the desktop app asks of Sidecar's server, by the same functions as its page. */
 export const api = { agent, follow };

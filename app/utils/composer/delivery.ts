@@ -14,7 +14,6 @@ const FAILED: Record<DeliveryRefusal | Unanswered, string> = {
 
 const isAnswered = (error: unknown): boolean => error instanceof Error && "response" in error && !!error.response;
 
-/** Why what was sent never reached its conversation, or nothing once it did. */
 const failure = async (asked: Promise<Delivery>): Promise<string | undefined> => {
   const reply = await asked.catch((error: unknown) => ({
     delivered: false as const,

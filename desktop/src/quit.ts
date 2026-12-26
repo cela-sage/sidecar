@@ -19,13 +19,11 @@ const step = (event: QuitEvent, leave = (): void => app.quit()): QuitPhase => {
   return phase;
 };
 
-// A shutdown or a script has no one to answer, so it closes any question that is up and leaves.
 const unasked = (): void => {
   question?.abort();
   step("unasked");
 };
 
-/** Leaves by `leave`, for an update that opens Sidecar again by itself, so the agents are no question. */
 const toReturn = (leave: () => void): void => {
   question?.abort();
   step("unasked", leave);
@@ -33,7 +31,6 @@ const toReturn = (leave: () => void): void => {
 
 const online = async (): Promise<string[]> => (await api.agent.online(AbortSignal.timeout(COUNT_MS))).keys;
 
-/** Stops them all, and says who is left. */
 const stopAll = async (): Promise<AskedToQuit> => {
   const { still } = await api.agent.stopAll(AbortSignal.timeout(STOP_ALL_MS));
   return { keys: still, failed: {} };
@@ -41,7 +38,6 @@ const stopAll = async (): Promise<AskedToQuit> => {
 
 const reasonOf = (error: unknown): string => failReason(error) ?? failureText(error);
 
-/** Has the window show these agents stopping, and with none show itself again. */
 const show = (keys: string[]): void => {
   for (const window of BrowserWindow.getAllWindows()) window.webContents.send("quit:stopping", keys);
 };
@@ -53,7 +49,6 @@ const put = async (asked: AskedToQuit): Promise<number> => {
   return (await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options))).response;
 };
 
-// The window closes with the app, so it waits a moment for the last agent to be seen stopping.
 const settle = async (asked: AskedToQuit): Promise<void> => {
   const { keys } = asked;
   const answered = step(Quit.answerOf(await put(asked)));
@@ -80,5 +75,4 @@ const guard = (): void => {
   });
 };
 
-/** Quitting asks first when agents are online, unless a script or a shutdown is what quits. */
 export const Quitting = { guard, toReturn, unasked };

@@ -80,7 +80,6 @@ const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab =
   return Terminals.keep({ tab: { project, kind: "session", title: key, key }, pty });
 };
 
-// A rerun takes the old run's tab and viewers, and waits for it to end so a dev server's port is free again.
 const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockTab> => {
   const before = Terminals.runOf(project, config.id);
   if (before) await Terminals.end(before);
@@ -104,5 +103,4 @@ const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockT
 const run = (opening: RunOpening): Promise<DockTab> =>
   starting(`${opening.project}\n${opening.config.id}`, () => rerun(opening));
 
-/** The ways a terminal is started: a shell, an attached conversation or a run. */
 export const DockOpening = { isWaiting, run, session, shell };

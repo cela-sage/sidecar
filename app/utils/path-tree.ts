@@ -17,7 +17,6 @@ const onlyDir = (folder: Folder): [string, Folder] | undefined => {
   return entry;
 };
 
-// JetBrains' commit tree: the shared folder on top, and a folder that only holds one folder merged into it as `a/b`.
 const fromPaths = (paths: readonly string[]): PathTree | undefined => {
   if (!paths.length) return undefined;
   const [first = [], ...rest] = paths.map((path) => path.split("/").slice(0, -1));

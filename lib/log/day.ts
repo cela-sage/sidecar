@@ -12,7 +12,6 @@ const folder = (): string => join(Sidecar.home(), "log");
 
 const fileOf = (at: number): string => `${new Date(at).toISOString().slice(0, 10)}.jsonl`;
 
-/** Deletes every day's file but the last seven, today's included. */
 const forget = (now = Date.now()): void => {
   const oldest = fileOf(now - (KEPT_DAYS - 1) * DAY_MS);
   for (const name of listDir(folder())) if (FILE.test(name) && name < oldest) rmSync(join(folder(), name));

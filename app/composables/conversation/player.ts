@@ -2,13 +2,10 @@ import { clamp } from "es-toolkit";
 import type { ComputedRef, Ref, TemplateRef } from "vue";
 
 export interface Player {
-  /** Its length, or how far it is once it began, "1:19". */
   clock: ComputedRef<string>;
   isPlaying: Ref<boolean>;
   length: ComputedRef<string>;
-  /** How far along it is, 0 to 1. */
   progress: ComputedRef<number>;
-  /** What the element says of itself, on every event that changes it. */
   read: () => void;
   seek: (event: MouseEvent) => void;
   time: ComputedRef<string>;
@@ -18,7 +15,6 @@ export interface Player {
 const clockOf = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-/** Plays a sound or a video under Sidecar's own controls. */
 export const usePlayer = (element: TemplateRef<HTMLMediaElement>): Player => {
   const at = ref(0);
   const duration = ref(0);

@@ -6,7 +6,6 @@ import { plural } from "./text.ts";
 const withTeams = ({ name, teams = [] }: DismissRow): string =>
   teams.length ? `${name} and its ${plural(teams.length, "team")}` : name;
 
-/** How an ask is said, on its card and in its Mac notification alike. */
 export const AskWords = {
   blocked: "Auto mode stopped this. Should it run?",
   dismiss: ([row, ...more]: DismissRow[]): string =>

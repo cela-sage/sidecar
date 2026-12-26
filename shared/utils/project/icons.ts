@@ -1,4 +1,3 @@
-/** Ink's icons that say what a project or a department is about, which leaves out the ones that only work a control. */
 export const PROJECT_ICONS = [
   "appWindow",
   "archive",

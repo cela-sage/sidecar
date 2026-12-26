@@ -54,7 +54,6 @@ const lineOf = (lines: Lines, uuid: string): number => {
 };
 
 // What stays is the chain up to the parent of the message's own record, which is where the engine would branch a rewind from.
-// The cut is -1 when the message is not in the file and 0 when nothing comes before it.
 const cutOf = (file: Buffer, id: string): number => {
   const lines = linesOf(file);
   const own = lineOf(lines, id);

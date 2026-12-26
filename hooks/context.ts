@@ -14,7 +14,6 @@ const KINDS: Partial<Record<ContextCategoryId, ContextPartKind>> = {
 
 const ITEMS_KEPT = 8;
 
-// Each item is an estimate of its own while the part is measured, so what they claim past the part is taken off them all alike.
 const within = (items: ContextItem[], whole: number): ContextItem[] => {
   let claimed = 0;
   for (const { tokens } of items) claimed += tokens;
@@ -60,7 +59,6 @@ const itemsOf = (
   conversation: breakdown.messageBreakdown && saidOf(breakdown.messageBreakdown, summary),
 });
 
-/** What fills the window, part by part, where what the last compaction left of the conversation is a part of its own. */
 const of = (breakdown: SessionContextBreakdown, summary = 0): ContextPart[] => {
   const totals = new Map<ContextPartKind, number>();
   for (const { id, kind, tokens } of breakdown.categories) {

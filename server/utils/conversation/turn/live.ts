@@ -27,7 +27,6 @@ export type LivePlace = Pick<TranscriptRef, "key" | "path">;
 
 export interface LiveTurned extends LivePlace {
   turns: ConversationTurn[];
-  /** Where the conversation stands after these, for a reader that comes back. */
   cursor: string;
 }
 
@@ -44,23 +43,19 @@ interface Row {
 
 interface Live {
   read: TurnReader;
-  /** What the running turn has said so far, since its end comes in a later post. */
   closing: Closing<ConversationTurn>;
   rows: Row[];
-  /** The place in line before the oldest row held. */
   from: number;
   written: ConversationTurn[];
 }
 
 const ROWS_MAX = 400;
-// A place in line means nothing to the server that starts after this one.
 const BOOT = Date.now().toString(36);
 
 interface Told {
   turned: [LiveTurned];
   written: [LiveWritten];
   missed: [LivePlace];
-  /** The last window with the chat open closed it. */
   left: [string];
 }
 
@@ -90,7 +85,6 @@ const writtenOf = ({ kind, at, text, ref }: LiveBlock): ConversationTurn => ({
   ...filled({ ref }),
 });
 
-// A post the server took and could not answer comes again, so a row it holds is passed over.
 const take = (key: string, entries: LivePost["entries"]): ConversationTurn[] => {
   const live = liveOf(key);
   const turns: ConversationTurn[] = [];
@@ -108,7 +102,6 @@ const take = (key: string, entries: LivePost["entries"]): ConversationTurn[] => 
   return turns;
 };
 
-/** Rows went by that nobody told, so every reader goes to the transcript for them. */
 const miss = (key: string, path: string): void => {
   lives.delete(key);
   heard.emit("missed", { key, path });
@@ -125,13 +118,11 @@ const hear = (key: string, { path, entries, draft, hasGap }: LivePost): void => 
   heard.emit("written", { key, turns: live.written });
 };
 
-/** Puts a row in line that no transcript holds. */
 const add = (key: string, entry: LivePost["entries"][number]): void => {
   const turns = take(key, [entry]);
   if (turns.length) heard.emit("turned", { key, path: transcriptOf(key)?.path ?? "", turns, cursor: cursor() });
 };
 
-/** The turns heard after a place in line, or nothing when some of them are no longer held. */
 const after = (key: string, at: string): ConversationTurn[] | undefined => {
   const live = lives.get(key);
   const [boot, place] = at.split("-");
@@ -162,7 +153,6 @@ const watch = (key: string): (() => void) => {
   };
 };
 
-/** What the mod tells of each conversation as it happens, kept only as long as a reader can still be short of it. */
 export const LiveTurns = {
   Post,
   add,

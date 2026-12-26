@@ -10,7 +10,6 @@ import { WorktreeBook } from "../worktree/book.ts";
 
 export interface UnsavedWork {
   path: string;
-  /** Such as "3 changed files and 1 commit on no remote". */
   what: string;
 }
 
@@ -30,7 +29,6 @@ const isLinked = (checkout: string): boolean => {
   return statSync(link).isFile() && readFileSync(link, "utf8").includes("/worktrees/");
 };
 
-// A test's stand-in for a remote goes with the scratch folder it is in, so what was pushed there is saved nowhere.
 const hasRemoteBeside = async (checkout: string): Promise<boolean> =>
   !!(await Git.ask(checkout, "config", "--get-regexp", String.raw`^remote\..*\.url$`))?.includes(jobsHome());
 
@@ -53,7 +51,6 @@ const workIn = async (checkout: string): Promise<string> => {
   ].join(" and ");
 };
 
-/** The work in a folder's checkouts that is saved nowhere else. */
 const unsavedIn = async (dir: string): Promise<UnsavedWork[]> => {
   const found: UnsavedWork[] = [];
   for (const path of await Disk.checkoutsIn(dir)) {
@@ -63,7 +60,6 @@ const unsavedIn = async (dir: string): Promise<UnsavedWork[]> => {
   return found;
 };
 
-/** The work in an agent's scratch folders that is saved nowhere else. */
 const unsaved = async (key: string): Promise<UnsavedWork[]> =>
   (await Promise.all(scratchOf(key).map(unsavedIn))).flat();
 
@@ -99,7 +95,6 @@ const empty = async (scratch: string): Promise<string[]> => {
   return failed;
 };
 
-/** Deletes what a sleeping agent left in its scratch folders, but for unsaved work, and hands its worktrees to the sweep that removes them. Says what could not be deleted. */
 const remove = async (key: string): Promise<string[]> => {
   WorktreeBook.leave(key);
   const failed: string[] = [];

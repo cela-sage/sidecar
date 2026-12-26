@@ -2,9 +2,7 @@ import type { ArtifactTask } from "~~/shared/types/workstream/state";
 import { capital } from "../text/label.ts";
 
 export interface Standing {
-  /** Beside the ticket's title. */
   whole: string;
-  /** Under the name of whoever has it. */
   own: string;
 }
 
@@ -24,7 +22,6 @@ const inReview = (name: string, { review }: ArtifactTask): Standing => {
   return same(review === "pr" ? "Its pull request waits for a merge" : "QA is testing it");
 };
 
-/** Who has a ticket and where it stands, in the words its chat opens with. */
 const of = ({ isWriting, name, task }: StandingOptions): Standing => {
   if (isWriting) return is(name, "writing it up");
   if (task.state === "review") return inReview(name, task);

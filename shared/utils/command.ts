@@ -20,7 +20,6 @@ const isName = (name: string): boolean => NAME.test(name);
 
 const needsTerminal = ({ screen }: Pick<SessionCommand, "screen">): boolean => screen === "always";
 
-// A login is the machine's, not one conversation's, so any conversation can run it.
 const ACCOUNT = new Set(["login", "logout", "design-login"]);
 
 const isAccountWide = (name: string): boolean => ACCOUNT.has(name);
@@ -32,7 +31,6 @@ const typing = (text: string): { query: string } | undefined => {
   return hit ? { query: hit[1] ?? "" } : undefined;
 };
 
-/** A whole command or the start of one, where a path is neither. */
 const isCall = (text: string): boolean => !!typing(text) || !!parse(text);
 
 const SIDECAR = {
@@ -64,7 +62,6 @@ const isEngines = ({ source, plugin }: Pick<SessionCommand, "source" | "plugin">
 const sidecarOf = (claude: SessionCommand[], { name, args }: CommandCall): SidecarCall | undefined =>
   isOurs(name) && !isClaudes(claude, name) ? { name, args } : undefined;
 
-/** A conversation's list with Sidecar's own commands in it, also before Claude Code has given one. */
 const menu = (listed: SessionCommand[]): SessionCommand[] => [
   ...listed,
   ...Object.entries(SIDECAR).flatMap(([name, own]) =>

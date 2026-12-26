@@ -31,7 +31,6 @@ const momentOf = ({ name, seat, voice, heard }: Moment, runs: Run[]): string[] =
   ...runs.flatMap(runOf),
 ];
 
-/** Every text as it was sent, under the message it answers, because a verdict means little until the words are read. */
 const of = (moments: Moment[], runs: Run[]): string =>
   [
     "# How the agents text",

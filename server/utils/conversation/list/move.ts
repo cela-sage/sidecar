@@ -9,9 +9,7 @@ const Move = z.object({ from: z.string(), to: z.string() });
 export type Hold = z.infer<typeof Hold>;
 
 export interface Trail {
-  /** Where a conversation is now, by any key it had. */
   latest: (key: string) => string;
-  /** The key given and every one it had before. */
   before: (key: string) => string[];
 }
 
@@ -20,7 +18,6 @@ const STREAM = "moves";
 
 const holding = (): Hold[] => Documents.all(HOLDS, Hold).map(({ value }) => value);
 
-// A process reads under the id the server last followed it to, so no reader ever sees it under a key with no name yet.
 const holds = (): Map<number, string> => new Map(holding().map(({ pid, id }) => [pid, id]));
 
 const hold = (one: Hold): void => Documents.put({ kind: HOLDS, key: String(one.pid), value: one });
@@ -31,7 +28,6 @@ const release = (pid: number): void => {
 
 let kept: Moved[] | undefined;
 
-// Only this server records a move, so the stream is read once and every record joins the copy.
 const recorded = (): readonly Moved[] => (kept ??= Streams.read({ stream: STREAM, schema: Move }));
 
 const record = ({ from, to }: Moved): void => {
@@ -39,7 +35,6 @@ const record = ({ from, to }: Moved): void => {
   kept?.push({ from, to });
 };
 
-/** Reads moves, oldest first, which a copy of the database holds too. */
 const trail = (moves: readonly Moved[]): Trail => ({
   latest: (key) => {
     let now = key;
@@ -59,7 +54,6 @@ const latest = (key: string): string => follow()(key);
 
 const before = (key: string): string[] => trail(recorded()).before(key);
 
-/** What `kind` keeps for a conversation, under whichever of its keys it was put. */
 const keptFor = <T>({ key, kind, schema }: DocumentGetOptions<T>): Kept<T> | undefined => {
   const now = latest(key);
   return Documents.all(kind, schema).find((one) => latest(one.key) === now);

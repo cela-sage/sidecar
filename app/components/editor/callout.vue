@@ -17,7 +17,6 @@ const tone = computed(() => String(props.node.attrs.tone ?? ""));
 </template>
 
 <style scoped>
-/* A callout's tone colours its mark the way the ticket editor colours a toned word. */
 .callout {
   @apply flex gap-2.5 rounded-lg bg-surface-raised px-3.5 py-3;
 }

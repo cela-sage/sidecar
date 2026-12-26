@@ -8,10 +8,8 @@ export interface SpawnWhere {
 
 export interface SpawnRequest extends SpawnWhere {
   text?: string;
-  /** A Domain Lead that starts with its project, before the user asked it anything. */
   isNew?: true;
   name?: string;
-  /** How it texts from its first message on, for a lead that starts with the project. */
   voice?: VoicePick;
 }
 

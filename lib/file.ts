@@ -36,7 +36,6 @@ export const isInside = (root: string, path: string): boolean => {
   return to === from || to.startsWith(from + sep);
 };
 
-/** A path as the user reads it, from `~` when it is in their home folder. */
 export const homePath = (path: string): string =>
   isInside(homedir(), path) ? `~${path.slice(homedir().length)}` : path;
 

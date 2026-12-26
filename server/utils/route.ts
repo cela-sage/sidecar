@@ -38,7 +38,6 @@ const refused = (error: unknown): never => {
   throw error;
 };
 
-/** One address of the server: `asks` names what it reads from the path, the `body` and the `query`, and a Refusal thrown inside answers a 409. */
 export const route = <Asks extends z.ZodRawShape, Answer>(asks: Asks, handle: Handle<Asks, Answer>): Route<Answer> => {
   const Ask = z.object(asks);
   const answer = async (event: H3Event): Promise<Answer> => {
@@ -54,7 +53,6 @@ export const route = <Asks extends z.ZodRawShape, Answer>(asks: Asks, handle: Ha
   return defineEventHandler((event) => answer(event).catch(refused));
 };
 
-/** A route only Sidecar's own signed page may call. */
 export const ownRoute = <Asks extends z.ZodRawShape, Answer>(
   asks: Asks,
   handle: Handle<Asks, Answer>,

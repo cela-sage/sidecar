@@ -14,11 +14,9 @@ export interface RestoreOptions {
 }
 
 export interface Restore {
-  /** What the last restore of a file came to, by its path, until the reader moves to another turn. */
   notices: Ref<Partial<Record<string, RestoreNotice>>>;
   planOf: (file: TurnFile) => RestorePlan;
   restore: (file: TurnFile, force?: boolean) => Promise<void>;
-  /** The path being put back now. */
   restoring: Ref<string | undefined>;
   undo: (file: TurnFile) => Promise<void>;
 }
@@ -29,7 +27,6 @@ const noticeOf = (done: RestoreResult): RestoreNotice => {
   return { kind: "failed", reason: done.reason || "no reason was given" };
 };
 
-/** Puts a file back the way it was before the picked turn, and takes that back. */
 export const useRestore = ({ picked, versions }: RestoreOptions): Restore => {
   const sidecar = $sidecar();
   const { run: ask } = useAction(api.version.restore);

@@ -2,10 +2,8 @@ import { route } from "@cela/design/film";
 import type { Point, Route, Who } from "@cela/design/film";
 import { clip } from "~~/shared/utils/text";
 
-/** Where a face sits in the sidebar, in the window's pixels. */
 export interface LeaveSeat {
   at: Point;
-  /** False where its row is folded away or scrolled out of view, so it shows up only as it jumps. */
   isSeen: boolean;
   size: number;
 }
@@ -18,17 +16,14 @@ export interface Leaver {
 
 export interface LeaveColumn {
   name: string;
-  /** The first one heads it. */
   people: Leaver[];
 }
 
 export interface ChartSpot {
   at: Point;
   isHead: boolean;
-  /** Up the lines, into the project's lead. */
   route: Route;
   size: number;
-  /** The line that holds it, from above. */
   wire: Point[];
 }
 
@@ -54,7 +49,6 @@ const apart = (points: Point[]): Point[] =>
     return !before || Math.hypot(x - before[0], y - before[1]) > NEAR;
   });
 
-/** The organization as the first run draws it, with room for as many as there are. */
 export const leaveChart = (
   columns: LeaveColumn[],
   { height, width }: { height: number; width: number },

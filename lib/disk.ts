@@ -16,15 +16,12 @@ const bytesOf = async (paths: string[]): Promise<number> => {
   return heldBy(await printed("du", "-sk", ...paths));
 };
 
-/** The same for a script that has nothing else to do meanwhile, and 0 for a folder that is not there. */
 const bytesOfSync = (path: string): number =>
   heldBy([spawnSync("du", ["-sk", path], { encoding: "utf8" }).stdout ?? ""]);
 
-/** Every git checkout in a folder, but for those a package brought. */
 const checkoutsIn = async (dir: string): Promise<string[]> =>
   (await printed("find", dir, "-name", "node_modules", "-prune", "-o", "-name", ".git", "-prune", "-print")).map(
     dirname,
   );
 
-/** What folders hold, as macOS's own tools count it. */
 export const Disk = { bytesOf, bytesOfSync, checkoutsIn };

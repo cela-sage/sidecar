@@ -10,9 +10,7 @@ import { Owed } from "./owed.ts";
 export interface StopAsk {
   key: string;
   tasks: unknown;
-  /** The agent goes on only because a stop before this one asked it to. */
   isAskedOn: boolean;
-  /** A program runs this conversation, so nobody reads its name. */
   isHeadless: boolean;
 }
 
@@ -27,13 +25,11 @@ const hasWorked = (path: string): boolean => {
   return isFound;
 };
 
-// A transcript not found yet counts as named, so nobody is asked twice, and a little one keeps its job's name.
 const isNameless = (key: string): boolean => {
   const transcript = Seating.of(key)?.role === "OA" ? undefined : transcriptOf(key);
   return !!transcript && !customTitleOf(transcript) && hasWorked(transcript.path);
 };
 
-/** What an agent hears as its turn is about to end: the answer it still owes, or the name its conversation lacks. */
 const hear = ({ key, tasks, isAskedOn, isHeadless }: StopAsk): HookReply => {
   Background.heard(key, tasks);
   BackgroundNews.stir(key);

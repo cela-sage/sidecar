@@ -211,7 +211,6 @@ const stop = async (): Promise<number> => {
   return 0;
 };
 
-// The server keeps running through the build, so the page is covered for a few seconds and a failed build changes nothing.
 const restart = async (): Promise<number> => {
   if (!canBuild()) return 1;
   const failed = await build();
@@ -242,7 +241,6 @@ const wakeUp = async (): Promise<void> => {
   if (LaunchAgent.start()) await waitUntilUp();
 };
 
-/** Does it while the server is down, or not at all when something else holds its port. */
 const whileDown = (run: () => Promise<void>): Promise<number> =>
   oneAtATime(async () => {
     const stopped = await stop();

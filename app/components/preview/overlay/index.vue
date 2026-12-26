@@ -37,7 +37,6 @@ const pinch = (event: WheelEvent): void => {
   zoom.value = Zoom.pinch(zoom.value, event.deltaY);
 };
 
-// Claimed before the app's own handler and the thread's, so one press moves or closes the preview and nothing behind it.
 useEventListener(
   window,
   "keydown",
@@ -235,7 +234,6 @@ watch(glance, async (now, was) => {
   @apply flex-none ink-text-caption text-ink-secondary;
 }
 
-/* The bar floats over the picture, so each of Ink's buttons sits on a surface of its own. */
 .control {
   @apply inline-flex h-9 flex-none items-center gap-0.5 rounded-lg bg-surface px-1 shadow-float;
 }

@@ -4,7 +4,6 @@ import { isObject } from "../../lib/text.ts";
 const DEPTH = 50;
 
 export interface TrailArrival {
-  /** The index a step from Sidecar asked for, which wins whatever the frame calls the move. */
   aim?: number;
   how: WebArrival;
   url: string;
@@ -47,7 +46,6 @@ const arrive = (trail: WebTrail, { aim, how, url }: TrailArrival): WebTrail => {
 
 export const Trail = { arrive, of };
 
-/** The page an address opens, without the hash, which only scrolls it. */
 export const pageAddressOf = (href: string): string => {
   const { origin, pathname, search } = new URL(href);
   return `${origin}${pathname}${search}`;

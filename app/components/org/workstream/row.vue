@@ -27,7 +27,6 @@ const desk = $desk();
 const raised = $raised();
 const folds = useOrgFolds();
 const { menu } = $conversation();
-// A rename or a Restore pressed on this row fails under it, and a drop on it fails from the stream that took the drop.
 const own = ref<string>();
 const line = computed(() => own.value ?? failure);
 

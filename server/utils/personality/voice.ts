@@ -44,7 +44,6 @@ const own = ({ label, line, told = "" }: VoicePick): Drafted => ({
   vibe: [label?.toLowerCase(), "texts the way the user asked for"].filter(Boolean).join(", "),
 });
 
-/** The personality behind the voice a user picked, which is used as it is and never drafted. */
 const of = (pick: VoicePick): Drafted => (pick.name === "own" ? own(pick) : VOICES[pick.name]);
 
 export const Voice = { of };

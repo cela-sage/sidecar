@@ -119,7 +119,6 @@ const write = (fresh: Entry[]): void => {
   writeFileSync(join(out, "index.md"), indexOf(manifest));
 };
 
-// The index is written after each state, so a run stopped midway keeps the rows of what it took.
 const fresh: Entry[] = [];
 try {
   for (const one of readme.filter(({ id }) => only.includes(id))) {

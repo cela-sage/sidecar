@@ -7,7 +7,6 @@ const isOpen = ref(false);
 const { data: text, refresh, status } = useApi(() => api.conversation.summary(conversation, row), { immediate: false });
 const isMissing = computed(() => status.value === "error");
 
-// The summary is read the first time it opens, and kept for every later open.
 watch(isOpen, (now) => {
   if (now && !text.value) void refresh();
 });

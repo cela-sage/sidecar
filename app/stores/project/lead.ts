@@ -1,6 +1,5 @@
 import type { AgentFace } from "~~/shared/types/conversation/status";
 
-/** Who leads the front project. Its name and color are the project's, so it has both before its first message. It has a chat like everyone else, and hears the prompt of the project's places that have no chat of their own. */
 export const $lead = defineStore(() => {
   const sidecar = $sidecar();
   const front = $frontProject();
@@ -33,7 +32,6 @@ export const $lead = defineStore(() => {
   const isHearing = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sidecar.sessionKey);
   watch(isHearing, () => (since.value = Date.now()));
 
-  /** Opens its chat, which is the window's own home until it has said a first word. */
   const open = (): void => {
     $chief().dismiss();
     cover.close();

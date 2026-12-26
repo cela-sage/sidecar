@@ -31,7 +31,6 @@ interface Stamped<T> {
   value: T;
 }
 
-// Every list asks for every agent, so a file is read again only once its size or time has moved.
 const stamped = <T>(read: (path: string) => T): ((path: string) => Stamped<T> | undefined) => {
   const held = new Map<string, Stamped<T>>();
   return (path) => {
@@ -68,7 +67,6 @@ const ranOf = (transcript: string): SessionAgentState => {
 
 type Who = Omit<SessionAgent, "id" | "state">;
 
-// The lead carries no colour because it is the session itself, not one of its agents.
 const whoOf = (record: Record<string, unknown> = {}): Who | undefined => {
   const name = Json.text(record.name);
   const color = Json.text(record.color);
@@ -79,7 +77,6 @@ const whoOf = (record: Record<string, unknown> = {}): Who | undefined => {
 
 const whoIn = stamped((path) => whoOf(readJsonRecord(path)));
 
-// Its meta and its transcript are both named after the agent id the mod hears it by.
 const fromSubagents = (ref: TranscriptRef): SessionAgent[] => {
   const dir = join(projectsHome(), ref.slug, ref.id, "subagents");
   const files = listDir(dir);
@@ -95,7 +92,6 @@ const fromSubagents = (ref: TranscriptRef): SessionAgent[] => {
   );
 };
 
-// Only a session with a team still on disk has this, so it stands in when subagents/ was pruned.
 const fromTeam = (key: string): SessionAgent[] => {
   const config = readJsonRecord(join(teamsHome(), `session-${key}`, "config.json"));
   const members = config?.members;
@@ -107,7 +103,6 @@ const fromTeam = (key: string): SessionAgent[] => {
   });
 };
 
-// A respawn under a name keeps that name's place and takes the newest one's state.
 const of = (ref: TranscriptRef): SessionAgent[] => {
   const found = fromSubagents(ref);
   const agents = found.length ? found : fromTeam(ref.key);

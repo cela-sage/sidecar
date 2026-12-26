@@ -21,9 +21,7 @@ const SETTLE_MS = 15_000;
 
 const Known = z.object({
   keys: z.array(z.string()),
-  /** Claude did not answer as the user was told, so its return is news too. */
   isOffline: z.boolean(),
-  /** They go on by themselves, whether by the switch or by this answer. */
   isResumed: z.boolean(),
 });
 type Known = z.infer<typeof Known>;
@@ -57,7 +55,6 @@ const settle = async ({ isOffline, isResumed, keys }: Known): Promise<void> => {
   Issues.say({ text: `You're back online, and ${namesOf(back)} ${does(back.length, "is")} working again.` });
 };
 
-// Each agent gives up on a lost connection at its own moment, so it rests first and tells of them together.
 const look = async (): Promise<void> => {
   const known = Issues.of({ ...LOST, schema: Known })?.facts;
   if (!known && stoppedKeys().length) await rest(SETTLE_MS);
@@ -85,7 +82,6 @@ const answer = async ({ pick }: IssueAnswer): Promise<IssueAnswered> => {
   return { line: pick };
 };
 
-/** Has Chief of Staff say in one message whom a lost connection stopped halfway, in Sidecar's words since nobody can think without it, and say so again once they go on. */
 const sweep = EventSweep.of({
   topics: ["conversation.changed"],
   run: look,

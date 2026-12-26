@@ -35,7 +35,6 @@ const VARIANTS: Partial<Record<string, Variant>> = {
 
 const GROUPS: readonly InkGroup[] = ["Text", "Cards", "Drawings", "Inline"];
 
-// The registry's summary is written for agents, so its syntax clause is cut for the person reading the menu.
 const lineOf = (summary: string): string => {
   const cut = summary.search(/,[^,]*`/);
   return capital(cut < 0 ? summary : summary.slice(0, cut));

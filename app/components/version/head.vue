@@ -17,7 +17,6 @@ const face = computed(() =>
   }),
 );
 
-// The turn reads as the conversation drew it: its work folded to one trace line, then the words it ended on.
 const reply = computed(() => {
   const rows = turn.reply ?? [];
   const said = rows.findLast((row) => row.role === "assistant" && row.kind !== "acting" && row.text.trim());
@@ -125,7 +124,6 @@ watch(
   @apply cursor-default opacity-35;
 }
 
-/* Prompts run to 400 characters and replies have no bound, so both fold to three lines until asked. */
 .ask {
   @apply m-0 line-clamp-3 text-left ink-text-body text-pretty wrap-anywhere whitespace-pre-line text-ink;
 }

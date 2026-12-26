@@ -16,11 +16,9 @@ export interface RoomJoin {
 const TITLE = "Long jobs";
 const DESCRIPTION = "Every long job given to a little one, each in its own thread.";
 
-/** Whose room it is: the lead of its project, or Chief of Staff where it is of none. */
 const leadOf = (project?: string): Pick<RoomJoin, "role" | "title"> =>
   project ? { role: "PL", title: "Project Lead" } : { role: "EA", title: "Chief of Staff" };
 
-/** The room of a project's lead, or of Chief of Staff where no project is named, opened with its first job. */
 const of = (project?: string): TaskFile =>
   TaskFiles.all().find(({ task }) => Workstreams.isRoom(task) && task.project === project) ??
   TaskFiles.createRoom({

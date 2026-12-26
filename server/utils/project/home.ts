@@ -21,13 +21,12 @@ const open = async (home: string): Promise<string | undefined> => {
   return home;
 };
 
-/** Sidecar's own folder a seat opens in. Chief of Staff and its little ones get the one over every project's, because Claude Code starts nobody in the user's home. */
+/** Claude Code starts nobody in the user's home, so Chief of Staff and its little ones get the folder over every project's. */
 const ownFor = ({ role, project }: Seat): string | undefined => {
   const seats = project ? AT_HOME : OF_NO_PROJECT;
   return role && seats.includes(role) ? join(root(), project ?? "") : undefined;
 };
 
-/** Where a seat opens when nobody names a folder: Sidecar's own for it, or its project's first. */
 const folderFor = async (seat: Seat): Promise<string | undefined> => {
   const own = ownFor(seat);
   const project = own && !seat.project ? Projects.list()[0] : Projects.find(seat.project);
@@ -39,11 +38,9 @@ const folderFor = async (seat: Seat): Promise<string | undefined> => {
   return opened ?? project?.folder;
 };
 
-/** Where a seat starts afresh: one that opened in the project's first folder only for want of its own moves there. */
 const folderAgain = async (seat: Seat, cwd: string): Promise<string> =>
   cwd === Projects.find(seat.project)?.folder ? ((await folderFor(seat)) ?? cwd) : cwd;
 
-/** The folder the user knows a conversation by, which is the project's first where it opened in Sidecar's own for it. */
 const shownFor = (cwd: string): string =>
   (dirname(cwd) === root() ? Projects.find(basename(cwd))?.folder : undefined) ?? cwd;
 

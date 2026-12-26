@@ -31,7 +31,6 @@ const build = async (): Promise<string> => {
   return path();
 };
 
-/** What a first run gets before it can start, or nothing once it is there. */
 const missing = (): string | undefined =>
   Env.notebook.python || existsSync(path())
     ? undefined

@@ -6,7 +6,6 @@ export interface GitButton {
   isOff: boolean;
 }
 
-/** The button that sends what is here where it goes next, such as a push or a worktree's landing. */
 export const $land = defineStore(() => {
   const tab = $tab();
   const arm = $arm();

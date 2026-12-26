@@ -11,7 +11,6 @@ interface Held {
   top: number;
 }
 
-// The handles sit beside a block's first line, as InkDocBlocks draws them.
 const LINE = 2;
 
 const artifact = $artifact();
@@ -27,7 +26,6 @@ const topOf = (pos: number): number => {
   return $at.depth ? $at.before(1) : pos;
 };
 
-// The block is read at the text's left edge, so a pointer in the gutter still finds the block beside it.
 const heldAt = ({ clientY }: PointerEvent): Held | undefined => {
   const { view } = editor;
   const page = view.dom.getBoundingClientRect();
@@ -53,7 +51,6 @@ const leave = (): void => {
   if (!isDragging.value) held.value = undefined;
 };
 
-// A press on + opens the slash menu on a new line below, or in the block itself when it is an empty line.
 const add = (): void => {
   const at = held.value;
   const node = at && editor.state.doc.nodeAt(at.pos);
@@ -82,7 +79,6 @@ const pick = (): void => {
   if (at) editor.chain().focus().setNodeSelection(at.pos).run();
 };
 
-// The block travels as the editor's own drag, so a drop anywhere in the page moves it with its marks and its bytes.
 const lift = (event: DragEvent): void => {
   const at = held.value;
   const { view } = editor;

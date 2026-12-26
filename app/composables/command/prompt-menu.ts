@@ -7,7 +7,6 @@ export interface PromptMenuOptions {
   sources: () => PickSources;
   edit: (change: (from: Typed) => Typed) => void;
   hasShell: () => boolean;
-  /** Sends the text as it stands, where a command can run as soon as it is picked. */
   send?: () => void;
 }
 
@@ -15,7 +14,6 @@ export interface PromptMenu {
   cursor: Ref<number>;
   dismiss: () => void;
   onKey: (event: KeyboardEvent) => boolean;
-  /** Takes a row as Enter does. */
   pick: (row: PromptPick) => void;
   picks: ComputedRef<PromptPick[]>;
   start: (sign: MentionSign) => void;
@@ -26,7 +24,6 @@ const STEPS: Partial<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 export const isPlainEnter = (event: KeyboardEvent): boolean =>
   event.key === "Enter" && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
 
-/** One list for whatever sign is being typed: an agent, a team, a ticket or a command. */
 export const usePromptMenu = ({ typed, sources, edit, hasShell, send }: PromptMenuOptions): PromptMenu => {
   const cursor = ref(0);
   const isDismissed = ref(false);

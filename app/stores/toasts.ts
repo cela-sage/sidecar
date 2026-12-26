@@ -16,7 +16,6 @@ export const $toasts = defineStore(() => {
   const list = ref<Toast[]>([]);
   let count = 0;
 
-  // A colour asserts an outcome, and most of these only say a message left.
   const notify = ({ tone = "neutral", ...notice }: Notice): number => {
     const id = ++count;
     list.value = [...list.value, { id, tone, ...notice }];

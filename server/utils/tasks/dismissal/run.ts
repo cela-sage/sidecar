@@ -66,7 +66,6 @@ const leftOf = (rows: DismissRow[]): string[] =>
     .map(({ key }) => key)
     .toSorted();
 
-/** The ask an earlier miss left for the same, so a second one leaves no other. */
 const standingOf = ({ asker, rows, target }: DismissDetail): DismissAskRow | undefined =>
   Asks.open().find(
     (one): one is DismissAskRow =>

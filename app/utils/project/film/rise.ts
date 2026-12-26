@@ -4,19 +4,15 @@ import { melt, RUNS } from "./lead";
 import { toss, type Toss } from "./toss";
 
 export interface Rise {
-  /** When they start, in seconds. */
   at: number;
   from: Point;
   size: number;
-  /** The face it runs up to. */
   to: Point;
   who: Who;
 }
 
-/** When the ink is there, in seconds. */
 export const RISE = 0.62;
 
-/** Someone in the sidebar melts, and the ink runs up to whoever they answered to. */
 export const rise = (root: HTMLElement, { at, from, size, to, who }: Rise): Film => {
   const stage = openStage(root);
   const someone = actor(stage.cast, who);

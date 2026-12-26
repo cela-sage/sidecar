@@ -43,7 +43,7 @@ const adopt = async (open: () => void): Promise<void> => {
   }
 };
 
-/** Shows one notice without opening Sidecar. A process that ends in order takes its notifications with it, so this one kills itself. */
+/** A process that ends in order takes its notifications with it, so this one kills itself. */
 const showAlone = async (words: string): Promise<void> => {
   app.setActivationPolicy("accessory");
   await app.whenReady();
@@ -57,13 +57,11 @@ const showAlone = async (words: string): Promise<void> => {
 
 const Clicked = z.object({ identifier: z.string().min(1) });
 
-/** Goes where the notification that opened Sidecar points, when one did. */
 const goTo = async (opener: unknown): Promise<void> => {
   const { data } = Clicked.safeParse(opener);
   if (data) await point({ id: data.identifier });
 };
 
-/** Shows what the server says to, also with the window closed. */
 const listen = (open: () => void): Promise<never> => {
   void adopt(open);
   return ServerLines.follow({

@@ -33,7 +33,6 @@ const now = async (key: string): Promise<PresenceChange> => {
   });
 };
 
-/** Notes how a restart ended, by what the agent runs on now and not by what the restart said. */
 const judge = (key: string, version: string): void => {
   if (entryOf(key)?.version === version) failed.delete(key);
   else failed.set(key, { version, presence: Presences.ofKey(key) });
@@ -46,7 +45,6 @@ const wake = async (key: string, version: string): Promise<void> => {
   judge(key, version);
 };
 
-// A server that ends in the middle of a restart leaves an agent asleep, and so does a stop that takes longer than it was given.
 const owed = async (): Promise<void> => {
   for (const { key, at, value: version } of ClaudeBook.away()) {
     if (ClaudeBook.isGoing(key)) continue;
@@ -73,7 +71,6 @@ const restartOn = async (version: string): Promise<void> => {
   if (ClaudeStates.read().restarting) ClaudeStates.change({ restarting: undefined });
 };
 
-// One put to sleep or woken since then runs the new version at its next start, so only one that is as it was left is told of.
 const stillFailed = (installed?: string): string[] =>
   [...failed].flatMap(([key, { presence, version }]) => {
     const isLeft = version === installed && Presences.ofKey(key) === presence && entryOf(key)?.version !== version;
@@ -104,7 +101,6 @@ const sweep = EventSweep.of({
   failure: "[claude] could not sweep for restarts",
 });
 
-/** Restarts whoever is idle now, wakes whoever did not come back, and lets the sweep take each of the others once it is idle. */
 const everyone = (): ClaudeState => {
   const version = ClaudeUpdate.installedVersion();
   if (!version) throw new Refusal(CLAUDE_GONE);

@@ -2,17 +2,13 @@ import type { DismissalChanged } from "~~/shared/types/events";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { Rise } from "~/utils/project";
 
-/** The project that goes: its people leave, then it is gone and the last screen waits for the user, who presses on. */
 export type LeavingProject = { phase: "idle" } | { phase: "closing" | "gone" | "leaving"; project: Project };
 
 export interface LeavingAgent {
-  /** What the user agreed to remove, which they go with. */
   target: string;
-  /** Who they answered to, where the window and their ink go. */
   above?: string;
 }
 
-/** What the user agreed to remove, from the moment it starts to go. With less motion a project shows only its last screen. */
 export const $leaving = defineStore(() => {
   const sidecar = $sidecar();
   const task = $task();
@@ -78,7 +74,6 @@ export const $leaving = defineStore(() => {
     },
   );
 
-  // A server that restarted halfway removes nothing more, so what it left is there to see.
   const check = async (): Promise<void> => {
     left.value = new Set();
     if (show.value.phase !== "leaving") return;

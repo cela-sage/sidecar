@@ -2,7 +2,6 @@
 import { Film } from "@cela/design";
 import { parting, type PartingKind } from "~/utils/helper/parting";
 
-/** Where both faces are now, since the chat can move under a film that plays. */
 export interface HelperPartingFilm {
   kind: PartingKind;
   lead: DOMRect;
@@ -12,7 +11,6 @@ export interface HelperPartingFilm {
 const { isOfChief = false, kind, lead, little } = defineProps<HelperPartingFilm & { isOfChief?: boolean }>();
 const emit = defineEmits<{ end: []; start: [] }>();
 
-// Room for the leap that goes over both faces.
 const AROUND = 44;
 
 const helpers = $helper();
@@ -26,7 +24,6 @@ const sheet = new DOMRect(
   Math.max(lead.bottom, little.bottom) - Math.min(lead.top, little.top) + 2 * AROUND,
 );
 
-// The film is drawn around the lead, so its sheet goes where that face goes and only the other place moves on it.
 const shift = computed(() => ({ x: lead.x - from.x, y: lead.y - from.y }));
 const place = computed(
   () => new DOMRect(little.x - shift.value.x, little.y - shift.value.y, little.width, little.height),
@@ -76,7 +73,6 @@ onBeforeUnmount(() => (helpers.isParting = false));
   @apply pointer-events-none fixed z-30;
 }
 
-/* The chat can carry the card past the sheet it began on. */
 .sheet :deep(.ink-film) {
   @apply overflow-visible;
 }

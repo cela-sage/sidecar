@@ -2,9 +2,7 @@ import type { SessionCommand } from "../../../shared/types/command.ts";
 
 export interface CommandRow {
   command: SessionCommand;
-  /** The label it stands under, which a search has none of. */
   group?: string;
-  /** The name that was found, which can be a second one. */
   name: string;
 }
 
@@ -34,7 +32,6 @@ const grouped = (list: SessionCommand[]): CommandRow[] => {
   );
 };
 
-// The whole name, then its start, then the start of a word in it, then anywhere.
 const rankOf = (name: string, needle: string): number => {
   const lower = name.toLowerCase();
   if (lower === needle) return 0;
@@ -50,7 +47,6 @@ const found = (command: SessionCommand, needle: string): { name: string; rank: n
     .filter(({ rank }) => (command.isUnlisted ? !rank : rank < NOT_FOUND))
     .toSorted((a, b) => a.rank - b.rank)[0];
 
-/** The rows for what is typed after a slash: all of them in groups before a letter, then the best match first. */
 const rows = (list: SessionCommand[], query: string): CommandRow[] => {
   if (!query) return grouped(list.filter((one) => !one.isUnlisted));
   const needle = query.toLowerCase();

@@ -2,9 +2,9 @@ import type { ArtifactTask, TaskAsk } from "./workstream/state.ts";
 import type { WebTrail } from "./web.ts";
 
 export type ArtifactFormat = "html" | "ipynb" | "md" | "media";
-// Where it lives: the artifacts folder, Claude Code's plans folder, any other .md a conversation wrote, or a live site.
 export type ArtifactKind = "page" | "plan" | "document" | "file" | "web";
 
+// `threadCount` and not `threads`, which ArtifactDetail has for the array itself.
 export interface ArtifactMeta {
   slug: string;
   title: string;
@@ -14,7 +14,6 @@ export interface ArtifactMeta {
   path: string;
   format: ArtifactFormat;
   kind: ArtifactKind;
-  // Not `threads`: ArtifactDetail already owns that name for the array itself.
   threadCount?: number;
   preview?: string;
   task?: ArtifactTask;
@@ -22,7 +21,6 @@ export interface ArtifactMeta {
 
 export interface ThreadAnchor {
   label?: string;
-  /** The path a web entry's thread was left on, since one entry holds every page of its site. */
   page?: string;
   quote?: string;
   sel?: string;

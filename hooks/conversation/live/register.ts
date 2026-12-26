@@ -20,7 +20,6 @@ interface LiveStep {
 }
 
 const WAITING_MAX = 50;
-// What a call carries beside the tool's own input.
 const RESERVED = new Set(["tool", "tool_use_id", "agentId", "consent", "requestMeta"]);
 const MODED = new Set(["prompt", "tool-result"]);
 
@@ -78,7 +77,6 @@ const isLeaving = (text: string, at: number): boolean => {
   return false;
 };
 
-/** Says the mod tells every row from now on, and whether there are older ones the server then reads from the transcript. */
 export async function beginLive($: EngineInterface, api: string): Promise<void> {
   const rows = await $.session.messages({ last: 1 });
   const [last] = "deny" in rows ? [] : rows;
@@ -87,7 +85,6 @@ export async function beginLive($: EngineInterface, api: string): Promise<void> 
   void flush($, api);
 }
 
-/** Passes a reply's chunks on and sends what the main conversation's running turn is writing. */
 export async function* writtenStep(
   $: EngineInterface,
   { api, step, chunks }: { api: string; step: LiveStep; chunks: AsyncIterable<TurnStepChunk> },
@@ -106,19 +103,17 @@ export async function* writtenStep(
   }
 }
 
-/** A turn that ended leaves nothing being written, whether its reply landed or was stopped. */
 export async function endLive($: EngineInterface, api: string): Promise<void> {
   if (!Draft.clear()) return;
   Outbox.redraft(await transcriptOf($));
   void flush($, api);
 }
 
-/** The sizes the next compact boundary carries, which only the compaction's own result says. */
 export const compactedLive = (measured: HeardRow["sizes"]): void => {
   sizes = measured;
 };
 
-/** Adds a notice of the mod's own and tells it too, because Claude Code never runs a mod's hooks on the mod's own calls. */
+/** Claude Code never runs a mod's hooks on the mod's own calls, so this tells the notice it adds. */
 export async function appendLive($: EngineInterface, { api, text }: { api: string; text: string }): Promise<void> {
   const [at, path] = await Promise.all([$.clock.now(), transcriptOf($)]);
   const kept = await $.session.append({ message: { type: "system", content: [{ type: "text", text }] } });
@@ -135,7 +130,6 @@ export async function appendLive($: EngineInterface, { api, text }: { api: strin
   void flush($, api);
 }
 
-/** Tells Sidecar's server every row the conversation keeps, as it is kept. */
 export const registerLive = (on: On, api: string): void => {
   on("session.append", async ($, e, next) => {
     if (e.agentId) return next(e);

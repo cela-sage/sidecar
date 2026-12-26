@@ -69,7 +69,6 @@ const own = (): Promise<void> =>
     claim().catch((error: unknown) => console.error("[claude] its background service is not Sidecar's", error)),
   );
 
-/** Takes over each one that something else starts, from now on, and hands back its stop. */
 const keep = (): (() => void) => {
   const take = (): void => {
     if (running()) void own();

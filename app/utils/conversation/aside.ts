@@ -2,14 +2,12 @@ import { uniq } from "es-toolkit";
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { SignedRelay } from "../../../shared/utils/conversation/relay.ts";
 
-/** What another one wrote to the agent of a chat, with the pictures and pages it came with. */
 export interface AsideNote {
   words: string;
   paths: string[];
   pages: string[];
 }
 
-/** What an agent hears from others inside its own chat: a talk in a channel, or notes sent straight to it. */
 export type Aside =
   | { kind: "talk"; slug: string; who: string[]; thread?: string; isAnswer?: boolean; verdict?: string }
   | { kind: "notes"; by?: string; key?: string; notes: AsideNote[] };
@@ -48,7 +46,6 @@ const of = (text: string): Aside => {
   return { kind: "notes", ...filled({ by, key }), notes: [{ words, paths, pages }] };
 };
 
-/** One aside for two in a row, where both are of the same channel or from the same hand. */
 const joined = (one: Aside, next: Aside): Aside | undefined => {
   if (one.kind === "talk" && next.kind === "talk" && one.slug === next.slug) {
     const { slug } = one;

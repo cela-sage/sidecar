@@ -76,7 +76,6 @@ onMounted(() => field.value?.focus({ preventScroll: true }));
   animation: bubble-in var(--duration-base) var(--ease-out) both;
 }
 
-/* A 0fr row opening to 1fr is the one height transition that needs no measuring. */
 .fold {
   @apply grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-base ease-out motion-reduce:transition-none;
 }

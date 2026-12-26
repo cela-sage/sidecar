@@ -11,9 +11,7 @@ export interface StageFilmsOptions {
 
 export interface StageFilms {
   cast: StageCast;
-  /** The lead that is on its way down, by domain. */
   coming: Ref<string | undefined>;
-  /** When each team that pours out gets its shape, in seconds. */
   cues: Ref<Record<string, number>>;
   drawn: Readonly<ShallowRef<DraftDomain[]>>;
   end: (id: number) => void;
@@ -34,7 +32,6 @@ const idsOf = (domains: DraftDomain[]): Set<string> => new Set(domains.map(({ id
 const teamsOf = (domains: DraftDomain[]): Set<string> =>
   new Set(domains.flatMap(({ teams }) => teams.map(({ id }) => id)));
 
-/** Plays the ink behind each step and each change to the chart: who joins comes down the line, who leaves runs back up it. */
 export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms => {
   const { chart, flow, proposal, rules } = $project();
   const drawn = shallowRef(chart.domains);
@@ -232,7 +229,6 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
       } else later(GLIDE_MS, hangRest);
     },
   );
-  // A second try is read from the start, with a film of its own.
   const onPhase = (phase: string, was?: string): void => {
     if (flow.step !== "reading") return;
     if (phase === "failed") cut();

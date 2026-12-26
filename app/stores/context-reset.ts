@@ -1,4 +1,3 @@
-// A conversation's clear, respawn and rewind, each handing its failure back as a sentence for the place that pressed it.
 export const $contextReset = defineStore(() => {
   const toasts = $toasts();
   const desk = $desk();
@@ -8,7 +7,6 @@ export const $contextReset = defineStore(() => {
   const { run: rewind } = useAction(api.conversation.rewind);
   const { run: unclear } = useAction(api.conversation.unclear);
 
-  // A clear, a respawn or a rewind runs one at a time on a conversation, so a second press while one runs does nothing.
   const busy = async <T>(key: string, run: () => Promise<T>): Promise<T | undefined> => {
     if (clearing.value.includes(key)) return undefined;
     clearing.value = [...clearing.value, key];

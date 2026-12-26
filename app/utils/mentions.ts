@@ -36,10 +36,8 @@ export interface PromptPick {
   text: string;
   about?: string;
   agent?: AgentFace;
-  /** The label over the first row of its kind. */
   group?: string;
   icon?: IconName;
-  /** It is one whole message by itself, so Enter can send it. */
   isWhole?: boolean;
   presence?: AgentPresence;
   role?: Role;
@@ -49,7 +47,6 @@ export interface PickSources {
   candidates: OrgConversation[];
   commands: SessionCommand[];
   domains: OrgDomain[];
-  /** Who sits in the channel being written to, whose names win there and who @all reaches. */
   members?: string[];
   seatOf: (key: string) => string;
   tickets: TaskMeta[];
@@ -64,7 +61,6 @@ const isSign = (given?: string): given is MentionSign => SIGNS.some((one) => one
 
 const of = (text: string): Mention[] => Handles.refs(text).map(({ start, end, kind }) => ({ start, end, kind }));
 
-// A ! opening a prompt with a shell is the shell's, so there a ticket is picked from the second word on.
 const typing = ({ text, caret }: Typed, hasShell = false): Picking | undefined => {
   const command = SlashCommand.typing(text);
   if (command) return { sign: "/", query: command.query };
@@ -84,7 +80,6 @@ const start = ({ text, caret }: Typed, sign: MentionSign): Typed => {
   return { text: `${opened}${text.slice(caret)}`, caret: opened.length };
 };
 
-// A name someone else shares, or one that is no word, goes in as the key, which the server resolves too. In a channel a member's name is always the member's.
 const handleOf = (row: OrgConversation, { candidates, members = [] }: PickSources): string => {
   const name = row.agent?.name ?? "";
   const isMember = members.includes(row.key);
@@ -94,7 +89,6 @@ const handleOf = (row: OrgConversation, { candidates, members = [] }: PickSource
   return WORD.test(name) && !isShared ? `@${name}` : `@${row.key}`;
 };
 
-// The Project Lead is asked with ⌘K, so @ lists the agents who do the work.
 const agentsOf = (sources: PickSources): PromptPick[] => [
   ...sources.candidates.flatMap((row) =>
     row.agent && row.role !== "PL"

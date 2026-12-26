@@ -2,7 +2,6 @@ import { deliver } from "../../conversation/reach/inbox.ts";
 import { keyOf } from "../../conversation/list/paths.ts";
 import { Books } from "./book.ts";
 
-/** Takes the notes that wait for the agent, for whoever hands them over. */
 const taken = (session: string): string[] => {
   const { tells } = Books.of(session);
   if (tells.length) Books.change(session, { tells: [] });
@@ -22,7 +21,6 @@ const handOver = async (session: string): Promise<void> => {
   );
 };
 
-// An agent that is asleep hears it as its next turn begins.
 const tell = (session: string, text: string): void => {
   Books.change(session, { tells: [...Books.of(session).tells, text] });
   void handOver(session).catch((error: unknown) =>

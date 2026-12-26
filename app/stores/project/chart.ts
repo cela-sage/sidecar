@@ -123,7 +123,6 @@ export const $chart = defineStore(() => {
     return ChartSaid.merged(joined);
   };
 
-  // Its rule says whose team it is, so under another lead Chief of Staff writes it again unless the user typed it.
   const move = (teamId: string, { at, into }: Required<TeamPlace>): string | undefined => {
     const [from, to] = [find(teamId), find(into)];
     if (!from?.team || !to) return undefined;
@@ -143,7 +142,6 @@ export const $chart = defineStore(() => {
   const setIcon = (id: string, icon: string): void =>
     editor.edit(domains.value.map((one) => (one.id === id ? { ...one, icon: icon || undefined } : one)));
 
-  /** Gives a lead a colour, and whoever has it takes the one that leaves, since no two leads share one. */
   const paint = (id: string, color: LookColor): void => {
     const was = find(id)?.domain.color;
     if (!was || was === color) return;
@@ -160,7 +158,6 @@ export const $chart = defineStore(() => {
     return host && addTeam(host, { covers, name });
   };
 
-  /** Makes one change that names what it touches, and answers with what there is to say about it. */
   const run = (change: ChartChange): string | undefined => {
     note.value = undefined;
     if (change.kind === "undo") return editor.undo() ? ChartSaid.BACK : undefined;
@@ -174,7 +171,6 @@ export const $chart = defineStore(() => {
     return change.kind === "merge" ? merge(id, into) : give(id, into);
   };
 
-  /** The one plain change that words name, about something that is here. Any other ask is for Chief of Staff to think about. */
   const read = (said: string): ChartChange | undefined => {
     const asked = ChartAsks.of(said);
     if (!asked || asked.kind === "undo") return asked;

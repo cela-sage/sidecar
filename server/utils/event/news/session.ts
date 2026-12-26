@@ -11,7 +11,6 @@ const MINUTE_MS = 60_000;
 
 let told = new Map<string, Shown>();
 
-// An agent at work is active every second, and the list says when only by the minute.
 const shownOf = (row: LiveSession): Shown => ({
   ...omit(row, ["lastActive"]),
   minute: Math.floor((row.lastActive ?? 0) / MINUTE_MS),
@@ -25,7 +24,6 @@ const tell = async (): Promise<void> => {
   if (keys.length) Events.publish({ topic: "session.changed", data: { keys } });
 };
 
-/** Looks at the list of agents whenever something may have moved in it, and tells which rows did. */
 const sweep = EventSweep.of({
   topics: [
     "agent.changed",

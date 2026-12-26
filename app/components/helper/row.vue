@@ -21,7 +21,6 @@ const room = computed(() =>
 const slug = computed(() => room.value?.slug ?? "");
 const summary = computed(() => raised.summaries[slug.value]);
 
-// A job's first post carries the whole brief, and its title says it here.
 const latest = computed((): LatestMessage | undefined => {
   const { said } = summary.value ?? {};
   if (!said) return undefined;

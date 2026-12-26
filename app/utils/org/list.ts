@@ -1,7 +1,6 @@
 import { Rows } from "./conversation.ts";
 import type { OrgKept, OrgTree } from "./types.ts";
 
-/** One list of the tree, whose `home` is the project, domain or team it belongs to. */
 export interface OrgListed {
   home: string;
   kept: OrgKept;
@@ -25,5 +24,4 @@ const idsIn = ({ projects }: OrgTree, { home, kept }: OrgListed): string[] => {
   return IDS[kept]() ?? [];
 };
 
-/** The lists of the tree you put in order by hand: a project's domains, a domain's teams and a team's ICs. */
 export const OrgList = { idsIn, keptOf };

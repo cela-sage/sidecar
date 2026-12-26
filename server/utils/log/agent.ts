@@ -36,7 +36,6 @@ const factsOf = (key: string): Pick<AgentFact, "context" | "model" | "role"> => 
   };
 };
 
-/** Sidecar asked Claude Code for a new conversation, and with no key it did not start. */
 const started = ({ by, effort, key, model, project, role }: StartedAgent): void =>
   Log.note({
     kind: "agent",
@@ -59,7 +58,6 @@ const doingOf = ({ asking, compacting, doing: isDoing }: Topics["conversation.ch
   return isDoing ? "working" : "idle";
 };
 
-/** Told each time a conversation changes, and noted only when it starts on something else. What it did last says how it ended. */
 const changed = (now: Topics["conversation.changed"]): void => {
   const { key, presence } = now;
   if (presence === "offline") return;
@@ -92,7 +90,7 @@ const ended = (key: string): void => {
   });
 };
 
-/** Its process is gone. Claude Code writes what became of the job a moment later. */
+/** Claude Code writes what became of the job a moment after its process is gone. */
 const gone = (key: string): void => void setTimeout(ended, ENDS_MS, key).unref();
 
 export const AgentLog = { changed, gone, home, moved, started, stopping, woke };

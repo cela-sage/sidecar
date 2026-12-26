@@ -127,7 +127,6 @@ const demandLanded = async ({ slug, team, caller }: WorktreeLanding): Promise<vo
 
 const treesOf = (slug: string): Held[] => Documents.get({ kind: KIND, key: slug, schema: Kept })?.trees ?? [];
 
-/** The repository a ticket was built in, where its work is read and run. */
 const baseOf = (slug: string): string | undefined => treesOf(slug)[0]?.base;
 
 const reopenOf = (slug: string): string | undefined => {
@@ -142,7 +141,6 @@ const reopenOf = (slug: string): string | undefined => {
     .join(" ");
 };
 
-// A ticket sent back is built again in the same worktree, so what lies there is asked about once the ticket is finished.
 const askAbout = async (slug: string, { base, branch, path }: Held): Promise<void> => {
   const file = TaskFiles.all().find((one) => one.slug === slug);
   if (!file || !Workstreams.closes(file.task.state)) return;

@@ -111,7 +111,6 @@ const DEFAULTS: Partial<Record<string, ConfigValue>> = {
   "cc-plugin-agents-md.instructionFiles": "claude-md-or-agents-md",
 };
 
-// The list shows it by a name the row does not take.
 const WRITES_AS: Partial<Record<string, ConfigValue>> = { language: "" };
 
 const grouped = (rows: ConfigRow[]): ConfigGroup[] => {

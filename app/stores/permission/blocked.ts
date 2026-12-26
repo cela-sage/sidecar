@@ -7,7 +7,6 @@ export const $blocked = defineStore(() => {
   const pressed = ref<string[]>([]);
 
   const failures = ref<Partial<Record<string, string>>>({});
-  // A row's failed Approve or Dismiss stays under it, and the next press on that row clears it.
   const failOn = (id: string, failure?: string): void => {
     failures.value = { ...failures.value, [id]: failure };
   };

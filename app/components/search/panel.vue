@@ -8,7 +8,6 @@ const layout = $layout();
 
 const PANEL_W = 640;
 const MARGIN = 16;
-/** How far the panel reaches past the field, whose place its first line keeps. */
 const REACH = { x: 4, y: 6 };
 
 const inputEl = useTemplateRef<HTMLInputElement>("input");
@@ -194,7 +193,6 @@ const onKey = (event: KeyboardEvent): void => {
   max-height: min(45rem, calc(100vh - --spacing(20)));
 }
 
-/* It keeps the place, the height and the icon of the sidebar's field, so only the box around the words grows. */
 .line {
   @apply mx-1 my-1.5 box-border flex h-9 flex-none items-center gap-2 pr-9 pl-3 text-ink-tertiary;
 }

@@ -28,7 +28,6 @@ export interface JobEntry {
 }
 
 const LANES = ["review", "blocked", "working", "done"] as const;
-// Every list asks for the jobs, so one CLI run serves all that ask within it.
 const CACHE_MS = 15_000;
 const CLI_TIMEOUT_MS = 10000;
 const Flags = z.array(z.string()).catch([]);
@@ -47,14 +46,12 @@ export const jobStateOf = (key: string): Record<string, unknown> | undefined => 
   return readJsonRecord(join(jobsHome(), key, "state.json"));
 };
 
-/** What a job was started with, such as its `--model`, which every respawn starts it with again. */
 export const startFlagOf = (job: string, name: string): string | undefined => {
   const flags = Flags.parse(jobStateOf(job)?.respawnFlags);
   const at = flags.indexOf(name);
   return at < 0 ? undefined : flags[at + 1];
 };
 
-// A stopped job's line is just the word "stopped", which says nothing the lane does not.
 const detailOf = (record: Record<string, unknown> | undefined): string | undefined => {
   const line = Json.text(record?.detail);
   return line === record?.state ? undefined : line;
@@ -202,7 +199,6 @@ export const jobs = (): JobEntry[] => {
   return heldBack(cache.jobs);
 };
 
-/** Reads the list again for a change in the jobs' folder, once the last read is old enough to serve no other. */
 export const stirJobs = (): void => {
   due ??= setTimeout(
     () => {
@@ -229,5 +225,4 @@ export const keyOfJob = (job: string): string => jobs().find((one) => one.job ==
 
 export const jobStateOfKey = (key: string): Record<string, unknown> | undefined => jobStateOf(jobOf(key));
 
-/** Whether it runs as a background job, asleep or not, which a conversation in the user's terminal never does. */
 export const hasJob = (key: string): boolean => Moves.before(Moves.latest(key)).some((one) => !!jobStateOf(one));

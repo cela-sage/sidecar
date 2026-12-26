@@ -21,7 +21,6 @@ export interface RegistryEntry {
   messagingSocketPath?: string;
 }
 
-// Waiting is a permission prompt or a question on screen, so the turn is paused on the person.
 export const statusOf = (value: unknown): SessionStatus | undefined => {
   return value === "busy" || value === "idle" || value === "waiting" ? value : undefined;
 };

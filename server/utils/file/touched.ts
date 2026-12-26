@@ -6,7 +6,6 @@ import { Receipts } from "../conversation/receipts/turns.ts";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
-// A change outranks a read in the same turn, so the dot says what mattered last.
 const WEIGHT: Record<FileAction, number> = { read: 0, edit: 1, delete: 2 };
 
 export interface SessionFileMarkOptions {

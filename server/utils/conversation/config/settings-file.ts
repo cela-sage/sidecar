@@ -9,7 +9,6 @@ const Settings = z.record(z.string(), z.unknown());
 
 export type SettingsObject = z.infer<typeof Settings>;
 
-/** What an organization sets for this machine, which wins over the user's own. */
 const managed =
   process.platform === "darwin"
     ? "/Library/Application Support/ClaudeCode/managed-settings.json"

@@ -15,7 +15,6 @@ export interface TextChange {
 export interface HeadChange {
   path: string;
   root: string;
-  /** The path as git names it from the root. */
   name: string;
   next: Content;
 }
@@ -47,7 +46,6 @@ const wasCommitted = async ({ root, name, text }: PastVersion): Promise<boolean>
   return blob.isOk && past.isOk && past.stdout.includes(` ${blob.stdout.trim()} `);
 };
 
-// The same change made to HEAD's own text, so lines nobody committed stay out of the commit.
 const headChangeOf = async ({ path, was, now }: TextChange): Promise<HeadChange | undefined> => {
   const place = await GitPlace.at(dirname(path));
   if (!place || isUnderWay(place.own)) return undefined;

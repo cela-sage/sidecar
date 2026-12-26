@@ -10,27 +10,19 @@ export interface ChartLead {
 export interface ChartAsk {
   leads: ChartLead[];
   room: Size;
-  /** Nobody has a team yet, so everyone waits a little lower. */
   isBare?: boolean;
-  /** How many lines what a lead covers takes at a width. */
   linesOf: (note: string, width: number) => number;
 }
 
 export interface ChartPlaces {
-  /** Where the line across the chart runs. */
   bar: number;
   chief: Seat;
-  /** Where the line to a lead ends, over its face. */
   drops: Point[];
   lane: number;
   leads: Seat[];
-  /** How many of a lead's teams there is room for. */
   most: number;
-  /** How tall a team is drawn. */
   pill: number;
-  /** From one team to the next. */
   step: number;
-  /** Where the first team starts, from the middle of its lead's face. */
   teams: number;
 }
 
@@ -44,7 +36,6 @@ const STEP = { least: 38, most: 46 };
 const PILL_APART = 8;
 const SINK = 30;
 
-/** Chief of Staff over the leads and their teams. More teams stand closer, and move everyone up before any is left out. */
 export const chartOf = ({ isBare = false, leads, linesOf, room }: ChartAsk): ChartPlaces => {
   const lane = laneOf(room, { count: leads.length, most: LANE });
   const lines = Math.max(1, ...leads.map(({ note }) => Math.min(COVERS.most, linesOf(note, lane - COVERS.side))));

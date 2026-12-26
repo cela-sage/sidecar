@@ -5,7 +5,6 @@ const LEAVE_OUT = /^(?:please\s+)?(?:leave out|leave|remove|drop|delete|skip|ign
 
 const plainOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
-/** The folders of the draft, as the user names them in a message. */
 export const $folders = defineStore(() => {
   const editor = $editor();
   const flow = $flow();
@@ -29,7 +28,6 @@ export const $folders = defineStore(() => {
     return name;
   };
 
-  /** Does what a message says about a folder, and answers nothing where it says nothing about one. */
   const tell = async (told: string): Promise<string | undefined> => {
     const left = LEAVE_OUT.test(told) ? named(told) : undefined;
     if (left) return `ok, ${await leave(left)} is out`;

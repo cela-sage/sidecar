@@ -8,7 +8,6 @@ const AT_FIRST = 3;
 
 const isOpen = ref(false);
 
-// A line that says "1 more" is as tall as the sound it stands for.
 const shown = computed(() => (isOpen.value || sounds.length <= AT_FIRST + 1 ? sounds : sounds.slice(0, AT_FIRST)));
 const rest = computed(() => sounds.length - shown.value.length);
 </script>

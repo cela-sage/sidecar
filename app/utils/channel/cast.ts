@@ -108,7 +108,7 @@ const toneOf = ({ presence, isMember }: Speaker): Tone => {
   return isMember ? "agent" : "out";
 };
 
-// The server resolves a handle in this order too: a key, a member, a live name outside, then the channel's removed one, since a removed agent gives its name back.
+// The server resolves a handle in this order too, since a removed agent gives its name back.
 const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   const lower = word.toLowerCase();
   if (lower === Handles.ALL) return { tone: "all", tip: "Everyone in the channel" };

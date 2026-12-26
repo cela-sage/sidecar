@@ -11,7 +11,6 @@ const old = useTemplateRef<HTMLElement>("old");
 const next = useTemplateRef<HTMLElement>("next");
 const isSettling = ref(false);
 
-// Each side is drawn by the editor's own schema, so the old and new text read like the blocks around them.
 const draw = (into: HTMLElement | undefined, text: string): void => {
   const { markdown, schema } = props.editor;
   const opened = markdown && EditorSource.open(text, { markdown, schema });

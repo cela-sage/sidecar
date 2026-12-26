@@ -36,7 +36,6 @@ let lit: Element | undefined;
 let seen: CommentTarget | undefined;
 let pointer: Pointer | undefined;
 
-// A figure's bar holds its controls, so its words are those of what it shows, or the title of the frame it draws.
 const wordsOf = (el: Element): string => {
   const parts = el.matches("figure") ? [...el.children].filter((one) => !one.matches("figcaption")) : [el];
   const words = parts.map((one) => (one instanceof HTMLElement ? one.innerText : one.textContent)).join(" ");
@@ -50,7 +49,6 @@ const kindOf = (el: Element, box: HTMLElement): string => {
   return KINDS[el.tagName] ?? "block";
 };
 
-// A cell reads with its row and a figure whole, so a code block or a visual is one pick, and ⌥ steps out to what holds it.
 const blockIn = (box: HTMLElement, node: Element): Element => {
   const wide = comment.isWide;
   const whole = node.closest("figure, tr");
@@ -148,7 +146,6 @@ const onClick = (event: MouseEvent): void => {
   event.stopPropagation();
 };
 
-// A target belongs to the conversation it was picked in, and the tray is keyed on that.
 watch(() => route.fullPath, comment.disarm);
 
 watch(

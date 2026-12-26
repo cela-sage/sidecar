@@ -5,7 +5,6 @@ const { slug } = defineProps<{ slug: string }>();
 
 const sidecar = $sidecar();
 
-// A domain's channel takes the domain's Ink icon, as its tree row draws it, and any other channel a hash.
 const mark = computed(() => {
   const meta = Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === slug);
   if (!meta?.task || !Workstreams.isDomain(meta.task)) return "hash";

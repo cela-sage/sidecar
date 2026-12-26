@@ -42,7 +42,6 @@ interface Seating {
   room?: DomainRoom;
 }
 
-// A face is dealt per project, so a member's is drawn from the project its seat is in.
 const tokenOf = (sessions: LiveSession[], key: string): string =>
   Projects.find(sessions.find((one) => one.key === key)?.seat?.project)?.token ?? "";
 
@@ -162,7 +161,6 @@ const relaysOf = ({ folded, joining, events }: RelaysInput): NewEntry[] => {
   });
 };
 
-// A ticket has no channel of its own, so it talks in its team's, and in its domain's until it has a team.
 const homeOf = ({ slug, task }: TaskFile): string | undefined => {
   if (!Workstreams.isTicket(task)) return slug;
   if (task.team) return task.team;
@@ -187,7 +185,6 @@ const rooms = (files: TaskFile[] = TaskFiles.all()): string[] => {
   return ChannelStore.slugs().filter((slug) => !tickets.has(slug));
 };
 
-// The channel catches up on what the titles, the processes and the task say each time it is read or posted to. In the room of the long jobs the jobs write who came and went.
 const sync = (given: string): Synced => {
   const file = open(given);
   const sessions = liveSessions();

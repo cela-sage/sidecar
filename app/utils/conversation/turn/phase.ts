@@ -17,12 +17,9 @@ const WRITE = new Set(["Write", "Edit", "NotebookEdit"]);
 const OFFLOAD = new Set(["Agent", "Task", "Workflow"]);
 
 export interface Doing {
-  /** The newest assistant block of any kind, not only tool calls. */
   turn?: ConversationTurn;
-  /** Asked, nothing back yet. */
   awaiting?: boolean;
   wrote?: boolean;
-  /** The open call is genuinely long-running: backgrounded, or outstanding past the threshold. */
   long?: boolean;
 }
 

@@ -11,7 +11,6 @@ export const $models = defineStore(() => {
       ),
   );
 
-  // An alias such as sonnet names the newest model of its family that this machine lists, as the conversation names it.
   const nameOf = (id: string): string =>
     names.value.get(id) ??
     list.value.current.find((one) => ModelIds.parse(one.id)?.family === id)?.name ??

@@ -11,7 +11,6 @@ const now = useNow({ interval: 30_000 });
 const body = useTemplateRef<HTMLElement>("body");
 const inView = ref<string>();
 const isChangesOnly = ref(false);
-// The turn picked when changes only went on stays listed until the reader moves.
 const kept = ref<number>();
 
 const turn = computed(() => history.picked.value);
@@ -23,7 +22,6 @@ const visible = computed(() =>
 );
 const at = computed(() => visible.value.findIndex((one) => one.turn === turn.value?.turn));
 
-// The agent is named where the conversation has one, and Claude Code, the engine, where it has none.
 // Receipts only see deletes done with rm, so a command may have written what History can't show.
 const quiet = computed(() => {
   if (!turn.value) return "";
@@ -56,7 +54,6 @@ const showFile = (path: string): void => {
   inView.value = path;
 };
 
-// Follows whichever file header the diff has scrolled under, so the list marks what is on screen.
 const onScroll = (): void => {
   if (!body.value) return;
   const { scrollTop } = body.value;

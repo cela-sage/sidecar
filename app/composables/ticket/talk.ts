@@ -10,7 +10,6 @@ import type { TicketComment } from "~~/shared/types/ticket";
 import { useTicketSteps, type TicketStep } from "./steps.ts";
 
 export interface TicketTalk {
-  /** Answers what one of its messages asks, by a press. */
   pick: (block: string, label: string) => void;
   steps: ComputedRef<TicketStep[]>;
   talk: Talk;
@@ -18,13 +17,11 @@ export interface TicketTalk {
 
 export interface TicketTalkOptions {
   metaOf: () => TaskMeta;
-  /** Whom the ticket is with. */
   ownerOf: () => Speaker;
 }
 
 type SaidBy = Pick<TicketComment, "from" | "key" | "who">;
 
-/** What is said on the open ticket, as the chat it is. */
 export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTalk => {
   const sidecar = $sidecar();
   const { needs } = $notice();
@@ -35,7 +32,6 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const key = computed(() => TicketKey.keyOf(metaOf().slug));
   const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 
-  // What moved a ticket keeps a name or only a role, and a role is whoever holds that seat over it.
   const knownAs = ({ from, key: by, who }: SaidBy): Speaker | undefined => {
     if (by) return cast.value.get(by);
     if (from) return [...cast.value.values()].find((one) => one.name === from || one.work === from);
@@ -80,17 +76,14 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const cardOf = ({ asks }: TicketLine): EscalationCard | undefined =>
     needs.here.cards.find((one): one is EscalationCard => one.kind === "escalation" && one.thread === asks);
 
-  // A lead's word on a question goes under it, so what answers the question stands with the last of them.
   const isNewest = ({ asks, id }: TicketLine): boolean =>
     thread.value.lines.findLast((one) => one.asks === asks)?.id === id;
 
-  // The first answer is the bright one, so what the lead would take comes first.
   const optionsOf = (said: TicketLine): string[] => {
     const options = (isNewest(said) && cardOf(said)?.options) || [];
     return uniq(compact([said.pick && options[said.pick - 1], ...options]));
   };
 
-  // The newest words of a draft can offer answers of their own, which stand in for what the ticket can be answered with.
   const labelsOf = (said: TicketLine): string[] => {
     if (said.asks) return optionsOf(said);
     if (said.id !== last.value?.id) return [];
@@ -105,7 +98,6 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const answersOf = (labels: string[], failure?: string): SaidAnswers | undefined =>
     labels.length ? { options: labels.map((label) => ({ label })), ...filled({ failure }) } : undefined;
 
-  // Where nobody has just spoken, whoever has the ticket asks what the presses answer.
   const closing = (): ConversationBlock[] => {
     const text = acts.ask?.line;
     if (last.value || !text) return [];

@@ -90,9 +90,7 @@ const Turn = z.object({
 });
 
 export interface ConversationTurn extends z.infer<typeof Turn> {
-  /** When its first word came, on words the chat saw being written. */
   begunAt?: number;
-  /** Its words still grow. */
   isWriting?: true;
 }
 
@@ -100,6 +98,5 @@ export const asTurn = (value: unknown): ConversationTurn | undefined => {
   return Turn.safeParse(value).data;
 };
 
-/** The turns of one message off the live stream. */
 export const turnsIn = (raw: string): ConversationTurn[] =>
   (Json.parse(z.array(z.unknown()), raw) ?? []).flatMap((one) => asTurn(one) ?? []);

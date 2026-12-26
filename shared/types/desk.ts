@@ -11,7 +11,6 @@ export interface DeskAsk {
   options: string[];
   from?: string;
   at: string;
-  /** When the Domain Lead left it to the Project Lead. */
   climbedAt?: string;
 }
 
