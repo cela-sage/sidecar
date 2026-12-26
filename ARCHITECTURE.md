@@ -105,7 +105,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `brief`: a card per project, its own only for a Project Lead
 - `build`: the app bundle the server hands out
 - `channel`: a workstream's channel: posts, reactions, members, guests and who a mention reaches
-- `chief`: what needs you, over the Project Lead's chat
+- `chief`: Chief of Staff, the one of all of Sidecar that ⌘K brings to any prompt, and what needs you, over the Project Lead's chat
 - `chrome`: the window frame: sidebar, nav, toasts, theme
 - `claude`: the installed Claude Code: its binary, version, update and restart
 - `command`: a slash command and its sheet, in the app, the server and the mod
@@ -147,7 +147,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `preview`: the overlay that shows a page or a picture large
 - `power`: the Mac staying awake while Sidecar is open
 - `press`: a card in a reply or a post you press: ask, question, route ask, ticket action, who may write it, what it did
-- `project`: a project, its folders, purpose and domains, the Project Lead who runs it and the prompt that ⌘K turns to them, and New project
+- `project`: a project, its folders, purpose and domains, the Project Lead who runs it, and New project
 - `proposal`: the domains and rules Chief of Staff proposes for a new project
 - `question`: an AskUserQuestion: the app's answer and the mod's long-poll
 - `reaction`: an emoji on a message in a chat

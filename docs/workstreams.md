@@ -191,13 +191,13 @@ permission prompt can still be answered there. An ask leaves the moment it is
 answered, here or anywhere else. A chat, a channel or a ticket something waits
 in carries a mark on its own row too.
 
-⌘K turns the one prompt at the foot to the Project Lead from any screen, a conversation, a channel, a page, a ticket and
+⌘K turns the one prompt at the foot to Chief of Staff from any screen, a conversation, a channel, a page, a ticket and
 the terminal included, since it is caught before any field, editor or page can take it. The prompt's face becomes Chief of
 Staff's, its placeholder names it, and what it has written elsewhere waits in its own draft. ↵ sends through
-`POST /api/sessions/:key/message`, or `POST /api/assistant` when the project's lead has no conversation yet, and the
-messages said since the call stand above the prompt, so the answer lands where you asked. Esc gives the prompt back to
-whoever had it, and so does going anywhere else. On the board and over the rules the prompt is the Project Lead's without a
-call, and with its own chat in front ⌘K only puts the caret in the prompt.
+`POST /api/sessions/:key/message`, or `POST /api/assistant` when it has no conversation yet, and what was said within the
+last hour stands above the prompt, so the answer lands where you asked. Esc gives the prompt back to whoever had it, and so
+does going anywhere else. An answer that comes after that puts Chief of Staff's face in place of the prompt's ⌘K. On the
+board and over the rules the prompt is the Project Lead's, and in Settings it is Chief of Staff's without a call.
 
 What stops an agent waits in the count and on the tree until it is answered. A question shows in its agent's chat with its options as lettered rows, ending on a free text row, and
 several questions come one at a time. Under it, Reject answers every question with a no, so the agent goes on without your
@@ -545,7 +545,7 @@ opens no dialog and calls no model. It names the rule that answered, the server 
 command no rule answers says the mode decides. A session started before 0.109.0 prints a not-run row instead, since its
 mod doesn't know the check, and the panel says to resume it.
 
-Each conversation keeps its own draft, and so does the Project Lead's prompt on ⌘K.
+Each conversation keeps its own draft, and so does Chief of Staff's prompt on ⌘K.
 
 A message that opens with `/` and a name is a command, and the session runs it as the terminal would, a skill
 included: `/compact`, `/effort status`, `/mode:ic new nav`. It goes through `POST /api/sessions/:key/command` as
