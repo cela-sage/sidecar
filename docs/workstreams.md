@@ -839,9 +839,9 @@ transcript started with a background Bash call and the `fan` no longer holds, wi
 the end time from the task notice when it was written. A running row from the `fan` wins, a shell is listed once, and a clear keeps
 the shells of the earlier transcripts.
 
-Those transcripts are read in the background, 256 KiB at a time, one read in flight per file. A poll of `/api/background/shells`
-answers with what is scanned so far, so the first one after a restart is fast and the next one has the ended rows, while a
-conversation's own `/tasks` waits for that conversation's catch-up before it answers.
+Those transcripts are read in the background, 256 KiB at a time, one read in flight per file. `/api/background/shells`
+answers with what is scanned so far, so it is fast after a restart, and `background.changed` tells the page to read again once
+the ended rows are in, while a conversation's own `/tasks` waits for that conversation's catch-up before it answers.
 A running row needs the transcript to know its id as a background shell, because Claude Code lists a foreground call over about 2
 seconds in the `fan` too, and it shows the transcript's whole command where the `fan` cuts its label.
 
@@ -879,8 +879,8 @@ later. A stopped message wrote only the figure its stream opened with, so what i
 token, stands in for it. The cost is the one figure the transcript does not hold: the mod takes it at each turn's end and it is
 kept in `~/.claude/sidecar/worked/<key>.json`, so a turn from before this has none. While a turn runs the mod counts its steps
 and tells `POST /api/sessions/<key>/turn` at most once a second, the exact sum of the finished steps plus the running step's
-characters, so the figure is rounded and can jump a little when a step ends. A conversation on an older mod shows the time alone
-until it restarts.
+characters, so the figure is rounded and can jump a little when a step ends. Each one reaches the open chat over the chat's
+own stream. A conversation on an older mod shows the time alone until it restarts.
 
 The faces row also shows what the conversation has cost so far. Every turn's cost comes from its transcript, each message's
 usage at the list price of its model with its sub agents, so an old turn, an offline conversation and a turn still running all
