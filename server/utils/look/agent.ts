@@ -14,7 +14,6 @@ import { Ink } from "./ink.ts";
 import { LookStore } from "./store.ts";
 
 export interface OwnLook {
-  name: string;
   eyes?: LookEyes;
   head?: LookHead;
   shape?: LookShape;
@@ -50,14 +49,17 @@ const reader = (): LookReader => {
     const domain = Seated.domainOf(seat, teams);
     return seat?.project && domain ? looks.get(LookStore.keyOf({ project: seat.project, domain })) : undefined;
   };
-  return (key, { name, eyes, head, shape }) => {
+  return (key, { eyes, head, shape }) => {
     const seat = seats.get(key);
     if (seat?.role === "PL" || seat?.role === "OA") return filled({ color: leads.get(seat.project ?? "")?.color });
     const home = homeOf(seat);
     const role = seat?.role;
-    const wear = role === "DL" ? home?.worn?.wear : role && WORN[role];
-    const parts = LookParts.isLead(role) ? { shape: head, wear } : { shape };
-    return filled({ color: home?.color, eyes: eyes ?? ReadyLeads.eyesOf(name), ...parts });
+    if (role === "DL") {
+      const wear = home?.worn?.wear;
+      return filled({ color: home?.color, eyes: ReadyLeads.eyesOn(wear), shape: head, wear });
+    }
+    const parts = LookParts.isLead(role) ? { shape: head, wear: role && WORN[role] } : { shape };
+    return filled({ color: home?.color, eyes, ...parts });
   };
 };
 
@@ -71,7 +73,7 @@ export interface Apart {
 
 const bornAs = (name: string, role?: Role): Sight => {
   const { eyes, shape } = Ink.look(name, LookParts.isLead(role) ? "lead" : "member");
-  return { eyes: ReadyLeads.eyesOf(name) ?? eyes, shape };
+  return { eyes: role === "DL" ? ReadyLeads.eyesOn() : eyes, shape };
 };
 
 const rarest = (names: string[], countOf: (name: string) => number): string[] => {
