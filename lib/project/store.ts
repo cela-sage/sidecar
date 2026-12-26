@@ -13,7 +13,7 @@ const Row = z.object({
   icon: text.optional(),
   image: text.optional(),
   needsPr: z.boolean().optional(),
-  lead: z.object({ name: text, color: Palette.Lead.optional() }).optional(),
+  lead: z.object({ name: text, color: Palette.Lead.optional(), picked: Palette.Lead.optional() }).optional(),
 });
 const Configured = z.array(Row).refine((list) => new Set(list.map((one) => one.key)).size === list.length);
 const OneFolder = z.array(Row.omit({ folders: true }).extend({ folder: text }));

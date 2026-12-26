@@ -3,6 +3,7 @@ import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { AgentLook, LookEyes, LookHead, LookShape } from "../../../shared/types/look.ts";
 import type { Role } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Palette } from "../../../shared/utils/look/palette.ts";
 import { LookParts } from "../../../shared/utils/look/parts.ts";
 import { ReadyLeads } from "../../../shared/utils/look/ready.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
@@ -51,7 +52,8 @@ const reader = (): LookReader => {
   };
   return (key, { eyes, head, shape }) => {
     const seat = seats.get(key);
-    if (seat?.role === "PL" || seat?.role === "OA") return filled({ color: leads.get(seat.project ?? "")?.color });
+    if (seat?.role === "PL" || seat?.role === "OA")
+      return filled({ color: Palette.wornBy(leads.get(seat.project ?? "") ?? {}) });
     const home = homeOf(seat);
     const role = seat?.role;
     if (role === "DL") {

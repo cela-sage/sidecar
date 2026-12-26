@@ -109,6 +109,8 @@ export interface ProjectLead {
   name: string;
   /** The main color of the project's logo, or one of Ink's where it has none. */
   color?: LeadColor;
+  /** What the user picked over it, which stands until they ask for auto. */
+  picked?: LeadColor;
 }
 
 export interface ProjectRow {
