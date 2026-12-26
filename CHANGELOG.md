@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.353.0
+
+### Added
+
+- A removed team or domain leaves the sidebar at once and is named when it is gone ([#125](../../pull/125))
+
 ## 0.352.0
 
 ### Added
