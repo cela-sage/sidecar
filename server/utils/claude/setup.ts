@@ -9,6 +9,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { expandHome } from "../../../lib/sidecar/paths.ts";
 import { errorText } from "../../../lib/text.ts";
 import { Account } from "../account.ts";
+import { EventSweep } from "../event/sweep.ts";
 import { ClaudeInstaller } from "./installer.ts";
 import { ClaudeInstalls } from "./install.ts";
 import { ClaudeUpdate } from "./update.ts";
@@ -59,7 +60,15 @@ const tell = async (): Promise<void> => {
 
 const look = async (): Promise<void> => {
   if (attempt?.kind !== "installing" && isMoved()) await tell();
+  if (isThere && missedAt) setTimeout(sweep.soon, GONE_MS).unref();
 };
+
+const sweep = EventSweep.of({
+  topics: ["setup.changed"],
+  run: look,
+  failure: "[claude] could not look for it",
+  isAnyRoot: true,
+});
 
 const settle = async (): Promise<void> => {
   const failure = await ClaudeInstaller.run().catch((error: unknown) => {
@@ -100,4 +109,4 @@ const locate = async (said: string): Promise<ClaudeSetup> => {
 
 const refused = (): string | undefined => (attempt?.kind === "failed" ? attempt.reason : undefined);
 
-export const ClaudeSetups = { goneSince, install, locate, look, refused, state };
+export const ClaudeSetups = { goneSince, install, locate, refused, state, sweep };

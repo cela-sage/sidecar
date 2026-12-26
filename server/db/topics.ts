@@ -51,6 +51,10 @@ const keyOf = (data: Fields): { key: string } | undefined => {
   const key = text(data.key);
   return key ? { key } : undefined;
 };
+const placeOf = (data: Fields): { key: string; id: string } | undefined => {
+  const [key, id] = [text(data.key), text(data.id)];
+  return key && id ? { key, id } : undefined;
+};
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
   list.find((one) => one === value);
 
@@ -128,10 +132,8 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "git.changed": keyOf,
   "transcript.changed": keyOf,
   "folder.changed": (data) => FolderShape.safeParse(data).data,
-  "shell.changed": (data) => {
-    const [key, id] = [text(data.key), text(data.id)];
-    return key && id ? { key, id } : undefined;
-  },
+  "shell.changed": placeOf,
+  "output.changed": placeOf,
   "conversation.changed": (data) => {
     const key = text(data.key);
     const { doing, asking, compacting, acting } = data;
@@ -190,6 +192,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const [slug, post, from, said] = [text(data.slug), text(data.post), text(data.from), text(data.text)];
     return slug && post && from && said ? { slug, title: text(data.title) || slug, post, from, text: said } : undefined;
   },
+  "offline.changed": () => ({}),
   "notices.changed": () => ({}),
   "press.changed": keyOf,
   "look.changed": (data) => {

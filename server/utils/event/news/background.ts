@@ -78,7 +78,7 @@ const sweep = EventSweep.of({
   topics: ["session.moved"],
   run: tell,
   failure: "[tasks] could not look at what runs in the background",
-  isReadOnly: true,
+  isAnyRoot: true,
 });
 
 const stir = (key: string): void => {

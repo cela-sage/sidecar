@@ -10,7 +10,7 @@ import { ReviewKeep } from "./keep/index.ts";
 
 const checkouts = new Map<string, GitPlaceAt>();
 
-// Asked of git once per folder, since every open conversation reads its place every few seconds.
+// Asked of git once per folder, since every open conversation reads its place at each change an agent makes.
 const checkoutOf = async (folder: string): Promise<GitPlaceAt | undefined> => {
   const held = checkouts.get(folder);
   if (held && existsSync(join(held.root, ".git"))) return held;
@@ -35,10 +35,22 @@ const editedIn = async (session: string | undefined, folder: string): Promise<Gi
   return last && last.folder === folder ? checkoutOf(dirname(last.path)) : undefined;
 };
 
-export const placeOf = async (key: string): Promise<ReviewPlace | undefined> => {
-  const folder = shownFolderOf(key);
-  if (!folder) return undefined;
+const checkoutFor = async (key: string, folder: string): Promise<GitPlaceAt | undefined> => {
   const [at, edited] = await Promise.all([checkoutOf(folder), editedIn(ReviewKeep.sessionOf(key), folder)]);
-  const place = edited?.isWorktree ? edited : at;
-  return place && placed(place);
+  return edited?.isWorktree ? edited : at;
 };
+
+const of = async (key: string): Promise<ReviewPlace | undefined> => {
+  const folder = shownFolderOf(key);
+  const place = folder && (await checkoutFor(key, folder));
+  return place ? placed(place) : undefined;
+};
+
+const signsOf = async (key: string): Promise<string[]> => {
+  const folder = shownFolderOf(key);
+  if (!folder) return [];
+  const place = await checkoutFor(key, folder);
+  return place ? [join(place.own, "HEAD"), join(place.root, ".git")] : [join(folder, ".git")];
+};
+
+export const ReviewPlaces = { of, signsOf };

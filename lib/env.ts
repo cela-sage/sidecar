@@ -36,7 +36,7 @@ const forShell = (added: Passed = {}): Record<string, string> =>
   inherit(added, (name) => KEPT.has(name) || !DROPPED.some((prefix) => name.startsWith(prefix)));
 
 export const Env = {
-  asks: { sweepMs: every("SIDECAR_ASKS_SWEEP_MS", 3000) },
+  asks: { apartMs: wait("SIDECAR_ASKS_APART_MS", 3000) },
   brief: { budgetMs: wait("SIDECAR_BRIEF_BUDGET_MS", 90_000) },
   build: {
     commit: read("SIDECAR_COMMIT"),
@@ -55,7 +55,6 @@ export const Env = {
     entrypoint: read("CLAUDE_CODE_ENTRYPOINT"),
     installer: read("SIDECAR_CLAUDE_INSTALLER"),
     isHeld: !!read(...CLAUDE_HOLDS),
-    lookMs: every("SIDECAR_CLAUDE_LOOK_MS", 2000),
     registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code",
     releases: read("SIDECAR_CLAUDE_RELEASES") ?? "https://downloads.claude.ai/claude-code-releases",
     session: read("CLAUDE_CODE_SESSION_ID") ?? "",
@@ -66,7 +65,6 @@ export const Env = {
     coldMs: wait("SIDECAR_CONTEXT_COLD_MS", 50 * 60_000),
     compactMs: wait("SIDECAR_CONTEXT_COMPACT_MS", 3 * 60_000),
     settleMs: wait("SIDECAR_CONTEXT_SETTLE_MS", 1500),
-    sweepMs: every("SIDECAR_CONTEXT_SWEEP_MS", 1000),
   },
   events: {
     keptMs: wait("SIDECAR_EVENTS_DAYS", 7) * DAY_MS,
@@ -132,5 +130,6 @@ export const Env = {
     everyMs: every("SIDECAR_UPDATE_MS", 4 * 60 * 60_000),
     isElsewhere: !!read("SIDECAR_UPDATE_SITE"),
     site: read("SIDECAR_UPDATE_SITE") ?? "https://sidecar.madong.me",
+    wakeMs: wait("SIDECAR_UPDATE_WAKE_MS", 30_000),
   },
 };

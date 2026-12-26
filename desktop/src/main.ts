@@ -79,6 +79,7 @@ const launch = async (): Promise<void> => {
   const [, opener] = await once(app, "ready");
   AppLog.start();
   powerMonitor.on("shutdown", Quitting.unasked);
+  powerMonitor.on("resume", Updates.woke);
   WebPages.start();
   answerPage();
   Menu.setApplicationMenu(SidecarWindow.menu());

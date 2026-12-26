@@ -1,6 +1,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
+import { compact, uniq } from "es-toolkit";
 import { Command, type CommandOptions, type CommandOutput } from "./command.ts";
 import { SidecarConfig } from "./config.ts";
 import { Env } from "./env.ts";
@@ -10,23 +11,28 @@ export interface HostOptions extends CommandOptions {
 }
 
 // The installer keeps this symlink current, and a process launchd started may not have a login shell's PATH.
+const own = (): string => join(homedir(), ".local", "bin", "claude");
+
 const binary = (): string => {
   if (Env.claude.binary) return Env.claude.binary;
   const { claudeBinary } = SidecarConfig.read();
   if (claudeBinary && existsSync(claudeBinary)) return claudeBinary;
-  const own = join(homedir(), ".local", "bin", "claude");
-  return existsSync(own) ? own : "claude";
+  return existsSync(own()) ? own() : "claude";
 };
 
-const link = (): string | undefined => {
-  const set = binary();
-  const paths = isAbsolute(set) ? [set] : Env.machine.path.split(delimiter).map((dir) => join(dir, set));
-  return paths.find((path) => existsSync(path));
-};
+const pathsOf = (set: string): string[] =>
+  isAbsolute(set) ? [set] : compact(Env.machine.path.split(delimiter)).map((dir) => join(dir, set));
+
+const link = (): string | undefined => pathsOf(binary()).find((path) => existsSync(path));
 
 const installed = (): string | undefined => {
   const found = link();
   return found && realpathSync(found);
+};
+
+const places = (): string[] => {
+  const named = Env.claude.binary ? [Env.claude.binary] : [SidecarConfig.read().claudeBinary, own(), "claude"];
+  return uniq(compact([...compact(named).flatMap(pathsOf), installed()]));
 };
 
 // Inherited CLAUDE* variables would make a session started from here a child of this one, except the config dir, the server's own root.
@@ -47,6 +53,7 @@ export const Host = {
   installed,
   key: (): string => session().slice(0, 8),
   link,
+  places,
   printedKey,
   run,
   session,

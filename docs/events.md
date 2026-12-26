@@ -25,6 +25,8 @@ first time it opens the database.
 | `session.removed`      | `key`                                         | `removeSession`, once a conversation and what it kept are deleted | The row leaves the list, and a chat that shows it moves to whoever that agent answered to |
 | `dismissal.changed`    | `kind`, `target`, `name`, `goes`, `teams`, `state`, `why` | `DismissLand`, as a project, a team, a domain or an agent the user agreed to remove starts to go, when one that did not stop ends it, and once it is gone | The window shows who leaves, says why it stopped, and names what is gone when it had that chat open |
 | `background.changed`   | `keys`                                        | `BackgroundNews`, when a command, an agent or a workflow in the background starts, moves on, ends or gets its name | The dock reads the shells of those conversations again, an open `/tasks` or `/workflows` its list, and the open chat gets its turn's state |
+| `output.changed`       | `key`, `id`                                   | `OutputNews`, when a command in the background prints, at most once a second and only while Run shows it | Run reads what came since |
+| `offline.changed`      |                                               | `ChannelOffline`, when an agent put to sleep starts to go, waits for its terminal to close, is gone or stays | The report reads where its agent is |
 | `folder.changed`       | `key`, `dirs`                                 | `FolderNews`, when a file git does not ignore is written in the folder a conversation works in, when its git moves, and when the conversation goes to another folder, at most every 3 seconds | Git reads the repository again, and Files lists the folders in `dirs` that are open, or all of them without it |
 | `git.changed`          | `key`                                         | the server, at each step of a push, a commit or a branch it runs for you | Git reads the repository again |
 | `transcript.changed`   | `key`                                         | `TranscriptNews`, when a conversation or one of its agents wrote to its transcript, at most every 5 seconds | Files and History read what each turn did |
@@ -78,6 +80,13 @@ or Files reads it until a minute after the last window with that chat closed (`S
 folder with it, and asks git which of the written files it ignores before it publishes. `TranscriptNews` hears every transcript
 and publishes for the chats a window has open. Neither reads what changed: the event names the conversation, and a pane reads it only
 while it is on view, through `useShownReads({ key, read, topics })`.
+
+`OutputNews` waits for one write to the output Run just read, and that event has Run read it again, which waits for the next.
+`ProgramNews` watches the folders a `claude` command can be in, and wakes the look for Claude Code and the restarts on a new one.
+
+Work of the server's own that has to run when something moved is an `EventSweep`: it runs when an event of its `topics` lands, once
+for a burst of them, never twice at a time, and once a minute besides, for what reached the disk unheard. A crashed agent writes
+nothing, so `Follows.notice` looks at the agents' processes four times a second and tells the rest through `conversation.changed`.
 
 Inside the server every row an agent adds reaches `LiveTurns.heard.on("turned", ({ key, path, turns, cursor }) => …)` from
 `server/utils/conversation/turn/live.ts`, fed by the mod's posts to `POST /api/sessions/<key>/live`. The rows are read into

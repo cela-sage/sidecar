@@ -5,7 +5,7 @@ import { Lines } from "../../../shared/utils/lines.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { hashOf } from "../file/touched.ts";
 import { Contents, ReviewKeep } from "./keep/index.ts";
-import { placeOf } from "./place.ts";
+import { ReviewPlaces } from "./place.ts";
 
 export interface ReviewAt {
   key: string;
@@ -65,7 +65,7 @@ const read = async ({ session, path, root }: RowRead): Promise<ReviewRow | undef
   };
 };
 
-// Kept while neither the file nor what the book holds for it moved, since a snapshot is read every few seconds.
+// Kept while neither the file nor what the book holds for it moved, since a snapshot is read at each change to one of them.
 const rowOf = async (session: string, [path, tracked]: [string, Tracked]): Promise<ReviewRow | undefined> => {
   const stamp = stampOf(path);
   const held = rows.get(tracked);
@@ -82,7 +82,7 @@ const pastOf = (steps: Book["back"]): ReviewPast | undefined => {
 
 const of = async (key: string): Promise<ReviewSnapshot> => {
   const session = ReviewKeep.sessionOf(key);
-  const place = await placeOf(key);
+  const place = await ReviewPlaces.of(key);
   if (!session) return { key, files: [], undone: [], ...filled({ place }) };
   const book = ReviewKeep.book(session);
   const found = await Promise.all(Object.entries(book.files).map((entry) => rowOf(session, entry)));

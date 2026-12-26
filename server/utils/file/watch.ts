@@ -4,6 +4,7 @@ import { type FSWatcher as FolderWatcher, mkdirSync, watch as watchFolder } from
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { type FSWatcher, watch } from "chokidar";
+import { isDir, isInside, nearestDir } from "../../../lib/file.ts";
 
 export interface FileChange {
   hash: string;
@@ -175,6 +176,67 @@ const under = (dir: string, heard: (path: string, isListing: boolean) => void): 
   }
 };
 
+const toward = (path: string, heard: () => void): (() => void) => {
+  let dir = "";
+  let folder: FolderWatcher | undefined;
+
+  const stop = (): void => {
+    folder?.close();
+    folder = undefined;
+  };
+
+  const lose = (error: unknown): void => {
+    console.error(`[watched] ${path} is not watched`, error);
+    stop();
+  };
+
+  const follow = (): void => {
+    const now = nearestDir(dirname(path));
+    if (now === dir) return;
+    stop();
+    dir = now;
+    try {
+      folder = watchFolder(dir, (_, name) => onChange(name ?? "")).on("error", lose);
+    } catch (error) {
+      lose(error);
+    }
+  };
+
+  const onChange = (name: string): void => {
+    if (name && isDir(dir) && !isInside(join(dir, name), path)) return;
+    follow();
+    heard();
+  };
+
+  follow();
+  return stop;
+};
+
+const each = (watch: (path: string) => () => void): ((paths: Iterable<string>) => void) => {
+  const held = new Map<string, () => void>();
+  return (paths) => {
+    const wanted = new Set(paths);
+    for (const [path, stop] of held) {
+      if (wanted.has(path)) continue;
+      stop();
+      held.delete(path);
+    }
+    for (const path of wanted) if (!held.has(path)) held.set(path, watch(path));
+  };
+};
+
+/** On the file itself, since a folder's watch tells of a write only once the program closes the file. */
+const next = (path: string, heard: () => void): (() => void) => {
+  const file = watchFolder(path, () => {
+    file.close();
+    heard();
+  }).on("error", (error) => {
+    console.error(`[watched] ${path} is not watched`, error);
+    file.close();
+  });
+  return () => file.close();
+};
+
 const close = async (): Promise<void> => {
   await watcher?.close();
   watcher = undefined;
@@ -182,4 +244,4 @@ const close = async (): Promise<void> => {
   folders.clear();
 };
 
-export const Watched = { close, entries, forget, hold, own, signatureOf, under, wrote };
+export const Watched = { close, each, entries, forget, hold, next, own, signatureOf, toward, under, wrote };

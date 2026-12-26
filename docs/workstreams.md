@@ -122,7 +122,7 @@ sessions stay. The server stays up, and an @ or Wake up brings a conversation ba
 
 Settings shows the Claude Code version the server runs, read from `claude --version`, with the day its link
 was last repointed. Claude Code and Sidecar each update on their own, and neither waits for the other. The server asks the registry for
-`@anthropic-ai/claude-code` once an hour and on `POST /api/claude/check`, on the channel that `autoUpdatesChannel` names in Claude Code's own
+`@anthropic-ai/claude-code` once an hour, when the Mac wakes and on `POST /api/claude/check`, on the channel that `autoUpdatesChannel` names in Claude Code's own
 settings, `latest` by default. A newer version goes in by itself through `claude update`, one run at a time. A Claude Code that
 lies in Homebrew's `Caskroom` is one that `claude update` leaves alone, so there the server runs `brew upgrade --cask` for that cask
 alone, without Homebrew's cleanup of every package (`HOMEBREW_NO_INSTALL_CLEANUP`), then clears its download out of Homebrew's cache. The cask names the channel, `claude-code` for stable and
@@ -159,7 +159,7 @@ in, the total from the release's own `manifest.json` and the time left. Chief of
 version is in and where. `POST /api/claude/locate` takes the `path` that `which claude` prints, checks that
 Claude Code answers there and keeps it as `claudeBinary` in `config.json`. The sign-in is Claude Code's own, `claude auth login`.
 
-The server looks for Claude Code every 2 seconds (`SIDECAR_CLAUDE_LOOK_MS`), so one installed in a terminal is noticed too.
+The server watches the folders a `claude` command can be in, so one installed or updated in a terminal is noticed within a second.
 One gone for 10 seconds, longer than an update leaves it away, puts a row first in Waits for you while there is a project,
 with Install it and I already have it, and `setup.changed` tells every window.
 
@@ -167,8 +167,9 @@ Everything that waits on you is an ask, one row of the `asks` table in `sidecar.
 question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a
 missing Claude Code, a Claude Code update and a removal you missed. A row holds only the waiting, its kind and the line its chat shows, and points at its
 source, so a post, a question or a prompt keeps its one home. `server/utils/asks/sources/` lists what each source has open,
-and `server/plugins/asks.ts` syncs a source when the bus says it changed, sweeps the ones with no event every 3 seconds
-(`SIDECAR_ASKS_SWEEP_MS`) and syncs them all at boot. A row the source no longer lists closes, as answered when the source
+and `server/plugins/asks.ts` syncs a source when the bus says it changed, and them all at boot. A prompt, a blocked command and
+a stopped turn also show in the files Claude Code keeps, so a write there syncs those three, at most every 3 seconds
+(`SIDECAR_ASKS_APART_MS`). A row the source no longer lists closes, as answered when the source
 says how, so an answer typed in the conversation closes its line too, and a closed row never opens again. The Project Lead's count and its
 chat read only this table, and every answer from them goes through `POST /api/asks/:id/answer` with a `pick`, your own
 `text` or a question's `answers`, which asks for your fingerprint first when the option needs one and then runs that kind's
@@ -992,7 +993,7 @@ A conversation compacts at its seat's line in three ways, each with the seat's o
 - **When a turn ends past the line.** The server sends `/compact` through the mod, so the next prompt starts on the small context.
 - **Before the cache goes cold.** A seated conversation past 200k that sits idle for 50 minutes is compacted while its prompt cache, which lasts an hour, still holds it. Past 58 minutes it is left as it is, since the whole conversation would be read at full price.
 
-The server never sends one while a turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. `SIDECAR_CONTEXT_SWEEP_MS`, `SIDECAR_CONTEXT_SETTLE_MS`, `SIDECAR_CONTEXT_COLD_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it.
+The server never sends one while a turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. It looks when a turn, a command in the background or a restart moves on, and once a minute. `SIDECAR_CONTEXT_SETTLE_MS`, `SIDECAR_CONTEXT_COLD_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it.
 
 On a team, a `confirm` of an Individual Contributor's report compacts it and takes it offline, so a ticket QA sends back is fixed by an agent that remembers building it. One under 100k keeps every word instead. Its allocation holds across its tasks until `allocate` or a raise changes it.
 

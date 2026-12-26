@@ -37,7 +37,7 @@ const sweep = EventSweep.of({
   ],
   run: tell,
   failure: "[sessions] could not look at the list of agents",
-  isReadOnly: true,
+  isAnyRoot: true,
 });
 
 export const SessionNews = { sweep };

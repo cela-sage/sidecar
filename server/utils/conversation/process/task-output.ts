@@ -21,7 +21,7 @@ export interface TaskOutputReadOptions {
 }
 
 // A clear moves the job to a new session id, and the shell's file stays under the session that started it.
-const fileOf = (key: string, id: string): string | undefined => {
+const at = (key: string, id: string): string | undefined => {
   const state = jobStateOfKey(key);
   const folder = join(tasksHome(), folderSlug(cwdOf(key) ?? homedir()));
   const sessions = [Json.text(state?.resumeSessionId), Json.text(state?.sessionId), ...listDir(folder)];
@@ -33,7 +33,7 @@ const endingOf = (match: RegExpExecArray, isStopped: boolean): TaskEnding =>
 
 // A running shell holds back its unfinished last line, so a multibyte character is never cut between two reads.
 const read = ({ key, id, from, isRunning, isStopped }: TaskOutputReadOptions): TaskOutput | undefined => {
-  const path = fileOf(key, id);
+  const path = at(key, id);
   if (!path) return undefined;
   const { size } = statSync(path);
   const start = Math.min(size, Math.max(from, size - TAIL_BYTES));
@@ -57,8 +57,8 @@ const read = ({ key, id, from, isRunning, isStopped }: TaskOutputReadOptions): T
 
 /** Whether a program still writes to it, since a shell that a stop cut short is never marked as done. */
 const isHeld = async (key: string, id: string): Promise<boolean> => {
-  const path = fileOf(key, id);
+  const path = at(key, id);
   return !!path && !!(await Processes.holdersOf(path)).length;
 };
 
-export const TaskOutputFile = { isHeld, read };
+export const TaskOutputFile = { at, isHeld, read };
