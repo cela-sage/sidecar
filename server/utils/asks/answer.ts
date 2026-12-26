@@ -1,10 +1,8 @@
 import { createError } from "h3";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
-import { LoginMethod } from "../../../shared/types/account.ts";
 import type { AskOf, AskReply, AskType } from "../../../shared/types/asks.ts";
 import { OwnerAsks } from "../../../shared/utils/owner.ts";
-import { Account } from "../account.ts";
 import { Channels } from "../channel/index.ts";
 import { ClaudeSetups } from "../claude/setup.ts";
 import { NoticeFeeds } from "../notice/index.ts";
@@ -68,11 +66,6 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
   block: ({ detail: { id } }) => Blocked.approve(id),
   finished: onlyDone,
   stopped: async ({ detail: { key } }, { sending }) => (await Stopped.press([key], sending))[0],
-  login: ({ id }, { body: { pick } }) => {
-    const method = LoginMethod.find((one) => one === pick) ?? needs("a way to sign in");
-    Account.login(method);
-    return Promise.resolve({ started: true, id });
-  },
   setup: (_ask, { body: { pick, text } }) => {
     if (text) return ClaudeSetups.locate(text);
     return pick === "install" ? ClaudeSetups.install() : Promise.resolve(needs("install or where it is"));

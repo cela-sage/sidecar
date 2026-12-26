@@ -1,12 +1,10 @@
-import type { Ask, AskOf } from "~~/shared/types/asks";
+import type { Ask } from "~~/shared/types/asks";
 import { AskedCards } from "./ask";
 import type { CardsAround, CardsInput, StackCard } from "./kind";
 import { SessionCards } from "./session";
 import { StoppedCards } from "./stopped";
 
 const EXPLAINS_MS = 5000;
-
-const isLogin = (ask: Ask): ask is AskOf<"login"> => ask.kind === "login";
 
 const cardOf = (ask: Ask, around: CardsAround): StackCard[] => {
   if (ask.kind === "mention") return [AskedCards.mention(ask, around)];
@@ -29,7 +27,6 @@ const cardsOf = ({ asks, asked, askedAt = {}, blocked = [], stopped, ...around }
     ...asks.filter((ask) => !isExplained(ask)).flatMap((ask) => cardOf(ask, around)),
     ...questions.flatMap((ask) => SessionCards.question(ask, around)),
     ...blocks.flatMap((row) => SessionCards.block(row, around)),
-    ...AskedCards.login(asks.filter(isLogin)),
     ...StoppedCards.card({ batch: stopped?.batch, rows }, around),
   ];
 };

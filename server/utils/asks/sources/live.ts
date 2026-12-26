@@ -8,7 +8,6 @@ import { ClaudeUpdate } from "../../claude/update.ts";
 import { Blocked } from "../../permission/blocked.ts";
 import { TurnBus } from "../../conversation/turn/bus.ts";
 import { liveSessions } from "../../conversation/list/index.ts";
-import { OpenLogins } from "../../account.ts";
 import { OpenQuestions } from "../../question/open.ts";
 import { Stopped } from "../../conversation/turn/stopped.ts";
 import type { AskSource } from "./source.ts";
@@ -92,21 +91,6 @@ export const StoppedSource: AskSource = {
       what: words,
       detail: { key },
       at: iso(at),
-    })),
-  }),
-};
-
-export const LoginSource: AskSource = {
-  kinds: ["login"],
-  read: () => ({
-    open: OpenLogins.list().map(({ key, since }): AskSeedOf<"login"> => ({
-      id: Notices.loginId(key, since),
-      kind: "login",
-      from: key,
-      source: key,
-      what: "Not logged in",
-      detail: { key, since },
-      at: iso(since),
     })),
   }),
 };

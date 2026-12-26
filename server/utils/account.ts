@@ -105,7 +105,7 @@ const login = (method: LoginMethod): void => {
     if (signingIn?.child !== child) return;
     signingIn = undefined;
     if (!reason) OpenLogins.clear();
-    told(reason ? { kind: "failed", reason } : { kind: "signed-in" });
+    told(reason ? { kind: "failed", reason, isAsked: !!waiting.size } : { kind: "signed-in" });
   };
   child.once("error", (error) => ended(error.message));
   child.once("exit", (code) => ended(code === 0 ? undefined : said.trim() || "The sign-in stopped before it finished"));

@@ -201,7 +201,8 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "blocked.changed": () => ({}),
   "account.changed": (data) => {
     if (data.kind === "signed-in" || data.kind === "signed-out") return { kind: data.kind };
-    return data.kind === "failed" && text(data.reason) ? { kind: "failed", reason: text(data.reason) } : undefined;
+    if (data.kind !== "failed" || !text(data.reason)) return undefined;
+    return { kind: "failed", reason: text(data.reason), isAsked: data.isAsked === true };
   },
   "claude.changed": (data) => ClaudeShapes.state.safeParse(data).data,
   "claude.updated": (data) => {

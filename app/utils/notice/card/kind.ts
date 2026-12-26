@@ -64,11 +64,6 @@ export interface WaitsCard extends Base {
   tag: string;
 }
 
-export interface LoginCard extends Base {
-  kind: "login";
-  ask: string;
-}
-
 export interface SetupCard extends Base {
   kind: "setup";
 }
@@ -126,7 +121,6 @@ export type StackCard =
   | BlockedCard
   | EscalationCard
   | WaitsCard
-  | LoginCard
   | SetupCard
   | StoppedCard
   | DismissCard

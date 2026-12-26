@@ -162,7 +162,7 @@ One gone for 10 seconds, longer than an update leaves it away, puts a row first 
 with Install it and I already have it, and `setup.changed` tells every window.
 
 Everything that waits on you is an ask, one row of the `asks` table in `sidecar.db`: a raise, an escalation, a hire, a
-question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a missing login, a
+question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a
 missing Claude Code, a Claude Code update and a removal you missed. A row holds only the waiting, its kind and the line its chat shows, and points at its
 source, so a post, a question or a prompt keeps its one home. `server/utils/asks/sources/` lists what each source has open,
 and `server/plugins/asks.ts` syncs a source when the bus says it changed, sweeps the ones with no event every 3 seconds
@@ -202,6 +202,13 @@ into its button, and the prompt under it gets its focus back. An answer that com
 you, puts a dot in place of the button's ⌘K. On the board and over the rules the prompt is the Project Lead's, and in Settings
 it is Chief of Staff's without a call.
 
+What Chief of Staff writes first grows out of that button where it stands, with its face, the words and the answers, and takes
+no key from what you are typing. An answer to it, or a press on its words, opens the chat over the project with the answer
+ticked. A press anywhere else folds it to the dot, also after a reload, and ⌘K opens the chat it is in. The server holds
+whether a chat ended unseen and since when words nobody asked for stand in it (`server/utils/conversation/list/seen.ts`), so
+every window shows the same. Before anyone wrote to Chief of Staff or to a Project Lead its chat has no conversation, and
+what Sidecar says there stands under a key of its own, `unsaid:` and the project, until its first conversation takes it over.
+
 What stops an agent waits in the count and on the tree until it is answered. A question shows in its agent's chat with its options as lettered rows, ending on a free text row, and
 several questions come one at a time. Under it, Reject answers every question with a no, so the agent goes on without your
 pick, and Close takes it away and tells the agent the question was dismissed. Close is `POST
@@ -210,12 +217,11 @@ says it. A permission prompt shows the tool and its whole input, which goes as
 `tool` on the question because the question line cuts at 600 characters, with three lines of it and Read all. Allow once and
 Allow always sleep until a clipped command is read, and No stays live. An escalation or a hire shows its options from its
 ask and decides through the answer route, which runs the Document's decide, and a plan approval only opens. A turn that
-failed with no login held is one line for every conversation it stopped: the mod tells the server through
-`POST /api/logins/<key>` on the failure and on every check while it waits, and `DELETE` once the ask is answered or the
-login lands, `GET /api/logins` lists them and `login.changed` carries them whole. Use my Claude plan and Use an API key start the
-login through the answer route, the line waits on the browser with no buttons, and it goes when the login lands, because the
-server clears it and the conversations send their ask again. The design login has no line, because nothing detects it
-failing.
+failed with no login held waits: the mod tells the server through `POST /api/logins/<key>` on the failure and on every check
+while it waits, and `DELETE` once the ask is answered or the login lands, and `login.changed` carries them whole. Chief of
+Staff texts you about it once, whoever it stopped, with Use my Claude plan and Use an API key, and once the login lands the
+server clears it and the conversations send their ask again. The design login has no message, because nothing
+detects it failing.
 
 A dismissal asks your Touch ID directly. `sidecar project remove`, `team dismiss`, `domain dismiss` and `agent dismiss`
 from a conversation take a `--reason`, and the server does the rest while the command waits: it checks every target against
@@ -1150,7 +1156,7 @@ such a message, so it is a document of kind `scripted` for its conversation, sha
 (`server/utils/conversation/row/scripted.ts`), and every page of the chat gets it between its turns. A press on its card goes to
 what raised it and to no agent, and Chief of Staff hears with its next turn what was said in its name. Claude Code gone
 from this Mac and a sign-out are told this way (`server/utils/issue/claude.ts`): the answers install it or open the sign-in, and
-a sign-in that did not go through is asked again with why.
+an install or a sign-in that did not go through is asked again with why.
 
 What nobody committed is the user's to decide (`server/utils/worktree/ask.ts`). The project's lead gets one note,
 with the files and an id, looks at the change, and asks the user once on a card with that id and two answers, "Keep it" and

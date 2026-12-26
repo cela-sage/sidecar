@@ -1,5 +1,4 @@
 import { LoginMethod, type AccountChange } from "~~/shared/types/account";
-import type { LoginChanged } from "~~/shared/types/events";
 import type { CommandRan } from "~/stores/command/list";
 
 const isMethod = (word: string): word is LoginMethod => LoginMethod.some((one) => one === word);
@@ -46,40 +45,4 @@ export const $account = defineStore(() => {
   };
 
   return { error, heard, held, load, login, logout };
-});
-
-export const $logins = defineStore(() => {
-  const isSigning = ref(false);
-  const failure = ref<string>();
-  const { refresh } = useApi(api.account.logins, { immediate: false });
-
-  const hear = (data: LoginChanged): void => {
-    if (data.keys.length) return;
-    isSigning.value = false;
-    failure.value = undefined;
-  };
-
-  const load = async (): Promise<void> => {
-    const got = await refresh();
-    if (got) hear(got);
-  };
-
-  const signIn = async (method: LoginMethod, ask: string): Promise<void> => {
-    isSigning.value = true;
-    failure.value = undefined;
-    await $notice()
-      .bell.answer(ask, { pick: method })
-      .catch((error: unknown) => {
-        isSigning.value = false;
-        failure.value = failReason(error) ?? "The sign-in did not start";
-      });
-  };
-
-  const account = (change: AccountChange): void => {
-    if (change.kind === "signed-out") return;
-    isSigning.value = false;
-    failure.value = change.kind === "failed" ? change.reason : undefined;
-  };
-
-  return { account, failure, hear, isSigning, load, signIn };
 });
