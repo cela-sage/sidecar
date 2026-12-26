@@ -1,22 +1,14 @@
 <script lang="ts" setup>
-import { AgentAvatar, Composer, Tooltip } from "@cela/design";
-import { HelperSays } from "~/utils/helper/says";
+import { Composer, Tooltip } from "@cela/design";
 
 defineOptions({ inheritAttrs: false });
 
-const { calls = false, leaves } = defineProps<{
-  /** Offers ⌘K, which hands these same words' place to Chief of Staff. */
-  calls?: boolean;
+const { leaves } = defineProps<{
   /** What Esc closes, named in its button's tip. */
   leaves?: string;
 }>();
 const emit = defineEmits<{ leave: [] }>();
 
-const chief = $chief();
-const ask = computed(() => {
-  if (chief.isUnseen) return `${ROLE_NAME.EA} answered`;
-  return chief.isWaitedFor ? HelperSays.WAITS : `Ask ${ROLE_NAME.EA}`;
-});
 const shelf = useTemplateRef<HTMLElement>("shelf");
 </script>
 
@@ -36,13 +28,6 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
             <kbd class="ink-kbd">esc</kbd>
           </button>
         </Tooltip>
-        <Tooltip v-else-if="calls" :kbd="chief.isUnseen || chief.isWaitedFor ? '⌘K' : undefined" :label="ask">
-          <button class="call plain-button focusable" :aria-label="ask" type="button" @click="chief.call">
-            <AgentAvatar v-if="chief.isUnseen" class="news" :size="22" v-bind="chief.face" />
-            <HelperFace v-else-if="chief.isWaitedFor" class="news" is-of-chief :size="22" state="needs" />
-            <kbd v-else class="ink-kbd">⌘K</kbd>
-          </button>
-        </Tooltip>
       </template>
     </Composer>
     <div class="foot">
@@ -55,6 +40,11 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 <style scoped>
 .dock {
   @apply relative mx-auto box-border w-full max-w-220 flex-none px-4 [--control-md:--spacing(9)];
+}
+
+/* Its chat swaps the fills around, so the fill it stands on keeps a name of its own. */
+.dock {
+  --chat-ground: var(--surface-raised);
 }
 
 /* What scrolls behind the prompt fades before it reaches it. */
@@ -88,24 +78,11 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
   @apply pb-1.5 [--ink-fill:var(--surface)];
 }
 
-.call,
 .key {
-  @apply grid h-9 w-12 flex-none place-items-center rounded-full border-0 bg-transparent p-0 text-ink-tertiary transition-colors duration-quick ease-out;
-}
-
-.key {
-  @apply bg-surface text-ink;
-}
-
-.call:hover {
-  @apply bg-surface text-ink;
+  @apply grid h-9 w-12 flex-none place-items-center rounded-full border-0 bg-surface p-0 text-ink transition-colors duration-quick ease-out;
 }
 
 .key:hover {
   @apply bg-line;
-}
-
-.news {
-  animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }
 </style>

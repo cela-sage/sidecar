@@ -79,7 +79,7 @@ useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
         <SettingsRest />
       </div>
     </div>
-    <ConversationPrompt is-quiet />
+    <ChiefPrompt />
   </section>
 </template>
 

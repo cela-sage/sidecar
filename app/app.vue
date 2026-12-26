@@ -4,6 +4,7 @@ import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 const search = $search();
 const { flow, proposal } = $project();
 const chief = $chief();
+const sidecar = $sidecar();
 const settings = $settings();
 const follow = $follow();
 const task = $task();
@@ -101,8 +102,13 @@ const onPromptKey = (event: KeyboardEvent): void => {
   if (kOf(event) !== "prompt") return;
   event.preventDefault();
   event.stopPropagation();
-  chief.call();
+  if (!flow.covers && !leaving.isShown && !sidecar.failure) chief.toggle();
 };
+
+watch(
+  () => flow.covers || leaving.isShown,
+  (now) => now && chief.dismiss(),
+);
 
 const onKeyUp = (event: KeyboardEvent): void => {
   if (event.key === "Alt") comment.isWide = false;

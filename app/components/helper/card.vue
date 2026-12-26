@@ -20,6 +20,11 @@ const { end, film, hasFace, isOpen } = useHelperParting({ at: () => at, card, fa
 const room = computed(() => helper.project && Tasks.saidOf(sidecar.catalogue, helper.room));
 const isHome = computed(() => HelperJob.isHome(helper));
 const isWaiting = computed(() => helpers.isWaiting(helper));
+// Its thread takes the face from here, so a film that still brings it here is over.
+const open = (): void => {
+  end();
+  emit("open");
+};
 const ended = computed(() => {
   const { doneAt, startedAt } = helper;
   if (isHome.value || !doneAt) return HelperSays.homeOf(helper);
@@ -28,9 +33,9 @@ const ended = computed(() => {
 </script>
 
 <template>
-  <div ref="card" class="card" :data-open="isOpen">
-    <button class="open plain-button focusable" type="button" @click="emit('open')">
-      <span ref="face" class="face" :data-away="!hasFace" :data-helper="helper.id">
+  <div ref="card" class="card" :data-open="isOpen" data-thread="card">
+    <button class="open plain-button focusable" type="button" @click="open">
+      <span ref="face" class="face" :data-away="!hasFace" :data-helper="helper.id" data-thread="face">
         <HelperFace
           :key="String(isHome)"
           :is-asleep="isHome"
@@ -41,7 +46,7 @@ const ended = computed(() => {
       </span>
       <span class="about">
         <span class="words">
-          <span class="title">{{ helper.title }}</span>
+          <span class="title" data-thread="title">{{ helper.title }}</span>
           <span v-if="isWaiting" class="line">{{ HelperSays.WAITS }}</span>
           <span v-else-if="helper.phase === 'working'" class="line">
             {{ HelperSays.NAME }} ·

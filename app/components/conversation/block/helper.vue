@@ -12,6 +12,6 @@ const channel = $channel();
 
 <style scoped>
 .helper {
-  @apply max-w-110 [--helper-press:var(--surface)];
+  @apply max-w-110 [--helper-press:var(--chat-ground,var(--surface))];
 }
 </style>

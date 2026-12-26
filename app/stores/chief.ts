@@ -1,6 +1,9 @@
 const HOUR_MS = 3_600_000;
 
-/** Chief of Staff, the one of all of Sidecar and of no project. It has no row in the window: ⌘K brings it to the prompt of any place, and Settings always has it there. What was said within the hour, or not seen yet, is still there when it comes. The thread of one of its little ones opens there too, as `job`, and one that waits for the user is `isWaitedFor`, since no row says so. */
+/** In its pill beside Settings, on its way, or over the project. */
+export type ChiefPlace = "home" | "moving" | "over";
+
+/** Chief of Staff, the one of all of Sidecar and of no project. Its pill stands beside Settings, ⌘K brings it over the whole project, and Settings always has it. What was said within the hour, or not seen yet, is there when it comes, and `isRecalled` holds all that came before. The thread of one of its little ones opens there too, as `job`, and one that waits for the user is `isWaitedFor`, since no row says so. It `isOut` as soon as it leaves its pill, until it is back in it. */
 export const $chief = defineStore(() => {
   const sidecar = $sidecar();
   const settings = $settings();
@@ -10,13 +13,16 @@ export const $chief = defineStore(() => {
   const helpers = $helper();
   const { isIts, key, start, talk } = useLastingChat();
   const isCalled = ref(false);
-  const since = ref(Date.now() - HOUR_MS);
+  const place = ref<ChiefPlace>("home");
+  const isOut = computed(() => place.value !== "home");
+  const isRecalled = ref(false);
+  const hour = ref(Date.now() - HOUR_MS);
   const focusAsked = ref(0);
   const jobId = ref<string>();
 
   const face = faceOf({ name: ROLE_NAME.EA, role: "EA" });
 
-  const place = computed(() => [sidecar.sessionKey, task.slug, ticket.project, ticket.slug, cover.isOpen]);
+  const front = computed(() => [sidecar.sessionKey, task.slug, ticket.project, ticket.slug, cover.isOpen]);
   const isInFront = computed(
     () => !!key.value && sidecar.sessionKey === key.value && !task.slug && !ticket.project && !cover.isOpen,
   );
@@ -26,7 +32,7 @@ export const $chief = defineStore(() => {
   const isUnseen = computed(() => !!key.value && !!$conversation().seen.keys[key.value]);
 
   watch(isHearing, (now) => {
-    if (now && !isUnseen.value) since.value = Date.now() - HOUR_MS;
+    if (now && !isUnseen.value) hour.value = Date.now() - HOUR_MS;
   });
 
   const call = (): void => {
@@ -45,7 +51,17 @@ export const $chief = defineStore(() => {
     isCalled.value = false;
   };
 
-  watch([place, () => settings.isOpen], dismiss);
+  const toggle = (): void => (isCalled.value ? dismiss() : call());
+
+  const recall = (): void => {
+    isRecalled.value = true;
+  };
+
+  const settle = (): void => {
+    isRecalled.value = false;
+  };
+
+  watch([front, () => settings.isOpen], dismiss);
 
   return {
     call,
@@ -55,13 +71,19 @@ export const $chief = defineStore(() => {
     isCalled,
     isHearing,
     isIts,
+    isOut,
+    isRecalled,
     isUnseen,
     isWaitedFor,
     job,
     key,
     openJob,
-    since,
+    place,
+    recall,
+    settle,
+    since: computed(() => (isRecalled.value ? 0 : hour.value)),
     start,
     talk,
+    toggle,
   };
 });

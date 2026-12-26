@@ -25,7 +25,7 @@ export interface DraftReply extends Pick<PromptRemark, "message" | "quote" | "so
   key: string;
 }
 
-/** What is written to each conversation and not sent yet, with the line under it that says what did not work. `hearer` is who the prompt goes to over the chat in front: Chief of Staff once called, or the project's lead in a place with no chat. */
+/** What is written to each conversation and not sent yet, with the line under it that says what did not work. `hearer` is who hears what is typed now, where that is not the chat in front: Chief of Staff once called, or `below` it the project's lead in a place with no chat. */
 export const $draft = defineStore(() => {
   const sidecar = $sidecar();
   const chief = $chief();
@@ -38,7 +38,8 @@ export const $draft = defineStore(() => {
   const landing = new Map<string, Promise<void>>();
   let uploads: Promise<void> = Promise.resolve();
 
-  const hearer = computed(() => [chief, projectLead].find((one) => one.isHearing));
+  const below = computed(() => (projectLead.isHearing ? projectLead : undefined));
+  const hearer = computed(() => (chief.isHearing ? chief : below.value));
   const key = computed(() => hearer.value?.talk ?? sidecar.sessionKey);
   const of = (at: string): Draft => (drafts.value[at] ??= { text: "", files: [], blocks: [] });
   const heldOf = (at?: string): Draft | undefined => (at ? drafts.value[at] : undefined);
@@ -59,7 +60,6 @@ export const $draft = defineStore(() => {
   const isBang = computed(() => !!held.value && !!PromptDrafts.bangOf(held.value));
 
   const failureOf = (at?: string): string | undefined => (at ? failures.value[at] : undefined);
-  const failure = computed(() => failureOf(key.value));
   const fail = (at: string, sentence: string): void => {
     failures.value = { ...failures.value, [at]: sentence };
   };
@@ -183,12 +183,12 @@ export const $draft = defineStore(() => {
 
   return {
     attach,
+    below,
     blocks,
     clear,
     edit,
     endAsked,
     fail,
-    failure,
     failureOf,
     files,
     focus,

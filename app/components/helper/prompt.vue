@@ -55,6 +55,8 @@ watch(
   (asked) => asked.key === key.value && void nextTick(() => input.value?.focus()),
 );
 onMounted(() => input.value?.focusEnd());
+
+defineExpose({ isRead: talk.isRead });
 </script>
 
 <template>
@@ -68,15 +70,21 @@ onMounted(() => input.value?.focusEnd());
   >
     <template #tray>
       <header class="head">
-        <Tooltip kbd="esc" :label="BACK">
+        <Tooltip data-thread="back" kbd="esc" :label="BACK">
           <IconButton icon="chevronLeft" :label="BACK" size="sm" @click="emit('back')" />
         </Tooltip>
-        <h2 class="title">{{ helper.title }}</h2>
+        <h2 class="title" data-thread="title">{{ helper.title }}</h2>
       </header>
       <ConversationSaid :talk="talk"><HelperNow :key="helper.id" :helper="helper" /></ConversationSaid>
     </template>
     <template #start>
-      <HelperFace is-of-chief :is-asleep="HelperJob.isHome(helper)" :size="28" :state="helpers.stateOf(helper)" />
+      <HelperFace
+        data-thread="face"
+        is-of-chief
+        :is-asleep="HelperJob.isHome(helper)"
+        :size="28"
+        :state="helpers.stateOf(helper)"
+      />
     </template>
     <template #input="{ shelf }">
       <ComposerInput

@@ -7,7 +7,6 @@ import { TicketBoard } from "~/utils/ticket/board";
 const { channelName } = defineProps<{ channelName: string }>();
 
 const channel = $channel();
-const chief = $chief();
 const { lead: projectLead } = $project();
 const helpers = $helper();
 const task = $task();
@@ -135,7 +134,6 @@ onMounted(() => input.value?.focusEnd());
 <template>
   <ComposerDock
     data-region="channel-prompt"
-    :calls="!chief.isCalled"
     :can-send="!(isEmpty || isPending || isRunning)"
     :error="line"
     :leaves="channel.thread ? 'Back to the channel' : undefined"
