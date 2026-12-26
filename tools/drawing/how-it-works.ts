@@ -10,7 +10,7 @@ const color = "orchid";
 
 // The agents of the README's other pictures, whose made-up project tools/shoot/readme/seed.sh holds.
 const chief = InkAvatar.look("Chief of Staff", "chief");
-const nora: InkAvatarLook = { ...InkAvatar.look("Nora", "lead"), color, wear: "parcel" };
+const nora: InkAvatarLook = { ...InkAvatar.look("Nora", "lead"), color, eyes: "round", wear: "mushroom" };
 const theo: InkAvatarLook = { ...InkAvatar.look("Theo", "lead"), color, wear: "flag" };
 const iris: InkAvatarLook = { ...InkAvatar.look("Iris"), color };
 const kai: InkAvatarLook = { ...InkAvatar.look("Kai"), color };
