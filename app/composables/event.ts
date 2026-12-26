@@ -112,3 +112,26 @@ export const useKeyReads = (
     readSome(fresh);
   };
 };
+
+export interface ShownReads {
+  /** The conversation on view. */
+  key: () => string | undefined;
+  read: (key: string) => Promise<unknown>;
+  topics: KeyedTopic[];
+}
+
+/** Reads what is on view when it comes into view, when an event names its conversation, and once the stream is back. Out of view it reads nothing. */
+export const useShownReads = ({ key, read, topics }: ShownReads): void => {
+  const isShown = useFaceShown();
+  const events = useEvents();
+  const again = (): void => {
+    const at = key();
+    if (isShown.value && at) void read(at);
+  };
+  for (const topic of topics)
+    events.on(topic, ({ data }) => {
+      if (keysOf(data).includes(key() ?? "")) again();
+    });
+  events.onReady(again);
+  watch([isShown, key], again, { immediate: true });
+};

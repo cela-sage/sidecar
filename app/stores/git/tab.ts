@@ -1,4 +1,4 @@
-import { createEventHook } from "@vueuse/core";
+import { createEventHook, useNow } from "@vueuse/core";
 
 export type GitChip = "work" | "against" | "log" | "worktrees" | "compare";
 
@@ -14,6 +14,7 @@ export const $tab = defineStore(() => {
   const { on: onRead, trigger: tellRead } = createEventHook<[]>();
   const chip = ref<GitChip>("work");
   const failure = ref<string>();
+  const now = useNow({ interval: 30_000 });
 
   const repo = computed(() => (view.value?.kind === "repo" ? view.value : undefined));
   const stagedCount = computed(() => repo.value?.work.filter((one) => one.box !== "off").length ?? 0);
@@ -41,10 +42,6 @@ export const $tab = defineStore(() => {
     await refresh();
   };
 
-  const heard = (key: string): void => {
-    if (key === sidecar.sessionKey) void refresh();
-  };
-
   const fetchOrigin = async (): Promise<void> => {
     if (!isFetching.value) await act(fetchRemote);
   };
@@ -54,9 +51,7 @@ export const $tab = defineStore(() => {
     () => {
       clear();
       chip.value = "work";
-      void refresh();
     },
-    { immediate: true },
   );
 
   return {
@@ -64,9 +59,9 @@ export const $tab = defineStore(() => {
     chip,
     failure,
     fetchOrigin,
-    heard,
     isFetching,
     isRunning,
+    now,
     onRead,
     refresh,
     repo,

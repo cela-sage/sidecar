@@ -21,6 +21,10 @@ export interface Topics {
   "proposal.changed": { id: string };
   "shell.changed": { key: string; id: string };
   "git.changed": { key: string };
+  /** Something was written in the folder a conversation works in, or in its git, and git ignores none of it. */
+  "folder.changed": FolderChanged;
+  /** A conversation or one of its agents wrote to its transcript. */
+  "transcript.changed": { key: string };
   "blocked.changed": Record<string, never>;
   "conversation.changed": Busy & { key: string; presence: Presence };
   /** The rows of the list that moved, whatever in them did. */
@@ -54,6 +58,12 @@ export interface Topics {
   "claude.changed": ClaudeState;
   "claude.updated": ClaudeUpdated;
   "setup.changed": ClaudeSetup;
+}
+
+export interface FolderChanged {
+  key: string;
+  /** The folders where a file came or went, and none said where they are too many to name. */
+  dirs?: string[];
 }
 
 export interface ChannelSummary {

@@ -47,7 +47,7 @@ const sidecar = $sidecar();
       </button>
     </Tooltip>
     <span v-else class="who">{{ row.author }}</span>
-    <span class="when ink-text-caption">{{ When.age(row.at) }}</span>
+    <span class="when ink-text-caption">{{ When.age(row.at, tab.now) }}</span>
   </div>
 </template>
 

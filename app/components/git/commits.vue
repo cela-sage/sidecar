@@ -3,6 +3,8 @@ import { CutText } from "@cela/design";
 import type { GitCommit } from "~~/shared/types/git/log";
 
 const { commits } = defineProps<{ commits: GitCommit[] }>();
+
+const { tab } = $git();
 </script>
 
 <template>
@@ -10,7 +12,7 @@ const { commits } = defineProps<{ commits: GitCommit[] }>();
     <li v-for="commit in commits" :key="commit.sha" class="commit">
       <span class="sha ink-text-meta">{{ commit.sha }}</span>
       <CutText class="subject" :text="commit.subject" />
-      <span class="when ink-text-caption">{{ When.age(commit.at) }}</span>
+      <span class="when ink-text-caption">{{ When.age(commit.at, tab.now) }}</span>
     </li>
   </ul>
 </template>

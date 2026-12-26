@@ -4,9 +4,11 @@ import type { GitCommitCard } from "~~/shared/types/git/log";
 
 const { card } = defineProps<{ card: GitCommitCard }>();
 
+const { tab } = $git();
+
 const facts = computed(() => [
   { k: "commit", v: card.short },
-  { k: "author", v: `${card.author} · ${When.age(card.at)}` },
+  { k: "author", v: `${card.author} · ${When.age(card.at, tab.now)}` },
   ...(card.branches.length ? [{ k: "in", v: card.branches.slice(0, 3).join(", ") }] : []),
   { k: "origin", v: card.isLocal ? "not on origin yet" : "on origin" },
 ]);

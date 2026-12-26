@@ -161,12 +161,12 @@ const forget = (dir: string): void => {
   if (folder) folder.entries = undefined;
 };
 
-/** Says the path of whatever is written under a folder, however deep, and hands back its stop. */
-const under = (dir: string, heard: (path: string) => void): (() => void) => {
+/** Says the path of whatever is written under a folder, however deep, and whether it came or went, and hands back its stop. */
+const under = (dir: string, heard: (path: string, isListing: boolean) => void): (() => void) => {
   const lose = (error: unknown): void => console.error(`[watched] nothing written under ${dir} is heard`, error);
   try {
     mkdirSync(dir, { mode: 0o700, recursive: true });
-    const folder = watchFolder(dir, { recursive: true }, (_, path) => heard(path ?? ""));
+    const folder = watchFolder(dir, { recursive: true }, (how, path) => heard(path ?? "", how === "rename"));
     folder.on("error", (error) => {
       lose(error);
       folder.close();

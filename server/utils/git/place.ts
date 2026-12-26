@@ -9,6 +9,8 @@ export interface GitPlaceAt {
   base: string;
   /** The git folder of this checkout alone, whose HEAD names the branch. */
   own: string;
+  /** The git folder that every checkout of the repository shares. */
+  common: string;
   /** Where the asked folder sits under the root, empty at the root and with its slash below it. */
   prefix: string;
   isWorktree: boolean;
@@ -35,7 +37,7 @@ const at = async (dir: string): Promise<GitPlaceAt | undefined> => {
   ]);
   const [root, own, common, prefix = ""] = read?.split("\n") ?? [];
   if (!root || !own || !common) return undefined;
-  return { root, base: dirname(common), own, prefix, isWorktree: own !== common, ...filled({ branch }) };
+  return { root, base: dirname(common), own, common, prefix, isWorktree: own !== common, ...filled({ branch }) };
 };
 
 export const GitPlace = { at };

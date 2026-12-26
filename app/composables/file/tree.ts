@@ -17,10 +17,12 @@ export interface FolderTreeOptions {
 }
 
 export interface FolderTree extends TreeSource {
-  refresh: () => void;
+  /** Lists these again where they are open, or every open one. */
+  refresh: (dirs?: string[]) => void;
 }
 
-// A whole folder, listed one directory at a time as it opens, so node_modules costs nothing until asked.
+// A whole folder, listed one directory at a time as it opens, so node_modules costs nothing until asked, and again when
+// a file comes or goes in it.
 export const useFolderTree = ({ key, root, showIgnored }: FolderTreeOptions): FolderTree => {
   const listed = shallowRef(new Map<string, TreeEntry[]>());
   const asked = new Set<string>();
@@ -38,9 +40,24 @@ export const useFolderTree = ({ key, root, showIgnored }: FolderTreeOptions): Fo
     }
   };
 
-  const refresh = (): void => {
-    for (const dir of [...asked]) void load(dir);
+  const refresh = (dirs = [...asked]): void => {
+    for (const dir of dirs) if (asked.has(dir)) void load(dir);
   };
+
+  const isShown = useFaceShown();
+  const events = useEvents();
+  let isBehind = false;
+  events.on("folder.changed", ({ data }) => {
+    if (data.key !== toValue(key)) return;
+    if (isShown.value) refresh(data.dirs);
+    else isBehind = true;
+  });
+  events.onReady(() => refresh());
+  watch(isShown, () => {
+    if (!isShown.value || !isBehind) return;
+    isBehind = false;
+    refresh();
+  });
 
   watch([() => toValue(key), () => toValue(showIgnored)], () => {
     const open = [...asked];

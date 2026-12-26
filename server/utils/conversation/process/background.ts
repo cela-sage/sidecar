@@ -156,6 +156,13 @@ const liveOf = ({ key, earlier, now = Date.now() }: BackgroundLiveOptions): Live
   });
 };
 
+// The runs of a project are read from disk each time, so only a conversation that started a workflow asks for them.
+const flowsOf = (key: string): LiveWorkflow[] => {
+  const isFlow = (one: { kind?: string; type?: string }): boolean => (one.type ?? one.kind) === "workflow";
+  const hasFlow = !!told.get(key)?.some(isFlow) || !!jobOf(key).fan?.some(isFlow);
+  return hasFlow ? liveOf({ key, earlier: WorkflowRuns.earlierOf(key) }) : [];
+};
+
 export interface BackgroundRowOptions {
   fan: Fan;
   kind: RunningKind;
@@ -232,6 +239,7 @@ const stop = async (key: string, id: string): Promise<StopDone> => {
 };
 
 export const Background = {
+  flowsOf,
   heard,
   isOnlyScripts,
   isStopped,

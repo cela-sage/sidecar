@@ -23,7 +23,10 @@ first time it opens the database.
 | `catalogue.changed`    |                                               | `CatalogueNews`, when a page, a ticket or a file in the catalogue is made, changed or gone, whoever wrote it | The page reads the catalogue again |
 | `session.changed`      | `keys`                                        | `SessionNews`, when a row of the list of agents differs from the last look at it | The page reads those rows again |
 | `session.removed`      | `key`                                         | `removeSession`, once a conversation and what it kept are deleted | The row leaves the list, and a page that shows it goes home |
-| `background.changed`   | `keys`                                        | `BackgroundNews`, when a command or an agent in the background starts, ends or gets its name | The dock reads the shells of those conversations again, and the open chat gets its turn's state |
+| `background.changed`   | `keys`                                        | `BackgroundNews`, when a command, an agent or a workflow in the background starts, moves on, ends or gets its name | The dock reads the shells of those conversations again, an open `/tasks` or `/workflows` its list, and the open chat gets its turn's state |
+| `folder.changed`       | `key`, `dirs`                                 | `FolderNews`, when a file git does not ignore is written in the folder a conversation works in, when its git moves, and when the conversation goes to another folder, at most every 3 seconds | Git reads the repository again, and Files lists the folders in `dirs` that are open, or all of them without it |
+| `git.changed`          | `key`                                         | the server, at each step of a push, a commit or a branch it runs for you | Git reads the repository again |
+| `transcript.changed`   | `key`                                         | `TranscriptNews`, when a conversation or one of its agents wrote to its transcript, at most every 5 seconds | Files and History read what each turn did |
 | `task.changed`         | `slug`, `state`                               | the workstream lane, for every stamp change and every history entry                                                                                                 | The open workstream reads itself again                                                |
 | `task.escalated`       | `slug`, `title`, `thread`, `kind`, `question` | `sidecar task <slug> escalate` and `hire`                                                                                                                           | Shows the escalation and notifies you                                                 |
 | `task.decided`         | `slug`, `thread`, `text`, `who`               | `sidecar task <slug> decide`, and a choice on the open workstream                                                                                                   | Settles the escalation on the workstream                                              |
@@ -66,6 +69,12 @@ Three looks in `server/utils/event/news` make the events of what no single place
 Claude Code and the agents write to (`Watched.under`), and any write there, a turn, or an event that can move a list wakes the
 look at that list half a second later. It reads the list, compares it with the last one and publishes only what differs, and once a
 minute it looks by itself.
+
+Two more in the same folder tell of what one window has open. `FolderNews` watches a conversation's folder from the first time Git
+or Files reads it until a minute after the last window with that chat closed (`SIDECAR_NEWS_GRACE_MS`), a worktree's shared git
+folder with it, and asks git which of the written files it ignores before it publishes. `TranscriptNews` hears every transcript
+and publishes for the chats a window has open. Neither reads what changed: the event names the conversation, and a pane reads it only
+while it is on view, through `useShownReads({ key, read, topics })`.
 
 Inside the server every row an agent adds reaches `LiveTurns.heard.on("turned", ({ key, path, turns, cursor }) => …)` from
 `server/utils/conversation/turn/live.ts`, fed by the mod's posts to `POST /api/sessions/<key>/live`. The rows are read into

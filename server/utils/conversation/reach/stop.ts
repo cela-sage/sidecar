@@ -3,6 +3,7 @@ import type { HookReply } from "../../../../shared/types/claude.ts";
 import { Seating } from "../../team/seating.ts";
 import { customTitleOf } from "../list/title.ts";
 import { readBack, transcriptOf } from "../list/transcripts.ts";
+import { BackgroundNews } from "../../event/news/background.ts";
 import { Background } from "../process/background.ts";
 import { Owed } from "./owed.ts";
 
@@ -35,6 +36,7 @@ const isNameless = (key: string): boolean => {
 /** What an agent hears as its turn is about to end: the answer it still owes, or the name its conversation lacks. */
 const hear = ({ key, tasks, isAskedOn, isHeadless }: StopAsk): HookReply => {
   Background.heard(key, tasks);
+  BackgroundNews.stir(key);
   const reason = Owed.ask(key);
   if (reason) return { output: { decision: "block", reason } };
   if (isAskedOn || isHeadless || !isNameless(key)) return {};

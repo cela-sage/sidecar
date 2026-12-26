@@ -70,6 +70,7 @@ export const $stage = defineStore(() => {
 
   return {
     isByTurn,
+    loadTurns,
     onlyTurn,
     setByTurn,
     toggleAll,

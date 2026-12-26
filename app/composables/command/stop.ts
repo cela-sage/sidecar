@@ -1,21 +1,27 @@
-import { useIntervalFn } from "@vueuse/core";
+import { useNow } from "@vueuse/core";
 import type { StopDone } from "~~/shared/types/conversation/background";
 
 export interface BackgroundStop {
   /** Why a row did not do what was pressed on it, under its id, until that row is tried again. */
   failed: Ref<Partial<Record<string, string>>>;
+  /** How long ago the list was read, which is how much longer whatever still runs has run by now. */
+  sinceRead: ComputedRef<number>;
   stop: (id: string) => Promise<void>;
   stopping: Ref<string | undefined>;
   tried: (id: string, failure?: string) => void;
 }
 
-const POLL_MS = 2000;
-
-/** What a conversation started in the background, read again while it is on screen, and stopped by its id. */
+/** What a conversation started in the background, read again when it moves, and stopped by its id. */
 export const useBackgroundStop = (conversation: () => string, load: () => Promise<unknown>): BackgroundStop => {
+  const now = useNow({ interval: 1000 });
+  const readAt = ref(Date.now());
   const { run } = useAction(api.background.stop);
   const stopping = ref<string>();
   const failed = ref<Partial<Record<string, string>>>({});
+
+  const read = async (): Promise<void> => {
+    if (await load()) readAt.value = Date.now();
+  };
 
   const tried = (id: string, failure?: string): void => {
     failed.value = { ...failed.value, [id]: failure };
@@ -29,10 +35,16 @@ export const useBackgroundStop = (conversation: () => string, load: () => Promis
     }));
     stopping.value = undefined;
     if (deny) tried(id, withNextStep(deny, "Press Stop again in a moment."));
-    await load();
+    await read();
   };
 
-  useIntervalFn(load, POLL_MS);
+  useShownReads({ key: conversation, read, topics: ["background.changed"] });
 
-  return { failed, stop, stopping, tried };
+  return {
+    failed,
+    sinceRead: computed(() => Math.max(0, now.value.getTime() - readAt.value)),
+    stop,
+    stopping,
+    tried,
+  };
 };

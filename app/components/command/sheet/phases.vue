@@ -1,7 +1,16 @@
 <script lang="ts" setup>
 import type { RunAgent, RunPhase } from "~~/shared/types/conversation/background";
 
-const { isLive = false, phases } = defineProps<{ isLive?: boolean; phases: RunPhase[] }>();
+const {
+  isLive = false,
+  phases,
+  sinceRead = 0,
+} = defineProps<{
+  isLive?: boolean;
+  phases: RunPhase[];
+  /** How much longer than its figures say whatever still runs has run. */
+  sinceRead?: number;
+}>();
 
 const WORD: Record<RunAgent["state"], string> = { running: "Running", done: "Done", stopped: "Stopped" };
 
@@ -19,6 +28,10 @@ const countOf = ({ agents }: RunPhase): string => {
 };
 
 const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one) => one.state !== "done") : agents);
+
+const msOf = ({ ms = 0, state }: RunAgent): number => (state === "running" ? ms + sinceRead : ms);
+const phaseMsOf = ({ agents, ms = 0 }: RunPhase): number =>
+  agents.some((one) => one.state === "running") ? ms + sinceRead : ms;
 </script>
 
 <template>
@@ -27,7 +40,7 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
       <div class="phase">
         <span class="title">{{ phase.title }}</span>
         <span class="count">{{ countOf(phase) }}</span>
-        <span v-if="phase.ms" class="when">{{ When.elapsed(phase.ms) }}</span>
+        <span v-if="phase.ms" class="when">{{ When.elapsed(phaseMsOf(phase)) }}</span>
       </div>
       <div v-for="(agent, at) in shown(phase)" :key="`${agent.label}${at}`" class="agent">
         <span
@@ -38,7 +51,7 @@ const shown = ({ agents }: RunPhase): RunAgent[] => (isLive ? agents.filter((one
           role="img"
         />
         <span class="label">{{ agent.label }}</span>
-        <span v-if="agent.ms && agent.state !== 'stopped'" class="when">{{ When.elapsed(agent.ms) }}</span>
+        <span v-if="agent.ms && agent.state !== 'stopped'" class="when">{{ When.elapsed(msOf(agent)) }}</span>
       </div>
     </template>
   </div>

@@ -1,7 +1,7 @@
 import z, { type ZodType } from "zod";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/run.ts";
-import type { ChannelSummary, Topic, Topics } from "../../shared/types/events.ts";
+import type { ChannelSummary, FolderChanged, Topic, Topics } from "../../shared/types/events.ts";
 import { Presence, SessionAgentState } from "../../shared/types/conversation/status.ts";
 import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts";
 import { Questions } from "../../shared/utils/question.ts";
@@ -18,10 +18,19 @@ const SummaryShape: ZodType<ChannelSummary> = z.object({
   raiser: z.string().optional(),
 });
 
+const FolderShape: ZodType<FolderChanged> = z.object({
+  key: z.string().min(1),
+  dirs: z.array(z.string()).optional(),
+});
+
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 const keysOf = ({ keys }: Fields): { keys: string[] } => ({
   keys: Array.isArray(keys) ? keys.map(text).filter(Boolean) : [],
 });
+const keyOf = (data: Fields): { key: string } | undefined => {
+  const key = text(data.key);
+  return key ? { key } : undefined;
+};
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
   list.find((one) => one === value);
 
@@ -100,10 +109,9 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const id = text(data.id);
     return id ? { id } : undefined;
   },
-  "git.changed": (data) => {
-    const key = text(data.key);
-    return key ? { key } : undefined;
-  },
+  "git.changed": keyOf,
+  "transcript.changed": keyOf,
+  "folder.changed": (data) => FolderShape.safeParse(data).data,
   "shell.changed": (data) => {
     const [key, id] = [text(data.key), text(data.id)];
     return key && id ? { key, id } : undefined;
@@ -153,10 +161,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const key = text(data.key);
     return key ? { key } : {};
   },
-  "usage.changed": (data) => {
-    const key = text(data.key);
-    return key ? { key } : undefined;
-  },
+  "usage.changed": keyOf,
   "relay.sent": (data) => {
     const [from, to, said, slug] = [text(data.from), text(data.to), text(data.text), text(data.slug)];
     return from && to && said ? { from, to, text: said, ...filled({ slug }) } : undefined;
@@ -165,10 +170,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const slug = text(data.slug);
     return slug ? { slug } : undefined;
   },
-  "domain-board.changed": (data) => {
-    const key = text(data.key);
-    return key ? { key } : undefined;
-  },
+  "domain-board.changed": keyOf,
   "channel.changed": (data) => {
     const slug = text(data.slug);
     const summary = SummaryShape.safeParse(data);
@@ -179,18 +181,12 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return slug && post && from && said ? { slug, title: text(data.title) || slug, post, from, text: said } : undefined;
   },
   "notices.changed": () => ({}),
-  "press.changed": (data) => {
-    const key = text(data.key);
-    return key ? { key } : undefined;
-  },
+  "press.changed": keyOf,
   "look.changed": (data) => {
     const project = text(data.project);
     return project ? { project } : undefined;
   },
-  "reaction.changed": (data) => {
-    const key = text(data.key);
-    return key ? { key } : undefined;
-  },
+  "reaction.changed": keyOf,
   "blocked.changed": () => ({}),
   "account.changed": (data) => {
     if (data.kind === "signed-in" || data.kind === "signed-out") return { kind: data.kind };
@@ -216,10 +212,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const [from, to] = [text(data.from), text(data.to)];
     return /^[0-9a-f]{8}$/.test(from) && /^[0-9a-f]{8}$/.test(to) ? { from, to } : undefined;
   },
-  "session.removed": (data) => {
-    const key = text(data.key);
-    return key ? { key } : undefined;
-  },
+  "session.removed": keyOf,
 };
 
 export const isTopic = (name: string): name is Topic => {

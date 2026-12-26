@@ -101,7 +101,7 @@ useShortcuts(
               </template>
               <CutText class="text" :text="one.subject" />
               <template #end>
-                <span class="when ink-text-caption">{{ When.age(one.at) }}</span>
+                <span class="when ink-text-caption">{{ When.age(one.at, tab.now) }}</span>
               </template>
             </MenuItem>
           </MenuList>
