@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.347.0
+
+### Added
+
+- Touch ID opens as soon as an agent asks to remove something, and a missed one waits with Try again and Dismiss ([#114](../../pull/114))
+
 ## 0.346.1
 
 ### Changed
