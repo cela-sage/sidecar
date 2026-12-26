@@ -1,24 +1,29 @@
 import { useIntersectionObserver, type MaybeComputedElementRef } from "@vueuse/core";
-import type { ComputedRef, MaybeRefOrGetter } from "vue";
+import type { ComputedRef } from "vue";
 import type { RuleCheck } from "~~/shared/types/permission";
+
+export interface ShellGateOptions {
+  command: () => string;
+  conversation: () => string;
+  target: MaybeComputedElementRef;
+}
 
 export interface ShellGate {
   warn: ComputedRef<string>;
 }
 
-// Asked only while the block is in view, since each ask is a delivery to the conversation.
-export const useShellGate = (command: MaybeRefOrGetter<string>, target: MaybeComputedElementRef): ShellGate => {
-  const conversation = inject(ProseKeys.conversation, undefined);
-  const { presence } = $conversation();
+// Asked only while the card is in view, since each ask is a delivery to the conversation.
+export const useShellGate = ({ command, conversation, target }: ShellGateOptions): ShellGate => {
+  const sidecar = $sidecar();
   const verdict = ref<RuleCheck>();
   const { run: check } = useAction(api.permission.check);
   let asked = "";
 
   const ask = async (): Promise<void> => {
-    const line = toValue(command);
-    if (!conversation || presence.isOffline || asked === line) return;
+    const line = command();
+    if (asked === line || isOffline(sidecar.sessions, conversation())) return;
     asked = line;
-    verdict.value = await check(conversation, line).catch(() => undefined);
+    verdict.value = await check(conversation(), line).catch(() => undefined);
   };
 
   useIntersectionObserver(target, ([entry]) => {

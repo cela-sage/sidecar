@@ -10,7 +10,6 @@ export const DockTabs = {
   leave: Terminals.leave,
   list: Terminals.list,
   resize: Terminals.resize,
-  row: DockOpening.row,
   run: DockOpening.run,
   session: DockOpening.session,
   shell: DockOpening.shell,

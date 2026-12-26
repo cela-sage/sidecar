@@ -93,7 +93,7 @@ export const $prompt = defineStore(() => {
     const went = { ...draft.of(key) };
     draft.retry(key);
     const failure = await shell.run({ key, command });
-    if (failure) draft.fail(key, withNextStep(failure, "Send it again once the conversation is awake."));
+    if (failure) draft.fail(key, failure);
     else draft.clear(key, went);
   };
 

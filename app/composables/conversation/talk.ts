@@ -125,7 +125,6 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
       stream,
       open: live.isBehind.value ? {} : questions.open,
       runs: isFront.value ? shell.of(key.value).filter((one) => one.startedAt >= from) : [],
-      inBlocks: shell.inBlocks,
       worked: isFront.value ? turn.shownWorked.filter((one) => one.at >= from && one.until <= shownTo) : [],
       hasOlder: live.hasOlder.value,
     };

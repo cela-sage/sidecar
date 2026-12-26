@@ -1,14 +1,14 @@
 import type { ITheme } from "@xterm/xterm";
 import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
-const themeOf = (el: HTMLElement, background = "surface"): ITheme => {
+const themeOf = (el: HTMLElement): ITheme => {
   const style = getComputedStyle(el);
   const token = (name: string): string => style.getPropertyValue(`--${name}`).trim();
   return {
-    background: token(background),
+    background: token("surface"),
     foreground: token("ink"),
     cursor: token("ink"),
-    cursorAccent: token(background),
+    cursorAccent: token("surface"),
     selectionBackground: `${token("ink")}33`,
     black: token("surface-raised"),
     brightBlack: token("ink-tertiary"),

@@ -95,7 +95,12 @@ const usage = $usage();
     :results="results"
     :turns="block.turns"
   />
-  <ConversationBlockShell v-else-if="block.kind === 'shell'" :run="block.run" :shown="block.shown" />
+  <ConversationBlockShell
+    v-else-if="block.kind === 'shell'"
+    :conversation="conversation"
+    :run="block.run"
+    :shown="block.shown"
+  />
   <ConversationBlockHelper v-else-if="block.kind === 'helper'" :helper="block.helper" />
   <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
   <ConversationBlockTools

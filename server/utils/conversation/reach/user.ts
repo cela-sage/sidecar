@@ -50,6 +50,13 @@ const send = async (said: UserSaid): Promise<Delivery> => {
   return sent;
 };
 
+/** What a command the user ran printed, which reaches its agent the way their message does. */
+const printed = async ({ key, text }: UserSaid): Promise<Delivery> => {
+  const sent = await deliver({ key, text, fromPlugin: OwnPage.ORIGIN });
+  if (sent.delivered) ChatAsked.put(key);
+  return sent;
+};
+
 const sendReactions = async (key: string): Promise<void> => {
   const owed = Reactions.take(key);
   if (!owed.notes.length) return;
@@ -60,4 +67,4 @@ const sendReactions = async (key: string): Promise<void> => {
 /** The user's reaction reaches its agent by itself, unless a message takes it along or they take it back first. */
 const reacted = (key: string): void => Reactions.settled(key, () => sendReactions(key));
 
-export const UserWords = { reacted, send };
+export const UserWords = { printed, reacted, send };

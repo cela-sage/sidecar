@@ -1,5 +1,7 @@
 import z from "zod";
 
+const INVISIBLE = /(?![\n\t])[\p{Cc}\p{Cf}]/u;
+
 export const MessageAttachment = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("file"), path: z.string().min(1) }),
   z.object({
@@ -11,6 +13,14 @@ export const MessageAttachment = z.discriminatedUnion("kind", [
     post: z.string().min(1),
   }),
   z.object({ kind: z.literal("ticket"), id: z.string().min(1) }),
+  z.object({
+    kind: z.literal("command"),
+    command: z
+      .string()
+      .trim()
+      .min(1)
+      .refine((line) => !INVISIBLE.test(line), "the command holds a character nobody can see"),
+  }),
   z.object({ kind: z.literal("agent"), key: z.string().min(1) }),
   z.object({ kind: z.literal("colors"), domain: z.string().min(1) }),
   z.object({ kind: z.literal("faces"), agent: z.string().min(1) }),

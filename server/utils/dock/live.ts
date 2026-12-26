@@ -15,13 +15,6 @@ interface Ending {
   signal?: number;
 }
 
-export interface RowHooks {
-  onOutput: (data: string) => void;
-  onInput: (data: string) => void;
-  onResize: (size: DockSize) => void;
-  onExit: (ending: Ending) => void;
-}
-
 export interface Live {
   tab: DockTab;
   pty: IPty;
@@ -31,7 +24,6 @@ export interface Live {
   ended?: true;
   stopping?: true;
   leaving?: true;
-  row?: RowHooks;
 }
 
 interface Kept {
@@ -45,8 +37,8 @@ const RETITLE_MS = 400;
 
 const live = new Map<string, Live>();
 
-// A detaching tab is gone to the page, so moving back attaches anew. A row is its chat's, and the dock never sees it.
-const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving && !one.row);
+// A detaching tab is gone to the page, so moving back attaches anew.
+const staying = (): Live[] => [...live.values()].filter((one) => !one.leaving);
 
 const list = (): DockTab[] => staying().map((one) => one.tab);
 
@@ -96,7 +88,7 @@ const finish = (one: Live, ending: Ending): void => {
 const forget = (one: Live): void => {
   live.delete(one.tab.id);
   for (const viewer of one.viewers) viewer.close(1000, "the terminal ended");
-  if (!one.row) changed();
+  changed();
 };
 
 const keep = ({ tab, pty, viewers = new Set<DockViewer>() }: Kept): DockTab => {
@@ -116,21 +108,6 @@ const keep = ({ tab, pty, viewers = new Set<DockViewer>() }: Kept): DockTab => {
   });
   changed();
   return one.tab;
-};
-
-/** Keeps a terminal that a chat's row shows, which says what it hears to the row instead of the dock. */
-const keepRow = ({ tab, pty, row }: Kept & { row: RowHooks }): string => {
-  const one: Live = { tab: { id: randomUUID(), ...tab }, pty, backlog: "", viewers: new Set(), row };
-  live.set(one.tab.id, one);
-  pty.onData((data) => {
-    row.onOutput(data);
-    print(one, data);
-  });
-  pty.onExit((ending) => {
-    one.ended = true;
-    row.onExit(ending);
-  });
-  return one.tab.id;
 };
 
 const end = async (one: Live): Promise<void> => {
@@ -182,14 +159,12 @@ const leave = (id: string, viewer: DockViewer): void => {
 const write = (id: string, data: string): void => {
   const one = live.get(id);
   if (!one || one.ended) return;
-  one.row?.onInput(data);
   one.pty.write(data);
 };
 
 const resize = (id: string, { cols, rows }: DockSize): void => {
   const one = live.get(id);
   if (!one || one.ended) return;
-  one.row?.onResize({ cols, rows });
   one.pty.resize(cols, rows);
 };
 
@@ -199,4 +174,4 @@ const runOf = (project: string, config: string): Live | undefined =>
   [...live.values()].find((one) => one.tab.project === project && one.tab.config === config);
 
 /** Every terminal Sidecar holds open, what it printed and who watches it. */
-export const Terminals = { close, end, holding, join, keep, keepRow, leave, list, resize, runOf, stop, write };
+export const Terminals = { close, end, holding, join, keep, leave, list, resize, runOf, stop, write };

@@ -78,12 +78,9 @@ const attachmentOf = ({ row, waited }: HeardRow): Record<string, unknown> | unde
   return { type: "queued_command", commandMode: "prompt", prompt, origin: originOf(row) };
 };
 
-// Claude Code keeps a row the mod adds as a note inside the next request, and tells the mod about it only here.
-const noteOf = ({ message, origin }: Row): Record<string, unknown> | undefined => {
-  if (message.type !== "user" || !("name" in origin) || origin.name !== "sidecar") return undefined;
-  const heldContent = message.content.flatMap(({ text }) => (typeof text === "string" ? [text] : []));
-  return { type: "plugin_note", plugin: "sidecar", heldContent };
-};
+// Claude Code keeps a row the mod adds as a note inside the next request, which is for the model alone.
+const isOwnNote = ({ door, message, origin }: Row): boolean =>
+  door === "note" && message.type === "user" && "name" in origin && origin.name === "sidecar";
 
 /** The row as the transcript has it, or nothing for a row no chat shows. */
 export const entryOf = (heard: HeardRow): LiveEntry | undefined => {
@@ -102,10 +99,7 @@ export const entryOf = (heard: HeardRow): LiveEntry | undefined => {
       timestamp: at,
       content: textOf(row),
     };
-  if (door === "note") {
-    const attachment = noteOf(row);
-    if (attachment) return { ...base, type: "attachment", attachment };
-  }
+  if (isOwnNote(row)) return undefined;
   if (message.type === "attachment") {
     const attachment = attachmentOf(heard);
     return attachment && { ...base, type: "attachment", timestamp: heard.waited?.at ?? at, attachment };

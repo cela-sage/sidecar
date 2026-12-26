@@ -8,7 +8,6 @@ const VERBATIM = new Set([
   "a",
   "code",
   "pre",
-  "command-ref",
   "line-ref",
   "media-ref",
   "media-set",

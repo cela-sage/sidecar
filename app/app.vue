@@ -154,7 +154,7 @@ events.on("notices.changed", () => void bell.load());
 events.on("runs.changed", ({ data }) => void runs.load(data.project));
 events.on("projects.changed", () => void task.reloadProjects());
 events.on("proposal.changed", ({ data }) => proposal.heard(data));
-events.on("shell.changed", () => shell.heard());
+events.on("shell.changed", ({ data }) => shell.heard(data));
 events.on("blocked.changed", () => void blocked.load());
 events.on("conversation.changed", () => void stopped.hear());
 events.on("agent.changed", () => void stopped.hear());
@@ -181,7 +181,7 @@ events.onReady(() => {
   void bell.load();
   void channel.load();
   void dock.load();
-  shell.heard();
+  shell.reload();
   void blocked.load();
   void stopped.load();
   void questions.load();

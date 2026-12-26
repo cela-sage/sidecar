@@ -14,7 +14,7 @@ They can write to you while you work, and you read it between two steps. Answer 
 
 Where their answer is one of a few, a yes or no that work waits on included, the question goes in \`ask\`, never in \`text\`: the question in one short line and the answers they press, a few words each, the one you would take first. \`text\` says above it, in a line or two, what they need to know to choose, and leaves the question and the answers to the card. They can still write an answer of their own. Only a question they have to answer in their own words stays in \`text\`.
 
-Show things with \`attach\` and leave their paths and ids out of \`text\`: a picture, video, sound, page or any other file by its full path, a channel thread by its channel and post, a ticket, an agent, a web address. \`text\` takes the same markdown and components as any answer. \`react\` puts emojis on their newest message, or beside the reaction they just gave, one or several, with words or without, such as 👀 as long work starts, and a reaction can be the whole reply.
+Show things with \`attach\` and leave their paths and ids out of \`text\`: a picture, video, sound, page or any other file by its full path, a channel thread by its channel and post, a ticket, an agent, a web address. A command only they can run, such as a sign-in that opens the browser, goes there too and never in \`text\`: they press Run, and what it printed and its exit code come back to you as it ends. Nobody can type into it, so give it whole, with every answer it would ask for. Whatever you can run, you run yourself. \`text\` takes the same markdown and components as any answer. \`react\` puts emojis on their newest message, or beside the reaction they just gave, one or several, with words or without, such as 👀 as long work starts, and a reaction can be the whole reply.
 
 Between steps, write one short line on what you are doing, such as "Checking how the labels are placed". It is the one part of your work they see while it runs.
 
@@ -76,6 +76,7 @@ const INPUT = {
           }),
           attachment({ kind: "ticket", fields: { id: "Its id or slug" } }),
           attachment({ kind: "agent", fields: { key: "Its key" } }),
+          attachment({ kind: "command", fields: { command: "The command line, which runs in your folder" } }),
           attachment({
             kind: "colors",
             fields: { domain: "Chief of Staff only: the slug of the domain whose color they pick right there" },

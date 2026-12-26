@@ -1,7 +1,7 @@
 import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
-import { ShellRow, type ShellPiece } from "../../../../shared/utils/shell.ts";
+import type { ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { Faults } from "../../../../shared/utils/conversation/fault.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
@@ -37,20 +37,25 @@ interface Spoken {
   isHis?: boolean;
 }
 
-const shellTurn = (row: ShellPiece, at: number): ConversationTurn => {
-  if (row.kind === "input") return { role: "system", text: row.command, at, kind: "shell-input" };
-  const { stdout, stderr, exit, saved } = row;
-  return { role: "system", text: stdout, at, kind: "shell-output", shell: { stderr, exit, saved } };
+// The card of an attached command shows what it printed, and a queued copy only says that it is on its way.
+const shellTurns = (row: ShellPiece, { at, queued }: Spoken): ConversationTurn[] => {
+  if (row.kind === "input") return [{ role: "system", text: row.command, at, kind: "shell-input" }];
+  const { stdout, exit } = row.output;
+  if (row.kind === "output") return [{ role: "system", text: stdout, at, kind: "shell-output", shell: { exit } }];
+  const { isAttached, ...ran } = row.ran;
+  if (isAttached || queued) return [];
+  return [{ role: "system", text: row.command, at, kind: "shell-run", out: stdout, shell: { ...ran, exit } }];
 };
 
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
-const spoke = ({ text, at, id, queued = false, joined = false, via, isHis = false }: Spoken): ConversationTurn[] => {
+const spoke = (spoken: Spoken): ConversationTurn[] => {
+  const { text, at, id, queued = false, joined = false, via, isHis = false } = spoken;
   return readOut(text).flatMap((piece): ConversationTurn[] => {
     if (piece.kind === "note")
       return [{ role: "system", text: piece.label, at, kind: "note", ...filled({ out: piece.out }) }];
     if (piece.kind === "command") return [{ role: "system", text: piece.line, at, kind: "command" }];
     if (piece.kind === "printed") return [{ role: "system", text: piece.text, at, kind: "printed" }];
-    if (piece.kind === "shell") return [shellTurn(piece.row, at)];
+    if (piece.kind === "shell") return shellTurns(piece.row, spoken);
     const said = plain(piece.text);
     const heard = !isHis && SignedRelay.parse(said) ? "channel" : via;
     const asked = (words: string): ConversationTurn => ({
@@ -86,23 +91,8 @@ const joinedOf = ({ attachment, timestamp, uuid }: Record<string, unknown>): Con
   });
 };
 
-// Claude Code writes a row the mod appends as a held plugin note, and the copy sent beside the next request repeats it.
-const heldOf = ({ attachment, timestamp }: Record<string, unknown>): ConversationTurn[] => {
-  const at = Json.at(timestamp);
-  if (!at || !isObject(attachment) || attachment.type !== "plugin_note" || attachment.plugin !== "sidecar") return [];
-  const held = Array.isArray(attachment.heldContent) ? attachment.heldContent : [];
-  return held
-    .flatMap((text) => (typeof text === "string" ? spoke({ text, at }) : []))
-    .filter((turn) => turn.kind === "shell-input" || turn.kind === "shell-output");
-};
-
 const ranIn = (content: unknown, at: number): ConversationTurn[] => {
   if (typeof content !== "string") return [];
-  const ran = ShellRow.ranOf(content);
-  if (ran) {
-    const { id, ...shell } = ran;
-    return [{ role: "system", text: id, at, kind: "shell-ran", shell }];
-  }
   return spoke({ text: content, at }).filter((turn) => turn.kind === "command" || turn.kind === "printed");
 };
 
@@ -158,7 +148,7 @@ const inMode =
 // The 28KB summary body stays on disk for `summaryOf`, and a tool result is read before `saidOf`, which would drop a result-only entry.
 const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
   if (entry.type === "queue-operation") return queuedOf(entry);
-  if (entry.type === "attachment") return [...joinedOf(entry), ...heldOf(entry)];
+  if (entry.type === "attachment") return joinedOf(entry);
   if (entry.isSidechain) return [];
   const at = Json.at(entry.timestamp);
   if (!at) return [];

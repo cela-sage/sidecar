@@ -30,6 +30,13 @@ const inherit = (added: Passed = {}, isKept: (name: string) => boolean = () => t
     [...Object.entries(process.env).filter(([name]) => isKept(name)), ...Object.entries(added)].filter(isSet),
   );
 
+const KEPT = new Set(["CLAUDE_BIN", "CLAUDE_CONFIG_DIR"]);
+const DROPPED = ["CLAUDE", "DIRENV_"];
+
+/** This process's environment for a shell of the user's, which the server's own Claude session and direnv folder would leak into. */
+const forShell = (added: Passed = {}): Record<string, string> =>
+  inherit(added, (name) => KEPT.has(name) || !DROPPED.some((prefix) => name.startsWith(prefix)));
+
 /** Every variable Sidecar reads, by what it is about. */
 export const Env = {
   asks: { sweepMs: every("SIDECAR_ASKS_SWEEP_MS", 3000) },
@@ -70,6 +77,7 @@ export const Env = {
     /** How soon a consumer that failed hears its events again. */
     retryMs: wait("SIDECAR_EVENTS_RETRY_MS", 1000),
   },
+  forShell,
   inherit,
   log: { leftoversMs: every("SIDECAR_LEFTOVERS_MS", 10 * 60_000) },
   machine: { chrome: read("CHROME_PATH"), path: read("PATH") ?? "", shell: read("SHELL") ?? "/bin/zsh" },

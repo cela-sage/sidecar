@@ -11,7 +11,7 @@ import type { RunConfig } from "../../../shared/types/run.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { jobOf } from "../conversation/list/jobs.ts";
 import { entryOf } from "../conversation/list/registry.ts";
-import { Terminals, type RowHooks } from "./live.ts";
+import { Terminals } from "./live.ts";
 
 interface ShellOpening extends DockSize {
   project: string;
@@ -27,13 +27,6 @@ interface SessionOpening extends DockSize {
 interface RunOpening extends DockSize {
   project: string;
   config: RunConfig;
-}
-
-interface RowOpening extends DockSize, RowHooks {
-  key: string;
-  argv: [string, ...string[]];
-  env?: Record<string, string>;
-  folder?: string;
 }
 
 const TYPED_QUIET_MS = 300;
@@ -110,10 +103,5 @@ const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockT
 const run = (opening: RunOpening): Promise<DockTab> =>
   starting(`${opening.project}\n${opening.config.id}`, () => rerun(opening));
 
-const row = ({ key, argv: [file, ...args], env, folder, cols, rows, ...hooks }: RowOpening): string => {
-  const pty = Pty.spawn({ file, args, env, cwd: folderOr(folder), cols, rows });
-  return Terminals.keepRow({ tab: { project: "", kind: "run", title: key, key }, pty, row: hooks });
-};
-
-/** The ways a terminal is started: a shell, an attached conversation, a run or a command of the chat. */
-export const DockOpening = { isWaiting, row, run, session, shell };
+/** The ways a terminal is started: a shell, an attached conversation or a run. */
+export const DockOpening = { isWaiting, run, session, shell };

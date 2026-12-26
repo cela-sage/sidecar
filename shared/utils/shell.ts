@@ -3,42 +3,43 @@ export interface ShellSaved {
   size: string;
 }
 
-export interface ShellOutput {
-  stdout: string;
-  stderr: string;
-  exit?: number;
-  saved?: ShellSaved;
-}
-
+/** Which run of Sidecar's it was, how long it took and when it started. */
 export interface ShellRan {
   id: string;
   ms: number;
-  isQuiet: boolean;
-  startedAt?: number;
+  startedAt: number;
+  /** A message holds its command, whose card shows how it went. */
+  isAttached: boolean;
 }
 
-export type ShellPiece = { kind: "input"; command: string } | ({ kind: "output" } & ShellOutput);
-
-interface Printed {
+export interface ShellOutput {
   stdout: string;
-  stderr?: string;
-  exit: number;
-  saved?: ShellSaved;
+  exit?: number;
 }
 
-// What Claude Code's own ! writes, so the model reads a Run as it reads a terminal's. Only the output is escaped.
+export type ShellPiece =
+  | { kind: "input"; command: string }
+  | { kind: "output"; output: ShellOutput }
+  | { kind: "run"; command: string; output: ShellOutput; ran: ShellRan };
+
+export interface ShellPrinted {
+  command: string;
+  exit: number;
+  ran: ShellRan;
+  /** The file that holds all of an output too long to send. */
+  saved?: ShellSaved;
+  stdout: string;
+}
+
+// What Claude Code's own ! writes, so the model reads a run as it reads a terminal's. Only the output is escaped.
 const INPUT = /^<bash-input>([\s\S]*)<\/bash-input>$/;
 const BOTH = /^<bash-input>([\s\S]*?)<\/bash-input>\s*(<bash-stdout>[\s\S]*)$/;
 const OUTPUT =
-  /^<bash-stdout>([\s\S]*?)<\/bash-stdout><bash-stderr>([\s\S]*?)<\/bash-stderr>(?:<bash-exit-code>(\d+)<\/bash-exit-code>)?$/;
-const PERSISTED =
-  /^<persisted-output>\nOutput too large \(([^)]+)\)\. Full output saved to: (.+)\n\nPreview \(first [^)]+\):\n([\s\S]*?)\n\.\.\.\n<\/persisted-output>\n?([\s\S]*)$/;
+  /^<bash-stdout>([\s\S]*?)<\/bash-stdout><bash-stderr>[\s\S]*?<\/bash-stderr>(?:<bash-exit-code>(\d+)<\/bash-exit-code>)?$/;
+const RAN = /\n<sidecar-run id="(\w+)" ms="(\d+)" at="(\d+)"( attached)?\/>$/;
+const PERSISTED = /^<persisted-output>\n[\s\S]*?\n\nPreview \([^)]+\):\n([\s\S]*)\n<\/persisted-output>\s*$/;
 const NO_OUTPUT = "(Bash completed with no output)";
-const RAN = /^Ran (\S+) for (\d+) ms(?: from (\d+))?( and started no turn)?$/;
 const PREVIEW_CHARS = 2000;
-
-const HELD = "[The user typed into this command, so the rest of its output is held back.]";
-const FULL = "[A full-screen program ran here, so it left no text.]";
 const INTERRUPTED = "[interrupted]";
 const STOPPED_EXIT = 130;
 
@@ -46,47 +47,50 @@ const escaped = (text: string): string => text.replaceAll("&", "&amp;").replaceA
 const unescaped = (text: string): string =>
   text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
-const input = (command: string): string => `<bash-input>${command}</bash-input>`;
-
-export interface PersistedOutputOptions {
-  stdout: string;
-  saved: ShellSaved;
-  tail: string;
-}
-
-const persisted = ({ stdout, saved: { path, size }, tail }: PersistedOutputOptions): string => {
-  const preview = escaped(stdout.slice(0, PREVIEW_CHARS));
-  return `<persisted-output>\nOutput too large (${size}). Full output saved to: ${path}\n\nPreview (first 2KB):\n${preview}\n...\n</persisted-output>${tail && `\n${escaped(tail)}`}`;
+/** The last whole lines of what a command printed. */
+const tail = (text: string, chars: number): string => {
+  if (text.length <= chars) return text;
+  const end = text.slice(-chars);
+  return `...\n${end.slice(end.indexOf("\n") + 1)}`;
 };
 
-const output = ({ stdout, stderr = "", exit, saved }: Printed): string => {
-  const [tail] = [HELD, FULL].filter((line) => stdout.endsWith(line));
-  const body = saved ? persisted({ stdout, saved, tail: tail ?? "" }) : escaped(stdout);
-  return `<bash-stdout>${body || NO_OUTPUT}</bash-stdout><bash-stderr>${escaped(stderr)}</bash-stderr><bash-exit-code>${exit}</bash-exit-code>`;
+// A run that failed says why at its end, so the preview is that and not the start Claude Code shows.
+const persisted = (stdout: string, { path, size }: ShellSaved): string =>
+  `<persisted-output>\nOutput too large (${size}). Full output saved to: ${path}\n\nPreview (last 2KB):\n${escaped(tail(stdout, PREVIEW_CHARS))}\n</persisted-output>`;
+
+/** A command and what it printed, as its agent gets them. */
+const format = ({ command, exit, ran: { id, isAttached, ms, startedAt }, saved, stdout }: ShellPrinted): string => {
+  const body = saved ? persisted(stdout, saved) : escaped(stdout);
+  const stderr = exit === STOPPED_EXIT ? INTERRUPTED : "";
+  return [
+    `<bash-input>${command}</bash-input>`,
+    `<bash-stdout>${body || NO_OUTPUT}</bash-stdout><bash-stderr>${stderr}</bash-stderr><bash-exit-code>${exit}</bash-exit-code>`,
+    `<sidecar-run id="${id}" ms="${ms}" at="${startedAt}"${isAttached ? " attached" : ""}/>`,
+  ].join("\n");
 };
 
-const outputOf = ([, stdout = "", stderr = "", exit]: RegExpExecArray): ShellPiece => {
-  const shared = { kind: "output" as const, stderr: unescaped(stderr), ...(exit ? { exit: Number(exit) } : {}) };
-  const [, size, path, preview = "", tail = ""] = PERSISTED.exec(stdout) ?? [];
-  if (size && path)
-    return { ...shared, stdout: unescaped(tail ? `${preview}\n${tail}` : preview), saved: { path, size } };
-  return { ...shared, stdout: stdout === NO_OUTPUT ? "" : unescaped(stdout) };
-};
-
-const parse = (row: string): ShellPiece[] => {
-  const [, typed, rest = ""] = BOTH.exec(row) ?? [];
-  const after = OUTPUT.exec(rest);
-  if (typed && after) return [{ kind: "input", command: typed }, outputOf(after)];
-  const [, command] = INPUT.exec(row) ?? [];
-  if (command) return [{ kind: "input", command }];
-  const printed = OUTPUT.exec(row);
-  return printed ? [outputOf(printed)] : [];
+const outputOf = (row: string): ShellOutput | undefined => {
+  const [isOutput, stdout = "", exit] = OUTPUT.exec(row) ?? [];
+  if (!isOutput) return undefined;
+  const shown = PERSISTED.exec(stdout)?.[1] ?? stdout;
+  return { stdout: shown === NO_OUTPUT ? "" : unescaped(shown), ...(exit ? { exit: Number(exit) } : {}) };
 };
 
 const ranOf = (row: string): ShellRan | undefined => {
-  const [, id, ms, startedAt, quiet] = RAN.exec(row.trim()) ?? [];
-  if (!id || !ms) return undefined;
-  return { id, ms: Number(ms), isQuiet: !!quiet, ...(startedAt ? { startedAt: Number(startedAt) } : {}) };
+  const [, id, ms, at, attached] = RAN.exec(row) ?? [];
+  return id ? { id, isAttached: !!attached, ms: Number(ms), startedAt: Number(at) } : undefined;
 };
 
-export const ShellRow = { FULL, HELD, INTERRUPTED, STOPPED_EXIT, input, output, parse, ranOf };
+const parse = (row: string): ShellPiece[] => {
+  const ran = ranOf(row);
+  const [, typed, rest = row] = BOTH.exec(row.replace(RAN, "")) ?? [];
+  const output = outputOf(rest);
+  if (typed && output && ran) return [{ kind: "run", command: typed, output, ran }];
+  const command = output ? typed : INPUT.exec(row)?.[1];
+  return [
+    ...(command ? [{ kind: "input" as const, command }] : []),
+    ...(output ? [{ kind: "output" as const, output }] : []),
+  ];
+};
+
+export const ShellRow = { STOPPED_EXIT, format, parse, tail };
