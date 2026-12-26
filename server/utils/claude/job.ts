@@ -10,8 +10,6 @@ export interface JobAsk {
   cwd: string;
   /** The project whose other folders it reaches too. */
   project?: string;
-  /** Reaches the folders of every project. */
-  isAcross?: boolean;
   args: string[];
   words?: string;
 }
@@ -23,11 +21,10 @@ const UNTRUSTED = /Added folder not trusted: (.+?)\. Leave out its --add-dir/;
 // A folder's CLAUDE.md loads from beside only with this set, and a job keeps its settings where it drops its caller's environment.
 const LOADS_CLAUDE_MD = JSON.stringify({ env: { CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: "1" } });
 
-const reachOf = ({ cwd, isAcross, project }: Pick<JobAsk, "cwd" | "isAcross" | "project">): string[] =>
-  Projects.list()
-    .filter(({ key }) => isAcross || key === project)
-    .flatMap((one) => ProjectFolders.beside(one, cwd))
-    .filter((one) => existsSync(one));
+const reachOf = ({ project, cwd }: Pick<JobAsk, "project" | "cwd">): string[] => {
+  const home = Projects.find(project);
+  return home ? ProjectFolders.beside(home, cwd).filter((one) => existsSync(one)) : [];
+};
 
 const flagsOf = (folders: string[]): string[] =>
   folders.length ? ["--settings", LOADS_CLAUDE_MD, ...folders.flatMap((one) => ["--add-dir", one])] : [];
@@ -52,7 +49,7 @@ const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
   return attempt(ask, left.length < reach.length ? left : []);
 };
 
-/** Starts a background conversation in `cwd` that also reaches the other folders of its project, or of every one. */
+/** Starts a background conversation in `cwd` that also reaches the other folders of its project. */
 const start = async (ask: JobAsk): Promise<JobStart> =>
   Host.installed() ? attempt(ask, reachOf(ask)) : { failed: CLAUDE_GONE };
 

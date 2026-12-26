@@ -28,8 +28,6 @@ interface Start {
   cwd: string;
   /** The project whose other folders it reaches too. */
   project?: string;
-  /** Reaches the folders of every project. */
-  isAcross?: boolean;
   prompt: string;
   by: string;
   isHis?: boolean;
@@ -108,7 +106,6 @@ const background = async ({
   agent,
   cwd,
   project,
-  isAcross,
   prompt,
   by,
   isHis = false,
@@ -121,7 +118,7 @@ const background = async ({
   const words = wordsOf({ prompt, isHis, from });
   if (Env.sidecar.isEcho) {
     const key = keyOf(randomUUID());
-    const reach = Job.reachOf({ cwd, ...filled({ isAcross, project }) });
+    const reach = Job.reachOf({ cwd, project });
     console.info(
       `[launch] echo ${JSON.stringify({ title: name, agent, model, effort, key, cwd, reach, prompt: words })}`,
     );
@@ -138,7 +135,7 @@ const background = async ({
     ...(model ? ["--model", model] : []),
     ...(effort ? ["--effort", effort] : []),
   ];
-  const ran = await Job.start({ cwd, args, words, ...filled({ isAcross, project }) });
+  const ran = await Job.start({ cwd, project, args, words });
   const key = "key" in ran ? ran.key : undefined;
   if (key) Spawns.record({ key, by });
   AgentLog.started({ by, effort, key, model, project, role: agent ? seatOf(agent) : undefined });

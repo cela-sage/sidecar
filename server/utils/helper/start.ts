@@ -33,7 +33,6 @@ const launch = async ({ project, title, prompt, by }: Launching): Promise<string
   const ran = await Roles.launch({
     seat: { role: "OA", ...filled({ project }) },
     name: title,
-    isAcross: !project,
     prompt,
     by,
     ...(by === "YOU" ? {} : { from: by }),
