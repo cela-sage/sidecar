@@ -186,6 +186,10 @@ const tidyAll = async (): Promise<void> => {
   }
 };
 
-const sweep = EventSweep.of({ topics: ["task.changed", "conversation.changed"], run: tidyAll });
+const sweep = EventSweep.of({
+  topics: ["task.changed", "conversation.changed"],
+  run: tidyAll,
+  failure: "[worktree] could not sweep the worktrees of tickets in review",
+});
 
 export const TicketWorktrees = { baseOf, demandLanded, reopenOf, sweep };

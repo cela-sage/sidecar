@@ -178,6 +178,10 @@ const tendAll = async (): Promise<void> => {
   }
 };
 
-const sweep = EventSweep.of({ topics: ["task.changed", "conversation.changed"], run: tendAll });
+const sweep = EventSweep.of({
+  topics: ["task.changed", "conversation.changed"],
+  run: tendAll,
+  failure: "[qa] could not sweep the QA step",
+});
 
 export const QaSweep = { sweep };

@@ -58,6 +58,10 @@ const followAll = async (): Promise<void> => {
   }
 };
 
-const sweep = EventSweep.of({ topics: ["task.changed"], run: followAll });
+const sweep = EventSweep.of({
+  topics: ["task.changed"],
+  run: followAll,
+  failure: "[parents] could not sweep the parents of subtasks",
+});
 
 export const ParentSweep = { parentsOf, sweep };

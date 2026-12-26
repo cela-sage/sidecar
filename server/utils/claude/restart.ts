@@ -8,6 +8,7 @@ import { liveSessions } from "../conversation/list/index.ts";
 import { Presences } from "../conversation/list/presence.ts";
 import { entryOf } from "../conversation/list/registry.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
+import { EventSweep } from "../event/index.ts";
 import { ClaudeBook } from "./book.ts";
 import { ClaudeStates } from "./state.ts";
 import { ClaudeUpdate } from "./update.ts";
@@ -16,7 +17,6 @@ const STOPPING_MS = 10 * 60_000;
 
 const tried = new Map<string, string>();
 const going = new Set<string>();
-let sweeping = false;
 
 const now = async (key: string): Promise<PresenceChange> => {
   if (Presences.ofKey(key) !== "online") throw new Refusal("already asleep");
@@ -72,20 +72,20 @@ const count = (): void => {
   if (now !== behind) ClaudeStates.change({ behind: now });
 };
 
-const sweep = async (): Promise<void> => {
-  if (sweeping) return;
-  sweeping = true;
-  try {
-    await ClaudeUpdate.notice();
-    ClaudeUpdate.prove();
-    await owed();
-    const { agreed } = ClaudeStates.read();
-    if (agreed) await restartOn(agreed);
-    count();
-  } finally {
-    sweeping = false;
-  }
+const restartDue = async (): Promise<void> => {
+  await ClaudeUpdate.notice();
+  ClaudeUpdate.prove();
+  await owed();
+  const { agreed } = ClaudeStates.read();
+  if (agreed) await restartOn(agreed);
+  count();
 };
+
+const sweep = EventSweep.of({
+  topics: ["conversation.changed"],
+  run: restartDue,
+  failure: "[claude] could not sweep for restarts",
+});
 
 /** Restarts whoever is idle now, and lets the sweep take each of the others once it is. */
 const everyone = (): ClaudeState => {
@@ -94,7 +94,7 @@ const everyone = (): ClaudeState => {
   ClaudeBook.agree(version);
   tried.clear();
   const state = ClaudeStates.change({ agreed: version });
-  sweep().catch((error: unknown) => console.error("[claude] could not restart everyone", error));
+  void sweep.now();
   return state;
 };
 

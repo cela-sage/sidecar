@@ -120,6 +120,10 @@ const handAll = async (): Promise<void> => {
     );
 };
 
-const sweep = EventSweep.of({ topics: ["task.changed", "conversation.changed"], run: handAll });
+const sweep = EventSweep.of({
+  topics: ["task.changed", "conversation.changed"],
+  run: handAll,
+  failure: "[dispatch] could not sweep the todo tickets",
+});
 
 export const TicketDispatch = { sweep };
