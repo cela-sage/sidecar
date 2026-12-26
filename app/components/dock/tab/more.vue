@@ -7,6 +7,7 @@ const ROWS = 9;
 const { tabs } = defineProps<{ tabs: DockTab[] }>();
 
 const dock = $dock();
+const hasMarks = computed(() => tabs.some((one) => one.kind !== "shell"));
 const hasFailed = computed(() => tabs.some((one) => one.status === "failed"));
 
 const pick = (tab: DockTab, close: () => void): void => {
@@ -27,7 +28,7 @@ const pick = (tab: DockTab, close: () => void): void => {
     <template #default="{ close }">
       <MenuList label="The tabs that don't fit" :rows="ROWS">
         <MenuItem v-for="tab in tabs" :key="tab.id" @click="pick(tab, close)">
-          <template #lead>
+          <template v-if="hasMarks" #lead>
             <span class="lead"><DockTabMark :tab="tab" /></span>
           </template>
           {{ dock.labelOf(tab) }}

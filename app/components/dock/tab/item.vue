@@ -46,15 +46,15 @@ useIntersectionObserver(
 
 <style scoped>
 .tab {
-  @apply relative inline-flex h-7 flex-none items-center rounded-lg ink-text-meta text-ink-secondary transition-colors duration-instant ease-out;
+  @apply relative inline-flex h-7 w-40 min-w-28 items-center rounded-lg bg-ink/6 ink-text-meta text-ink-secondary transition-colors duration-instant ease-out;
 }
 
 .tab:hover {
-  @apply bg-ink/5 text-ink;
+  @apply bg-ink/9 text-ink;
 }
 
 .tab[data-selected="true"] {
-  @apply bg-ink/10 text-ink;
+  @apply bg-ink/14 text-ink;
 }
 
 .tab[data-agent="true"] {
@@ -80,11 +80,11 @@ useIntersectionObserver(
 }
 
 .label {
-  @apply inline-flex h-full cursor-pointer items-center gap-1.5 rounded-lg bg-transparent pr-1 pl-2.5;
+  @apply inline-flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-lg bg-transparent pr-1 pl-2.5;
 }
 
 .title {
-  @apply max-w-40 truncate;
+  @apply truncate;
 }
 
 /* It keeps its room while it hides, so no tab moves under the pointer. */

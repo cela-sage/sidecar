@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
 import type { DockTab } from "~~/shared/types/dock";
 
 const { tab } = defineProps<{ tab: DockTab }>();
@@ -15,7 +14,6 @@ const row = computed(() => dock.sessionOf(tab));
     <span v-if="shell.isRunning" class="agent-live" role="img" aria-label="Running" />
   </span>
   <OrgAgentIcon v-else-if="row?.agent" :face="row.agent" :name="row.agent.name" :role="row.role" :size="14" />
-  <Icon v-else-if="tab.kind === 'shell'" name="terminal" :size="14" />
   <RunStatusMark v-else-if="tab.kind === 'run'" :status="tab.status" />
 </template>
 

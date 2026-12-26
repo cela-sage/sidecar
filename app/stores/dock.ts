@@ -14,6 +14,7 @@ export interface DockProject {
 
 const NO_PROJECT = "none";
 const PROMPTS = /^-?(bash|fish|sh|zsh)$/;
+const LOGIN = /^-/;
 
 // It is ready once the tabs the server holds are listed, or a window that loads would open a shell beside them.
 export const $dock = defineStore(() => {
@@ -114,12 +115,11 @@ export const $dock = defineStore(() => {
   // A shell keeps its number while others close, so its name never moves to another one.
   const shellNameOf = (tab: DockTab): string => {
     const { id, number = 1, project, title } = tab;
-    const isIdle = PROMPTS.test(title);
     const isTwin = held.value.some(
       (one) => one.id !== id && one.kind === "shell" && one.project === project && one.title === title,
     );
-    const name = isIdle ? "Terminal" : title;
-    return number > 1 && (isIdle || isTwin) ? `${name} ${number}` : name;
+    const name = title.replace(LOGIN, "");
+    return number > 1 && (PROMPTS.test(title) || isTwin) ? `${name} ${number}` : name;
   };
 
   const labelOf = (tab: DockTab): string => {

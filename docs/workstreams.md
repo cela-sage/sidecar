@@ -698,12 +698,13 @@ and moving to another project shows that project's tabs while the ones you left 
 your runs is on, and a red one while a failed run is among its tabs.
 
 Terminal holds your shells and the conversations you attached. A shell is your login shell in the project's folder. The first
-opens with the panel, and the plus after the tabs, or ⌘T while the panel is open, opens another. It is Terminal at its prompt,
-then Terminal 2 and so on, and named after what runs in it while something does, with its number where two run the same. Run holds
-the project's runs, described under Run configurations, and an agent's own commands once you open them. With nothing run yet it
+opens with the panel, and the plus after the tabs, or ⌘T while the panel is open, opens another. It has your shell's name at
+its prompt, zsh, then zsh 2 and so on, and the name of what runs in it while something does, with its number where two run the same.
+Run holds the project's runs, described under Run configurations, and an agent's own commands once you open them. With nothing run yet it
 lists what the project can run, and later the plus does.
 
-Tabs that don't fit wait behind a count at the end of the row, "4 more", which lists them and carries a red dot while a failed run
+Every tab has the same width on a ground of its own, and they narrow together as the row fills. The button at the panel's right end hides
+it and stops nothing. Tabs that don't fit wait behind a count at the end of the row, "4 more", which lists them and carries a red dot while a failed run
 is among them, and the tab you open scrolls into view. A tab shows what ends it while you hover it and while it is selected: ×
 closes a shell, a run that ended or a conversation's tab, which detaches like Ctrl+Z and leaves the agent running, and Stop ends
 what still runs. Once the last tab goes the panel hides. Drag a tab to reorder the row, which the browser keeps per project as
