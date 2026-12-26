@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
-import { useIntervalFn } from "@vueuse/core";
 import { useShortcuts } from "~/composables/chrome/shortcut";
 
 const shown = useFaceShown();
+const sidecar = $sidecar();
 const { branches, diff, land, list, log, rollback, stage, tab, view } = $git();
 const logTable = useTemplateRef<{ focus: () => void }>("logTable");
 const split = useTemplateRef<{ showList: () => void }>("split");
@@ -32,20 +32,20 @@ const paneEmpty = computed(() => {
 
 const fetchedTip = computed(() => {
   const at = repo.value?.fetchedAt;
-  return at ? `Fetch from origin · last fetched ${When.age(at)}` : "Fetch from origin";
+  return at ? `Fetch from origin · last fetched ${When.age(at, tab.now)}` : "Fetch from origin";
 });
 
-const poll = useIntervalFn(() => void tab.refresh(), 3000, { immediate: false });
+useShownReads({ key: () => sidecar.sessionKey, read: tab.refresh, topics: ["folder.changed", "git.changed"] });
 
-watch(
-  shown,
-  (isShown) => {
-    if (!isShown) return poll.pause();
-    poll.resume();
-    void tab.refresh();
-  },
-  { immediate: true },
+// An agent's edit reaches its transcript a moment after the file.
+useEvents().on("transcript.changed", ({ data }) => {
+  if (shown.value && data.key === sidecar.sessionKey) void stage.loadTurns();
+});
+
+const crew = computed(() =>
+  sidecar.sessions.map(({ cwd, key, name, presence }) => [key, name, presence, cwd].join(":")).join("\n"),
 );
+watch(crew, () => shown.value && void tab.refresh());
 
 const faceRoot = useFaceRoot();
 

@@ -1,4 +1,3 @@
-import { useIntervalFn } from "@vueuse/core";
 import { sumBy } from "es-toolkit";
 import type { Restore } from "./restore";
 import type { FileBody } from "./turn-diffs";
@@ -31,8 +30,6 @@ interface Loaded {
   writes: number;
 }
 
-const REFRESH_MS = 5000;
-
 /** What landed between each turn and the next, the work and the words, which is that turn's reply. */
 const repliesOf = (receipts: TurnReceipt[], said: ConversationTurn[]): Map<number, ConversationTurn[]> =>
   new Map(
@@ -45,7 +42,6 @@ const repliesOf = (receipts: TurnReceipt[], said: ConversationTurn[]): Map<numbe
 
 export const useHistory = (): History => {
   const sidecar = $sidecar();
-  const isShown = useFaceShown();
   const picks = $picks();
   const { version: saved } = $saved();
   const { run: readReceipts } = useAction(api.conversation.receipts);
@@ -57,6 +53,7 @@ export const useHistory = (): History => {
   const seen = ref(0);
   let ticket = 0;
   let isRefreshing = false;
+  let isDue = false;
 
   const versions = computed(() => loaded.value?.versions);
   const turns = computed(() => (loaded.value ? Turns.build({ ...loaded.value, status: sidecar.session?.status }) : []));
@@ -85,6 +82,7 @@ export const useHistory = (): History => {
   };
 
   const refresh = async (key: string): Promise<void> => {
+    isDue = isRefreshing;
     if (isRefreshing) return;
     isRefreshing = true;
     const mine = ticket;
@@ -98,29 +96,31 @@ export const useHistory = (): History => {
     } catch (caught) {
       if (mine === ticket && !loaded.value) error.value = errorText(caught);
     } finally {
-      isRefreshing = false;
-      if (mine === ticket) loading.value = false;
+      if (mine === ticket) {
+        isRefreshing = false;
+        loading.value = false;
+        if (isDue) void refresh(key);
+      }
     }
   };
 
-  const load = (key?: string): void => {
+  const reset = (key?: string): void => {
     ticket += 1;
     isRefreshing = false;
     loaded.value = undefined;
     error.value = undefined;
     loading.value = !!key;
-    if (!key) return;
-    seen.value = saved.seen[key] ?? 0;
-    void refresh(key);
+    if (key) seen.value = saved.seen[key] ?? 0;
   };
 
-  const tick = (): void => {
-    if (isShown.value && sidecar.sessionKey) void refresh(sidecar.sessionKey);
+  const retry = (): void => {
+    const key = sidecar.sessionKey;
+    reset(key);
+    if (key) void refresh(key);
   };
 
-  watch(() => sidecar.sessionKey, load, { immediate: true });
-  watch(isShown, tick);
-  useIntervalFn(tick, REFRESH_MS);
+  watch(() => sidecar.sessionKey, reset, { immediate: true });
+  useShownReads({ key: () => sidecar.sessionKey, read: refresh, topics: ["transcript.changed"] });
   onScopeDispose(() => (ticket += 1));
 
   return {
@@ -131,7 +131,7 @@ export const useHistory = (): History => {
     loading,
     pick,
     picked,
-    retry: () => load(sidecar.sessionKey),
+    retry,
     seen,
     turns,
   };

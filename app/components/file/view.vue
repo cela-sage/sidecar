@@ -51,8 +51,8 @@ watch(
   },
 );
 
-// A new turn can create or delete files, so the folders already open are listed again.
-watch(latest, () => folder.refresh());
+// Nothing tells of a file git ignores, so while those are shown each turn lists the open folders again.
+watch(latest, () => showIgnored.value && folder.refresh());
 
 const markOf = (entry: TreeEntry): SessionFile | undefined => {
   return entry.kind === "file" ? touched.value.get(entry.path) : undefined;

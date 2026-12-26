@@ -5,7 +5,7 @@ import { $list } from "./list.ts";
 import { $log } from "./log.ts";
 import { $tab } from "./tab.ts";
 
-/** The picked file's two sides. The poll reads the same diff again and again, so an equal one keeps the old and draws nothing. */
+/** The picked file's two sides. A write anywhere in the repo reads the diff again, so an equal one keeps the old and draws nothing. */
 export const $diff = defineStore(() => {
   const sidecar = $sidecar();
   const tab = $tab();

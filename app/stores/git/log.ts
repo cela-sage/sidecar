@@ -116,7 +116,7 @@ export const $log = defineStore(() => {
 
   const blameShown = computed<GitBlameShown[]>(() =>
     blameLines.value.map((line, index) => {
-      const age = When.age(line.at);
+      const age = When.age(line.at, tab.now);
       const words = line.isUncommitted ? "Not committed" : `${line.short} ${line.author} ${age}`;
       return {
         isUncommitted: !!line.isUncommitted,
