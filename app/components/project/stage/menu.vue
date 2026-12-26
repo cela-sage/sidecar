@@ -38,7 +38,7 @@ defineExpose({ openFor });
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" :width="page === 'icon' ? 'w-60' : 'w-56'">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" :width="page === 'icon' ? 60 : 56">
     <template #default="{ close }">
       <ProjectIconPick
         v-if="page === 'icon'"

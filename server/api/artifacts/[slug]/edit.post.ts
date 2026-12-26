@@ -1,4 +1,5 @@
 import z from "zod";
+import { Refusal } from "~~/lib/refusal";
 import { ArtifactFile } from "~~/server/utils/artifact/file";
 import { writeArtifact } from "~~/server/utils/artifact/page";
 import { Edits } from "~~/server/utils/edit";
@@ -17,18 +18,10 @@ const Body = z.object({
 export default route({ slug: Param, body: Body }, async ({ slug, body }): Promise<ArtifactEditReply> => {
   const source = await ArtifactFile.demand(slug);
   const { format } = source;
-  if (format !== "html" && format !== "md")
-    throw createError({ statusCode: 409, statusMessage: "Only pages and markdown take inline edits" });
+  if (format !== "html" && format !== "md") throw new Refusal("Only pages and markdown take inline edits");
 
-  const outcome = Edits.run(format, { ...body, text: source.text });
-  if (!outcome.ok) {
-    throw createError({
-      statusCode: outcome.reason === "invalid" ? 400 : 409,
-      statusMessage: Edits.failure(format, outcome.reason),
-    });
-  }
-
-  await writeArtifact({ path: source.path, text: outcome.text });
-  if (body.action === "accept") TaskRoute.edited(source, outcome.text);
-  return { id: outcome.id };
+  const { id, text } = Edits.run(format, { ...body, text: source.text });
+  await writeArtifact({ path: source.path, text });
+  if (body.action === "accept") TaskRoute.edited(source, text);
+  return { id };
 });

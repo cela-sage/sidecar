@@ -18,7 +18,7 @@ const choose = (option: string): void => {
 
 <template>
   <div class="choice">
-    <Popover v-model:open="isOpen" align="start" placement="bottom" width="w-full">
+    <Popover v-model:open="isOpen" align="start" placement="bottom" width="full">
       <template #trigger>
         <button
           :aria-expanded="isOpen"

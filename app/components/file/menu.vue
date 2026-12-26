@@ -24,7 +24,7 @@ watch(
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-68">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" :width="68">
     <template #default="{ close }">
       <MenuList data-region="file-menu" label="File">
         <div v-if="path" class="head">

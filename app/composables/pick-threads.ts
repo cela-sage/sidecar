@@ -27,7 +27,7 @@ export const usePickThreads = (): {
         },
         body: words,
       }).catch(() => undefined);
-      if (!got?.thread) continue;
+      if (!got) continue;
       saved.set(id, { n: got.thread.n, slug: anchor.slug });
       if (sidecar.artifact?.slug === anchor.slug) sidecar.artifact = { ...sidecar.artifact, threads: got.threads };
     }

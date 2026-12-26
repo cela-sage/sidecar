@@ -149,14 +149,7 @@ onBeforeUnmount(() => {
     </form>
     <div v-else aria-label="Format the selection" class="ink-menu__list bar" role="toolbar">
       <template v-if="canFormat">
-        <Popover
-          v-if="current"
-          v-model:open="isTurning"
-          align="start"
-          label="Turn into"
-          placement="bottom"
-          width="w-58"
-        >
+        <Popover v-if="current" v-model:open="isTurning" align="start" label="Turn into" placement="bottom" :width="58">
           <template #trigger="{ open }">
             <Button
               :aria-expanded="open"

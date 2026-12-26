@@ -182,7 +182,7 @@ onMounted(settle);
           :asleep="!isToAsker && talker.isAsleep"
           class="face"
           :data-away="isFaceOfLead && helpers.isParting"
-          :data-region="isFaceOfLead ? 'lead-face' : undefined"
+          :data-lead="isFaceOfLead"
           :size="28"
           v-bind="hears.face"
         />

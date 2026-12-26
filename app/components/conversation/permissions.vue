@@ -23,7 +23,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <Popover ref="panel" placement="top" width="w-115">
+  <Popover ref="panel" placement="top" :width="115">
     <template #trigger><span class="anchor" aria-hidden="true" /></template>
     <ConversationConfigRules :conversation="conversation" :mode="mode" :opens-on="opensOn" />
   </Popover>

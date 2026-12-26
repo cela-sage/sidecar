@@ -65,17 +65,17 @@ useIntersectionObserver(
   @apply opacity-40;
 }
 
-.tab[data-drop="before"]::before,
-.tab[data-drop="after"]::after {
+.tab[data-over="true"][data-side="before"]::before,
+.tab[data-over="true"][data-side="after"]::after {
   content: "";
   @apply absolute inset-y-1 w-0.5 rounded-full bg-invert;
 }
 
-.tab[data-drop="before"]::before {
+.tab[data-over="true"][data-side="before"]::before {
   @apply left-0;
 }
 
-.tab[data-drop="after"]::after {
+.tab[data-over="true"][data-side="after"]::after {
   @apply right-0;
 }
 

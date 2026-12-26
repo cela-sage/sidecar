@@ -8,7 +8,7 @@ const isOpen = ref(false);
 
 <template>
   <div class="what">
-    <Popover v-if="hasMenu" v-model:open="isOpen" align="start" placement="bottom" width="w-88">
+    <Popover v-if="hasMenu" v-model:open="isOpen" align="start" placement="bottom" :width="88">
       <template #trigger>
         <button
           class="pill plain-button focusable"

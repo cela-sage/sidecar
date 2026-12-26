@@ -132,7 +132,7 @@ const onEscape = (event: KeyboardEvent): void => {
       :offset="6"
       :open="true"
       placement="right"
-      width="w-56"
+      :width="56"
       @update:open="(open) => !open && branches.back()"
     >
       <MenuList :autofocus="false" :label="branches.menuFor.name">

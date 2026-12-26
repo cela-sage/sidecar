@@ -37,7 +37,7 @@ watch(
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" width="w-68">
+  <Popover v-model:open="isOpen" align="start" :at="point" :offset="0" :width="68">
     <template #default="{ close }">
       <MenuList data-region="org-conversation-menu" label="Conversation">
         <OrgDraft

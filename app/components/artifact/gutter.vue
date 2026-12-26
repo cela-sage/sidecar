@@ -143,7 +143,7 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
     </CommentPerch>
 
     <div v-if="adrift" key="adrift" class="perch perch-foot">
-      <Popover :placement="away" width="w-95">
+      <Popover :placement="away" :width="95">
         <template #trigger="{ open }">
           <Tooltip :label="`${plural(adrift.threads.length, 'note')} whose text is gone from this version`">
             <Chip :aria-expanded="open" caret class="loose" label="Adrift" :value="String(adrift.threads.length)" />

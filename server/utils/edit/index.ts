@@ -1,1 +1,2 @@
-export { Edits, type EditFormat, type EditInput, type EditOutcome } from "./apply.ts";
+export { Edits, type EditFormat, type EditInput } from "./apply.ts";
+export type { Edited } from "./html.ts";

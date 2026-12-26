@@ -74,13 +74,7 @@ useShortcuts(
         <Tooltip v-else label="Draft from the staged diff · ⌘I">
           <IconButton icon="pencil" label="Draft from the staged diff" size="sm" @click="draft" />
         </Tooltip>
-        <Popover
-          v-model:open="commit.isRecentOpen"
-          align="end"
-          label="Recent messages"
-          placement="top"
-          width="w-105 max-w-[calc(100vw-16px)]"
-        >
+        <Popover v-model:open="commit.isRecentOpen" align="end" label="Recent messages" placement="top" :width="105">
           <template #trigger="{ open }">
             <Tooltip label="Recent messages · ↑ in an empty subject">
               <IconButton

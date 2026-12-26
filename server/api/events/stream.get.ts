@@ -1,11 +1,18 @@
+import z from "zod";
 import * as Events from "~~/server/db/events.ts";
+import { route } from "~~/server/utils/route";
 
-export default defineEventHandler((event): Promise<void> => {
+const Query = z.object({
+  since: z.string().optional(),
+  topic: z.union([z.string(), z.array(z.string())]).default([]),
+});
+const Offset = z.coerce.number().nonnegative();
+
+export default route({ query: Query }, ({ event, query }): Promise<void> => {
   const stream = createEventStream(event);
-  const query = getQuery(event);
-  const topics = new Set([query.topic].flat().filter((one): one is string => typeof one === "string"));
-  const since = Number(query.since ?? getHeader(event, "last-event-id"));
-  let offset = Number.isFinite(since) && since >= 0 ? since : Events.end();
+  const topics = new Set([query.topic].flat());
+  const since = Offset.safeParse(query.since ?? getHeader(event, "last-event-id"));
+  let offset = since.data ?? Events.end();
 
   const emit = (): void => {
     const slice = Events.read(offset);

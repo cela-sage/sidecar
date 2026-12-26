@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { debounce, isEqual } from "es-toolkit";
 import z from "zod";
-import type { RunningRow, TurnLive, TurnState } from "../../../../shared/types/conversation/turn/state.ts";
+import { TurnLive, type RunningRow, type TurnState } from "../../../../shared/types/conversation/turn/state.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Background } from "../process/background.ts";
 import { isKey } from "../list/paths.ts";
@@ -9,7 +9,7 @@ import { Worked } from "../worked/turns.ts";
 
 const Post = z.object({
   spent: z.record(z.string(), z.number()).default({}),
-  live: z.object({ startedAt: z.number(), own: z.number(), agents: z.number(), agentTokens: z.number() }).optional(),
+  live: TurnLive.optional(),
   ended: z.literal(true).optional(),
 });
 

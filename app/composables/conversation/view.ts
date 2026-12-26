@@ -1,6 +1,7 @@
 import { until } from "@vueuse/core";
 import type { ComputedRef, Ref, ShallowRef } from "vue";
-import type { TurnState } from "~~/shared/types/conversation/turn/state";
+import { Json } from "~~/lib/json";
+import { TurnState } from "~~/shared/types/conversation/turn/state";
 import type { MascotState } from "~/utils/conversation/turn/phase";
 import type { Maybe } from "~/composables/conversation/list";
 import { createReader, type ConversationReader } from "~/composables/conversation/reader";
@@ -62,8 +63,8 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     stream.addEventListener("written", ({ data }: MessageEvent<string>) => reader.write(turnsIn(data)));
     stream.addEventListener("behind", ({ data }: MessageEvent<string>) => (isBehind.value = data === "true"));
     stream.addEventListener("state", ({ data }: MessageEvent<string>) => {
-      const state: TurnState = JSON.parse(data);
-      turn.hear(key, state);
+      const state = Json.parse(TurnState, data);
+      if (state) turn.hear(key, state);
     });
     stream.addEventListener("missed", () => void load(key));
   };

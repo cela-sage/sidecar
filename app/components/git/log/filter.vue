@@ -6,13 +6,13 @@ const {
   idle,
   name,
   options = [],
-  width = "w-56",
+  width = 56,
 } = defineProps<{
   any?: string;
   idle?: string;
   name: string;
   options?: string[];
-  width?: string;
+  width?: number;
 }>();
 
 const picked = defineModel<string>();

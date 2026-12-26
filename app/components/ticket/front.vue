@@ -88,7 +88,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !artifact.isFul
       >
         <template #lead><ChannelFace is-openable :size="36" :speaker="owner" /></template>
         <template #end>
-          <Popover v-model:open="isMenuOpen" align="end" placement="bottom" width="w-72">
+          <Popover v-model:open="isMenuOpen" align="end" placement="bottom" :width="72">
             <template #trigger>
               <Tooltip label="More"><IconButton icon="more" label="More" /></Tooltip>
             </template>

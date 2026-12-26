@@ -16,7 +16,7 @@ const line = useTemplateRef<HTMLElement>("line");
         label="Branches"
         :open="branches.isOpen"
         placement="bottom"
-        width="w-auto"
+        width="auto"
         @update:open="(open) => (open ? branches.open() : branches.close())"
       >
         <template #trigger>

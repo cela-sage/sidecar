@@ -1,7 +1,8 @@
-import type { ReviewThread, ThreadAnchor, ThreadReply } from "../../../shared/types/artifact";
+import type { ArtifactReviewReply, ReviewThread, ThreadAnchor, ThreadReply } from "../../../shared/types/artifact";
 import { mintId } from "../../../shared/utils/text.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { isObject } from "../../../lib/text.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { StoredComments } from "./store.ts";
 import { readRecord, writeRecord } from "../web/records.ts";
 import { Ask } from "../workstream/ask.ts";
@@ -54,8 +55,6 @@ const nowIso = (): string => {
   return new Date().toISOString();
 };
 
-export type ArtifactReviewFail = "invalid" | "not-found";
-
 interface ThreadChangeInput {
   action: "create" | "reply" | "resolve";
   anchor?: ThreadAnchor;
@@ -65,15 +64,12 @@ interface ThreadChangeInput {
   threads: ReviewThread[];
 }
 
-export type ThreadChange =
-  { ok: true; thread?: ReviewThread; threads: ReviewThread[] } | { ok: false; reason: ArtifactReviewFail };
-
-const changeThreads = (input: ThreadChangeInput): ThreadChange => {
+const changeThreads = (input: ThreadChangeInput): ArtifactReviewReply => {
   const { threads } = input;
 
   if (input.action === "create") {
     const body = input.body?.trim();
-    if (!body) return { ok: false, reason: "invalid" };
+    if (!body) throw new Refusal("A note needs words");
     const thread: ReviewThread = {
       id: mintId(8),
       n: Math.max(0, ...threads.map((one) => one.n)) + 1,
@@ -86,22 +82,21 @@ const changeThreads = (input: ThreadChangeInput): ThreadChange => {
       replies: [],
     };
     const next = [...threads, thread];
-    return { ok: true, thread, threads: next };
+    return { thread, threads: next };
   }
 
-  if (!input.id) return { ok: false, reason: "invalid" };
   const at = threads.findIndex((one) => one.id === input.id);
   const held = threads[at];
-  if (at < 0 || !held) return { ok: false, reason: "not-found" };
+  if (!held) throw new Refusal("That note is gone");
 
   if (input.action === "resolve") {
     const thread: ReviewThread = { ...held, status: "resolved", updated: nowIso() };
     const next = threads.map((one, i) => (i === at ? thread : one));
-    return { ok: true, thread, threads: next };
+    return { thread, threads: next };
   }
 
   const body = input.body?.trim();
-  if (!body) return { ok: false, reason: "invalid" };
+  if (!body) throw new Refusal("A note needs words");
   const reply: ThreadReply = { id: mintId(8), by: input.by || "user", at: nowIso(), body };
   const thread: ReviewThread = {
     ...held,
@@ -109,19 +104,19 @@ const changeThreads = (input: ThreadChangeInput): ThreadChange => {
     replies: [...held.replies, reply],
   };
   const next = threads.map((one, i) => (i === at ? thread : one));
-  return { ok: true, thread, threads: next };
+  return { thread, threads: next };
 };
 
-export const applyReview = (input: Omit<ThreadChangeInput, "threads"> & { path: string }): ThreadChange => {
+export const applyReview = (input: Omit<ThreadChangeInput, "threads"> & { path: string }): ArtifactReviewReply => {
   const change = changeThreads({ ...input, threads: threadsOf(StoredComments.read(input.path)) });
-  if (change.ok) StoredComments.write(input.path, change.threads);
+  StoredComments.write(input.path, change.threads);
   return change;
 };
 
-export const applyWebReview = (input: Omit<ThreadChangeInput, "threads"> & { slug: string }): ThreadChange => {
+export const applyWebReview = (input: Omit<ThreadChangeInput, "threads"> & { slug: string }): ArtifactReviewReply => {
   const record = readRecord(input.slug);
-  if (!record) return { ok: false, reason: "not-found" };
+  if (!record) throw new Refusal("That page is gone");
   const change = changeThreads({ ...input, threads: threadsOf(record.threads) });
-  if (change.ok) writeRecord({ ...record, threads: change.threads });
+  writeRecord({ ...record, threads: change.threads });
   return change;
 };

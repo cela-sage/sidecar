@@ -36,7 +36,7 @@ const words = computed(() =>
     <Chip
       v-if="label || shape === 'pill'"
       :aria-label="label ? undefined : words"
-      :class="shape"
+      :data-shape="shape"
       :icon="icon"
       :pressed="isOn || isPressed"
       :value="label"
@@ -44,7 +44,7 @@ const words = computed(() =>
     />
     <IconButton
       v-else
-      :class="shape"
+      :data-shape="shape"
       :icon="icon"
       :label="words"
       :pressed="isOn || isPressed"
@@ -55,7 +55,7 @@ const words = computed(() =>
 </template>
 
 <style scoped>
-.island {
+[data-shape="island"] {
   @apply bg-surface-raised hover:bg-line;
 }
 </style>
