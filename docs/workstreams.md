@@ -153,7 +153,7 @@ with Install it and I already have it, and `setup.changed` tells every window.
 
 Everything that waits on you is an ask, one row of the `asks` table in `sidecar.db`: a raise, an escalation, a hire, a
 question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a missing login, a
-missing Claude Code, a Claude Code update and a dismissal. A row holds only the waiting, its kind and the line its chat shows, and points at its
+missing Claude Code, a Claude Code update and a removal you missed. A row holds only the waiting, its kind and the line its chat shows, and points at its
 source, so a post, a question or a prompt keeps its one home. `server/utils/asks/sources/` lists what each source has open,
 and `server/plugins/asks.ts` syncs a source when the bus says it changed, sweeps the ones with no event every 3 seconds
 (`SIDECAR_ASKS_SWEEP_MS`) and syncs them all at boot. A row the source no longer lists closes, as answered when the source
@@ -163,7 +163,7 @@ chat read only this table, and every answer from them goes through `POST /api/as
 own code.
 
 The Chief of Staff's count in the sidebar is what waits on you: an unanswered `@user` raise, an open escalation or hire, a
-conversation on a question or a permission prompt, a dismissal, a temporary workstream that is finished, and the conversations a
+conversation on a question or a permission prompt, a removal you missed, a temporary workstream that is finished, and the conversations a
 connection error stopped. `GET /api/notices` answers the open asks and the ones closed in the last 7 days, and the
 count follows the bus, with no poll of its own. Pressing it opens Chief of Staff's chat, where Waits for you stands over
 the messages: one row for each ask, with the asker's face, the question, where it comes from and its answers as buttons, so
@@ -204,17 +204,20 @@ login through the answer route, the line waits on the browser with no buttons, a
 server clears it and the conversations send their ask again. The design login has no line, because nothing detects it
 failing.
 
-A dismissal is a line too. `sidecar team dismiss`, `domain dismiss` and `agent dismiss` from a conversation take several
-targets and a `--reason`, check every target against the role table in `server/utils/tasks/dismissal/reach.ts` and refuse
-the whole ask when one is out of reach or would remove the caller, then file one ask and return at once, so no agent waits
-on a sheet. The line names who asks and why, then what goes, a team with its count of conversations and an agent with its
-role and place, four rows and then a fold. Approve, with the fingerprint glyph, checks every target again first: one that
-was removed or left the caller's reach meanwhile is struck with a line and you approve again for exactly what goes, and an
-ask with nothing left closes void. Otherwise one Touch ID covers the whole list, and the conversations go one at a time
-through `removeSession`, the line counting them, each team or domain archived once its conversations are gone. A cancelled
-touch changes nothing, and a conversation that does not stop keeps the ask open with what is left and Try again. No closes
-it. The asker hears the outcome as a message, done with what went, no, void or stopped, and your own terminal, a call with
-no session, lands at once with no ask and no reason.
+A dismissal asks your Touch ID directly. `sidecar project remove`, `team dismiss`, `domain dismiss` and `agent dismiss`
+from a conversation take a `--reason`, and the server does the rest while the command waits: it checks every target against
+the role table in `server/utils/tasks/dismissal/reach.ts` and refuses the whole ask when one is out of reach or would remove
+the caller, opens one prompt that names who asks, what goes and why, and checks again that the same conversations would go.
+Then they go one at a time through `removeSession`, each team or domain archived once its conversations are gone, and one
+that does not stop ends it there and is named. The command prints what went, or that you said no.
+
+A prompt nobody answers within a minute, or that macOS closes, leaves a line with Try again and Dismiss, and rings. The
+command says so and returns, and a second miss of the same leaves no second line. Try again checks every target first: one
+that was removed or left the caller's reach meanwhile is struck, and you try again for exactly what goes, and an ask with
+nothing left closes void. Otherwise it opens Touch ID again, and a conversation that does not stop keeps the line with what
+is left. Dismiss closes it. The asker hears the outcome as a message, unless it was removed too. Your own terminal, a call
+with no session, lands at once with no prompt and no reason. Once the project in front is removed, the window goes back to
+the last place you were at in another one, or to the first project's Chief of Staff.
 
 Right-click on a workstream row, in the backlog or under a project, opens its menu. Rename turns the row into the New
 workstream field with the title in it, and Enter writes it through `PATCH /api/tasks/:slug {title}`, which rewrites the stamp
@@ -1488,6 +1491,6 @@ Nothing exists until you take the name. `POST /api/projects` then takes `domains
 
 Opus xhigh writes the proposal in one pass: each folder's digest, the folders' `CLAUDE.md` and README files, and for an existing project the digest of its workstreams and channels, in, and a document for the project, each domain and each team, what it owns, what it leaves to others and its rules, and an emoji per domain, out. A document's rules hold only what no file on an agent's path says, what spans folders, what the level decided and how its teams hand work over, because a folder's `CLAUDE.md` loads by itself, so a document names that file by path, copies nothing from it and carries no person's or client's private details, and a project whose own file says everything gets a short one. What the sources do not say is left out, a part with nothing to say goes with its heading, and a document never talks about its own reading. It names no one who sits at the level, because a written name goes stale at the next hire, and no ticket, part, version or task in flight, which belong on the board. Every document loads into its agents as soon as it is written. `sidecar project onboard <key>`, through `POST /api/cli/project/onboard`, runs that pass for a project that exists and applies it: folders, face, domains and teams are kept, domains are offered only where it has none, a team with no domain gets a home, and a rule with text is never replaced. It prints what it opened, moved and wrote, and an agent runs it only with `--told "<the user's words>"`, which each domain's and team's history keeps.
 
-A project changes through its Chief of Staff. Change and Remove project in a project's menu bring that project to the front and turn the prompt to its Chief of Staff with the ask begun. `sidecar project rename|tag|icon|draw|image <key> <value>` and `folder <key> --add|--remove <path>`, through `POST /api/cli/project/change`, change the project at once, and a Chief of Staff runs them only on its own project. `draw` takes what the icon shows, and `sidecar domain draw <project-domain>` does the same for a domain. `sidecar project remove <key> --reason "<why>"` files one owner ask: on your Touch ID every conversation seated in the project stops, the asker last, its lanes are archived and then moved to Sidecar's trash with its rules folder, and the project leaves the config, so its folders can be onboarded again under the same name.
+A project changes through its Chief of Staff. Change and Remove project in a project's menu bring that project to the front and turn the prompt to its Chief of Staff with the ask begun. `sidecar project rename|tag|icon|draw|image <key> <value>` and `folder <key> --add|--remove <path>`, through `POST /api/cli/project/change`, change the project at once, and a Chief of Staff runs them only on its own project. `draw` takes what the icon shows, and `sidecar domain draw <project-domain>` does the same for a domain. `sidecar project remove <key> --reason "<why>"` opens your Touch ID: on your yes every conversation seated in the project stops, the asker last, its lanes are archived and then moved to Sidecar's trash with its rules folder, and the project leaves the config, so its folders can be onboarded again under the same name.
 
 Rules is a screen of its own over the panel, like Settings, opened from a channel's More menu, a team's or a domain's menu in the sidebar, or the project's. It shows one level's rules as lines in Ink's `RuleEditor`, in the voice of whoever leads it: what they take care of, what they leave to others and to whom, and their rules, with the levels above it as tabs up to the project. A project, or a team nobody leads yet, says "we". Lines save as they change, and undo takes them back. `shared/utils/rule` reads the file into lines and writes it again: a part nobody changed stays word for word, a head Sidecar does not know is a part of its own, code and tables stay in the file without a line, and a line left to someone ends in the name of their domain or team in brackets, never a person's. The prompt there is Chief of Staff's, told which level is open, and rules somebody writes with `sidecar rule` land in the open editor as one step to undo. `GET /api/projects/:key/rule` also answers `beside`, the files that load with them, your `CLAUDE.md`, the role's and on a team each folder's, whose names under the card open them. Write again, on the project's, has them written anew from the folders.

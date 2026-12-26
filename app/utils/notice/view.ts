@@ -32,7 +32,7 @@ const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
 
 /** A press would answer what its row can't show, so it is opened and read first. The line that installs Claude Code fits its row. */
 const hidesMore = ({ kind }: StackCard, { code, written }: AskView): boolean =>
-  kind === "dismiss" || (!!code && kind !== "setup") || !!written;
+  (!!code && kind !== "setup") || !!written;
 
 const viewOf = <K extends StackCard["kind"]>(card: CardOf<K> & { kind: K }): AskView => VIEWS[card.kind](card);
 

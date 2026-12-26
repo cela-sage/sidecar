@@ -1,4 +1,5 @@
 import type { Place } from "~~/shared/types/place";
+import type { Project } from "~~/shared/types/workstream/state";
 import { Seated } from "~~/shared/utils/seated";
 import type { NavHistory } from "~/utils/nav";
 
@@ -15,6 +16,7 @@ export const $nav = defineStore(() => {
   const router = useRouter();
   const history = ref<NavHistory>(Nav.empty);
   const saved = $saved();
+  const toasts = $toasts();
   const hasLanded = ref(false);
   let bound: Place | undefined;
   const isAtHome = computed(() => router.currentRoute.value.path === "/c");
@@ -89,6 +91,32 @@ export const $nav = defineStore(() => {
     history.value = { ...history.value, at: stop.at };
     go(stop.place);
   };
+
+  const PROJECT: { [K in Kind]: (place: PlaceOf<K>) => string | undefined } = {
+    conversation: ({ key }) => sidecar.sessionOf(key)?.seat?.project,
+    channel: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
+    board: ({ project }) => project,
+    ticket: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
+  };
+
+  const projectAs = <K extends Kind>(kind: K, place: PlaceOf<K>): string | undefined => PROJECT[kind](place);
+
+  // Its agents and channels can be listed a moment longer than the project itself.
+  const leave = ({ key, name }: Project): void => {
+    toasts.show(`${name} is gone. Your files stay where they are.`, "success");
+    const before = recent.value.find((place) => projectAs(place.kind, place) !== key);
+    if (before) go(before);
+    else $chief().open();
+  };
+
+  watch(
+    () => task.projects,
+    (now, was) => {
+      const front = [saved.nav.project, here.value && projectAs(here.value.kind, here.value)];
+      const gone = was.find(({ key }) => front.includes(key) && !now.some((one) => one.key === key));
+      if (gone) leave(gone);
+    },
+  );
 
   // The chat a window opens over on its way to a place is not one the user went to.
   const isOnItsWay = (): boolean => !!bound && !hasLanded.value;

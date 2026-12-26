@@ -50,9 +50,9 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
     body: lines(AskWords.blocked, what),
     ...chatOf(key),
   }),
-  dismiss: ({ detail: { project, reason, rows }, from }, sessions) => ({
+  dismiss: ({ detail: { line, project, reason, rows }, from }, sessions) => ({
     title: nameOf(sessions, from),
-    body: lines(AskWords.dismiss(rows.map(({ name }) => name)), reason),
+    body: lines(AskWords.dismiss(rows.map(({ name }) => name)), line ?? reason),
     ...chiefOf(sessions, project ?? asker(sessions, from)?.seat?.project),
   }),
   escalation: decision,

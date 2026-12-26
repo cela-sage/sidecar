@@ -44,7 +44,7 @@ export interface DismissChoice {
   kind: DismissKind;
   names: string[];
   count: number;
-  place?: string;
+  why: string;
 }
 
 export interface CleanChoice {
@@ -118,7 +118,7 @@ const saying = (lead: string, why: string): string | undefined =>
 const namesOf = (kind: DismissKind, names: string[]): string =>
   names.length > 3 ? `${names.length} ${PLURALS[kind]}` : andList(names);
 
-const goes = ({ names, count, kind }: Omit<DismissChoice, "actor" | "place">): string => {
+const goes = ({ names, count, kind }: Omit<DismissChoice, "actor" | "why">): string => {
   const noun = kind === "domain" ? "lead" : "conversation";
   const isMany = names.length > 1;
   if (!count) return `, which ${isMany ? "have" : "has"} no ${noun}s`;
@@ -126,12 +126,12 @@ const goes = ({ names, count, kind }: Omit<DismissChoice, "actor" | "place">): s
   return isMany ? `, and remove their ${what}` : ` and remove its ${what}`;
 };
 
-const dismissed = ({ actor, kind, names, count, place }: DismissChoice): string => {
+const dismissed = ({ actor, kind, names, count, why }: DismissChoice): string => {
   const listed = namesOf(kind, names);
-  if (kind === "agent") return `let ${actor} remove ${listed}${place ? ` from ${place}` : ""}`;
-  if (kind === "project") return `let ${actor} remove the project ${listed}${goes({ kind, names, count })}`;
+  if (kind === "agent") return `let ${actor} remove ${listed}: ${why}`;
+  if (kind === "project") return `let ${actor} remove the project ${listed}${goes({ kind, names, count })}: ${why}`;
   const what = kind === "domain" && names.length <= 3 ? `the domain${names.length > 1 ? "s" : ""} ${listed}` : listed;
-  return `let ${actor} dismiss ${what}${goes({ kind, names, count })}`;
+  return `let ${actor} dismiss ${what}${goes({ kind, names, count })}: ${why}`;
 };
 
 const cleaned = ({ actor, names, bytes, why }: CleanChoice): string => {

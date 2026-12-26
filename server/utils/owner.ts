@@ -8,7 +8,7 @@ import { Env } from "../../lib/env.ts";
 
 export type OwnerReadiness = { state: "checking" | "ready" } | { state: "refused"; why: string };
 
-interface OwnerRefusal {
+export interface OwnerRefusal {
   kind: "no" | "held" | "unanswered" | "busy" | "unable";
   why: string;
 }
@@ -77,10 +77,18 @@ const refusalOf = async ({ reason, held: ask }: OwnerAsk): Promise<OwnerRefusal 
   return refusal;
 };
 
+/** Lets an agent ask again for what it was told no, once the user writes to it. */
+const release = (key: string): void => {
+  for (const ask of saidNo.keys()) if (ask.startsWith(`${key}\n`)) saidNo.delete(ask);
+};
+
+/** What an agent is told of a prompt that brought no yes. */
+const told = ({ kind }: OwnerRefusal): string => TOLD[kind](SidecarConfig.user());
+
 /** Asks for an agent, whose refusal says in words what became of the ask. */
 const demand = async (ask: OwnerAsk): Promise<void> => {
   const refusal = await refusalOf(ask);
-  if (refusal) throw new Refusal(TOLD[refusal.kind](SidecarConfig.user()), 2);
+  if (refusal) throw new Refusal(told(refusal), 2);
 };
 
 const confirm = async (reason: string): Promise<void> => {
@@ -95,4 +103,12 @@ const checkAtBoot = async (): Promise<void> => {
   else console.info("[owner] the fingerprint prompt can ask");
 };
 
-export const Owner = { checkAtBoot, confirm, demand, readiness: (): OwnerReadiness => readiness };
+export const Owner = {
+  ask: refusalOf,
+  checkAtBoot,
+  confirm,
+  demand,
+  readiness: (): OwnerReadiness => readiness,
+  release,
+  told,
+};
