@@ -56,7 +56,7 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
   if (!cwd) return undefined;
   const presence = Presences.of({ entry, job });
   const title = presence === "online" && ref ? customTitleOf(ref) : undefined;
-  const status = job?.status || entry?.status;
+  const status = entry?.status ?? job?.status;
   const isWaiting = status === "waiting";
   const installed = ClaudeUpdate.installedVersion();
   const isBehind = !!job && !!installed && !!entry?.version && ClaudeVersion.isNewer(installed, entry.version);
