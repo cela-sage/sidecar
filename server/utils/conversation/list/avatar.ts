@@ -177,6 +177,16 @@ const carry = ({ from, to }: Moved): void => {
   free(from);
 };
 
+/** A Project Lead goes by the name its project has for it, also where its face was drawn before the project had one. */
+const settleLeads = (): void => {
+  const seats = Seating.all();
+  for (const one of drawn().values()) {
+    const seat = seats.get(one.key);
+    const name = seat?.role === "PL" && Projects.find(seat.project)?.lead?.name;
+    if (name && name !== one.name) Documents.put({ kind: KIND, key: one.key, value: { ...one, name } });
+  }
+};
+
 const all = (): Map<string, AgentFace> => {
   const looks = AgentLooks.reader();
   return new Map([...drawn()].map(([key, one]) => [key, faceOf(one, looks)]));
@@ -219,4 +229,5 @@ export const Faces = {
   restyle,
   seenAs,
   settleHeads,
+  settleLeads,
 };
