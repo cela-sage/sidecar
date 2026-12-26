@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.371.1
+
+### Fixed
+
+- A note or an edit on a page that can't be saved says why in plain words ([#150](../../pull/150))
+
 ## 0.371.0
 
 ### Added
