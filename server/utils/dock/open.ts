@@ -22,7 +22,6 @@ interface SessionOpening extends DockSize {
   project: string;
   key: string;
   typed?: string;
-  window?: string;
 }
 
 interface RunOpening extends DockSize {
@@ -66,20 +65,19 @@ const typeIn = (pty: IPty, { key, typed }: { key: string; typed: string }): void
 const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
   const file = Env.machine.shell;
   const pty = Pty.spawn({ file, args: ["-l"], cwd: folderOr(folder), cols, rows });
-  return Terminals.keep({ tab: { project, kind: "shell", title: basename(file) }, pty });
+  const number = Terminals.freeNumber(project);
+  return Terminals.keep({ tab: { project, kind: "shell", title: basename(file), number }, pty });
 };
 
-// A command or the user asking for a tab the dock attached by itself makes it theirs, so it no longer lets go on a move.
-const session = ({ project, key, cols, rows, typed, window }: SessionOpening): DockTab => {
+const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab => {
   const held = Terminals.holding(key);
   if (held) {
-    if (held.tab.window && !window) Terminals.mark(held, { window: undefined });
     if (typed && !held.ended && !isWaiting(key)) held.pty.write(`${typed}\r`);
     return held.tab;
   }
   const pty = Pty.spawn({ file: Host.binary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
   if (typed) typeIn(pty, { key, typed });
-  return Terminals.keep({ tab: { project, kind: "session", title: key, key, ...filled({ window }) }, pty });
+  return Terminals.keep({ tab: { project, kind: "session", title: key, key }, pty });
 };
 
 // A rerun takes the old run's tab and viewers, and waits for it to end so a dev server's port is free again.

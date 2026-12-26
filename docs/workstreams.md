@@ -24,7 +24,7 @@ Comment, and holding C comments in either.
 
 ## The workspace
 
-Every screen is one window with two parts, the sidebar and one panel beside it. The sidebar and the plan's limits lie on the window's own ground, the panel is one shade off it and runs to the window's edges, and a line splits what stands side by side in it. The sidebar's top row holds the traffic lights and Settings on ⌘,. Settings are yours and no project's, so they grow out of that button over the whole window and fold back into it on esc. The project's name has the row under it, or shares that one in full screen, where macOS hides the lights, and its press opens a menu of every project with Run, Terminal and what can change about the project in front. The folded sidebar keeps the project's icon there. Under it sit the search on ⌘⇧F, Chief of Staff with a count of what needs you, whose press opens its chat like anyone's, the project's Board, and then the organization: each domain by name, its lead, its teams as `#` channels and the agents in them. Every row is one height: a face or a `#`, the name, and under it the last thing said there with its time, which Settings can turn off. An unread chat shows a dot at the end of its row and its last words in full ink, and an agent that sleeps closes its eyes. No row carries a role code, a progress count or a second mark. ⌘[ goes back and ⌘] forward. ⌥F12 opens the dock where you left it, with Terminal, Run and Claude as its tabs, where Claude needs a conversation in front, since it attaches that one. The sidebar resizes from its edge between 256 and 480px, remembered as `sc:tree`.
+Every screen is one window with two parts, the sidebar and one panel beside it. The sidebar and the plan's limits lie on the window's own ground, the panel is one shade off it and runs to the window's edges, and a line splits what stands side by side in it. The sidebar's top row holds the traffic lights and Settings on ⌘,. Settings are yours and no project's, so they grow out of that button over the whole window and fold back into it on esc. The project's name has the row under it, or shares that one in full screen, where macOS hides the lights, and its press opens a menu of every project with what can change about the one in front. The folded sidebar keeps the project's icon there. Under it sit the search on ⌘⇧F, Chief of Staff with a count of what needs you, whose press opens its chat like anyone's, the project's Board, and then the organization: each domain by name, its lead, its teams as `#` channels and the agents in them. Every row is one height: a face or a `#`, the name, and under it the last thing said there with its time, which Settings can turn off. An unread chat shows a dot at the end of its row and its last words in full ink, and an agent that sleeps closes its eyes. No row carries a role code, a progress count or a second mark. ⌘[ goes back and ⌘] forward. Terminal and Run stand on the bottom edge, and each opens its own panel over it, Terminal also on ⌥F12. The sidebar resizes from its edge between 256 and 480px, remembered as `sc:tree`.
 
 The window opens on what was in front when it last closed, kept in the browser as `sc:place`, and on Chief of Staff's chat when that is gone or there was nothing.
 
@@ -36,7 +36,7 @@ What an agent made opens beside the chat, from the button in the chat's head or 
 
 The window reads its own width, down to 760 by 560: under 820px, or under 1700px with a page open beside the chat, the sidebar keeps only the faces and opens over the chat while the pointer or the keyboard is in it, so the page takes its room from the sidebar and the chat keeps its own.
 
-A strip along the bottom edge of the window shows how much of your plan's 5-hour limit and weekly limit is used, read from `GET /api/usage/stream`, on every screen. Hovering one says when it resets, and for the 5-hour limit when it runs out at this pace if that comes first, for the weekly one Fable's share, which may use at most half of the weekly allowance. Settings shows the weekly one too. The limits are the account's, so the server keeps one reading, the newest: a conversation gives it when an answer moved its limits, and once a reading is 5 minutes old the server has Claude Code ask the account again, without a model, so what another computer or a cloud session used shows without a message sent. It does so only while the window is on screen, which holds that stream open and is told each new reading there. A limit that has reset since the reading counts from nothing until the next one, and the strip is absent off a subscription, where the engine reports none.
+A strip along the bottom edge of the window holds Terminal and Run, described under The terminal dock, and shows at its end how much of your plan's 5-hour limit and weekly limit is used, read from `GET /api/usage/stream`, on every screen. Hovering one says when it resets, and for the 5-hour limit when it runs out at this pace if that comes first, for the weekly one Fable's share, which may use at most half of the weekly allowance. Settings shows the weekly one too. The limits are the account's, so the server keeps one reading, the newest: a conversation gives it when an answer moved its limits, and once a reading is 5 minutes old the server has Claude Code ask the account again, without a model, so what another computer or a cloud session used shows without a message sent. It does so only while the window is on screen, which holds that stream open and is told each new reading there. A limit that has reset since the reading counts from nothing until the next one, and the limits are absent off a subscription, where the engine reports none.
 
 The tree is built from the conversations agent view lists, which the server reads with
 `claude agents --json --all`, since without `--all` the CLI returns only the running ones, placed by their seats and never by their titles. Each project lists its domains,
@@ -692,53 +692,50 @@ through the same function and prints `woke  <key>` before `delivered`.
 
 ## The terminal dock
 
-Each project has its own terminal, a dark island that spans the window under the tree and the main panel, opened from Run or Terminal in the project's
-menu, or with ⌥F12. It belongs to the project in front, so it stays under the
-board, a ticket and a channel as well. Its header picks the tool and lists
-only that tool's tabs, and Hide puts it away. Terminal holds plain shells and never attaches: each
-shell is your login shell in the project's folder, named after what runs in it, New terminal (⌘T in the desktop app)
-opens another, and the first time Terminal shows a project it opens one. A tab shows an × while you
-hover it and while it is selected: closing a shell ends it, closing a run that still runs stops it first as Stop
-does, a finished run's tab just leaves, and closing a conversation's tab detaches it like Ctrl+Z and leaves it
-running. Drag a tab to reorder the row, which the browser keeps per project as `sc:dock-order`. Claude holds every
-conversation's tab. Opening it on a conversation attaches that conversation in a tab of its own and types nothing, so a
-waiting question stays as it is, and moving to another conversation follows while that automatic tab detaches, so the
-agent keeps running and the tabs do not pile up. Hiding the dock lets it go too. A tab you or a command opened stays, and
-asking for an automatic tab makes it yours, and `/login` and the other commands that only work in a terminal attach and
-open Claude from wherever you are.
-Each window follows on its own, so the desktop app and Chrome keep separate tabs: a window lets go only of the tab it
-opened, as it moves, hides the dock or closes, and shows another window's tab only on the conversation they share. A
-reload attaches anew. A move keeps the keyboard where it is, so what you type in the composer never lands in an agent. A
-conversation going online or offline moves nothing, not the tool, the tab or the keyboard, so Claude offers instead: Attach
-for an online conversation with no tab here, and Wake up for an offline one, which is not woken by looking at it because
-`claude attach` starts a stopped session, and the server refuses that attach whatever the page believes. One that runs in
-your own terminal has no background job to attach, and Claude says so. A tab belongs to the project of the conversation in front, so moving to
-another project's conversation shows its tabs, while the shells you left keep running and the dock says so,
-`Cela · 2 shells still running`, a count that includes the agents' shells still running there, followed by up to three of their faces, with a tip that names them, such as `Your 2 terminals, Pip's build and Juno's tests`. The server holds the shells, so a reload or a second window finds them with
-their last screens, and they end when you `exit` or close them or the server stops. When the server stops, the page says
-Starting Sidecar again over the conversation while the app starts it, offers Start it again where that failed, and comes back on it, with your draft and the keyboard where they were,
-and the tool you left comes back, with Claude attached again or a new shell in Terminal. A conversation that stopped or was removed sends the page to Chief of Staff's chat. Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, runs
-`claude attach <key>` in a tab of Claude's while the dock is open, Ctrl+Z there detaches it, and a conversation in another project
-takes Sidecar there, the way any pick does. With the dock hidden it copies that line, for a terminal of your own. The terminal follows the app's
-theme, and its sixteen colours are Ink's tokens. Run holds the project's runs,
-described under Run configurations, and after them one tab for each background shell an agent started in that project's
-conversations, which fades in at the end of the row and never takes the selection or opens the dock. The same command
-from the same conversation keeps its tab, and a rerun starts its output over. The tab tails the shell's output file read
-only, pinned to the bottom unless you scrolled up, and a shell that ended or was stopped closes with `Process finished
-with exit code N` or `Process stopped by you`, or by the agent's name when you did not stop it. A shell the page saw run
-keeps its tab until you close it, even after Claude Code drops the shell from the job, and the tabs of a conversation that is removed go with it. `dock.openAgentShell(key,
-id)` opens Run on a shell's tab and brings back one you closed, shows the run it was asked for until a newer run of that command starts, and toasts when that run's output is gone. The tab carries the agent's face as its 14px tile, a
-violet breathing dot while the shell runs, because it runs on its own and your own run keeps its green, and the command
-as its title with a leading `cd … &&` dropped, with the tooltip `Pip's shell · <the whole command>`. A running agent tab
-keeps its × slot empty, since a close that killed another agent's build would be too easy, and Stop, an outline button
-after the tabs while a running agent shell is in front, is the one way to end it. × comes once it ended or was stopped,
-and closing it touches no process. A failed shell gets no red and no failure strip, because it waits on the agent, and its
-exit code is in the closing line.
+Each project has its own terminals and runs. The strip along the window's bottom edge holds Terminal and Run, whatever screen
+is in front, and each opens a panel over the strip with its own tabs on top. A press on the one that is open hides the panel, and
+⌥F12 does it for Terminal. The panel belongs to the project in front, so it stays under the board, a ticket and a channel as well,
+and moving to another project shows that project's tabs while the ones you left keep running. Run carries a green dot while one of
+your runs is on, and a red one while a failed run is among its tabs.
+
+Terminal holds your shells and the conversations you attached. A shell is your login shell in the project's folder. The first
+opens with the panel, and the plus after the tabs, or ⌘T while the panel is open, opens another. It has your shell's name at
+its prompt, zsh, then zsh 2 and so on, and the name of what runs in it while something does, with its number where two run the same.
+Run holds the project's runs, described under Run configurations, and an agent's own commands once you open them. With nothing run yet it
+lists what the project can run, and later the plus does.
+
+Every tab has the same width on a ground of its own, and they narrow together as the row fills. The button at the panel's right end hides
+it and stops nothing. Tabs that don't fit wait behind a count at the end of the row, "4 more", which lists them and carries a red dot while a failed run
+is among them, and the tab you open scrolls into view. A tab shows what ends it while you hover it and while it is selected: ×
+closes a shell, a run that ended or a conversation's tab, which detaches like Ctrl+Z and leaves the agent running, and Stop ends
+what still runs. Once the last tab goes the panel hides. Drag a tab to reorder the row, which the browser keeps per project as
+`sc:dock-order`.
+
+A command that only works in a terminal attaches its conversation in a tab of its own, with the agent's face and name.
+Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, does the same while the panel is open, and with the panel hidden it copies `claude attach <key>`, for a terminal of your own. The server refuses to
+attach a conversation that runs in your own terminal, because it has no background job. One in another project takes Sidecar
+there, the way any pick does.
+
+The server holds the shells, so a reload or a second window finds them with their last screens, and they end when you `exit` or
+close them or the server stops. When the server stops, the page says Starting Sidecar again over the conversation while the app
+starts it, offers Start it again where that failed, and comes back on it, with your draft and the keyboard where they were. A
+conversation that stopped or was removed sends the page to Chief of Staff's chat. The terminal follows the app's theme, and its
+sixteen colours are Ink's tokens.
+
+An agent's background shell has a tab once you open it, from In the background in its chat's menu or from `/tasks`. The tab
+carries the agent's face, a violet breathing dot while the shell runs, because it runs on its own and your own run keeps its
+green, and the command as its title with a leading `cd … &&` dropped, with the whole command in its tooltip. It tails the
+shell's output file read only, pinned to the bottom unless you scrolled up, and a shell that ended or was stopped closes with
+`Process finished with exit code N` or `Process stopped by you`, or by the agent's name when you did not stop it. The tab stays
+until you close it, even after Claude Code drops the shell from the job, and goes with a conversation that is removed.
+`dock.openAgentShell(key, id)` shows the run it was asked for until a newer run of that command starts, and says so when that
+run's output is gone. While the shell runs the tab offers Stop and no ×, since a close that killed an agent's build would be too
+easy. A failed shell gets no red and no failure strip, because it waits on the agent, and its exit code is in the closing line.
 
 ```
 GET  /api/dock                                                               ->  DockTab[]
 POST /api/dock/shell    {"project":"<key>","folder"?:"<absolute>","cols":<n>,"rows":<n>}  ->  DockTab
-POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"/login","window"?:"<id>"}  ->  DockTab, 409 for a window's automatic attach to an offline conversation
+POST /api/dock/session  {"project":"<key>","key":"<8-hex>","cols":<n>,"rows":<n>,"typed"?:"<command>"}  ->  DockTab
 POST /api/dock/<id>/close                                                    ->  {"closed":true}
 GET  /api/background/shells?keys=<8-hex>,<8-hex>                              ->  {<key>: TaskRow[]}, the shells of each conversation that started one
 GET  /api/sessions/<key>/background/<id>/output?from=<bytes>                 ->  {"text":"…","size":<bytes>,"ending"?:{"kind":"exited","code":<n>} | {"kind":"killed","isStopped":<bool>}}
@@ -852,7 +849,7 @@ A running row needs the transcript to know its id as a background shell, because
 seconds in the `fan` too, and it shows the transcript's whole command where the `fan` cuts its label.
 
 Every row of `/tasks`, running or ended, is one press target, by click, Enter or Space, that runs `dock.openAgentShell(key, id)` and
-opens Run on that shell's tab, while its Stop is its own button and never opens Run.
+closes the list and opens that shell's tab, while its Stop is its own button and opens nothing.
 
 `/feedback` starts a headless `claude --safe-mode` on the server and sends it `submit_feedback`, so Claude Code's own credentials
 carry it and the report holds your words and no transcript.
@@ -959,19 +956,17 @@ QA's verdict also stops the scripts the agent left running, such as a dev server
 
 ## Run configurations
 
-The run widget in the window's bar runs the project's commands without leaving the workspace. Its menu
+Run, on the window's bottom edge, runs the project's commands without leaving the workspace. Its list
 lists the `package.json` scripts and `Makefile` targets of every repo one level under the project's folder,
-grouped by repo and then by file, followed by the ones written for the project, with a filter at the top whose
-Enter runs the first match. The widget belongs to the project in the bar, so it shows on every screen and the
-conversation in front never reorders it: the first `dev`, else the first entry, is the pick until you choose another. A script runs through the runner its lockfile names, pnpm, bun or yarn, else npm, and
-a target through `make`. The widget is one pill: the picked configuration, remembered per project as `sc:run-picked`,
-with its name and a chevron that opens the list, a breathing green dot while it runs and a red one when its last run
-failed, then after a hairline its action. Run (⌃R) starts it, and while it runs Restart (⌘R) and Stop (⌘F2) take its
-place, and after a failure Run reads Rerun. The command shows only in the pill's tip and in the list, which marks
-the picked configuration with a check. ⌃R and ⌘R step aside while an artifact is in front, where ⌘R reloads
-the artifact, and ⌃R stays the shell's history search inside the terminal.
+grouped by repo and then by file, followed by the ones written for the project, with a filter at the top once there are more
+than nine, whose Enter runs the first match. It belongs to the project in front, so the conversation in front never
+reorders it: the first `dev`, else the first entry, is the pick until you choose another. A script runs through the runner its
+lockfile names, pnpm, bun or yarn, else npm, and a target through `make`. The pick is remembered per project as `sc:run-picked`,
+and ⌃R starts it. Its tab has a breathing green dot while it runs and a red mark when it failed, and Stop (⌘F2) or, once it
+ended, Run again. ⌘⇧R restarts it. The command shows in the list, which marks the pick. ⌃R steps aside while an artifact is in front, and stays the shell's
+history search inside the terminal.
 
-Each run is a tab in the dock's Run tool, one per configuration, running `$SHELL -l -c "<command>"` in the repo's
+Each run is a tab, one per configuration, running `$SHELL -l -c "<command>"` in the repo's
 folder. Restart waits for the old run to end, so a dev server's port is free again, and keeps the tab, which starts
 clean. Stop sends Ctrl+C to the run's process group, and after three seconds kills everything still on its terminal. A run that ends keeps its tab
 and its screen, marked passed, stopped or failed. No prompt comes back and keys go nowhere, so its last line says
@@ -979,7 +974,7 @@ and its screen, marked passed, stopped or failed. No prompt comes back and keys 
 screen, or its last 15 lines when none does, and Send to Claude adds them to the prompt of the conversation in
 front as a block labelled with the run.
 
-Ask the Chief of Staff for one turns the prompt to it with a draft for the project, and the Chief of Staff writes the
+Ask Chief of Staff for something to run turns the prompt to it with a draft for the project, and the Chief of Staff writes the
 configuration with the CLI, which keeps it in `~/.claude/sidecar/runs.json` by project and tells every open
 Sidecar through `runs.changed`:
 

@@ -1,15 +1,25 @@
 <script lang="ts" setup>
-import { Icon, IconButton, Tooltip } from "@cela/design";
+import { useScrollEdge } from "@cela/design";
+import { useResizeObserver } from "@vueuse/core";
 import type { DockTab } from "~~/shared/types/dock";
 
 type Side = "after" | "before";
 
-const { shown, tabs } = defineProps<{ shown?: DockTab; tabs: DockTab[] }>();
-const emit = defineEmits<{ close: [tab: DockTab] }>();
+const { label, tabs } = defineProps<{ label: string; tabs: DockTab[] }>();
+const emit = defineEmits<{ told: [work: Promise<string | undefined>] }>();
 
 const dock = $dock();
 const dragging = ref<DockTab>();
 const hover = ref<{ id: string; side: Side }>();
+const cut = ref(new Set<string>());
+const row = useTemplateRef<HTMLElement>("row");
+const { end, start } = useScrollEdge(row, "x");
+const hidden = computed(() => tabs.filter((one) => cut.value.has(one.id)));
+
+const onCut = ({ id }: DockTab, isCut: boolean): void => {
+  if (isCut) cut.value.add(id);
+  else cut.value.delete(id);
+};
 
 const carry = (event: DragEvent, tab: DockTab): void => {
   event.dataTransfer?.setData("application/x-sidecar-dock-tab", tab.id);
@@ -40,124 +50,43 @@ const drop = (event: DragEvent, { id }: DockTab): void => {
   const others = tabs.filter((one) => one.id !== moved.id);
   dock.move(moved, others.findIndex((one) => one.id === id) + (side === "after" ? 1 : 0));
 };
+
+const reach = (): void => {
+  row.value?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+};
+
+watch(() => dock.shown?.id, reach, { flush: "post" });
+useResizeObserver(row, reach);
 </script>
 
 <template>
-  <div
-    v-for="tab in tabs"
-    :key="tab.id"
-    class="tab"
-    role="presentation"
-    :data-agent="!!tab.task"
-    :data-dragging="dragging?.id === tab.id"
-    :data-drop="hover?.id === tab.id ? hover.side : undefined"
-    :data-selected="tab.id === shown?.id"
-    @dragleave="hover = undefined"
-    @dragover="over($event, tab)"
-    @drop="drop($event, tab)"
-  >
-    <button
-      class="label focusable"
-      draggable="true"
-      role="tab"
-      type="button"
-      :aria-selected="tab.id === shown?.id"
-      :data-kind="tab.kind"
-      @click="dock.pick(tab)"
-      @dragend="letGo"
-      @dragstart="carry($event, tab)"
-    >
-      <template v-if="tab.kind === 'shell'">
-        <Icon name="terminal" :size="12" />
-        {{ tab.title }}
-      </template>
-      <DockAgentTab v-else-if="tab.task" :tab="tab" />
-      <template v-else-if="tab.kind === 'run'">
-        <RunStatusMark :status="tab.status" />
-        {{ tab.title }}
-      </template>
-      <template v-else>
-        <span v-if="dock.sessionOf(tab)?.role" class="role">{{ dock.sessionOf(tab)?.role }}</span>
-        {{ dock.sessionOf(tab)?.name ?? tab.key }}
-      </template>
-    </button>
-    <Tooltip :label="`Close ${dock.labelOf(tab)}`">
-      <IconButton
-        class="close"
-        :data-empty="!!tab.task && tab.status === 'running'"
-        icon="x"
-        :label="`Close ${dock.labelOf(tab)}`"
-        size="sm"
-        @click="emit('close', tab)"
+  <div class="ink-scroll-edge-x side" :data-edge-end="end" :data-edge-start="start">
+    <div ref="row" class="row" role="tablist" :aria-label="label">
+      <DockTabItem
+        v-for="tab in tabs"
+        :key="tab.id"
+        :data-dragging="dragging?.id === tab.id"
+        :data-drop="hover?.id === tab.id ? hover.side : undefined"
+        :tab="tab"
+        @cut="onCut(tab, $event)"
+        @dragend="letGo"
+        @dragleave="hover = undefined"
+        @dragover="over($event, tab)"
+        @dragstart="carry($event, tab)"
+        @drop="drop($event, tab)"
+        @told="emit('told', $event)"
       />
-    </Tooltip>
+    </div>
   </div>
+  <DockTabMore v-if="hidden.length" :tabs="hidden" />
 </template>
 
 <style scoped>
-.tab {
-  @apply relative inline-flex h-7 flex-none items-center rounded-lg ink-text-meta text-ink-secondary transition-colors duration-instant ease-out;
+.side {
+  @apply min-w-0;
 }
 
-.tab:hover {
-  @apply bg-ink/5 text-ink;
-}
-
-.tab[data-selected="true"] {
-  @apply bg-ink/10 text-ink;
-}
-
-.tab[data-agent="true"] {
-  @apply transition-[opacity,translate,color,background-color] duration-(--duration-settle) ease-out starting:-translate-x-1 starting:opacity-0;
-}
-
-.tab[data-dragging="true"] {
-  @apply opacity-40;
-}
-
-.tab[data-drop="before"]::before,
-.tab[data-drop="after"]::after {
-  content: "";
-  @apply absolute inset-y-1 w-0.5 rounded-full bg-invert;
-}
-
-.tab[data-drop="before"]::before {
-  @apply left-0;
-}
-
-.tab[data-drop="after"]::after {
-  @apply right-0;
-}
-
-.label {
-  @apply inline-flex h-full cursor-pointer items-center gap-1.5 rounded-lg bg-transparent pr-1 pl-2.5;
-}
-
-.close {
-  @apply opacity-0;
-}
-
-.close[data-empty="true"] {
-  @apply invisible;
-}
-
-.tab:hover .close,
-.tab:focus-within .close,
-.tab[data-selected="true"] .close {
-  @apply opacity-100;
-}
-
-.role {
-  @apply ink-text-caption text-ink-tertiary;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tab {
-    @apply transition-none;
-  }
-
-  .tab[data-agent="true"] {
-    @apply transition-opacity starting:translate-x-0;
-  }
+.row {
+  @apply flex scrollbar-none items-center gap-1 overflow-x-auto;
 }
 </style>

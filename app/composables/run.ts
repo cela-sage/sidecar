@@ -7,7 +7,6 @@ import type { DockProject } from "~/stores/dock";
 
 export interface FrontRun {
   config: MaybeComputed<RunConfig>;
-  isFailed: ComputedRef<boolean>;
   isRunning: ComputedRef<boolean>;
   project: Ref<DockProject>;
   /** The sentence of a start or a stop that was refused, until the next one. */
@@ -21,11 +20,10 @@ export const useFrontRun = createSharedComposable((): FrontRun => {
   const runs = $runs();
   const dock = $dock();
   const refused = ref<string>();
-  const project = computed(() => dock.home);
+  const project = computed(() => dock.front);
   const config = computed(() => runs.pickedOf(project.value.key));
   const tab = computed(() => (config.value ? runs.tabOf(project.value.key, config.value.id) : undefined));
   const isRunning = computed(() => tab.value?.status === "running");
-  const isFailed = computed(() => !!refused.value || tab.value?.status === "failed");
 
   const run = async (one = config.value): Promise<void> => {
     if (!one) return;
@@ -48,5 +46,5 @@ export const useFrontRun = createSharedComposable((): FrontRun => {
     { immediate: true },
   );
 
-  return { config, isFailed, isRunning, project, refused, run, stop, tab };
+  return { config, isRunning, project, refused, run, stop, tab };
 });

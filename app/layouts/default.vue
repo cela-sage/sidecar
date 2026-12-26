@@ -103,7 +103,10 @@ useResizeObserver(dockEl, ([entry]) => {
       :min="Pane.tree.min"
     />
 
-    <ChromeLimits class="limits" :inert="isCovered" />
+    <footer class="edge" :inert="isDown || isCovered">
+      <DockStrip />
+      <ChromeLimits class="limits" />
+    </footer>
 
     <div class="panes" data-region="panes" :inert="isCovered">
       <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
@@ -158,8 +161,12 @@ useResizeObserver(dockEl, ([entry]) => {
   @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-canvas transition-[grid-template-columns] duration-base ease-out motion-reduce:transition-none;
 }
 
+.edge {
+  @apply col-start-3 row-start-2 flex h-9 min-w-0 items-center;
+}
+
 .limits {
-  @apply col-start-3 row-start-2;
+  @apply ml-auto flex-none;
 }
 
 /* Laid over its own column rather than in it, so it can open over the chat and folds in step with the pane that opens. */
@@ -167,18 +174,14 @@ useResizeObserver(dockEl, ([entry]) => {
   @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-3 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden bg-canvas transition-[width,box-shadow] duration-base ease-out motion-reduce:transition-none;
 }
 
-/* A sheet that fills the window covers the sidebar and the limits too. */
-.shell[data-full="true"] :is(.side, .limits) {
+/* A sheet that fills the window covers the sidebar and the strip under it too. */
+.shell[data-full="true"] :is(.side, .edge) {
   @apply invisible;
 }
 
-/* The work stands on the window's darker ground, which holds the sidebar and the limits, so its corner turns only where the limits run under it. */
+/* The work stands on the window's darker ground, which holds the sidebar and the strip, so its corner turns where the two meet. */
 .panes {
-  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] rounded-bl-(--corner) border-l border-l-line bg-surface;
-}
-
-.shell:has(> .limits) .panes {
-  @apply border-b border-b-line;
+  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] rounded-bl-(--corner) border-b border-l border-line bg-surface;
   --corner: var(--radius-lg);
 }
 

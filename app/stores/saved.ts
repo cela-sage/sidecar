@@ -4,9 +4,9 @@ import type { Tester } from "~~/shared/types/workstream/state";
 import type { ThemePick } from "~/composables/chrome/theme";
 import type { ChatDetail } from "~/types/chat";
 import type { FirstStatus } from "~/types/chief";
-import type { DockTool } from "./dock";
 import type { OrgOrder } from "~/utils/org/seat";
 import type { ProjectDraft } from "~/utils/project";
+import type { DockTool } from "./dock";
 import type { Face } from "./face";
 
 type By<T> = Record<string, T>;

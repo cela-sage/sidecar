@@ -26,17 +26,16 @@ const msOf = (task: TaskRow): number => task.ms + (isLive(task) ? sinceRead.valu
 
 const open = async ({ id }: TaskRow): Promise<void> => {
   tried(id);
-  const failed = await dock
-    .openAgentShell(conversation, id)
-    .catch(() => "Its output did not open in Run. Open it from the dock's Run panel.");
+  const failed = await dock.openAgentShell(conversation, id).catch(() => "Its output did not open. Press it again.");
   if (failed) tried(id, failed);
+  else emit("close");
 };
 </script>
 
 <template>
   <CommandSheetFrame meta="this session" title="Tasks" @close="emit('close')">
     <template #head>
-      <span class="line">What this conversation started in the background, each with its output in Run.</span>
+      <span class="line">What this conversation started in the background. Press one to see its output.</span>
     </template>
 
     <CommandSheetNote v-if="!isLoaded">Reading this conversation's tasks</CommandSheetNote>
@@ -45,7 +44,7 @@ const open = async ({ id }: TaskRow): Promise<void> => {
       <CommandSheetRow
         v-for="task in tasks"
         :key="task.id"
-        :aria-label="`Open the output of ${task.description ?? task.command} in Run`"
+        :aria-label="`Open the output of ${task.description ?? task.command}`"
         class="task focusable"
         :is-mono="!task.description"
         is-sub-mono

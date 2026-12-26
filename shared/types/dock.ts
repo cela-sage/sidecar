@@ -9,8 +9,8 @@ export interface DockTab {
   project: string;
   kind: DockKind;
   title: string;
+  number?: number;
   key?: string;
-  window?: string;
   config?: string;
   task?: string;
   status?: RunStatus;

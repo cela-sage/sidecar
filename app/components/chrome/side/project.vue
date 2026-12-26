@@ -12,8 +12,6 @@ const { prompt } = $composer();
 const bar = $frontProject();
 const chief = $chief();
 const { needs } = $notice();
-const dock = $dock();
-const { config, isRunning, run, stop } = useFrontRun();
 const canPick = ShellPicks.canPick();
 // The tree's own order of keys, so a project's icon takes the same hue here as in the tree.
 const keys = computed(() => task.projects.map((one) => one.key));
@@ -36,11 +34,6 @@ const act = (change: (project: Project) => unknown): void => {
   emit("close");
   if (open) void change(open);
 };
-
-const press = (work: () => unknown): void => {
-  emit("close");
-  void work();
-};
 </script>
 
 <template>
@@ -60,10 +53,6 @@ const press = (work: () => unknown): void => {
     </MenuItem>
     <template v-if="bar.project">
       <MenuSeparator v-if="others.length" />
-      <MenuItem v-if="config && isRunning" kbd="⌘F2" @click="press(stop)">Stop {{ config.name }}</MenuItem>
-      <MenuItem v-else-if="config" kbd="⌃R" @click="press(() => run())">Run {{ config.name }}</MenuItem>
-      <MenuItem kbd="⌥F12" @click="press(() => dock.toggle())">Terminal</MenuItem>
-      <MenuSeparator />
       <Tooltip label="Tell Chief of Staff what to change" side="bottom">
         <MenuItem @click="act((one) => prompt.compose({ project: one.key, said: `Change ${one.name}: ` }))">
           Change {{ bar.project.name }}

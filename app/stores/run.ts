@@ -20,9 +20,9 @@ export const $runs = defineStore(() => {
   };
 
   const tabOf = (project: string, config: string): DockTab | undefined =>
-    dock.tabs.find((one) => one.kind === "run" && one.project === project && one.config === config);
+    dock.held.find((one) => one.kind === "run" && one.project === project && one.config === config);
 
-  // A refusal comes back as its sentence, which the Run pill that was pressed shows as its failed state.
+  // A refusal comes back as its sentence, which the dock shows beside the run that was pressed.
   const start = (project: string, config: RunConfig): Promise<string | undefined> => {
     saved.project.run = { ...saved.project.run, [project]: config.id };
     return failureOf(
@@ -31,11 +31,16 @@ export const $runs = defineStore(() => {
     );
   };
 
+  const configOf = (tab: DockTab): RunConfig | undefined =>
+    groupsOf(tab.project)
+      .flatMap((group) => group.configs)
+      .find((one) => one.id === tab.config);
+
   const stop = (tab: DockTab): Promise<string | undefined> =>
     failureOf(
       () => stopRun(tab.id),
       (error) => failLine(error, `${tab.title} didn't stop.`),
     );
 
-  return { groupsOf, load, pickedOf, start, stop, tabOf };
+  return { configOf, groupsOf, load, pickedOf, start, stop, tabOf };
 });

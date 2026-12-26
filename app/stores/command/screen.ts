@@ -24,7 +24,7 @@ export const $screen = defineStore(() => {
       toasts.show(
         withNextStep(
           failLine(error, `/${name} opened a screen, and the terminal did not open`),
-          "Open the terminal from the dock to see the screen.",
+          `Run claude attach ${key} in a terminal to see the screen.`,
         ),
         "destructive",
       );
