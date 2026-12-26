@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.356.0
+
+### Added
+
+- The bottom edge shows the limits or the spending your account really has, and a press opens the rest as a menu ([#128](../../pull/128))
+
 ## 0.355.0
 
 ### Added
