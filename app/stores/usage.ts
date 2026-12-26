@@ -2,7 +2,7 @@ import { useDocumentVisibility, useEventSource } from "@vueuse/core";
 import { Json } from "~~/lib/json";
 import type { Topics } from "~~/shared/types/events";
 import type { SessionUsage } from "~~/shared/types/usage";
-import { RateLimits } from "~~/shared/utils/rate-limits";
+import { PlanHeld } from "~~/shared/utils/rate-limits";
 
 const RETRY_MS = 2000;
 
@@ -32,9 +32,9 @@ export const $usage = defineStore(() => {
 
   const { data } = useEventSource(watching, [], {
     autoReconnect: { delay: RETRY_MS },
-    serializer: { read: (raw) => Json.parse(RateLimits, raw) },
+    serializer: { read: (raw) => Json.parse(PlanHeld, raw) },
   });
-  const limits = computed(() => data.value ?? []);
+  const plan = computed(() => data.value ?? { limits: [] });
 
   const shown = computed(() => [
     ...new Set([sidecar.sessionKey, draft.key].flatMap((key) => (key && !chief.isUnsaid(key) ? [key] : []))),
@@ -70,5 +70,5 @@ export const $usage = defineStore(() => {
     { immediate: true },
   );
 
-  return { compact, heard, limits, load, of, read, release, reload };
+  return { compact, heard, load, of, plan, read, release, reload };
 });

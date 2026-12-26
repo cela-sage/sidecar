@@ -57,7 +57,7 @@ const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): vo
   const compactions = compaction
     ? [...(before?.compactions ?? []), { at: Date.now(), ...compaction }].slice(-KEPT_COMPACTIONS)
     : before?.compactions;
-  if (!isDeepStrictEqual(before?.rateLimits, usage.rateLimits)) Plan.tell(usage.rateLimits);
+  if (!isDeepStrictEqual(before?.rateLimits, usage.rateLimits)) Plan.moved(usage.rateLimits);
   const next: SessionUsage = { ...usage, ...(compactions?.length ? { compactions } : {}) };
   Documents.put({ kind: KIND, key, value: { at: Date.now(), usage, ...(compactions?.length ? { compactions } : {}) } });
   if (!isDeepStrictEqual(before, next)) Events.publish({ topic: "usage.changed", key, data: { key } });

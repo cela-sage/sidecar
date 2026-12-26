@@ -15,6 +15,10 @@ const fine = (count: number): string =>
 
 const money = (usd: number): string => `$${Math.max(usd, 0.01).toFixed(2)}`;
 
+/** What was paid in the account's own currency, with cents only where there are some: $312 or $12.40. */
+const paid = (amount: number, currency = "USD"): string =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency, trailingZeroDisplay: "stripIfInteger" }).format(amount);
+
 const gigabytes = (bytes: number): string => `${Math.max(1, Math.round(bytes / 1024 ** 3))} GB`;
 
 const megabytes = (bytes: number): string => `${Math.round(bytes / MILLION)} MB`;
@@ -24,4 +28,4 @@ const loaded = (bytes: number, total?: number): string =>
   total ? `${Math.round(Math.min(bytes, total) / MILLION)} of ${megabytes(total)}` : megabytes(bytes);
 
 /** How many tokens, how much money or how much disk, as a line says it. */
-export const Count = { fine, gigabytes, loaded, money, whole };
+export const Count = { fine, gigabytes, loaded, money, paid, whole };

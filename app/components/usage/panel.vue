@@ -1,20 +1,13 @@
 <script lang="ts" setup>
 import { ListRow, Tooltip } from "@cela/design";
-import { useNow } from "@vueuse/core";
 import { useContextFill } from "~/composables/conversation/context";
 
 const { conversation, name } = defineProps<{ conversation: string; name: string }>();
 const emit = defineEmits<{ close: []; context: [] }>();
 
 const usage = $usage();
-const now = useNow({ interval: 30_000 });
+const plan = usePlan();
 const fill = useContextFill(() => conversation);
-const limits = computed(() =>
-  Usage.rows(usage.limits, now.value.getTime()).map((row) => ({
-    ...row,
-    about: Usage.about(row, now.value.getTime()),
-  })),
-);
 const usd = computed(() => usage.of(conversation)?.usd);
 
 onMounted(() => void usage.load(conversation));
@@ -23,13 +16,22 @@ onMounted(() => void usage.load(conversation));
 <template>
   <ComposerPanel data-region="usage" title="Usage" @close="emit('close')">
     <div class="rows">
-      <div v-for="row in limits" :key="row.kind" class="row">
-        <UsageMeter :about="row.about" :label="row.name" :percent="row.percent" />
+      <div v-for="line in plan.lines" :key="line.id" class="row used" :data-use="Plan.useOf(line.share)">
+        <UsageMeter
+          :about="[line.about, line.aside].filter(Boolean).join(' · ')"
+          :label="line.name"
+          :share="line.share"
+          :value="line.value"
+        />
       </div>
-      <p v-if="!limits.length" class="none">No plan limits to show. They come with a Claude subscription.</p>
       <Tooltip v-if="fill" label="See what fills it">
         <ListRow class="row" data-region="usage-context" @click="emit('context')">
-          <UsageMeter :about="`what ${name} keeps in mind`" label="Context" :percent="fill.percent" />
+          <UsageMeter
+            :about="`what ${name} keeps in mind`"
+            label="Context"
+            :share="fill.percent / 100"
+            :value="`${fill.percent}%`"
+          />
         </ListRow>
       </Tooltip>
       <p v-if="usd" class="cost">
@@ -49,13 +51,12 @@ onMounted(() => void usage.load(conversation));
   @apply min-h-0 flex-none px-2 py-2;
 }
 
-.none,
-.cost {
-  @apply m-0 flex flex-none px-2 py-2 ink-text-small;
+.used {
+  @apply usage-heat;
 }
 
-.none {
-  @apply text-ink-tertiary;
+.cost {
+  @apply m-0 flex flex-none px-2 py-2 ink-text-small;
 }
 
 .cost {

@@ -129,6 +129,19 @@ body {
   }
 }
 
+/* How much of a limit is used, as data-use says it: ink for most of it, amber to slow down, red to be careful with what is left. */
+@utility usage-heat {
+  --heat: var(--ink);
+
+  &[data-use="slow"] {
+    --heat: var(--agent-amber);
+  }
+
+  &[data-use="careful"] {
+    --heat: var(--danger);
+  }
+}
+
 /* What stands under the prompt and opens a list or a page. */
 @utility prompt-pick {
   @apply flex h-7 min-w-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-2 ink-text-small text-ink-secondary transition-colors duration-quick ease-out;
