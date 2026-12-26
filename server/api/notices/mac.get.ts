@@ -1,4 +1,4 @@
 import { Mac } from "~~/server/utils/notice/mac";
-import type { MacNotices } from "~~/shared/types/notice";
+import type { ConfigSwitch } from "~~/shared/types/config";
 
-export default defineEventHandler((): MacNotices => ({ isOn: Mac.isOn() }));
+export default defineEventHandler((): ConfigSwitch => ({ isOn: Mac.isOn() }));

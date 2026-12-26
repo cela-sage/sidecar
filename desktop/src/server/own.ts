@@ -2,11 +2,11 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { Pace } from "../../lib/pace.ts";
-import { Desktop } from "../../lib/desktop.ts";
-import { Env } from "../../lib/env.ts";
-import { SidecarServer } from "../../lib/server/address.ts";
-import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
+import { Pace } from "../../../lib/pace.ts";
+import { Desktop } from "../../../lib/desktop.ts";
+import { Env } from "../../../lib/env.ts";
+import { SidecarServer } from "../../../lib/server/address.ts";
+import { LaunchAgent } from "../../../lib/sidecar/launch-agent.ts";
 
 export interface ServerCopy {
   bundle: string;

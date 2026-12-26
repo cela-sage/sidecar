@@ -18,6 +18,7 @@ export interface Topics {
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
   "projects.changed": Record<string, never>;
+  "settings.changed": Record<string, never>;
   "dismissal.changed": DismissalChanged;
   "rule.changed": { project: string; domain?: string; team?: string };
   "proposal.changed": { id: string };
