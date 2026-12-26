@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { type FSWatcher as FolderWatcher, watch as watchFolder } from "node:fs";
+import { type FSWatcher as FolderWatcher, mkdirSync, watch as watchFolder } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { type FSWatcher, watch } from "chokidar";
@@ -161,6 +161,23 @@ const forget = (dir: string): void => {
   if (folder) folder.entries = undefined;
 };
 
+/** Says the path of whatever is written under a folder, however deep, and hands back its stop. */
+const under = (dir: string, heard: (path: string) => void): (() => void) => {
+  const lose = (error: unknown): void => console.error(`[watched] nothing written under ${dir} is heard`, error);
+  try {
+    mkdirSync(dir, { mode: 0o700, recursive: true });
+    const folder = watchFolder(dir, { recursive: true }, (_, path) => heard(path ?? ""));
+    folder.on("error", (error) => {
+      lose(error);
+      folder.close();
+    });
+    return () => folder.close();
+  } catch (error) {
+    lose(error);
+    return () => undefined;
+  }
+};
+
 const close = async (): Promise<void> => {
   await watcher?.close();
   watcher = undefined;
@@ -168,4 +185,4 @@ const close = async (): Promise<void> => {
   folders.clear();
 };
 
-export const Watched = { close, entries, forget, hold, own, signatureOf, wrote };
+export const Watched = { close, entries, forget, hold, own, signatureOf, under, wrote };

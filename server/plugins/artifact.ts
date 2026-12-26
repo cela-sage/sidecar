@@ -1,4 +1,3 @@
-import { mkdirSync, watch } from "node:fs";
 import { join } from "node:path";
 import * as Events from "~~/server/db/events.ts";
 import { ArtifactLists } from "~~/lib/artifact/list.ts";
@@ -42,17 +41,12 @@ export default defineNitroPlugin((nitro) => {
 
   const stop = followWrites();
 
-  mkdirSync(ArtifactLists.home(), { recursive: true });
-  const watcher = watch(ArtifactLists.home(), (_, name) => {
-    const key = ArtifactLists.keyOf(String(name ?? ""));
+  const unwatch = Watched.under(ArtifactLists.home(), (name) => {
+    const key = ArtifactLists.keyOf(name);
     if (key) announce(key).catch((error: unknown) => console.error(`[artifacts] could not announce for ${key}`, error));
   });
-  watcher.on("error", (error) => {
-    console.error("[artifacts] stopped watching the conversation lists", error);
-    watcher.close();
-  });
   nitro.hooks.hook("close", () => {
-    watcher.close();
+    unwatch();
     stop();
   });
 });
