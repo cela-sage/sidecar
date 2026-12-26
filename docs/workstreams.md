@@ -827,6 +827,9 @@ Sidecar puts them to sleep once that turn is over.
 The menu of the plan's limits has the same thing as one line, **Wrap up all 7** with their names, which opens Chief of Staff's chat
 where the offer waits. The line then says how far they are: how many are wrapping up, and how many are asleep and when they resume.
 
+You can also ask Chief of Staff at any time, however much is left, for everyone, a project or the ones you name, and a Project Lead for
+its own project. They run `sidecar agent wrap`, with `--resume` where you want the agents back once the limit starts again.
+
 ## Recently blocked
 
 The first tab of the rules panel, and a row above Rules in the Mode pick, lists what auto mode refused in every session, newest
