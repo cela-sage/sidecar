@@ -11,14 +11,9 @@ export type ShortcutMap<M> = {
 export interface ShortcutOptions {
   activeOn?: Active;
   dismiss?: () => void;
-  group?: string;
   layer?: Layer;
   target?: MaybeRefOrGetter<HTMLElement | null | undefined>; // external contract: useTemplateRef is null before mount
   when?: MaybeRefOrGetter<boolean>;
-}
-
-export interface ShortcutHandle {
-  stop: () => void;
 }
 
 const isShortcut = (value: unknown): value is Shortcut =>
@@ -43,24 +38,18 @@ const entriesOf = (map: Record<string, unknown>, { dismiss }: ShortcutOptions): 
 export const useShortcuts = <M extends Record<string, unknown>>(
   map: M & ShortcutMap<M>,
   options: ShortcutOptions = {},
-): ShortcutHandle => {
-  const { activeOn = "Either", group, layer = Layer.Base, target, when } = options;
+): void => {
+  const { activeOn = "Either", layer = Layer.Base, target, when } = options;
   const scope: ShortcutScope = {
     activeOn,
-    group,
     layer,
     target: target ? () => toValue(target) ?? undefined : undefined,
     when,
   };
   const remove = addBindings(entriesOf(map, options), scope);
   attach();
-  let isStopped = false;
-  const stop = (): void => {
-    if (isStopped) return;
-    isStopped = true;
+  onScopeDispose(() => {
     remove();
     detachIfIdle();
-  };
-  onScopeDispose(stop, true);
-  return { stop };
+  }, true);
 };

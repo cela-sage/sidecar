@@ -68,13 +68,11 @@ export const KEYS: ReadonlySet<string> = new Set([...LETTERS, ...DIGITS, ...FUNC
 export const MODS = ["Alt", "Ctrl", "Meta", "Mod", "Shift"] as const;
 export type Mod = (typeof MODS)[number];
 
-export const Layer = { Base: "Base", Modal: "Modal", Overlay: "Overlay", Surface: "Surface" } as const;
+export const Layer = { Base: "Base", Overlay: "Overlay", Surface: "Surface" } as const;
 export type Layer = (typeof Layer)[keyof typeof Layer];
-export const LAYER_ORDER: readonly Layer[] = [Layer.Modal, Layer.Overlay, Layer.Surface, Layer.Base];
+export const LAYER_ORDER: readonly Layer[] = [Layer.Overlay, Layer.Surface, Layer.Base];
 
-export type Phase = "Down" | "Up";
-
-export type Active = "Either" | "Focus" | "Hover";
+export type Active = "Either" | "Focus";
 
 type IsChord<S extends string> = S extends `${infer M}+${infer R}`
   ? M extends Mod
