@@ -25,6 +25,13 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.359.2
+
+### Fixed
+
+- MacOS names Sidecar, with a reason, when Sidecar needs something, and `Sidecar.app.new` no longer shows in Raycast ([#131](../../pull/131))
+- The menu of your plan opens and closes without its words breaking or showing twice ([#129](../../pull/129))
+
 ## 0.359.1
 
 ### Fixed
