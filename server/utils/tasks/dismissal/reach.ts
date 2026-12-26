@@ -28,7 +28,8 @@ type Check<K extends DismissKind> = (caller: DismissSeat, target: DismissableOf<
 type Row = { [K in DismissKind]: Check<K> };
 
 const SEAT_WORDS: Record<Role, string> = {
-  EA: "a Chief of Staff",
+  EA: "Chief of Staff",
+  PL: "a Project Lead",
   OA: "a little one",
   DL: "a Domain Lead",
   SL: "a Solution Lead",
@@ -40,7 +41,7 @@ const DL_AGENTS =
   "a Domain Lead removes only the Accountable Leads, Individual Contributors and Solution Lead seated in its own domain";
 const AL_AGENTS = "an Accountable Lead dismisses only the Individual Contributors of its own team";
 const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributor seated in its own domain";
-const TIERS = "only a Chief of Staff changes what a conversation runs on";
+const TIERS = "only a Project Lead changes what a conversation runs on";
 const EFFORTS = "a lead turns the effort only of an Individual Contributor in its own team or domain";
 
 const seatWord = (role?: Role | "UNSEATED"): string =>
@@ -55,11 +56,11 @@ const never =
   () =>
     why;
 
-const PROJECTS = never("only a Chief of Staff removes a project");
+const PROJECTS = never("only a Project Lead removes a project");
 
 const nothing = (seat: string): Row => {
   const why = never(
-    `${seat} dismisses nothing, since dismissing is a Chief of Staff's, a Domain Lead's or an Accountable Lead's`,
+    `${seat} dismisses nothing, since dismissing is a Project Lead's, a Domain Lead's or an Accountable Lead's`,
   );
   return { team: why, domain: why, agent: why, project: why };
 };
@@ -93,7 +94,7 @@ const respawnOf = (caller: DismissSeat, { session, seat, label }: DismissableOf<
   if (caller.who !== "DL") return `${RESPAWNS}, and you are ${seatWord(caller.who)}`;
   if (session.key === caller.key) return `${RESPAWNS}, and never itself`;
   const role = seat.seat?.role;
-  if (role === "EA") return `${RESPAWNS}, and never a Chief of Staff`;
+  if (role === "PL") return `${RESPAWNS}, and never a Project Lead`;
   if (role !== "IC") return `${RESPAWNS}, and ${label} is ${seatWord(role)}`;
   const home = homeOf(caller);
   if (!home) return `${RESPAWNS}, and your seat is on none of ${caller.project}'s domains`;
@@ -104,7 +105,7 @@ const respawnOf = (caller: DismissSeat, { session, seat, label }: DismissableOf<
 const isLead = ({ who }: DismissSeat): boolean => who === "AL" || who === "DL";
 
 const tierOf = (caller: DismissSeat, { seat, label }: DismissableOf<"agent">): string | undefined => {
-  if (caller.who === "YOU" || caller.who === "EA") return undefined;
+  if (caller.who === "YOU" || caller.who === "PL") return undefined;
   if (!isLead(caller)) return `${TIERS}, and you are ${seatWord(caller.who)}`;
   const role = seat.seat?.role;
   if (role !== "IC") return `${EFFORTS}, and ${label} is ${seatWord(role)}`;
@@ -118,10 +119,11 @@ const tierOf = (caller: DismissSeat, { seat, label }: DismissableOf<"agent">): s
 const REACH: Record<Who, Row> = {
   YOU: { team: allowed, domain: allowed, agent: allowed, project: allowed },
   UNSEATED: { team: allowed, domain: allowed, agent: allowed, project: allowed },
-  EA: { team: allowed, domain: allowed, agent: allowed, project: allowed },
+  PL: { team: allowed, domain: allowed, agent: allowed, project: allowed },
+  EA: nothing("Chief of Staff"),
   DL: {
     team: ownDomainTeam,
-    domain: never("a Domain Lead never dismisses a domain, which is a Chief of Staff's to do"),
+    domain: never("a Domain Lead never dismisses a domain, which is a Project Lead's to do"),
     agent: seatedInDomain,
     project: PROJECTS,
   },

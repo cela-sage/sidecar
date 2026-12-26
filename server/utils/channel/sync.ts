@@ -187,7 +187,7 @@ const rooms = (files: TaskFile[] = TaskFiles.all()): string[] => {
   return ChannelStore.slugs().filter((slug) => !tickets.has(slug));
 };
 
-// The channel catches up on what the titles, the processes and the task say each time it is read or posted to. In Chief of Staff's room the jobs write who came and went.
+// The channel catches up on what the titles, the processes and the task say each time it is read or posted to. In the room of the long jobs the jobs write who came and went.
 const sync = (given: string): Synced => {
   const file = open(given);
   const sessions = liveSessions();

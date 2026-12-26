@@ -18,6 +18,9 @@ export interface DomainOptions {
 const LEADS: readonly Role[] = ["DL", "SL"];
 const TEAM_ROLES: readonly Role[] = ["AL", "IC"];
 
+/** What the seats that hold no name of their own are called. */
+const CALLED: Partial<Record<Role, string>> = { EA: "Chief of Staff", OA: "Sprout" };
+
 const namesOf = (work: string | NamedWork): string[] => {
   if (typeof work === "string") return [work.toLowerCase()];
   const { slug, task } = work;
@@ -26,8 +29,8 @@ const namesOf = (work: string | NamedWork): string[] => {
 
 const isLead = (seat?: Seat): boolean => !!seat?.role && LEADS.includes(seat.role);
 
-/** Chief of Staff and the little ones that split off it, who share one face and one name. */
-const isChief = (seat?: Seat): boolean => seat?.role === "EA" || seat?.role === "OA";
+/** The seats with one name everywhere, who hold none of a project's. */
+const isCalled = (seat?: Seat): boolean => !!seat?.role && !!CALLED[seat.role];
 
 const isTeamRole = (seat?: Seat): boolean => !!seat?.role && TEAM_ROLES.includes(seat.role);
 
@@ -57,14 +60,11 @@ const isQa = (seat?: Seat): boolean => seat?.agent === QaSeat.AGENT;
 
 const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket : undefined);
 
-const tagOf = (role?: Role): Role | undefined => (role === "EA" || role === "OA" ? undefined : role);
+const tagOf = (role?: Role): Role | undefined => (role && CALLED[role] ? undefined : role);
 
 /** Who answers for a seat that several conversations have held: one that is awake, then the one last at work. */
 const latestFirst = (sessions: readonly LiveSession[]): LiveSession[] =>
   orderBy(sessions, [({ presence }) => presence === "online", ({ lastActive }) => lastActive ?? 0], ["desc", "desc"]);
-
-/** What the seats that hold no name of their own are called. */
-const CALLED: Partial<Record<Role, string>> = { EA: "Chief of Staff", OA: "Sprout" };
 
 type Named = Pick<LiveSession, "agent" | "cwd" | "key" | "name" | "seat">;
 
@@ -76,7 +76,7 @@ export const Seated = {
   CALLED,
   domainOf,
   homesOf,
-  isChief,
+  isCalled,
   isOnDomain,
   isTeamRole,
   latestFirst,

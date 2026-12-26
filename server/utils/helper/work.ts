@@ -9,7 +9,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { OwnPage } from "../artifact/own-page.ts";
 import { Reach, type Author } from "../channel/reach.ts";
 import { ChannelSync } from "../channel/sync.ts";
-import { ChiefOfStaff } from "../chief.ts";
+import { ProjectLeads } from "../project/lead.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Issues } from "../issue/raise.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -64,12 +64,12 @@ const heardDirect = (key: string, text: string): void => {
   HelperThread.reached({ room: helper.room, id: record({ helper, by: "YOU", text }), key, isTold: true });
 };
 
-/** What the user writes to nobody in particular in the room is Chief of Staff's to answer, there or with a little one. */
-const askChief = async ({ room, text, thread }: Omit<HelperWords, "author">): Promise<ChannelPost> => {
-  const chief = ChiefOfStaff.lasting(ChannelSync.open(room).task.project);
-  if (!chief) throw new Refusal("there is no Chief of Staff here to read this yet", 2);
-  const { key } = chief;
-  HelperRoom.join({ room, key, role: "EA", title: "Chief of Staff" });
+/** What the user writes to nobody in particular in the room is the Project Lead's to answer, there or with a little one. */
+const askLead = async ({ room, text, thread }: Omit<HelperWords, "author">): Promise<ChannelPost> => {
+  const lead = ProjectLeads.lasting(ChannelSync.open(room).task.project);
+  if (!lead) throw new Refusal("there is no Project Lead here to read this yet", 2);
+  const { key } = lead;
+  HelperRoom.join({ room, key, role: "PL", title: "Project Lead" });
   const { id } = HelperThread.post({ room, by: "YOU", text, to: key, ...filled({ thread }) });
   const speaker = Reach.speakerOf({ by: "YOU" });
   const note = Reach.note({ kind: "member", slug: room, speaker, text, post: id, thread: thread ?? id });
@@ -87,17 +87,17 @@ const askLittle = async (held: Helper, { by, text }: HelperSaid): Promise<Channe
   return HelperThread.reached({ room: helper.room, id, key, isTold });
 };
 
-/** Words in the room go to the little one of their thread, and anywhere else they are between the user and Chief of Staff. */
+/** Words in the room go to the little one of their thread, and anywhere else they are between the user and the Project Lead. */
 const hear = async ({ room, author, text, thread }: HelperWords): Promise<ChannelPost> => {
   const { by, who } = author;
-  if (who !== "YOU" && who !== "EA")
+  if (who !== "YOU" && who !== "PL")
     throw new Refusal("a little one texts its thread with its message tool, and nobody else writes in this room", 2);
   const post = thread ? ChannelSync.refold(room).posts.get(thread) : undefined;
   if (thread && !post) throw new Refusal(`no post ${thread} in this channel`, 2);
   const root = post?.thread ?? post?.id;
   const helper = root ? HelperStore.of(root) : undefined;
   if (helper) return await askLittle(helper, { by, text });
-  if (who === "YOU") return await askChief({ room, text, ...filled({ thread: root }) });
+  if (who === "YOU") return await askLead({ room, text, ...filled({ thread: root }) });
   if (!root) throw new Refusal('a new job here starts with sidecar helper start "<title>" "<brief>"', 2);
   return HelperThread.post({ room, by, text, thread: root });
 };
@@ -112,7 +112,7 @@ const heardReaction = async (post: ChannelPost, emoji: string): Promise<void> =>
   if (await tell({ key: post.by, by: "YOU", text })) HelperStore.move(helper, { event: "texted" });
 };
 
-const tellChief = async ({ id, project, room, title }: Helper, result: string[]): Promise<void> => {
+const tellLead = async ({ id, project, room, title }: Helper, result: string[]): Promise<void> => {
   const user = SidecarConfig.user();
   const thread = JSON.stringify({ kind: "thread", channel: room, post: id });
   const text = [
@@ -137,8 +137,8 @@ const done = async ({ session, result }: HelperDone): Promise<Helper> => {
     );
   const phase = HelperJob.next(helper.phase, "done");
   const finished = HelperStore.put({ ...helper, phase, doneAt: new Date().toISOString() });
-  void tellChief(finished, told).catch((error: unknown) =>
-    console.error(`[helper] could not tell Chief of Staff that ${helper.id} is done`, error),
+  void tellLead(finished, told).catch((error: unknown) =>
+    console.error(`[helper] could not tell the Project Lead that ${helper.id} is done`, error),
   );
   return finished;
 };

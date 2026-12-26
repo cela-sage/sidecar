@@ -3,11 +3,11 @@ import { Pace } from "../../../lib/pace.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Documents } from "../../db/documents.ts";
-import { ChiefOfStaff } from "../chief.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Owed } from "../conversation/reach/owed.ts";
 import { ChatAsked } from "../notice/asked.ts";
 import { PressClose } from "../press/close.ts";
+import { ProjectLeads } from "../project/lead.ts";
 
 export const IssueKind = ["folder", "worktree"] as const;
 export type IssueKind = (typeof IssueKind)[number];
@@ -21,7 +21,7 @@ export interface IssueSpot {
 export interface Issue<Facts> extends IssueSpot {
   /** The id of the card the user answers it on. */
   card: string;
-  /** The conversation Chief of Staff raised it in. */
+  /** The conversation the Project Lead raised it in. */
   chat: string;
   at: number;
   /** What Sidecar knew as it was raised. */
@@ -38,7 +38,7 @@ export interface IssueTelling {
 export interface IssueRaising<Facts> extends IssueSpot {
   project?: string;
   facts: Facts;
-  /** What Chief of Staff reads, with the id its card takes. */
+  /** What the Project Lead reads, with the id its card takes. */
   words: (card: string) => string;
 }
 
@@ -73,17 +73,17 @@ const read = (spot: IssueSpot): Issue<unknown> | undefined =>
 
 const put = (issue: Issue<unknown>): void => Documents.put({ kind: KIND, key: keyOf(issue), value: issue });
 
-/** Has Chief of Staff write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
+/** Has the Project Lead write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
 const tell = async ({ about, project, text }: IssueTelling): Promise<string | undefined> => {
-  const chief = ChiefOfStaff.lasting(project);
-  if (!chief) return undefined;
-  const sent = await deliver({ key: chief.key, text: `${text}\n\n${OWN_WORDS}`, isRaised: true });
+  const lead = ProjectLeads.lasting(project);
+  if (!lead) return undefined;
+  const sent = await deliver({ key: lead.key, text: `${text}\n\n${OWN_WORDS}`, isRaised: true });
   if (sent.delivered) return sent.session;
-  console.error(`[issue] Chief of Staff did not hear about ${about}: ${sent.reason}`);
+  console.error(`[issue] the Project Lead did not hear about ${about}: ${sent.reason}`);
   return undefined;
 };
 
-/** What Sidecar noticed reached Chief of Staff, so the user waits for its words though they asked for none. */
+/** What Sidecar noticed reached the Project Lead, so the user waits for its words though they asked for none. */
 const reached = (key: string, text: string): void => {
   Owed.owe(key, { at: Date.now(), text, isNote: false, isRaised: true });
   if (!ChatAsked.at(key)) ChatAsked.put(key);

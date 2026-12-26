@@ -3,10 +3,11 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { MacNotice } from "../../../shared/types/notice.ts";
 import type { Place } from "../../../shared/types/place.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { Projects } from "../../../lib/project/store.ts";
 import { AskWords } from "../../../shared/utils/ask-words.ts";
 import { Faults } from "../../../shared/utils/conversation/fault.ts";
 import type { RaisedAsk } from "../../../shared/utils/raised-ask.ts";
-import { ChiefOfStaff } from "../chief.ts";
+import { ProjectLeads } from "../project/lead.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { OpenQuestions } from "../question/open.ts";
 
@@ -14,6 +15,7 @@ type Said = Omit<MacNotice, "id">;
 type SaidOf<K extends AskType> = (ask: AskOf<K>, sessions: LiveSession[]) => Said;
 
 const CHIEF = "Chief of Staff";
+const LEAD = "Project Lead";
 const LITTLE = "Sprout";
 const CLAUDE = "Claude Code";
 
@@ -30,10 +32,10 @@ const nameOf = (sessions: LiveSession[], from = ""): string => {
   return session?.agent?.name ?? Faces.all().get(from)?.name ?? session?.name ?? (from || "An agent");
 };
 
-// What no chat of its own can answer is answered in Chief of Staff's.
-const chiefOf = (sessions: LiveSession[], project?: string): Pick<Said, "place"> => {
-  const chief = ChiefOfStaff.lasting(project ?? ChiefOfStaff.home()?.key, sessions);
-  return chief ? { place: { kind: "conversation", key: chief.key } } : {};
+// What no chat of its own can answer is answered in the Project Lead's.
+const leadOf = (sessions: LiveSession[], project?: string): Pick<Said, "place"> => {
+  const lead = ProjectLeads.lasting(project ?? ProjectLeads.home()?.key, sessions);
+  return lead ? { place: { kind: "conversation", key: lead.key } } : {};
 };
 
 const chatOf = (key: string): { place: Place } => ({ place: { kind: "conversation", key } });
@@ -41,7 +43,7 @@ const chatOf = (key: string): { place: Place } => ({ place: { kind: "conversatio
 const decision: SaidOf<"escalation" | "hire"> = ({ detail: { from, project, question } }, sessions) => ({
   title: nameOf(sessions, from),
   body: linesOf(AskWords.raised(question)),
-  ...chiefOf(sessions, project),
+  ...leadOf(sessions, project),
 });
 
 const SAID: { [K in AskType]?: SaidOf<K> } = {
@@ -53,11 +55,11 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
   dismiss: ({ detail: { line, project, reason, rows }, from }, sessions) => ({
     title: nameOf(sessions, from),
     body: lines(AskWords.dismiss(rows), line ?? reason),
-    ...chiefOf(sessions, project ?? asker(sessions, from)?.seat?.project),
+    ...leadOf(sessions, project ?? asker(sessions, from)?.seat?.project),
   }),
   escalation: decision,
   hire: decision,
-  login: (_ask, sessions) => ({ title: CLAUDE, body: AskWords.login, ...chiefOf(sessions) }),
+  login: (_ask, sessions) => ({ title: CLAUDE, body: AskWords.login, ...leadOf(sessions) }),
   mention: ({ detail: { from, post, slug, text } }, sessions) => ({
     title: nameOf(sessions, from),
     body: linesOf(AskWords.raised(text)),
@@ -77,7 +79,7 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
     ...chatOf(key),
   }),
   question: ({ detail: { key }, what }, sessions) => ({ title: nameOf(sessions, key), body: what, ...chatOf(key) }),
-  setup: (_ask, sessions) => ({ title: CLAUDE, body: linesOf(AskWords.setup), ...chiefOf(sessions) }),
+  setup: (_ask, sessions) => ({ title: CLAUDE, body: linesOf(AskWords.setup), ...leadOf(sessions) }),
   stopped: ({ detail: { key }, what }, sessions) => ({
     title: nameOf(sessions, key),
     body: lines(AskWords.stopped(1), Faults.shortOf(what)),
@@ -98,14 +100,14 @@ const ofStopped = (count: number, sessions: LiveSession[]): MacNotice => ({
   id: "stopped",
   title: CLAUDE,
   body: AskWords.stopped(count),
-  ...chiefOf(sessions),
+  ...leadOf(sessions),
 });
 
-const ofTicket = ({ slug, task: { team }, title }: TaskFile, sessions: LiveSession[]): MacNotice => {
-  const lead = team && sessions.find(({ seat }) => seat?.role === "AL" && seat.team === team);
+const ofTicket = ({ slug, task: { project, team }, title }: TaskFile, sessions: LiveSession[]): MacNotice => {
+  const held = team && sessions.find(({ seat }) => seat?.role === "AL" && seat.team === team);
   return {
     id: `sign-off:${slug}`,
-    title: lead ? nameOf(sessions, lead.key) : CHIEF,
+    title: held ? nameOf(sessions, held.key) : (Projects.find(project)?.lead?.name ?? LEAD),
     body: lines(title, AskWords.signOff),
     place: { kind: "ticket", slug },
   };

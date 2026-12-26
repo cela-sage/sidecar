@@ -115,9 +115,9 @@ export interface TeamRaiseOptions {
 const run = async ({ ask, session, project: asked }: TeamRaiseOptions): Promise<TeamDone> => {
   const caller = TaskCaller.of(session);
   if (caller.who === "UNSEATED") throw TaskCaller.seatless("changing a team");
-  if (caller.who !== "YOU" && caller.who !== "DL" && caller.who !== "EA")
+  if (caller.who !== "YOU" && caller.who !== "DL" && caller.who !== "PL")
     throw new Refusal(
-      `only a Domain Lead or a Chief of Staff raises a team change, and ${SidecarConfig.user()} decides it`,
+      `only a Domain Lead or a Project Lead raises a team change, and ${SidecarConfig.user()} decides it`,
       2,
     );
   const project = TaskCaller.projectOf({ caller, asked }) ?? TaskCaller.seatedOf(caller);
@@ -126,8 +126,8 @@ const run = async ({ ask, session, project: asked }: TeamRaiseOptions): Promise<
   const theirs = plan.domain.task.project;
   if (theirs !== project)
     throw new Refusal(
-      caller.who === "EA"
-        ? `${plan.domain.slug} is on ${theirs}, so ${theirs}'s Chief of Staff raises it`
+      caller.who === "PL"
+        ? `${plan.domain.slug} is on ${theirs}, so ${theirs}'s Project Lead raises it`
         : `${plan.domain.slug} is not a domain of your project, so its Domain Lead raises this`,
       2,
     );

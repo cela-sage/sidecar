@@ -75,9 +75,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              the channel itself; no @ notifies no one,
                              @<name> or @<key> interrupts that member, @all every member online, @user raises it to
                              the user; --finished marks it as your report that your work is done, so your Accountable
-                             Lead, your Domain Lead, the user or a Chief of Staff can take you offline; --options,
+                             Lead, your Domain Lead, the user or a Project Lead can take you offline; --options,
                              one per answer, are what the user can press to answer an @user post
-  confirm <@name|key>        its Accountable Lead, the Domain Lead, a Chief of Staff or the user confirms an agent's
+  confirm <@name|key>        its Accountable Lead, the Domain Lead, a Project Lead or the user confirms an agent's
                              finished report: the agent gets one last turn and goes offline when it ends, and an @
                              wakes it later with what it knew; it refuses, and stops nothing, while the agent has a
                              turn, a command, a task, a workflow, a question or a raise open
@@ -88,7 +88,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              read the channel, only what is new since your last read with --new, with the reactions the user
                              left on your posts that did not reach you; outside the channel, --upto the message that mentioned you is your one read
   invite <@name|key>         make an agent a guest of the channel, which keeps its own title and workstream; the user,
-                             a Chief of Staff or the channel's Domain Lead only
+                             a Project Lead or the channel's Domain Lead only
   uninvite <@name|key>       take a guest out of the channel again
 Every verb but post, react, channel, invite, uninvite and confirm lands in the task's history, which Individual Contributor turns join on their own.`;
 

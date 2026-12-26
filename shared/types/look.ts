@@ -1,13 +1,21 @@
-import type { InkAvatarColor, InkAvatarEyes, InkAvatarHead, InkAvatarShape } from "@cela/design/utils/ink-avatar";
+import type {
+  InkAvatarColor,
+  InkAvatarEyes,
+  InkAvatarHead,
+  InkAvatarLogo,
+  InkAvatarShape,
+} from "@cela/design/utils/ink-avatar";
 
 export type LookColor = Exclude<InkAvatarColor, "ink">;
+/** A Project Lead wears the color of its project's logo, and so do the little ones that split off it. */
+export type LeadColor = InkAvatarColor | InkAvatarLogo;
 export type LookEyes = InkAvatarEyes;
 export type LookHead = InkAvatarHead;
 export type LookShape = InkAvatarShape;
 
 // What Sidecar settles of a face. `wear` is one of Ink's objects by its name, or a drawing as its markup.
 export interface AgentLook {
-  color?: LookColor;
+  color?: LeadColor;
   eyes?: LookEyes;
   shape?: LookShape;
   wear?: string;

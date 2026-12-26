@@ -54,7 +54,7 @@ const placeOf = (note: string): Place | undefined => {
   return place && { ...place, command: answer.command };
 };
 
-// A little Chief of Staff's emoji goes to its thread, where its words go too.
+// A little one's emoji goes to its thread, where its words go too.
 const hasReacted = (key: string, since: number): boolean => {
   const helper = HelperStore.byKey(key);
   if (helper) return SPOKE_IN.channel({ at: since, key, slug: helper.room });

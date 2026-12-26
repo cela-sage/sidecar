@@ -105,15 +105,15 @@ const ownerOnly = ({ session, project }: DomainChange): Caller => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return caller;
   if (caller.who === "UNSEATED") throw TaskCaller.seatless("opening or renaming a domain");
-  if (caller.who !== "EA")
+  if (caller.who !== "PL")
     throw new Refusal(
-      `a domain is ${SidecarConfig.user()}'s, changed only by the Chief of Staff they ask, so a Domain Lead never opens or renames one`,
+      `a domain is ${SidecarConfig.user()}'s, changed only by the Project Lead they ask, so a Domain Lead never opens or renames one`,
       2,
     );
   const seated = TaskCaller.seatedOf(caller);
   if (seated === project) return caller;
   throw new Refusal(
-    `a Chief of Staff changes ${seated}'s domains only, so hand this to ${project}'s Chief of Staff with sidecar relay <key> "<text>"`,
+    `a Project Lead changes ${seated}'s domains only, so hand this to ${project}'s Project Lead with sidecar relay <key> "<text>"`,
     2,
   );
 };

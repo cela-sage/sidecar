@@ -41,7 +41,7 @@ interface StrayInput {
   room?: DomainRoom;
 }
 
-const ORDER: Role[] = ["DL", "AL", "SL", "IC", "EA", "OA"];
+const ORDER: Role[] = ["DL", "AL", "SL", "IC", "PL", "OA"];
 const DOMAIN_SEATS: Role[] = ["DL", "SL", "AL"];
 const DOMAIN_LEADS: Role[] = ["DL", "SL"];
 const WORKSTREAM_SEATS: Role[] = ["SL", "AL", "IC"];

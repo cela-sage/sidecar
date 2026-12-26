@@ -14,7 +14,7 @@ import { Domains } from "../../project/domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { Raises } from "../../tasks/raises.ts";
 import { Teams } from "../../tasks/teams.ts";
-import { ChiefOfStaff } from "../../chief.ts";
+import { ProjectLeads } from "../../project/lead.ts";
 import { Places } from "../../team/place.ts";
 import { liveSessions } from "../list/index.ts";
 import { refreshJobs } from "../list/jobs.ts";
@@ -133,7 +133,7 @@ const start = async ({ text = "", isNew, slug, project, name, voice }: SpawnRequ
   if (!file && role !== "IC")
     throw new Refusal(`${SEATS[role]} belongs to a workstream, so /spawn ${tier} needs one`, 2);
   const key = file?.task.project ?? project;
-  const home = key ? Projects.find(key) : ChiefOfStaff.home();
+  const home = key ? Projects.find(key) : ProjectLeads.home();
   if (!home?.folder) throw new Refusal(`no project to start it in${key ? `: ${key}` : ""}`, 2);
 
   const seat = file ? Places.seatOf({ where: file, agent: Roles.agentOf(role) }) : { project: home.key };

@@ -23,7 +23,7 @@ interface TicketSend {
 const handover = (context: Context): Promise<PressRecord> => {
   const { card, ask, author, spot } = context;
   if (ask.act === "no") return PressSettle.declined(spot);
-  if (ask.to && author.who !== "EA") throw new Refusal("only Chief of Staff's card lets you pick another place", 2);
+  if (ask.to && author.who !== "PL") throw new Refusal("only a Project Lead's card lets you pick another place", 2);
   const to = ask.to ?? card.to;
   if (!to) throw new Refusal("pick a place first", 2);
   return PressSettle.settle(spot, {

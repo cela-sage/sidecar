@@ -76,7 +76,7 @@ const look = async (project: Project): Promise<void> => {
   await Issues.raise({ ...spot, project: key, facts: { gone }, words });
 };
 
-/** Has the project's Chief of Staff ask the user, once, where the folders went that are not there any more. */
+/** Has the Project Lead ask the user, once, where the folders went that are not there any more. */
 const sweep = EventSweep.of({
   topics: ["projects.changed"],
   run: async () => {

@@ -23,7 +23,7 @@ const USAGE = `usage: sidecar <command>
   team dismiss <slug>... | domain dismiss <project-domain>... | agent dismiss <@name|key>...,
   each --reason "<why>" [--project <key>]
               ask you to remove teams with their Accountable Leads and Individual Contributors, domains with their teams
-              and leads, or agents, and archive the teams and domains: a Chief of Staff, a Domain Lead or an Accountable
+              and leads, or agents, and archive the teams and domains: a Project Lead, a Domain Lead or an Accountable
               Lead within its reach opens one Touch ID and waits for it, one you miss stays as a notification, and from
               your own terminal it lands at once
   agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]
@@ -32,17 +32,17 @@ const USAGE = `usage: sidecar <command>
               a seated agent asks to press that button of the page on a conversation, and it runs on your Touch ID,
               which names the agent, the act, the conversation and its reason; a no holds that act on it for 5 minutes;
               respawn is a Domain Lead's on an Individual Contributor of its own domain that is not working on a turn,
-              on --model and --effort when given, and from your own terminal it runs at once; tier is a Chief of Staff's,
+              on --model and --effort when given, and from your own terminal it runs at once; tier is a Project Lead's,
               and changes the model, the effort or both of an online conversation in place, with its context kept
   agent clean <@name|key>... [--reason "<why>"] [--project <key>]
-              a Chief of Staff asks to delete what sleeping agents left in their scratch folders and worktrees, on one
+              a Project Lead asks to delete what sleeping agents left in their scratch folders and worktrees, on one
               Touch ID, and at once from your own terminal; the agents, their chats and unsaved work stay
   relay [<key|name> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
               list the live conversations, message one, land an ask on a domain's Domain Lead,
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both
   helper [start "<title>" "<brief>" | done ["<result>"] | home <post>]
-              a Chief of Staff's little ones: list them, or give one long job to a new one, which works on it in a
-              thread of its Chief of Staff's room; a little one says done, and goes home once you have seen the result
+              a Project Lead's little ones: list them, or give one long job to a new one, which works on it in a
+              thread of its Project Lead's room; a little one says done, and goes home once you have seen the result
   seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]
               print where a conversation sits, or move it, with the same refusals as relay --new
   probe -- <command> [args...]
@@ -50,7 +50,7 @@ const USAGE = `usage: sidecar <command>
               it started there and the folder, whatever the exit
   brief [--since <yyyy-mm-dd>] [--json]
               one card per project: its purpose, accountables, workstreams, what waits on you, your
-              decisions and a digest of each channel since its project's Chief of Staff last read it
+              decisions and a digest of each channel since its Project Lead last read it
   title "<name>"
               name this conversation; where it sits is its seat, never its name
   run <project> [add "<name>" "<command>" [--folder <dir>] [--in <slug>] | remove "<name>"]
@@ -73,7 +73,7 @@ const USAGE = `usage: sidecar <command>
               onboard a project again: everything it has is kept, Opus offers domains where it has none and a
               home for each team with none, and writes a scope for every level with none. An agent needs --told
   project rename|tag|icon|draw|image|folder|remove <key> ...
-              change a project, or ask to remove it; a Chief of Staff changes only its own
+              change a project, or ask to remove it; a Project Lead changes only its own
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
   hook <event>

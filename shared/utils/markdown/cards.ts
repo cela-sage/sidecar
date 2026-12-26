@@ -82,7 +82,7 @@ export const CARDS = {
   }),
   timeline: plain({
     content: "text",
-    example: "::timeline\n14:58 Chief of Staff: read the recording\n15:18 Nova: filed ABC-13\n::",
+    example: "::timeline\n14:58 Atlas: read the recording\n15:18 Nova: filed ABC-13\n::",
     form: "block",
     ink: "Timeline",
     props: NONE,

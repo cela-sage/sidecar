@@ -44,7 +44,7 @@ export interface Topics {
   "relay.sent": RelaySent;
   "channel.changed": { slug: string } & ChannelSummary;
   "channel.raised": ChannelRaised;
-  /** A little Chief of Staff started, is done, went home or was written to again. */
+  /** A little one started, is done, went home or was written to again. */
   "helper.changed": { id: string };
   "notices.changed": Record<string, never>;
   "look.changed": { project: string };

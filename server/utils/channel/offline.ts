@@ -212,12 +212,12 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   const project = lead?.seat?.project;
   const mayConfirm =
     author.who === "YOU" ||
-    author.who === "EA" ||
+    author.who === "PL" ||
     (author.who === "DL" && !!project && project === target.seat?.project) ||
     (author.who === "AL" && Seated.worksOn(lead?.seat, file));
   if (!mayConfirm)
     throw new Refusal(
-      `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or a Chief of Staff confirms it, and you are none of them`,
+      `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or a Project Lead confirms it, and you are none of them`,
       2,
     );
   if (target.presence !== "online") throw new Refusal(`${name} is already asleep`, 2);

@@ -116,9 +116,11 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     return face && { ...face, state: isThinking ? "thinking" : MASCOT_STATE[live.mascot.value] };
   });
 
-  // What Chief of Staff says first reads as its own, so what Sidecar told it stays out of its chat.
-  const isUntold = (aside: Aside): boolean =>
-    talker.value.role === "EA" && saved.chat.detail !== "verbose" && Asides.isBySidecar(aside);
+  // What a Project Lead or Chief of Staff says first reads as its own, so what Sidecar told it stays out of its chat.
+  const isUntold = (aside: Aside): boolean => {
+    const { role } = talker.value;
+    return (role === "EA" || role === "PL") && saved.chat.detail !== "verbose" && Asides.isBySidecar(aside);
+  };
 
   const folded = computed(() => {
     const from = since();

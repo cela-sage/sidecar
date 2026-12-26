@@ -8,7 +8,7 @@ import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { Project, Role } from "../../../shared/types/workstream/state.ts";
 import { GitPlace } from "../git/place.ts";
 
-const AT_HOME: readonly Role[] = ["EA", "DL", "SL", "AL"];
+const AT_HOME: readonly Role[] = ["PL", "DL", "SL", "AL"];
 
 const root = (): string => realOf(join(Sidecar.home(), "projects"));
 
@@ -21,7 +21,7 @@ const open = async (project: Project): Promise<string> => {
   return home;
 };
 
-/** Where a seat opens when nobody names a folder: Chief of Staff and the leads in Sidecar's own folder for the project, anyone else in the project's first. */
+/** Where a seat opens when nobody names a folder: the leads in Sidecar's own folder for the project, anyone else in the project's first. */
 const folderFor = async ({ role, project: key }: Seat): Promise<string | undefined> => {
   const project = Projects.find(key);
   if (!project || !role || !AT_HOME.includes(role)) return project?.folder;

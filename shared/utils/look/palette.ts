@@ -1,3 +1,4 @@
+import z from "zod";
 import type { LookColor } from "../../types/look.ts";
 
 const COLORS = [
@@ -14,6 +15,12 @@ const COLORS = [
   "amber",
   "clay",
 ] as const satisfies readonly LookColor[];
+
+/** A logo's own color. */
+const Logo = z.templateLiteral(["#", z.string().regex(/[0-9a-fA-F]{6}/)]);
+
+/** What a Project Lead wears: its project's logo color, or one of the twelve. */
+const Lead = z.union([z.enum(COLORS), Logo]);
 
 // As far from the ones before it as twelve allow, since the first few are all most projects use.
 const GIVEN: readonly LookColor[] = [
@@ -43,4 +50,4 @@ const free = ({ taken, wanted }: FreeColor): LookColor => {
   return first ?? "amber";
 };
 
-export const Palette = { COLORS, free };
+export const Palette = { COLORS, Lead, Logo, free };

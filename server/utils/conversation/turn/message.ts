@@ -66,7 +66,7 @@ const missingAgent = (key: string): string | undefined =>
     : `There is no agent ${key}.`;
 
 const missingLook = (key: string, look: () => unknown): string | undefined => {
-  if (Seating.of(key)?.role !== "EA") return "Only Chief of Staff shows colors and faces to pick from.";
+  if (Seating.of(key)?.role !== "PL") return "Only a Project Lead shows colors and faces to pick from.";
   try {
     look();
     return undefined;
@@ -97,7 +97,7 @@ const wrongIn = ({ text, attach, key, react }: Landing): string[] => {
   ];
 };
 
-/** An agent's words stay in its transcript, and a little Chief of Staff's go to its thread, since that is what outlives it. */
+/** An agent's words stay in its transcript, and a little one's go to its thread, since that is what outlives it. */
 const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
   const helper = HelperStore.byKey(key);
   for (const emoji of react) {

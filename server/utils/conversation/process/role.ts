@@ -52,6 +52,7 @@ export type Launched = JobStart;
 
 const AGENTS: Record<Role, string> = {
   EA: "executive-assistant",
+  PL: "project-lead",
   OA: "one-off-assistant",
   DL: "domain-lead",
   SL: "solution-lead",

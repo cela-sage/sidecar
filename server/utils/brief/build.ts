@@ -5,7 +5,7 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Projects } from "../project/index.ts";
-import { ChiefOfStaff } from "../chief.ts";
+import { ProjectLeads } from "../project/lead.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { BriefCards } from "./cards.ts";
@@ -60,11 +60,11 @@ const cardOf = (project: Project, { files, sessions, prompts, digests, windows, 
 const hasContent = (card: BriefCard): boolean =>
   !!card.key || card.workstreams.length + card.waiting.length + card.decisions.length > 0;
 
-// A Chief of Staff reads its own project and the unassigned tickets, and any other reader, a terminal too, every project.
+// A Project Lead reads its own project and the unassigned tickets, and any other reader, a terminal too, every project.
 const projectsFor = (sessions: LiveSession[], reader?: string): Project[] => {
   const seat = reader ? sessions.find((one) => one.key === reader)?.seat : undefined;
   const all = Projects.list();
-  return seat?.role === "EA" ? all.filter((one) => one.key === seat.project) : all;
+  return seat?.role === "PL" ? all.filter((one) => one.key === seat.project) : all;
 };
 
 const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
@@ -74,12 +74,12 @@ const of = async ({ since, reader }: BriefInput = {}): Promise<BriefShape> => {
   const files = TaskFiles.all().filter((one) => keys.has(one.task.project ?? ""));
   const sinceDate = sinceOf(since);
   const channels = files.filter((one) => !Workstreams.isArchived(one.task.state) && !Workstreams.isTicket(one.task));
-  const chiefs = new Map(channels.map((one) => [one.slug, ChiefOfStaff.lasting(one.task.project, sessions)?.key]));
-  const windows = channels.map((one) => ChannelDigest.windowOf(one, chiefs.get(one.slug)));
+  const leads = new Map(channels.map((one) => [one.slug, ProjectLeads.lasting(one.task.project, sessions)?.key]));
+  const windows = channels.map((one) => ChannelDigest.windowOf(one, leads.get(one.slug)));
   const fresh = windows.filter((one) => one.posts.length);
   const written = await ChannelDigest.all(fresh);
   if (reader) {
-    const read = fresh.filter((one) => chiefs.get(one.slug) === reader);
+    const read = fresh.filter((one) => leads.get(one.slug) === reader);
     ChannelDigest.markRead({ windows: read, reader, digests: written });
   }
   const sources: CardSources = {

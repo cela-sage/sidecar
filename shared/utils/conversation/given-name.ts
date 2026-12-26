@@ -57,6 +57,7 @@ const [short, plain, reserve] = [others(SHORT), others(PLAIN), others(RESERVE)];
 
 const POOLS: Record<Role, string[][]> = {
   EA: [plain, short, reserve],
+  PL: [short, plain, reserve],
   OA: [plain, short, reserve],
   DL: [MEMORABLE, short, plain, reserve],
   SL: [short, plain, reserve],
