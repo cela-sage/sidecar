@@ -27,7 +27,7 @@ export default route({ slug: Param, body: Body }, async ({ slug, body }): Promis
   const apply = () => {
     if (source.kind === "web") return { ...applyWebReview({ ...body, slug }), text: source.text };
     if (isStoredArtifact(source.path)) return applyStoredReview({ ...body, path: source.path, text: source.text });
-    return applyReviewChange({ ...body, format: source.format, text: source.text });
+    return applyReviewChange({ ...body, text: source.text });
   };
   const outcome = apply();
   if (!outcome.ok) throw createError({ statusCode: REFUSAL_STATUS[outcome.reason], statusMessage: outcome.reason });

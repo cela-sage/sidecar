@@ -2,7 +2,7 @@
 
 **Purpose:** conventions for working in Sidecar: the Nuxt app, its CLI, the Electron shell and the Claude Code mod that ship as one plugin.
 **Loads:** when you touch any file under `projects/Cela/sidecar`.
-**Never put here:** global behaviour goes to `~/.claude/CLAUDE.md` · code and TS style go to `~/.claude/on-demand/code-style.md` · the modes system goes to the mode plugin's own repo · the Cela product domain goes to `projects/Cela/CLAUDE.md`.
+**Never put here:** global behaviour goes to `~/.claude/CLAUDE.md` · code and TS style go to `~/.claude/on-demand/code-style.md` · the Cela product domain goes to `projects/Cela/CLAUDE.md`.
 
 GitHub `cela-sage/sidecar`.
 
@@ -10,7 +10,7 @@ GitHub `cela-sage/sidecar`.
 
 ## Naming · fires: on every user-facing string and new code
 
-The product, its CLI and its plugin are **Sidecar**, a proper noun that takes no article: never "the sidecar", and never "the Sidecar app" or "the Sidecar server" either, so a string says "Sidecar keeps the text" and "Sidecar's server". Lowercase `sidecar` is only the command, a path or an identifier. It is never "Mode": Mode is a separate plugin Sidecar only talks to through `mode forget` when a conversation is removed.
+The product, its CLI and its plugin are **Sidecar**, a proper noun that takes no article: never "the sidecar", and never "the Sidecar app" or "the Sidecar server" either, so a string says "Sidecar keeps the text" and "Sidecar's server". Lowercase `sidecar` is only the command, a path or an identifier.
 
 ## The app · fires: when code asks where Sidecar runs
 
@@ -33,7 +33,7 @@ Each of these has one way, so new code takes it, and a way that lacks something 
 | Refusing                                 | `throw new Refusal("why, as the user reads it")`                                                                                         | `lib/refusal.ts`                    |      |
 | A variable of the environment            | `Env.server.url`, and `Env.inherit({ … })` for a program started from here                                                               | `lib/env.ts`                        | yes  |
 | Git                                      | `Git.read(dir, "log", …)`, `Git.ask` where a refusal is an answer, `Git.shaOf(dir, ref)`, `Git.isClean(dir)`, `Git.readSync` in a script | `lib/git.ts`                        | yes  |
-| Any other program                        | its own module: `Host.run` for Claude Code, `Processes`, `Disk`, `Mac`, `NotebookPython`, `Mode`, which run it with `Command`            | `lib/claude.ts`, `lib/processes.ts` | yes  |
+| Any other program                        | its own module: `Host.run` for Claude Code, `Processes`, `Disk`, `Mac`, `NotebookPython`, which run it with `Command`                    | `lib/claude.ts`, `lib/processes.ts` | yes  |
 | Doing it again                           | `Pace.until` it is so, `Pace.kept(ms)`, `Pace.tries(ms)`, one `Pace.shared()` run                                                        | `lib/pace.ts`                       |      |
 | Hearing what happened, on the server     | `Events.follow(topics, (landed) => …)`, which hands back its stop                                                                        | `server/db/events.ts`               |      |
 | A conversation, on the server            | `sessionOf(key)`, `onlineKeys()`                                                                                                         | `server/utils/conversation/list`    |      |

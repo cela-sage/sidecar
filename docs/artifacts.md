@@ -3,14 +3,13 @@
 Every page in the artifacts folder lists in the Artifacts face, a `.html`, a `.md` or a `.ipynb` notebook, and
 each conversation shows the pages it wrote, read off `~/.claude/artifacts/session-<key>`, the list a
 conversation's writes are recorded in. A `.md` that list records under `~/.claude/jobs` is a job's scratch and
-never lists. A page that list records for the first time while Sidecar is running gets a toast that opens it. A page carries a comment layer, and a `.md` is commented in Sidecar,
-which keeps its threads in one trailing `<!-- rv:seed -->` comment, or in Sidecar's database for a
-`.md` outside the folder and for a notebook or an image anywhere. `sidecar comments <slug>` prints the threads
-and answers them, and picks up a page's Save from `~/Downloads` when Sidecar is not running.
+never lists. A page that list records for the first time while Sidecar is running gets a toast that opens it. All of them are commented in Sidecar,
+which keeps the threads in its database, and those of a `.md` in the folder in one trailing `<!-- rv:seed -->` comment
+of the file. `sidecar comments <slug>` prints the threads and answers them.
 
 An open artifact follows its file. Sidecar keeps one watch per open file and draws the page again when
 what it renders changes, putting the block that was at the top of the pane back where it was, so Claude
-rewriting a plan you are reading leaves you on the same paragraph. A comment written into a page's own seed,
+rewriting a plan you are reading leaves you on the same paragraph. A comment written into a `.md`,
 or a write Sidecar made itself, never reloads it.
 
 The list keeps one watch on the whole folder too, so `GET /api/artifacts` reads again only the files that

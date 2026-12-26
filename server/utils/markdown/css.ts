@@ -2,7 +2,6 @@ import { join } from "node:path";
 import { readTextSafe } from "../../../lib/file.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 
-// The house style every page artifact starts from, so a .md reads as one of them and follows its data-ds.
 const STYLESHEETS = ["themes.css", "doc-system.css"];
 const MARKDOWN_CSS = `blockquote{border-left:2px solid var(--border-strong);color:var(--muted);margin:0;padding-left:14px}
 img{max-width:100%}

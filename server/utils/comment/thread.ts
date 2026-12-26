@@ -1,5 +1,4 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { basename } from "node:path";
 import { stemOf } from "../../../lib/file.ts";
 import { isRecord, lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
@@ -16,9 +15,6 @@ interface Payload {
 }
 export type Doc = Payload & { threads: Thread[] };
 
-const SEED = /(<script type="application\/json" id="rv-seed">)([\s\S]*?)(<\/script>)/;
-
-const seedOf = (path: string): RegExp => (path.endsWith(".md") ? MD_SEED : SEED);
 const readPage = (path: string): string => readFileSync(path, "utf8").replace(/\r\n?/g, "\n");
 const asThreads = (value: unknown): Thread[] => {
   if (!Array.isArray(value)) return [];
@@ -40,7 +36,7 @@ const read = (path: string): Doc => {
     const stored = StoredComments.read(path, readPage(path));
     return { v: 1, slug: stemOf(path), ...stored, threads: asThreads(stored?.threads) };
   }
-  const found = seedOf(path).exec(readPage(path));
+  const found = MD_SEED.exec(readPage(path));
   if (!found) return { v: 1, slug: stemOf(path), threads: [] };
   const parsed = Json.of(found[2]);
   if (parsed && !isRecord(parsed))
@@ -66,49 +62,12 @@ const write = (path: string, doc: Doc): void => {
     if (hasLegacyBlock(text)) writeFileSync(path, withoutLegacyBlock(text));
     return;
   }
-  let body = pyJson({ value: doc, ascii: false });
-  if (path.endsWith(".md")) {
-    body = body.replaceAll("-->", "--\\u003e");
-    if (!MD_SEED.test(text)) return writeFileSync(path, `${text.replace(/\n+$/, "")}\n\n<!-- rv:seed\n${body}\n-->\n`);
-  } else if (!SEED.test(text)) {
-    throw new Refusal(`${basename(path)} carries no review layer. Run: artifact review ${stemOf(path)}`);
-  }
+  const body = pyJson({ value: doc, ascii: false }).replaceAll("-->", "--\\u003e");
+  if (!MD_SEED.test(text)) return writeFileSync(path, `${text.replace(/\n+$/, "")}\n\n<!-- rv:seed\n${body}\n-->\n`);
   writeFileSync(
     path,
-    text.replace(seedOf(path), (_, open: string, __, close: string) => open + body + close),
+    text.replace(MD_SEED, (_, open: string, __, close: string) => open + body + close),
   );
-};
-
-const byAt = (a: Thread, b: Thread): number => {
-  const [x, y] = [String(a.at || ""), String(b.at || "")];
-  return Number(x > y) - Number(x < y);
-};
-
-const merge = (a: Thread[], b: Thread[]): Thread[] => {
-  const out = new Map<unknown, Thread>();
-  for (const thread of [...a, ...b]) {
-    if (!isRecord(thread) || !thread.id) continue;
-    const prev = out.get(thread.id);
-    if (!prev) {
-      out.set(thread.id, { ...thread, replies: [...asThreads(thread.replies)] });
-      continue;
-    }
-    const win = String(thread.updated || "") >= String(prev.updated || "") ? thread : prev;
-    const seen = new Map<unknown, Thread>();
-    for (const reply of [...asThreads(prev.replies), ...asThreads(thread.replies)])
-      if (reply.id) seen.set(reply.id, reply);
-    out.set(thread.id, { ...win, replies: [...seen.values()].sort(byAt) });
-  }
-  return [...out.values()].sort(byAt);
-};
-
-const ingest = (path: string, incoming: Payload): [added: number, total: number] => {
-  const doc = read(path);
-  const before = doc.threads.length;
-  doc.threads = merge(doc.threads, asThreads(incoming.threads));
-  doc.updated = now();
-  write(path, doc);
-  return [doc.threads.length - before, doc.threads.length];
 };
 
 const render = (doc: Doc, slug: string): string => {
@@ -156,4 +115,4 @@ const reply = ({ path, n, body, resolve }: { path: string; n: string; body: stri
   return thread;
 };
 
-export const Threads = { ingest, read, render, reply, write };
+export const Threads = { read, render, reply, write };

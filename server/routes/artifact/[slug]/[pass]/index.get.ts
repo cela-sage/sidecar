@@ -1,13 +1,12 @@
 import type { ArtifactFormat } from "../../../../../shared/types/artifact";
 import type { ArtifactTask } from "../../../../../shared/types/workstream/state";
-import { readArtifact, stripReviewLayer } from "../../../../utils/artifact/page";
+import { readArtifact } from "../../../../utils/artifact/page";
 import { FramedPage } from "../../../../utils/frame";
 import { Markdown } from "../../../../utils/markdown";
 import { Notebooks } from "../../../../utils/notebook";
 import { Versions } from "../../../../utils/version/repo";
 
 interface Render {
-  ds?: string;
   runnable?: boolean;
   task?: ArtifactTask;
   text: string;
@@ -15,13 +14,13 @@ interface Render {
 }
 
 const RENDER: Record<Exclude<ArtifactFormat, "media">, (input: Render) => Promise<string> | string> = {
-  html: ({ text }) => stripReviewLayer(text),
-  md: ({ ds, task, text, title }) => Markdown.page({ ds, markdown: text, task, title }),
-  ipynb: ({ ds, runnable, text, title }) => {
+  html: ({ text }) => text,
+  md: ({ task, text, title }) => Markdown.page({ markdown: text, task, title }),
+  ipynb: ({ runnable, text, title }) => {
     const notebook = Notebooks.parse(text);
     if (!notebook)
       throw createError({ statusCode: 422, statusMessage: `'${title}' is not a notebook Sidecar can read` });
-    return Notebooks.render({ ds, notebook, runnable, title });
+    return Notebooks.render({ notebook, runnable, title });
   },
 };
 
@@ -45,12 +44,9 @@ export default defineEventHandler(async (event): Promise<string> => {
   if (typeof session !== "string" || !session || !at)
     return FramedPage.page(
       event,
-      await RENDER[source.format]({ ds: source.ds, runnable, task: source.task, text: source.text, title }),
+      await RENDER[source.format]({ runnable, task: source.task, text: source.text, title }),
     );
   const stored = await Versions.content({ key: session, path: source.path, turn: at });
   if (!stored.found) throw createError({ statusCode: 404, statusMessage: `no version t${at} of '${slug}'` });
-  return FramedPage.page(
-    event,
-    await RENDER[source.format]({ ds: source.ds, task: source.task, text: stored.content, title }),
-  );
+  return FramedPage.page(event, await RENDER[source.format]({ task: source.task, text: stored.content, title }));
 });

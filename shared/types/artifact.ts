@@ -10,8 +10,6 @@ export interface ArtifactMeta {
   title: string;
   description?: string;
   url?: string;
-  target?: string;
-  ds?: string;
   updated?: string;
   path: string;
   format: ArtifactFormat;
