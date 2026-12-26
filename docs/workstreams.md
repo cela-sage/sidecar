@@ -246,7 +246,7 @@ through `claude stop` and then `claude rm` on the job's own id, because the daem
 and the row goes once `claude agents` no longer lists it. Any other process still gets SIGTERM.
 
 Every session carries `presence`, `online` or `offline`, read from the registry's process in
-`server/utils/sessions/presence.ts`, with a job's pid covering the moment before its registry file is written. Put
+`server/utils/conversation/list/presence.ts`, with a job's pid covering the moment before its registry file is written. Put
 to sleep, in the row's menu and in the one in the chat's head, runs
 `POST /api/sessions/<key>/kill`, which is Let go's first half: `claude stop`, with the transcript, the job and the
 title staying. Wake up, in the same two menus and in the chat's head, runs
@@ -301,7 +301,7 @@ it, the tree keeps one row and a wake or an @name reaches the new job. A start t
 old job, and a job in worktree isolation or a conversation in a terminal is refused.
 
 The server follows the process, whichever command moved it, including one Claude Code adds later. Every 250 ms it compares
-the registry with `moving.json`, and a process on a new id with no move in flight is followed as a clear is, with no command
+the registry with the moves it holds in the database, and a process on a new id with no move in flight is followed as a clear is, with no command
 name in that path, which also catches a move made while the server restarted, and the transcript says what kind of move it
 was, since a branch names the session it forked from and a clear has no turn. The mod's clear report stays, because it sees
 a hop shorter than a poll and it is what earns a clear its note, so a clear made while the server is down gets its line and
@@ -411,10 +411,9 @@ every edit in Review.
 
 Claude's prose renders as everywhere else, with more in the chat, and leaves one blank line below every block, a
 paragraph, a list, a quote, a fence or a table, as the terminal does. It reads the way the terminal draws it too: a
-table is a full grid with a line around every cell and centred headers in `--border-strong`, and it scrolls inside itself
-when wide, and inline code is colored mono in `--primary-deep` with no box, where a fence keeps its box. These rules live
-in `prose.vue`, so they reach the chat, a post, a thread and a Markdown page. `@cela/design` makes every `p` inline with a
-block `::after`, so `prose.vue` makes its own paragraphs blocks, which is what lets their margin draw.
+table is Ink's `Table` and scrolls inside itself when wide, and inline code is mono in the text's own color with no box,
+where a fence keeps its box. These rules live
+in `app/components/markdown/message.vue`, so they reach the chat, a post and a thread.
 
 A note from a channel renders through the same `Prose`, in a bubble, with its two commands as small code below the words,
 scrolling on one line each. It is told from what a person typed by the row's origin: the server sends a note with
@@ -579,7 +578,7 @@ question or a permission, since an Enter there picks the first option and could 
 the route answers 409 with that reason, and the dock checks again right before it types. A dialog of the
 command's own left open, such as a login you detached from, still takes the keys, and Esc in the dock clears it.
 `/config`, `/mcp` and a few more draw their screen only without arguments. Claude Code flags none
-of these, so the list lives in `shared/utils/slash-command.ts` and the server stamps it on every list it serves, which a
+of these, so the list lives in `shared/utils/command.ts` and the server stamps it on every list it serves, which a
 session on an older mod reads too. A hand-kept list misses a command, and a screen opened in a background session holds
 every later message until someone presses Esc there, so when a command sent from Sidecar leaves its session at
 `dialog open` for 2 seconds, the dock opens on that session whatever the command was, and a toast says why. A command that only prints reads as a dialog while it mounts, which is why one look isn't enough. The chat draws a command as Claude Code does, `❯ /compact` with what the command
@@ -591,7 +590,7 @@ That menu is the union of Claude Code's commands and Sidecar's own, in the promp
 Contributor's field and the channel's composer. Sidecar's exist only here and are never registered with Claude Code,
 so a terminal does not list them, and their rows read `sidecar`. A name Claude Code lists or answers to stays Claude
 Code's: its row wins and Sidecar's is dropped. `SlashCommand.menu` builds the list
-and `SlashCommand.sidecarOf` tells a typed command apart, both in `shared/utils/slash-command.ts`.
+and `SlashCommand.sidecarOf` tells a typed command apart, both in `shared/utils/command.ts`.
 
 `/spawn [opus|sl] <prompt>` starts an agent through `POST /api/spawn`, `{ text, slug?, project? }`, in the workstream you
 are in, the channel's or the one the conversation in front belongs to. It is an Individual Contributor on its seat's
@@ -616,7 +615,7 @@ channel's composer it takes an `@name`, as `/offline` does. It has no undo, beca
 
 Rewind and Edit sit in the foot of each of your messages beside Copy, on hover and on focus, and ask once before they
 act. The engine has no rewind a session can call, so `POST /api/sessions/<key>/rewind` with `{ id }`, the message's
-transcript record, goes through `server/utils/sessions/rewind.ts`: it stops the agent when it is online, copies the
+transcript record, goes through `server/utils/conversation/process/rewind.ts`: it stops the agent when it is online, copies the
 transcript from the message's parent record onward to `~/.claude/sidecar/rewinds/<key>/<time>.jsonl`, cuts the file there,
 appends the last title records again and wakes the agent if it was online, on the same key. The turns after the message
 are gone from the agent and from the view, which reloads from zero on `conversation.rewound`. Files the agent changed stay
@@ -667,7 +666,7 @@ the compaction kept alone, so its second figure is lower than the meter's. Click
 its transcript row, as markdown, through `GET /api/sessions/:key/summary?row=<uuid>`, with `row` the id of that row.
 
 A message to a conversation the tree knows but no process runs wakes it first. `deliver` in
-`server/utils/sessions/inbox.ts` restarts a background job with `claude respawn <job>`, or resumes a key no job holds with
+`server/utils/conversation/reach/inbox.ts` restarts a background job with `claude respawn <job>`, or resumes a key no job holds with
 `claude --bg --resume <id>`, from its own folder and with every inherited `CLAUDE*` variable dropped, and waits up to 15
 seconds for its inbox. A frame never reaches Claude raw, because a message that beats the mod's hooks reaches Claude as
 another session's, so every delivery, a second post during a wake included, waits until the mod has reported since its
@@ -794,7 +793,7 @@ Nothing continues on its own.
 ## Recently blocked
 
 The first tab of the rules panel, and a row above Rules in the Mode pick, lists what auto mode refused in every session, newest
-first. The `PermissionDenied` hook reports each block and the server keeps the list in `blocked.json` in Sidecar's home, so it
+first. The `PermissionDenied` hook reports each block and the server keeps the list in the database, so it
 outlasts a resume and a restart, which the terminal's own list does not. A row is the model's description, the whole command, the
 reason as the terminal writes it, the conversation and the time. Approve writes the terminal's words into that conversation and
 starts the turn that retries the command. When the conversation is working the mod holds the retry until that turn ends, and the
@@ -886,7 +885,7 @@ until it restarts.
 The faces row also shows what the conversation has cost so far. Every turn's cost comes from its transcript, each message's
 usage at the list price of its model with its sub agents, so an old turn, an offline conversation and a turn still running all
 have one. It matched Claude Code's own ledger to the cent on real turns. A model in no family of the list in
-`server/utils/sessions/prices.ts` costs nothing, and a newer model of a known family costs what that family's newest does until
+`server/utils/usage/price.ts` costs nothing, and a newer model of a known family costs what that family's newest does until
 the list learns it, so a new model means one line there. The Worked line's tip says so with `priced as Fable 5.2` for such a turn.
 A press on a board item's mark offers Todo, In progress and Done. It changes the status field of the real task in
 `~/.claude/tasks/<session id>/<id>.json`, atomically and under Claude Code's own lock on that task, through a route only the page
@@ -913,7 +912,7 @@ replies, mouse reports, arrows, Tab, a bare Enter and ctrl-c, so the model gets 
 `[The user typed into this command, so the rest of its output is held back.]`, and the rest stays in the page until you reload.
 The text comes from a headless terminal reading the normal buffer, so a full-screen program leaves only what printed around it.
 Past `bashOutputMaxChars` the model gets the first 2000 characters and a path in the conversation's `tool-results` folder. The
-tab stays out of the dock and `events.jsonl`, and `shell-runs.json` in Sidecar's home holds the command and the state and
+tab stays out of the dock and the event log, and the database holds the command and the state and
 never the output, so a row can say Sidecar restarted while it ran.
 
 The whole command is always in front of you. A shell block wraps instead of scrolling, a block past 12 rows sleeps until you
@@ -980,7 +979,7 @@ Each run is a tab in the dock's Run tool, one per configuration, running `$SHELL
 folder. Restart waits for the old run to end, so a dev server's port is free again, and keeps the tab, which starts
 clean. Stop sends Ctrl+C to the run's process group, and after three seconds kills everything still on its terminal. A run that ends keeps its tab
 and its screen, marked passed, stopped or failed. No prompt comes back and keys go nowhere, so its last line says
-`Process finished with exit code 0`, or the signal that killed it, which counts as failed, and the cursor goes away. A failed one's lines stay out of `events.jsonl`, because a prompt can echo a pasted secret. It shows the lines that name the failure under its
+`Process finished with exit code 0`, or the signal that killed it, which counts as failed, and the cursor goes away. A failed one's lines stay out of the event log, because a prompt can echo a pasted secret. It shows the lines that name the failure under its
 screen, or its last 15 lines when none does, and Send to Claude adds them to the prompt of the conversation in
 front as a block labelled with the run.
 
@@ -1238,7 +1237,7 @@ offline line, one that comes back gets an online line, one whose conversation is
 place of the offline one, and the workstream moving to archived or back out of it gets an
 archive or a restore line naming who moved it. A join line names who spawned the agent, read
 from `session.spawned`, which Sidecar records when it starts a conversation for you and anything else records by
-importing `Spawns` from `server/utils/sessions/spawns.ts` and calling `Spawns.record({ key, by })`.
+importing `Spawns` from `server/utils/conversation/process/spawn.ts` and calling `Spawns.record({ key, by })`.
 
 A ticket has no channel, because it lives on the board and its team's channel is where it is talked about. Every
 channel verb, every channel route and `/spawn` on a ticket is refused with the channel to use, the team's, or the
@@ -1309,7 +1308,7 @@ members and `@user`. A mention inside backticks or a code fence is only the word
 `@cela/design`, is no mention either.
 A channel's DMs are the relays between two of its members, which `sendToInbox` records as `relay.sent` whenever its
 caller passes the sending conversation as `from`, and a channel's own deliveries are its posts, not DMs. The channel
-folds them into its own file as it catches up, reading `events.jsonl` only from the offset it stopped at last time,
+folds them into its own file as it catches up, reading the event log only from the offset it stopped at last time,
 kept in `channels/<slug>.offset`, so a read costs what is new and the DMs outlive the log. An archived channel refuses
 posts.
 
