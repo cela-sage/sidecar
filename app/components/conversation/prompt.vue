@@ -1,12 +1,10 @@
 <script lang="ts" setup>
 import { AgentAvatar } from "@cela/design";
 import { useElementVisibility } from "@vueuse/core";
-import type { WritableComputedRef } from "vue";
 import type { ComposerInput } from "~/types/composer";
 import type { MentionSign } from "~/utils/mentions";
 import type { StackCard } from "~/utils/notice/card/kind";
 import type { AgentTalk } from "~/composables/conversation/talk";
-import type { PromptPanel } from "~/stores/command/forms";
 import { TicketBoard } from "~/utils/ticket/board";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import { useAskerDraft } from "~/composables/notice/asker";
@@ -59,19 +57,7 @@ const project = computed(
 );
 const tickets = computed(() => (project.value ? TicketBoard.ticketsOf(sidecar.catalogue, project.value) : []));
 
-const panel = ref<PromptPanel>();
-// One at a time, the list for what is typed included, since two of them push the prompt out of a small window.
-const isShown = (name: PromptPanel): WritableComputedRef<boolean> =>
-  computed({
-    get: () => panel.value === name,
-    set: (open) => {
-      if (open) input.value?.dismiss();
-      if (open || panel.value === name) panel.value = open ? name : undefined;
-    },
-  });
-const closePanel = (): void => {
-  panel.value = undefined;
-};
+const { close: closePanel, isAnyOpen, isShown } = usePromptPanels(() => input.value?.dismiss());
 const isContextOpen = isShown("context");
 const isModeOpen = isShown("mode");
 const isModelOpen = isShown("model");
@@ -143,7 +129,7 @@ const leave = (): void => {
 
 // One press closes one thing, so what the panel took goes no further.
 const onEscape = (event: KeyboardEvent): void => {
-  if (panel.value) {
+  if (isAnyOpen.value) {
     event.stopPropagation();
     closePanel();
   } else if (isToAsker.value) waiting.writingTo = undefined;
@@ -168,7 +154,7 @@ watch(
   () => void nextTick(() => input.value?.focusEnd()),
 );
 const settle = (): void => {
-  if (!isQuiet && !panel.value) input.value?.focusEnd();
+  if (!isQuiet && !isAnyOpen.value) input.value?.focusEnd();
 };
 watch([key, () => asked?.id], () => void nextTick(settle));
 onMounted(settle);
