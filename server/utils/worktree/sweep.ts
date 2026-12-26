@@ -34,20 +34,25 @@ const around = (): Around => {
   };
 };
 
+const vanished = async (tree: AgentWorktree): Promise<void> => {
+  WorktreeBook.put({ ...tree, phase: "gone" });
+  await WorktreeAsk.gone(tree.path);
+};
+
 const held = async (tree: AgentWorktree, { isLeft }: Around): Promise<void> => {
-  if (!existsSync(tree.path)) return WorktreeBook.put({ ...tree, phase: "gone" });
+  if (!existsSync(tree.path)) return vanished(tree);
   if (isLeft(tree)) WorktreeBook.put({ ...tree, phase: "left" });
 };
 
 const left = async (tree: AgentWorktree): Promise<void> => {
   const { path } = tree;
-  if (!existsSync(path)) return WorktreeBook.put({ ...tree, phase: "gone" });
+  if (!existsSync(path)) return vanished(tree);
   if (!(await Git.isClean(path))) return WorktreeAsk.about({ ...tree, over: `${tree.by}'s job is over` });
   if (!tries.take(path)) return;
   const landing = await removeWorktree(tree);
   if (landing.phase !== "done") return console.error(`[worktree] keeps ${path}: ${landing.intro ?? landing.title}`);
   console.info(`[worktree] removed ${path}, since the job of ${tree.by} is over`);
-  WorktreeBook.put({ ...tree, phase: "gone" });
+  await vanished(tree);
 };
 
 // A ticket sent back is built again on its branch, so the branch waits for the ticket to be archived too.

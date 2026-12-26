@@ -1130,6 +1130,12 @@ offline, never forced. One with uncommitted changes stays, and is asked about to
 branch, here or as last fetched from origin, holds its work, a squash merge included. A worktree or a branch no agent of
 Sidecar's made is never touched, nor one a conversation in the user's terminal works in.
 
+What Sidecar notices reaches the user as Chief of Staff writing first (`server/utils/issue/raise.ts`). `Issues.raise` hands the
+project's Chief of Staff one note with the facts and the id its card takes, wakes it if it sleeps, and does not raise the same
+thing again until `Issues.over` says that nothing is wrong any more, a restart included. A card still open then closes by itself
+and says why, and a press on it goes to what raised it (`server/utils/issue/answer.ts`). Chief of Staff may not end its turn
+without a message about it, and its chat does not draw the note, which the Verbose detail shows.
+
 What nobody committed is the user's to decide (`server/utils/worktree/ask.ts`). The project's Chief of Staff gets one note,
 with the files and an id, looks at the change, and asks the user once on a card with that id and two answers, "Keep it" and
 "Throw it away". On "Keep it" Chief of Staff commits the change, so the folder goes and the branch keeps the work. On "Throw
@@ -1434,7 +1440,7 @@ it was opened. Reduced motion keeps the fade and drops the scale.
 An `@user` reaches you in Chief of Staff's chat and in its count, and its own channel says Needs you.
 
 With another app in front, the Mac notifies you of what is done or needs you: a card that joins Chief of Staff's chat, a
-ticket that comes up for your sign-off, and the end of a turn you asked for in Sidecar. Its title is who speaks and its body
+ticket that comes up for your sign-off, the end of a turn you asked for in Sidecar, and what Chief of Staff writes first. Its title is who speaks and its body
 is what they say, and a click opens that thread, ticket or chat. An agent that asks as it stops is told once, by its card.
 Any other message waits in the sidebar with its dot, and Mac notifications in Settings turns them off.
 

@@ -3,7 +3,7 @@ import { Documents } from "../../db/documents.ts";
 
 const KIND = "asked";
 
-/** When the user last wrote to a conversation from Sidecar and has not been told of an answer. */
+/** Since when the user waits for a conversation's words and has not been told of any: they wrote to it, or it writes first. */
 export const ChatAsked = {
   at: (key: string): number | undefined => Documents.get({ kind: KIND, key, schema: z.number() }),
   drop: (key: string): void => void Documents.drop(KIND, key),

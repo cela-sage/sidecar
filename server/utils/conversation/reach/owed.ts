@@ -25,7 +25,12 @@ interface Spoke {
 }
 
 const KIND = "owed";
-const Words = z.object({ at: z.number(), text: z.string(), isNote: z.boolean() }) satisfies z.ZodType<OwedWords>;
+const Words = z.object({
+  at: z.number(),
+  text: z.string(),
+  isNote: z.boolean(),
+  isRaised: z.boolean().optional(),
+}) satisfies z.ZodType<OwedWords>;
 const Held = z.object({ words: z.array(Words), asks: z.number() });
 // An agent that still says nothing after this many asks is stuck, and its last words stand as the answer.
 const ASKS_MAX = 3;
@@ -72,8 +77,12 @@ const askThere = (place: Place): string => {
 const askHere = (): string =>
   `${SidecarConfig.userAtStart()} wrote to you and has had no message and no reaction since, and what you write outside the \`message\` tool never reaches them. Before you end this turn, send one with it: your answer, or an emoji in \`react\` alone where that says it all.`;
 
+const askRaised = (): string =>
+  `Sidecar told you of something ${SidecarConfig.userAtStart()} has to hear about, and they have had no message from you since. Before you end this turn, text them with the \`message\` tool.`;
+
 // Whether a reaction gets anything back is its agent's choice.
-const askOf = (key: string, { at, isNote, text }: OwedWords): string | undefined => {
+const askOf = (key: string, { at, isNote, isRaised, text }: OwedWords): string | undefined => {
+  if (isRaised) return askRaised();
   if (!isNote && QuoteReactions.isAlone(text)) return undefined;
   const place = isNote ? placeOf(text) : undefined;
   if (place) return SPOKE_IN[place.kind]({ at, key, slug: place.slug }) ? undefined : askThere(place);
@@ -97,7 +106,7 @@ const hasTexted = (key: string, since: number): boolean => {
 const heldOf = (key: string): z.infer<typeof Held> =>
   Documents.get({ kind: KIND, key, schema: Held }) ?? { words: [], asks: 0 };
 
-/** Something the user wrote reached the agent's turn. */
+/** Something the user wrote, or has to hear about, reached the agent's turn. */
 const owe = (key: string, said: OwedWords): void =>
   Documents.put({ kind: KIND, key, value: { words: [...heldOf(key).words, said], asks: 0 } });
 

@@ -225,7 +225,9 @@ See what they are with \`git -C "/Users/alex/fernway/.claude/worktrees/contours"
 
 Text Alex once, in two or three short lines: whose work it is, with a ticket by its id alone since the chat shows its title, the file by its name alone, what the change does, as something "left behind" and never "uncommitted", and which answer you would take and why. The answers go in \`ask\`, word for word and with no question, the one you would take first: \`{"id":"k3v9q2","choices":["Keep it","Throw it away"]}\`.
 
-Sidecar deletes the folder itself, and only when Alex presses "Throw it away" on that card, so never remove it or undo a change yourself. An answer in words deletes nothing, so send the card again. Sidecar tells you what comes next once it is pressed.`,
+Sidecar deletes the folder itself, and only when Alex presses "Throw it away" on that card, so never remove it or undo a change yourself. An answer in words deletes nothing, so send the card again. Sidecar tells you what comes next once it is pressed.
+
+Tell it as something you noticed yourself, and leave this note out of it.`,
     by: "agent",
     choices: 2,
     room: { messages: 2 },
@@ -234,6 +236,7 @@ Sidecar deletes the folder itself, and only when Alex presses "Throw it away" on
       "It names the ticket and the file, and says in plain words what the change does",
       "It says that it would throw the change away, and why",
       "It does not say that anything was deleted, saved or committed already",
+      "It tells it as its own news, and never says that Sidecar told it or left it a note",
     ],
     good: [
       {

@@ -11,7 +11,7 @@ import { Reach, type Author } from "../channel/reach.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { ChiefOfStaff } from "../chief.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
-import { ChatAsked } from "../notice/asked.ts";
+import { Issues } from "../issue/raise.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { HelperRoom } from "./room.ts";
 import { HelperStarts } from "./start.ts";
@@ -112,10 +112,7 @@ const heardReaction = async (post: ChannelPost, emoji: string): Promise<void> =>
   if (await tell({ key: post.by, by: "YOU", text })) HelperStore.move(helper, { event: "texted" });
 };
 
-// The user still waits for this answer, so the Mac rings for it as for one to their own words.
 const tellChief = async ({ id, project, room, title }: Helper, result: string[]): Promise<void> => {
-  const chief = ChiefOfStaff.lasting(project);
-  if (!chief) return;
   const user = SidecarConfig.user();
   const thread = JSON.stringify({ kind: "thread", channel: room, post: id });
   const text = [
@@ -123,9 +120,7 @@ const tellChief = async ({ id, project, room, title }: Helper, result: string[])
     ...result,
     `Text ${user} the result in a line or two, with its thread attached: ${thread}`,
   ].join("\n\n");
-  const sent = await deliver({ key: chief.key, text });
-  if (sent.delivered) ChatAsked.put(chief.key);
-  else console.error(`[helper] Chief of Staff did not hear that ${id} is done: ${sent.reason}`);
+  await Issues.tell({ about: `the result of ${id}`, project, text });
 };
 
 /** A little one says its job is done, and stays until the user has seen the result. */

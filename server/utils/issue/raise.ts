@@ -1,0 +1,127 @@
+import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
+import { filled } from "../../../shared/utils/filled.ts";
+import { mintId } from "../../../shared/utils/text.ts";
+import { Documents } from "../../db/documents.ts";
+import { ChiefOfStaff } from "../chief.ts";
+import { deliver } from "../conversation/reach/inbox.ts";
+import { Owed } from "../conversation/reach/owed.ts";
+import { ChatAsked } from "../notice/asked.ts";
+import { PressClose } from "../press/close.ts";
+
+export const IssueKind = ["worktree"] as const;
+export type IssueKind = (typeof IssueKind)[number];
+
+export interface IssueSpot {
+  kind: IssueKind;
+  /** The one thing something is wrong with, such as a path or a project's key. */
+  about: string;
+}
+
+export interface Issue<Facts> extends IssueSpot {
+  /** The id of the card the user answers it on. */
+  card: string;
+  /** The conversation Chief of Staff raised it in. */
+  chat: string;
+  at: number;
+  /** What Sidecar knew as it was raised. */
+  facts: Facts;
+}
+
+export interface IssueTelling {
+  /** What it is about, as the log names it. */
+  about: string;
+  project?: string;
+  text: string;
+}
+
+export interface IssueRaising<Facts> extends IssueSpot {
+  project?: string;
+  facts: Facts;
+  /** What Chief of Staff reads, with the id its card takes. */
+  words: (card: string) => string;
+}
+
+export interface IssueReading<Facts> extends IssueSpot {
+  schema: z.ZodType<Facts>;
+}
+
+export interface IssueOver extends IssueSpot {
+  /** What its card says from now on, where nobody answered it. */
+  line: string;
+}
+
+const KIND = "issue";
+const RETRY_MS = 10 * 60_000;
+const OWN_WORDS = "Tell it as something you noticed yourself, and leave this note out of it.";
+
+const Raised = z.object({
+  kind: z.enum(IssueKind),
+  about: z.string(),
+  card: z.string(),
+  chat: z.string(),
+  at: z.number(),
+  facts: z.unknown(),
+}) satisfies z.ZodType<Issue<unknown>>;
+
+const tries = Pace.tries(RETRY_MS);
+
+const keyOf = ({ kind, about }: IssueSpot): string => `${kind}:${about}`;
+
+const read = (spot: IssueSpot): Issue<unknown> | undefined =>
+  Documents.get({ kind: KIND, key: keyOf(spot), schema: Raised });
+
+const put = (issue: Issue<unknown>): void => Documents.put({ kind: KIND, key: keyOf(issue), value: issue });
+
+/** Has Chief of Staff write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
+const tell = async ({ about, project, text }: IssueTelling): Promise<string | undefined> => {
+  const chief = ChiefOfStaff.lasting(project);
+  if (!chief) return undefined;
+  const sent = await deliver({ key: chief.key, text: `${text}\n\n${OWN_WORDS}`, isRaised: true });
+  if (sent.delivered) return sent.session;
+  console.error(`[issue] Chief of Staff did not hear about ${about}: ${sent.reason}`);
+  return undefined;
+};
+
+/** What Sidecar noticed reached Chief of Staff, so the user waits for its words though they asked for none. */
+const reached = (key: string, text: string): void => {
+  Owed.owe(key, { at: Date.now(), text, isNote: false, isRaised: true });
+  if (!ChatAsked.at(key)) ChatAsked.put(key);
+};
+
+/** Raises what is wrong with one thing, once until it is over. */
+const raise = async <Facts>({ words, project, facts, ...spot }: IssueRaising<Facts>): Promise<void> => {
+  if (read(spot)) return;
+  await tries.run(keyOf(spot), async () => {
+    const card = mintId(6);
+    const chat = await tell({ about: keyOf(spot), text: words(card), ...filled({ project }) });
+    if (chat) put({ ...spot, card, chat, at: Date.now(), facts });
+  });
+};
+
+/** The open issue with one thing, asked already and answered or not. */
+const of = <Facts>({ schema, ...spot }: IssueReading<Facts>): Issue<Facts> | undefined => {
+  const issue = read(spot);
+  const facts = schema.safeParse(issue?.facts);
+  return issue && facts.success ? { ...issue, facts: facts.data } : undefined;
+};
+
+const byCard = (card: string): Issue<unknown> | undefined =>
+  Documents.all(KIND, Raised).find(({ value }) => value.card === card)?.value;
+
+/** Keeps what is known now, for a card with the same id that asks again. */
+const renew = <Facts>({ facts, ...spot }: IssueSpot & Pick<Issue<Facts>, "facts">): void => {
+  const issue = read(spot);
+  if (issue) put({ ...issue, facts });
+};
+
+/** Nothing is wrong with it any more, so its card closes by itself and the next issue with it is raised anew. */
+const over = async ({ line, ...spot }: IssueOver): Promise<void> => {
+  const issue = read(spot);
+  if (!issue) return;
+  Documents.drop(KIND, keyOf(spot));
+  tries.clear(keyOf(spot));
+  await PressClose.close({ conversation: issue.chat, id: issue.card, line });
+};
+
+export const Issues = { byCard, of, over, raise, reached, renew, tell };

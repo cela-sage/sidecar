@@ -4,14 +4,12 @@ import { isEqual } from "es-toolkit";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Git } from "../../../lib/git.ts";
-import { Pace } from "../../../lib/pace.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { andList, mintId, plural } from "../../../shared/utils/text.ts";
-import { Documents } from "../../db/documents.ts";
-import { ChiefOfStaff } from "../chief.ts";
-import { deliver } from "../conversation/reach/inbox.ts";
+import { andList, plural } from "../../../shared/utils/text.ts";
 import { Status } from "../git/change/status.ts";
+import type { IssueAnswer, IssueAnswered } from "../issue/answer.ts";
+import { Issues, type IssueSpot } from "../issue/raise.ts";
 import { removeWorktree } from "./removal.ts";
 
 export interface UnsavedTree {
@@ -23,20 +21,7 @@ export interface UnsavedTree {
   over: string;
 }
 
-export interface WorktreeAnswer {
-  id: string;
-  pick: string;
-}
-
-export interface WorktreeAnswered {
-  /** What the card says once it is pressed. */
-  line: string;
-  /** What Chief of Staff hears of it. */
-  told: string;
-}
-
 const Asked = z.object({
-  id: z.string(),
   path: z.string(),
   base: z.string(),
   branch: z.string().optional(),
@@ -46,15 +31,13 @@ const Asked = z.object({
 });
 type Asked = z.infer<typeof Asked>;
 
-const KIND = "worktree-ask";
 const KEEP = "Keep it";
 const DROP = "Throw it away";
-const RETRY_MS = 10 * 60_000;
 const FILES_SHOWN = 3;
 
-const tries = Pace.tries(RETRY_MS);
+const spotOf = (path: string): IssueSpot => ({ kind: "worktree", about: path });
 
-const put = (asked: Asked): void => Documents.put({ kind: KIND, key: asked.path, value: asked });
+const askedOf = (path: string): Asked | undefined => Issues.of({ ...spotOf(path), schema: Asked })?.facts;
 
 const filesIn = async (path: string): Promise<string[]> => {
   const raw = await Git.read(path, "status", "--porcelain=v2", "-z", "--untracked-files=all");
@@ -68,10 +51,7 @@ const looked = async (path: string): Promise<Pick<Asked, "at" | "files">> => {
 };
 
 // A ticket sent back can build in a new folder at the same path, which nobody was asked about.
-const isAsked = (path: string): boolean => {
-  const asked = Documents.get({ kind: KIND, key: path, schema: Asked });
-  return !!asked && statSync(path).birthtimeMs <= Date.parse(asked.at);
-};
+const isAnother = ({ at, path }: Asked): boolean => statSync(path).birthtimeMs > Date.parse(at);
 
 /** Whether what lies there now is not what the user was asked about, by name or by a later write. */
 const hasChanged = async ({ at, files, path }: Asked): Promise<boolean> => {
@@ -80,7 +60,7 @@ const hasChanged = async ({ at, files, path }: Asked): Promise<boolean> => {
   return !isEqual(await filesIn(path), files) || files.some(isLater);
 };
 
-const cardWords = ({ id }: Asked): string => {
+const cardWords = (id: string): string => {
   const user = SidecarConfig.user();
   const ask = JSON.stringify({ id, choices: [KEEP, DROP] });
   return [
@@ -89,29 +69,27 @@ const cardWords = ({ id }: Asked): string => {
   ].join("\n\n");
 };
 
-const unsavedWords = (asked: Asked, over: string): string => {
-  const { files, path } = asked;
+const unsavedWords = ({ files, path }: Asked, over: string): string => {
   const shown = files.slice(0, FILES_SHOWN).map((file) => `\`${file}\``);
   const more = files.length - shown.length;
   const where = andList([...shown, ...(more > 0 ? [plural(more, "other file")] : [])]);
   return [
     `${over}, and its git worktree ${path} still holds changes nobody committed, in ${where}. Sidecar removes a worktree once its job ends, and never one with such changes.`,
     `See what they are with \`git -C "${path}" status --short\` and \`git -C "${path}" diff HEAD\`.`,
-    cardWords(asked),
   ].join("\n\n");
 };
 
+/** Nothing is left there to ask about. */
+const gone = (path: string): Promise<void> => Issues.over({ ...spotOf(path), line: "Settled, the folder is gone" });
+
 /** Has the project's Chief of Staff ask the user, once, what becomes of changes nobody committed. */
 const about = async ({ over, path, base, branch, project }: UnsavedTree): Promise<void> => {
-  if (isAsked(path)) return;
-  await tries.run(path, async () => {
-    const chief = ChiefOfStaff.lasting(project);
-    if (!chief) return;
-    const asked = { id: mintId(6), path, base, ...filled({ branch }), ...(await looked(path)) };
-    const sent = await deliver({ key: chief.key, text: unsavedWords(asked, over) });
-    if (sent.delivered) put(asked);
-    else console.error(`[worktree] Chief of Staff did not hear about ${path}: ${sent.reason}`);
-  });
+  const before = askedOf(path);
+  if (before && !isAnother(before)) return;
+  if (before) await gone(path);
+  const facts = { path, base, ...filled({ branch }), ...(await looked(path)) };
+  const words = (card: string): string => [unsavedWords(facts, over), cardWords(card)].join("\n\n");
+  await Issues.raise({ ...spotOf(path), ...filled({ project }), facts, words });
 };
 
 const kept = ({ branch, path }: Asked): string => {
@@ -120,14 +98,13 @@ const kept = ({ branch, path }: Asked): string => {
   return `${user} pressed "${KEEP}" for ${path}. Commit the changes now: \`${place}git -C "${path}" add -A && git -C "${path}" commit -m "<what they do>"\`. Sidecar then removes the folder, and ${branch ? `the branch ${branch}` : "that branch"} keeps the work. Then text ${user} in one line where it is.`;
 };
 
-const dropped = async (asked: Asked): Promise<WorktreeAnswered> => {
+const dropped = async (asked: Asked, card: string): Promise<IssueAnswered> => {
   const { base, branch, path } = asked;
   const user = SidecarConfig.user();
   if (existsSync(path) && (await hasChanged(asked))) {
-    const now = { ...asked, ...(await looked(path)) };
-    put(now);
+    Issues.renew({ ...spotOf(path), facts: { ...asked, ...(await looked(path)) } });
     const told = `${user} pressed "${DROP}" for ${path}, but what lies there changed since you asked, so nothing was deleted. Look again with \`git -C "${path}" status --short\`, and where something is still uncommitted, ask again.`;
-    return { line: "Nothing was deleted, because it changed since", told: `${told}\n\n${cardWords(now)}` };
+    return { line: "Nothing was deleted, because it changed since", told: `${told}\n\n${cardWords(card)}` };
   }
   if (existsSync(path)) {
     const landing = await removeWorktree({ base, path, isDiscarded: true });
@@ -140,12 +117,12 @@ const dropped = async (asked: Asked): Promise<WorktreeAnswered> => {
   return { line: DROP, told };
 };
 
-/** Does what the user pressed on the card Chief of Staff was given this id for. Any other card, or another answer, is Chief of Staff's own. */
-const answer = async ({ id, pick }: WorktreeAnswer): Promise<WorktreeAnswered | undefined> => {
-  const asked = Documents.all(KIND, Asked).find(({ value }) => value.id === id)?.value;
-  if (!asked) return undefined;
-  if (pick === DROP) return dropped(asked);
-  return pick === KEEP ? { line: KEEP, told: kept(asked) } : undefined;
+const answer = async ({ about: path, pick }: IssueAnswer): Promise<IssueAnswered | undefined> => {
+  const issue = Issues.of({ ...spotOf(path), schema: Asked });
+  if (!issue) return undefined;
+  const { card, facts } = issue;
+  if (pick === DROP) return dropped(facts, card);
+  return pick === KEEP ? { line: KEEP, told: kept(facts) } : undefined;
 };
 
-export const WorktreeAsk = { about, answer };
+export const WorktreeAsk = { about, answer, gone };
