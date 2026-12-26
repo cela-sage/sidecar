@@ -16,7 +16,7 @@ export const $lead = defineStore(() => {
     const lead = front.project?.lead;
     return { name: lead?.name ?? ROLE_NAME.PL, color: projectColorOf(lead) };
   });
-  const face = computed(() => faceOf({ ...look.value, role: "PL" }));
+  const face = computed(() => projectLeadFace(front.project?.lead));
 
   const firstStatus = computed(() => {
     const first = saved.chat.firsts[project.value];
