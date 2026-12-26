@@ -20,6 +20,7 @@ export const useDockTerminal = ({
   isReadOnly = false,
 }: DockTerminalOptions): { term: ShallowRef<Terminal | undefined> } => {
   const dock = $dock();
+  const { theme } = useTheme();
   const term = shallowRef<Terminal>();
   const fit = new FitAddon();
 
@@ -33,6 +34,10 @@ export const useDockTerminal = ({
     if (!isReadOnly && !dock.isQuiet) term.value?.focus();
   };
 
+  const paint = (): void => {
+    if (term.value && host.value) term.value.options.theme = TerminalPage.themeOf(host.value);
+  };
+
   onMounted(() => {
     const el = host.value;
     if (!el) return;
@@ -43,6 +48,7 @@ export const useDockTerminal = ({
       fontFamily: getComputedStyle(el).fontFamily,
       fontSize: 12,
       macOptionIsMeta: true,
+      minimumContrastRatio: 4.5,
       theme: TerminalPage.themeOf(el),
     });
     next.loadAddon(fit);
@@ -62,6 +68,8 @@ export const useDockTerminal = ({
     settle();
     focus();
   });
+
+  watch(theme, paint);
 
   useResizeObserver(host, useDebounceFn(settle, 80));
 

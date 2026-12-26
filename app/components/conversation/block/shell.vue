@@ -16,6 +16,7 @@ const FOOT = {
 const copyText = useCopy();
 const links = useLinks();
 const { draft } = $composer();
+const { theme } = useTheme();
 const shell = $shell();
 const actFailure = ref<string>();
 
@@ -64,6 +65,7 @@ watch(
     }
     terminal.value = ShellTerminals.of(now);
     terminal.value?.fit();
+    terminal.value?.paint();
   },
   { flush: "post", immediate: true },
 );
@@ -89,6 +91,8 @@ watch(
   },
   { immediate: true },
 );
+
+watch(theme, () => terminal.value?.paint());
 
 useResizeObserver(
   paneHost,

@@ -13,6 +13,7 @@ export interface ShellTerminal {
   isEnded: Ref<boolean>;
   focus: () => void;
   fit: () => void;
+  paint: () => void;
   text: () => string;
 }
 
@@ -61,6 +62,7 @@ const open = ({ id, tab, isReattach, onLeft }: ShellOpening, parent: HTMLElement
     fontSize: FONT_SIZE,
     lineHeight: LINE_HEIGHT,
     macOptionIsMeta: true,
+    minimumContrastRatio: 4.5,
     rows: ROWS,
     theme: TerminalPage.themeOf(parent, "canvas"),
   });
@@ -123,6 +125,9 @@ const open = ({ id, tab, isReattach, onLeft }: ShellOpening, parent: HTMLElement
     isEnded,
     focus: () => term.focus(),
     fit,
+    paint: () => {
+      term.options.theme = TerminalPage.themeOf(host, "canvas");
+    },
     text: () => textOf(term),
   };
   kept.set(id, one);

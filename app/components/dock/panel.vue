@@ -68,7 +68,6 @@ useShortcuts({
       <section
         class="dock"
         data-region="dock"
-        data-theme="dark"
         :aria-label="`${NAMES[dock.tool]}, ${front.name}`"
         :style="{ height: `${dock.height}px` }"
       >
