@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.366.0
+
+### Added
+
+- Chief of Staff introduces a new project's lead in the logo's color, and your setup talk stays with Chief of Staff under ⌘K ([#141](../../pull/141))
+
 ## 0.365.0
 
 ### Added
