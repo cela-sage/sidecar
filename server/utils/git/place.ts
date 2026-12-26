@@ -1,5 +1,5 @@
 import { dirname } from "node:path";
-import { isDir } from "../../../lib/file.ts";
+import { nearestDir } from "../../../lib/file.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Git } from "../../../lib/git.ts";
 
@@ -13,12 +13,9 @@ export interface GitPlaceAt {
   branch?: string;
 }
 
-// A file about to be written can name folders that do not exist yet, and git answers only from one that does.
-const standing = (dir: string): string => (isDir(dir) || dirname(dir) === dir ? dir : standing(dirname(dir)));
-
 // A linked worktree keeps its own git dir apart from the repo's common one, which is how the base checkout tells itself apart.
 const at = async (dir: string): Promise<GitPlaceAt | undefined> => {
-  const from = standing(dir);
+  const from = nearestDir(dir);
   const [read, branch] = await Promise.all([
     Git.ask(
       from,

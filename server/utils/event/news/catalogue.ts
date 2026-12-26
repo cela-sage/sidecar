@@ -17,7 +17,7 @@ const sweep = EventSweep.of({
   topics: ["artifact.created", "task.changed"],
   run: tell,
   failure: "[artifacts] could not look at the catalogue",
-  isReadOnly: true,
+  isAnyRoot: true,
 });
 
 export const CatalogueNews = { sweep };

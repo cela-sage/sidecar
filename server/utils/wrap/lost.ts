@@ -77,7 +77,7 @@ const answer = async ({ pick }: IssueAnswer): Promise<IssueAnswered> => {
     const keys = stoppedKeys();
     Resuming.once(keys);
     Issues.renew({ ...LOST, facts: { ...known, keys, isResumed: true } });
-    WrapSweep.soon();
+    void WrapSweep.now();
   }
   return { line: pick };
 };

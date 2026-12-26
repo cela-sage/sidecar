@@ -78,6 +78,9 @@ export const isDir = (path?: string): boolean => {
   }
 };
 
+export const nearestDir = (dir: string): string =>
+  isDir(dir) || dirname(dir) === dir ? dir : nearestDir(dirname(dir));
+
 // Lenient UTF-8, so one bad byte reads as a replacement character rather than an unreadable file.
 export const readTextSafe = (path?: string): string | undefined => {
   if (!path) return undefined;

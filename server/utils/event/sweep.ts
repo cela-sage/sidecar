@@ -7,7 +7,10 @@ export interface EventSweepOptions {
   topics: Topic[];
   run: () => Promise<void>;
   failure: string;
-  isReadOnly?: boolean;
+  apartMs?: number;
+  isAnyRoot?: boolean;
+  isNews?: (event: SidecarEvent) => boolean;
+  settleMs?: number;
 }
 
 export interface EventSweeper {
@@ -18,10 +21,19 @@ export interface EventSweeper {
 
 type Phase = "resting" | "running" | "again";
 
-const isNews = ({ data }: SidecarEvent): boolean => !("doing" in data && data.doing);
+const isRest = ({ data }: SidecarEvent): boolean => !("doing" in data && data.doing);
 
-const of = ({ failure, isReadOnly = false, run, topics }: EventSweepOptions): EventSweeper => {
+const of = ({
+  apartMs = 0,
+  failure,
+  isAnyRoot = false,
+  isNews = isRest,
+  run,
+  settleMs = Env.sweep.settleMs,
+  topics,
+}: EventSweepOptions): EventSweeper => {
   let phase: Phase = "resting";
+  let ranAt = 0;
   let settling: NodeJS.Timeout | undefined;
 
   const now = async (): Promise<void> => {
@@ -30,6 +42,7 @@ const of = ({ failure, isReadOnly = false, run, topics }: EventSweepOptions): Ev
       return;
     }
     phase = "running";
+    ranAt = Date.now();
     await run().catch((error: unknown) => console.error(failure, error));
     rest();
   };
@@ -37,18 +50,27 @@ const of = ({ failure, isReadOnly = false, run, topics }: EventSweepOptions): Ev
   const rest = (): void => {
     const isAgain = phase === "again";
     phase = "resting";
-    if (isAgain) soon();
+    if (isAgain) later();
   };
 
+  const later = (): void => {
+    settling ??= setTimeout(
+      () => {
+        settling = undefined;
+        void now();
+      },
+      Math.max(settleMs, ranAt + apartMs - Date.now()),
+    );
+  };
+
+  const isAllowed = (): boolean => isAnyRoot || isLiveRoot();
+
   const soon = (): void => {
-    settling ??= setTimeout(() => {
-      settling = undefined;
-      void now();
-    }, Env.sweep.settleMs);
+    if (isAllowed()) later();
   };
 
   const start = (): (() => void) => {
-    if (!isReadOnly && !isLiveRoot()) return () => undefined;
+    if (!isAllowed()) return () => undefined;
     const unfollow = Events.follow(topics, (landed) => {
       if (landed.some(isNews)) soon();
     });
