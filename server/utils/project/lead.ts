@@ -87,7 +87,7 @@ const launch = async ({ from, isRaised = false, text, slug, where }: Launching):
   const ran = await Roles.launch({
     seat: seatIn(where?.key),
     ...filled({ agent }),
-    ...(where ? {} : { voice: CHIEF_VOICE }),
+    ...filled({ voice: where ? where.lead?.voice : CHIEF_VOICE }),
     prompt,
     by: from ?? "YOU",
     isHis: !from && !isRaised,

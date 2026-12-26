@@ -7,6 +7,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { type FolderMove, ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { Palette } from "../../../shared/utils/look/palette.ts";
 import { ProjectLeadLooks } from "../look/project-lead.ts";
+import { LeadPerson } from "../person/lead.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Projects } from "./index.ts";
 import { ProjectEdit } from "./edit.ts";
@@ -24,6 +25,10 @@ const Body = ProjectEdit.Whole.omit({ folders: true })
     removed: ProjectEdit.Path.optional(),
     /** What its lead wears. */
     color: Palette.Given.optional(),
+    /** Its lead's new name, or `auto` for one that Sidecar picks. */
+    lead: z.string().trim().min(1).optional(),
+    /** How its lead texts, as one of Sidecar's voices or in the user's own words. */
+    voice: z.string().trim().min(1).max(1200).optional(),
   });
 
 type Body = z.infer<typeof Body>;
@@ -78,7 +83,8 @@ const imageOf = ({ image }: Project, move?: FolderMove): string | undefined => {
 };
 
 // An icon replaces a picture, since the picture wins wherever both are set.
-const change = async ({ session, project: given, added, removed, drawn, color, ...fields }: Body): Promise<Project> => {
+const change = async (body: Body): Promise<Project> => {
+  const { session, project: given, added, removed, drawn, color, lead, voice, ...fields } = body;
   const now = asked(session, given);
   const { folder: _folder, key, ...row } = now;
   const { icon: held, name } = now;
@@ -86,6 +92,8 @@ const change = async ({ session, project: given, added, removed, drawn, color, .
   const move = moveOf({ now, added, removed });
   const face = icon ? { icon, image: undefined } : {};
   if (color) ProjectLeadLooks.wear(key, color);
+  if (lead) LeadPerson.rename({ project: now, name: lead });
+  if (voice) LeadPerson.revoice({ project: now, words: voice });
   const folders = foldersOf({ now, added, removed });
   const project = ProjectEdit.replace(key, {
     ...row,

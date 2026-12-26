@@ -3,6 +3,7 @@ import { SidecarConfig } from "../config.ts";
 import { expandHome } from "../sidecar/paths.ts";
 import type { Project, ProjectLead, ProjectRow } from "../../shared/types/workstream/state.ts";
 import { Palette } from "../../shared/utils/look/palette.ts";
+import { Voices } from "../../shared/utils/project/voice.ts";
 
 const text = z.string().min(1);
 const Row = z.object({
@@ -13,7 +14,14 @@ const Row = z.object({
   icon: text.optional(),
   image: text.optional(),
   needsPr: z.boolean().optional(),
-  lead: z.object({ name: text, color: Palette.Lead.optional(), picked: Palette.Lead.optional() }).optional(),
+  lead: z
+    .object({
+      name: text,
+      color: Palette.Lead.optional(),
+      picked: Palette.Lead.optional(),
+      voice: Voices.Picked.optional(),
+    })
+    .optional(),
 });
 const Configured = z.array(Row).refine((list) => new Set(list.map((one) => one.key)).size === list.length);
 const OneFolder = z.array(Row.omit({ folders: true }).extend({ folder: text }));

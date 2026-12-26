@@ -36,4 +36,10 @@ export type VoiceName = z.infer<typeof Name>;
 export type VoicePick = z.infer<typeof Picked>;
 export type VoiceLine = z.infer<typeof Line>;
 
-export const Voices = { LABELS, Line, NAMES, Name, Picked, Text };
+/** One of the five by its name, or a voice in the user's own words. */
+const given = (words: string): VoicePick => {
+  const { data: name } = Name.safeParse(words);
+  return name ? { line: "", name } : { line: "", name: "own", told: words };
+};
+
+export const Voices = { LABELS, Line, NAMES, Name, Picked, Text, given };
