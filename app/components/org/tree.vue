@@ -1,8 +1,6 @@
 <script lang="ts" setup>
 import { Button, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
-import type { LatestMessage } from "~~/shared/types/conversation/status";
-import type { Mark } from "~/utils/org";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 const sidecar = $sidecar();
@@ -25,15 +23,10 @@ const ticket = $ticket();
 const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
 const isScoped = computed(() => scoped.value.length > 0);
 const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
-const room = computed(() => tree.value.assistants.find((one) => one.project === bar.project?.key));
-
-const latest = computed((): LatestMessage | undefined => {
-  if (room.value?.latest || !waiting.left) return room.value?.latest;
-  const text = waiting.left === 1 ? "One thing needs you" : `${waiting.left} things need you`;
-  return { at: waiting.newest, by: "agent", text };
+const { latest, mark, room } = useProjectRoom({
+  project: () => bar.project?.key,
+  waits: () => ({ count: waiting.left, newest: waiting.newest }),
 });
-
-const mark = computed((): Mark => (room.value?.mark === "unseen" ? "unseen" : "idle"));
 
 const isAtRoom = computed(
   () => !nav.here || (!!projectLead.key && nav.isAt({ kind: "conversation", key: projectLead.key })),
