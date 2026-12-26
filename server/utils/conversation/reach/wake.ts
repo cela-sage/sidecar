@@ -7,6 +7,7 @@ import { sessionOf } from "../list/index.ts";
 import { heldJobOf, jobStateOf, refreshJobs } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
 import { entryOf, keyFileOf } from "../list/registry.ts";
+import { ClaudeDaemon } from "../../claude/daemon.ts";
 import { Job } from "../../claude/job.ts";
 import { Roles } from "../process/role.ts";
 import { AgentLog } from "../../log/index.ts";
@@ -74,6 +75,7 @@ const start = async (session: LiveSession): Promise<string> => {
   const cwd = await folderOf(session);
   const isHome = cwd === session.cwd;
   if (job && isHome) {
+    await ClaudeDaemon.own();
     await Host.run(["respawn", job], { cwd, timeoutMs: START_MS });
     return session.key;
   }
