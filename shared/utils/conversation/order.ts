@@ -16,14 +16,15 @@ const isSame = (a: LiveSession, b: LiveSession): boolean => a === b || JSON.stri
 export interface SettleOptions {
   current: LiveSession[];
   next: LiveSession[];
-  moved: ReadonlySet<string>;
+  /** The keys that moved to another one or were removed. */
+  left: ReadonlySet<string>;
 }
 
-// Keyed, so a key is held once, and an answer fetched before a move cannot bring the old key back.
-export const settleSessions = ({ current, next, moved }: SettleOptions): LiveSession[] => {
+// Keyed, so a key is held once, and an answer fetched before a key left cannot bring it back.
+export const settleSessions = ({ current, next, left }: SettleOptions): LiveSession[] => {
   const held = new Map(current.map((one) => [one.key, one]));
   const settled = [...new Map(next.map((one) => [one.key, one])).values()]
-    .filter((one) => !moved.has(one.key))
+    .filter((one) => !left.has(one.key))
     .map((one) => {
       const was = held.get(one.key);
       return was && isSame(was, one) ? was : one;
@@ -36,10 +37,10 @@ export interface MergeOptions extends SettleOptions {
 }
 
 /** Puts the rows that were asked for in the list, where one the server no longer has went offline. */
-export const mergeAsked = ({ asked, current, next, moved }: MergeOptions): LiveSession[] => {
+export const mergeAsked = ({ asked, current, next, left }: MergeOptions): LiveSession[] => {
   const kept = current.map((one) => (asked.includes(one.key) ? gone(one) : one));
   const merged = new Map([...kept, ...next].map((one) => [one.key, one]));
-  return settleSessions({ current, next: [...merged.values()].sort(sessionOrder), moved });
+  return settleSessions({ current, next: [...merged.values()].sort(sessionOrder), left });
 };
 
 export const isOffline = (sessions: LiveSession[], key: string): boolean =>

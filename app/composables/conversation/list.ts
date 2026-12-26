@@ -21,14 +21,14 @@ export const loadSidecar = (): void => {
   let running: Promise<void> | undefined;
   let isAllDue = true;
   const due = new Set<string>();
-  const moved = new Set<string>();
+  const left = new Set<string>();
 
   const pullAll = async (): Promise<void> => {
     isAllDue = false;
     due.clear();
     const [catalogue, list] = await Promise.all([readCatalogue(), readAll()]);
     sidecar.catalogue = catalogue;
-    sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, moved });
+    sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, left });
   };
 
   // A chat's new link is in its row and in the catalogue, and the catalogue goes first so the row never names a page it lacks.
@@ -39,7 +39,7 @@ export const loadSidecar = (): void => {
     const listed = new Set(sidecar.session?.artifacts);
     if (next.find((one) => one.key === sidecar.sessionKey)?.artifacts.some((slug) => !listed.has(slug)))
       sidecar.catalogue = await readCatalogue();
-    sidecar.sessions = mergeAsked({ asked, current: sidecar.sessions, next, moved });
+    sidecar.sessions = mergeAsked({ asked, current: sidecar.sessions, next, left });
   };
 
   // After a failure an answer is missing and nothing says which, so the next pull reads everything.
@@ -90,15 +90,27 @@ export const loadSidecar = (): void => {
     sidecar.sessions = sidecar.sessions.map((s) => (s.key === data.key ? { ...s, agents: s.agents?.map(settled) } : s));
   };
 
+  const onRemoved = ({ data: { key } }: SidecarEvent<"session.removed">): void => {
+    left.add(key);
+    sidecar.sessions = sidecar.sessions.filter((one) => one.key !== key);
+  };
+
+  // Its transcript outlives a removal, so a conversation can be resumed in a terminal after one.
+  const onPresence = ({ data }: SidecarEvent<"conversation.changed">): void => {
+    if (data.presence === "online") left.delete(data.key);
+  };
+
   events.on("artifact.created", onCatalogue);
   events.on("catalogue.changed", onCatalogue);
   events.on("session.changed", ({ data }) => readRows(data.keys));
   events.on("look.changed", readEverything);
   events.on("agent.changed", onAgent);
+  events.on("session.removed", onRemoved);
+  events.on("conversation.changed", onPresence);
   const route = useRoute();
   events.on("session.moved", ({ data: { from, to } }) => {
-    moved.add(from);
-    moved.delete(to);
+    left.add(from);
+    left.delete(to);
     const sessions = sidecar.sessions;
     sidecar.sessions = sessions.some((s) => s.key === to)
       ? sessions.filter((s) => s.key !== from)

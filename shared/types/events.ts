@@ -48,6 +48,7 @@ export interface Topics {
   "reaction.changed": { key: string };
   "session.spawned": { key: string; by: string };
   "session.moved": Moved;
+  "session.removed": { key: string };
   "conversation.rewound": { key: string };
   "account.changed": AccountChange;
   "claude.changed": ClaudeState;
