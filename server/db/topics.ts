@@ -26,9 +26,10 @@ const FolderShape: ZodType<FolderChanged> = z.object({
 const DismissalShape: ZodType<DismissalChanged> = z.object({
   kind: z.enum(["agent", "domain", "project", "team"]),
   target: z.string().min(1),
+  name: z.string(),
   goes: z.array(z.string()),
   teams: z.array(z.string()),
-  state: z.enum(["started", "stopped"]),
+  state: z.enum(["started", "stopped", "done"]),
   why: z.string().optional(),
 });
 

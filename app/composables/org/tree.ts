@@ -10,10 +10,11 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   const raised = $raised();
   const saved = $saved();
   const order = $orgOrder();
-  return computed(() =>
-    Org.treeOf({
-      sessions: sidecar.sessions,
-      catalogue: sidecar.catalogue,
+  return computed(() => {
+    const { left } = $leaving();
+    return Org.treeOf({
+      sessions: sidecar.sessions.filter(({ key }) => !left.has(key)),
+      catalogue: sidecar.catalogue.filter(({ slug }) => !left.has(slug)),
       projects: task.projects,
       asking: desk.asks.flatMap((ask) => (ask.kind === "escalation" && ask.from ? [ask.from] : [])),
       busy: busy.keys,
@@ -23,8 +24,8 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
       seen: saved.channel.seen,
       failed: stopped.rows.map((row) => row.key),
       order: order.saved,
-    }),
-  );
+    });
+  });
 });
 
 // The tree waits for every input that moves its rows or opens a domain, so it is laid out once and a still pointer stays on its row.
