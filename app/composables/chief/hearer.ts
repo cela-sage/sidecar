@@ -4,7 +4,7 @@ import type { AgentTalk } from "~/composables/conversation";
 export interface HearerOptions {
   /** The prompt is Chief of Staff's own. */
   isChiefs: () => boolean;
-  /** Nothing is read for a prompt that is out of sight. */
+  /** Nothing is read for a prompt that is out of sight, but Chief of Staff's own chat, which has to be there the moment it is called. */
   isOnScreen: () => boolean;
 }
 
@@ -20,7 +20,7 @@ export const useHearer = ({ isChiefs, isOnScreen }: HearerOptions): Hearer => {
   const chief = $chief();
   const { draft } = $composer();
   const hearer = computed(() => (isChiefs() ? chief : draft.below));
-  const key = computed(() => (isOnScreen() ? (hearer.value?.talk ?? "") : ""));
+  const key = computed(() => (isChiefs() || isOnScreen() ? (hearer.value?.talk ?? "") : ""));
   const said = useTalk({
     elsewhere: () => (isChiefs() ? chief.setUp : undefined),
     key,
