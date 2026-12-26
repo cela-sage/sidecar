@@ -7,7 +7,7 @@ export { FaceAsks } from "./face";
 export { DraftFolders } from "./folder";
 export { DraftLeads } from "./lead";
 export { leavePace } from "./leave";
-export type { LeaveColumn, LeaveSeat } from "./leave";
+export type { LeaveColumn, LeaveLead, LeaveSeat } from "./leave";
 export { ProjectFilms, readingPace, RISE } from "./film";
 export type { Mark, Move, Rise } from "./film";
 export { Opening } from "./opening";

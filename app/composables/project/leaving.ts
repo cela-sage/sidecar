@@ -1,7 +1,8 @@
-import type { Film } from "@cela/design/film";
+import type { Film, Who } from "@cela/design/film";
 import { delay } from "es-toolkit";
 import type { TemplateRef } from "vue";
-import type { LeaveColumn, LeaveSeat } from "~/utils/project";
+import type { Project } from "~~/shared/types/workstream/state";
+import type { LeaveColumn, LeaveLead, LeaveSeat } from "~/utils/project";
 import type { OrgConversation, OrgProject } from "~/utils/org/seat";
 
 export interface ProjectLeavingOptions {
@@ -18,7 +19,7 @@ export interface ProjectLeaving {
 
 const SIDE = '[data-region="workspace-tree"]';
 const TREE = '[data-region="org-tree"]';
-const CHIEF = '[data-region="chief-place"] ink-avatar';
+const LEAD = '[data-region="lead-place"] ink-avatar';
 const PANES = '[data-region="panes"]';
 const SHELF = 7;
 const FACE = 28;
@@ -36,10 +37,13 @@ const seatOf = (el: Element | undefined, list: Element | undefined): LeaveSeat |
   return { at, isSeen: at[1] > view.y && at[1] < view.y + view.h, size: box.w || FACE };
 };
 
-const chiefSeat = (): LeaveSeat | undefined => {
+const leadSeat = (): LeaveSeat | undefined => {
   const list = one(document, TREE);
-  return list && seatOf(one(list, CHIEF), list);
+  return list && seatOf(one(list, LEAD), list);
 };
+
+const whoLeads = ({ lead: { color, name } = { name: ROLE_NAME.PL } }: Project): Who =>
+  faceOf({ name, role: "PL", ...filled({ color }) });
 
 // A row that is folded away jumps out of the row that holds it.
 const columnsOf = (group: OrgProject, home: LeaveSeat): LeaveColumn[] => {
@@ -65,19 +69,20 @@ const columnsOf = (group: OrgProject, home: LeaveSeat): LeaveColumn[] => {
 /** The sidebar slides out as the project's people jump out of it, and the next project's slides in once the user presses on. */
 export const useProjectLeaving = ({ aside, panel }: ProjectLeavingOptions): ProjectLeaving => {
   const leaving = $leaving();
+  const front = $frontProject();
   const sidecar = $sidecar();
   const { flow } = $project();
   const task = $task();
   const tree = useOrgTree();
   const isStanding = ref(leaving.show.phase === "gone");
   const group = tree.value.projects.find((one) => one.project.key === leaving.project?.key);
-  const home: LeaveSeat = chiefSeat() ?? { at: [0, 0], isSeen: false, size: FACE };
+  const home: LeaveSeat = leadSeat() ?? { at: [0, 0], isSeen: false, size: FACE };
   const columns = group ? columnsOf(group, home) : [];
   const folders = (leaving.project?.folders ?? []).slice(0, SHELF).map((path) => path.split("/").at(-1) ?? path);
   const side = one(document, SIDE);
   const picture = side?.cloneNode(true);
   const scrolled = one(document, TREE)?.scrollTop ?? 0;
-  let next: { face: HTMLElement; seat: LeaveSeat } | undefined;
+  let next: (LeaveLead & { face: HTMLElement }) | undefined;
   let runs: Animation[] = [];
 
   // Where the chat stands in the window, as a clip of the panel, and how far the sidebar is from there to the edge.
@@ -112,17 +117,17 @@ export const useProjectLeaving = ({ aside, panel }: ProjectLeavingOptions): Proj
 
   const hideFaces = (): void => {
     if (!(picture instanceof HTMLElement)) return;
-    for (const face of [CHIEF, ...columns.flatMap(({ people }) => people.map(({ key }) => faceOfRow(key)))])
+    for (const face of [LEAD, ...columns.flatMap(({ people }) => people.map(({ key }) => faceOfRow(key)))])
       one(picture, face)?.style.setProperty("visibility", "hidden");
   };
 
   const giveBack = (): void => {
     const chat = chatOf();
-    const face = one(document, `${TREE} ${CHIEF}`);
-    const seat = chiefSeat();
+    const face = one(document, `${TREE} ${LEAD}`);
+    const seat = leadSeat();
     if (!panel.value || !aside.value || !chat || !side) return;
-    if (face && seat) {
-      next = { face, seat };
+    if (face && seat && front.project) {
+      next = { face, seat, who: whoLeads(front.project) };
       face.style.visibility = "hidden";
     }
     aside.value.hidden = true;
@@ -145,12 +150,14 @@ export const useProjectLeaving = ({ aside, panel }: ProjectLeavingOptions): Proj
   });
 
   const film = (root: HTMLElement): Film => {
+    const { project } = leaving;
+    if (!project) throw new Error("no project is leaving");
     hideFaces();
     return ProjectFilms.leave(root, {
-      chief: home,
       columns,
       folders,
-      nextOf: () => next?.seat,
+      lead: { seat: home, who: whoLeads(project) },
+      nextOf: () => next,
       pace,
       statesOf: () => ({
         isClosing: leaving.show.phase === "closing",

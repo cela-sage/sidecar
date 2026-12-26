@@ -69,7 +69,7 @@ export interface AboveOptions {
   tree: OrgTree;
 }
 
-/** Who an agent answers to of those who stay: the lead of its team, then of its domain, then the project's Chief of Staff. */
+/** Who an agent answers to of those who stay: the lead of its team, then of its domain, then the Project Lead. */
 const aboveOf = ({ key, leaving, tree }: AboveOptions): string | undefined => {
   const group = placeOf(tree, key)?.group;
   const isIn = (rows: OrgConversation[]): boolean => rows.some((row) => row.key === key);
