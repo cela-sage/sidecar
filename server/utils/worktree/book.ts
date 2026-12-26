@@ -13,6 +13,7 @@ import { Moves } from "../conversation/list/move.ts";
 import { GitPlace } from "../git/place.ts";
 import { Seating } from "../team/seating.ts";
 import { TaskFiles } from "../workstream/file.ts";
+import { listDir } from "../../../lib/file.ts";
 import { Git } from "../../../lib/git.ts";
 
 /** `held` while its job runs, `left` once the job is over, and `gone` while only its branch is there. */
@@ -55,6 +56,15 @@ const drop = (path: string): boolean => Documents.drop(KIND, path);
 
 /** The repository that holds the worktree `path` is in, also once the worktree is gone. */
 const baseOf = (path: string): string | undefined => (path.includes(HOME) ? path.split(HOME)[0] : undefined);
+
+/** Ties the worktrees beside `path` to their repository again, once both moved with a folder they are in. */
+const repair = async (path: string): Promise<void> => {
+  const base = baseOf(path);
+  if (!base) return;
+  const trees = listDir(join(base, HOME)).map((name) => join(base, HOME, name));
+  const { isOk, stderr } = await Git.answer({ args: ["-C", base, "worktree", "repair", ...trees] });
+  if (!isOk) console.error(`[worktree] could not repair the worktrees of ${base}: ${stderr.trim()}`);
+};
 
 const timesOf = async (dir: string, ref: string): Promise<number[]> => {
   const { stdout } = await Git.answer({ args: ["-C", dir, "log", "-g", "--date=unix", "--format=%gd", ref, "--"] });
@@ -117,4 +127,4 @@ const leave = (key: string): void => {
   }
 };
 
-export const WorktreeBook = { all, baseOf, drop, heldBy, leave, note, put };
+export const WorktreeBook = { all, baseOf, drop, heldBy, leave, note, put, repair };

@@ -12,6 +12,7 @@ import { Roles } from "../process/role.ts";
 import { AgentLog } from "../../log/index.ts";
 import { WorktreeBook } from "../../worktree/book.ts";
 import { ProjectHome } from "../../project/home.ts";
+import { FolderMoves } from "../../project/moves.ts";
 import { Seating } from "../../team/seating.ts";
 import { hasTurn, transcriptOf } from "../list/transcripts.ts";
 import { Host } from "../../../../lib/claude.ts";
@@ -46,6 +47,11 @@ const resumeArgs = ({ id, name, seat }: LiveSession): string[] => {
 
 const folderOf = async ({ key, cwd }: LiveSession): Promise<string> => {
   if (existsSync(cwd)) return cwd;
+  const moved = FolderMoves.placeOf(cwd);
+  if (moved) {
+    await WorktreeBook.repair(moved);
+    return moved;
+  }
   const base = WorktreeBook.baseOf(cwd);
   if (base && existsSync(base)) return base;
   const folder = await ProjectHome.folderFor(Seating.of(key) ?? {});
