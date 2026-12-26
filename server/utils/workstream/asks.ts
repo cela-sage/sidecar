@@ -45,6 +45,7 @@ export interface JudgeInput {
 
 export interface Judged {
   file: TaskFile;
+  thread: AskThread;
   decided?: Decided;
 }
 
@@ -215,14 +216,14 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = fals
   if (!settles) {
     save({ ...held, thread });
     record(held.opened, entry);
-    return { file: held.opened };
+    return { file: held.opened, thread };
   }
   const lead = saidBy({ who: Workstreams.settlerOf(judged.who), ...filled({ from: judged.from }) });
   const answer = chosen ? Ask.answerOf(thread, String(chosen)) : { text: judged.text };
   const { file, move: moved, decided } = settle({ ...held, thread }, { answer, said: lead, resolvedBy: "claude" });
   record(file, { ...entry, settled: true, ...filled({ move: moved }) });
   announce(decided, { said: lead, thread: id });
-  return { file, decided };
+  return { file, thread, decided };
 };
 
 const decide = ({ given, caller, answer: words, thread: n, recordedBy }: DecideInput): Decided => {

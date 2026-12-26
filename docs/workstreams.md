@@ -1224,7 +1224,8 @@ mark: the workstream is archived and the history files it as your decision, the 
 decide does. A lead's done on a workstream you already archived leaves it archived, a lead's escalation leaves it archived, and a
 lead's `state` to anything else is refused, so only you move it back. `state done` is refused with
 the list of states. A question climbs: the Domain Lead judges it first, then the Project Lead, and it reaches you with
-what they would pick. A judge alone is a lead's read and settles nothing, while
+what they would pick. A judge the Domain Lead does not settle, and a question of its own, Sidecar hands to the Project Lead at
+once (`server/utils/workstream/climb.ts`), who wakes for it. A judge alone is a lead's read and settles nothing, while
 `judge --settle` settles one within the lead's reach the way a decide does, filed as that lead's decision under
 its title, so it stays out of your decisions and a later decide on that thread is refused as settled. `--settle`
 with no verdict settles the verdict already standing, which lets an Individual Contributor close one its lead judged.
@@ -1469,8 +1470,10 @@ With another app in front, the Mac notifies you of what is done or needs you: a 
 ticket that comes up for your sign-off, the end of a turn you asked for in Sidecar, and what Chief of Staff or a Project Lead
 writes to you first. Its title is who speaks and its body is what they say, and a click opens that thread, ticket or chat, which for
 Chief of Staff comes over the project as ⌘K brings it. What a project needs comes from its Project Lead, and what Sidecar
-itself needs from Chief of Staff. An agent that asks as it stops is told once, by its card. Any other message waits in the
-sidebar with its dot, and Mac notifications in Settings turns them off.
+itself needs from Chief of Staff. A team's question or hire goes to its Project Lead first, so the Mac tells of it by itself
+only when the lead has neither settled it nor written to you within 10 minutes of hearing it (`SIDECAR_LEAD_MS`). An agent
+that asks as it stops is told once, by its card. Any other message waits in the sidebar with its dot, and Mac notifications
+in Settings turns them off.
 
 Sidecar's server decides all of it, in `server/utils/notice/ring.ts`, so it rings with the window closed. The Mac app holds
 `/api/desktop/notices` open for as long as it runs, shows each one unless a Sidecar window is in front, and hands a click's
