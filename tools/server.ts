@@ -245,7 +245,7 @@ const VERBS = {
 
 const isVerb = (verb: string): verb is keyof typeof VERBS => Object.hasOwn(VERBS, verb);
 
-export const Server = { oneAtATime, start: VERBS.start };
+export const Server = { oneAtATime, start: VERBS.start, stop: VERBS.stop };
 
 if (import.meta.main) {
   const verb = process.argv[2] ?? "";

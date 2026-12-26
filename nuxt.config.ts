@@ -1,11 +1,14 @@
 import { execFileSync } from "node:child_process";
+import { createHmac } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
+import { eventHandler } from "h3";
 import tailwindAutoReference from "vite-plugin-vue-tailwind-auto-reference";
+import { Desktop } from "./lib/desktop.ts";
 import { DesignCheckout } from "./lib/sidecar/design-checkout.ts";
 import { Env } from "./lib/env.ts";
 
@@ -91,11 +94,31 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
   // Each scoped <style> compiles alone, so it needs an @reference to main.css to @apply the theme.
   vite: {
+    // @cela/design loads Monaco workers with ?worker, which Vite 8's dep pre-bundler cannot resolve.
+    optimizeDeps: { exclude: ["@cela/design"] },
     plugins: [tailwindAutoReference(["./assets/css/main.css"]), tailwindcss()],
     ...(design.checkout && {
       resolve: { alias: design.checkout.aliases, dedupe: design.checkout.dedupe },
       server: { fs: { allow: [design.folder] } },
     }),
+  },
+  hooks: {
+    // Nitro dev proxies to its worker over a Unix socket, losing the TCP peer, so the outer server signs and forwards it.
+    "nitro:init": (nitro) => {
+      const secret = Env.server.devPeerSecret;
+      if (!nitro.options.dev || !secret) return;
+      nitro.options.devHandlers.push({
+        route: Desktop.hello.path,
+        handler: eventHandler((event) => {
+          Reflect.deleteProperty(event.node.req.headers, Desktop.hello.devPeer);
+          const { remoteAddress, remotePort } = event.node.req.socket;
+          if (!remoteAddress || !remotePort) return;
+          const peer = `${remoteAddress}|${remotePort}`;
+          const signature = createHmac("sha256", secret).update(peer).digest("base64url");
+          event.node.req.headers[Desktop.hello.devPeer] = `${peer}|${signature}`;
+        }),
+      });
+    },
   },
   app: {
     head: {

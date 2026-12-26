@@ -98,6 +98,7 @@ export const Env = {
   },
   search: { delayMs: wait("SIDECAR_SEARCH_DELAY_MS", 30_000) },
   server: {
+    devPeerSecret: read("SIDECAR_DEV_PEER_SECRET"),
     holdWritesMs: wait("SIDECAR_HOLD_WRITES_MS", 0),
     host: read("NITRO_HOST", "HOST"),
     port: Port.parse(read("NITRO_PORT", "PORT")),

@@ -1,12 +1,18 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIPv6 } from "node:net";
 import { createError, type H3Event } from "h3";
 import { Desktop } from "../../lib/desktop.ts";
+import { Env } from "../../lib/env.ts";
 import { isLiveRoot } from "../../lib/sidecar/paths.ts";
 import { Command } from "../../lib/command.ts";
 import { Processes } from "../../lib/processes.ts";
 
 export type DesktopProof = "proven" | "stale" | "none";
+
+interface PeerEndpoint {
+  remoteAddress: string;
+  remotePort: number;
+}
 
 // Apple's tools on the sealed system volume, so no PATH an agent controls picks what vouches for the app.
 const TOOLS = { codesign: "/usr/bin/codesign", lsof: "/usr/sbin/lsof" };
@@ -19,12 +25,32 @@ const refuse = (why: string): never => {
   throw createError({ statusCode: 403, statusMessage: `Only Sidecar's signed app can say hello, and ${why}` });
 };
 
+// In nuxt dev, Nitro runs behind a Unix-socket proxy, so the outer dev server signs the real TCP peer with a per-boot secret.
+const devPeerOf = (event: H3Event): PeerEndpoint | undefined => {
+  const secret = import.meta.dev ? Env.server.devPeerSecret : undefined;
+  const header = secret ? event.node.req.headers[Desktop.hello.devPeer] : undefined;
+  if (!secret || typeof header !== "string") return undefined;
+  const parts = header.split("|");
+  const [remoteAddress, portText, sent] = parts;
+  const remotePort = Number(portText);
+  if (parts.length !== 3 || !remoteAddress || !sent || !Number.isInteger(remotePort) || remotePort <= 0)
+    return undefined;
+  const expected = Buffer.from(
+    createHmac("sha256", secret).update(`${remoteAddress}|${remotePort}`).digest("base64url"),
+  );
+  const given = Buffer.from(sent);
+  return expected.length === given.length && timingSafeEqual(expected, given)
+    ? { remoteAddress, remotePort }
+    : undefined;
+};
+
 // lsof matches either end of a connection, so the server's own end is dropped and the client's must be one process.
 const peerOf = async (event: H3Event): Promise<number | undefined> => {
   const { remoteAddress, remotePort } = event.node.req.socket;
-  if (!remoteAddress || !remotePort) return undefined;
-  const at = isIPv6(remoteAddress) ? `[${remoteAddress}]` : remoteAddress;
-  const argv = [TOOLS.lsof, "-nP", "-t", `-iTCP@${at}:${remotePort}`, "-sTCP:ESTABLISHED"];
+  const endpoint = remoteAddress && remotePort ? { remoteAddress, remotePort } : devPeerOf(event);
+  if (!endpoint) return undefined;
+  const at = isIPv6(endpoint.remoteAddress) ? `[${endpoint.remoteAddress}]` : endpoint.remoteAddress;
+  const argv = [TOOLS.lsof, "-nP", "-t", `-iTCP@${at}:${endpoint.remotePort}`, "-sTCP:ESTABLISHED"];
   const pids = (await Command.ask(argv, { timeoutMs: TOOL_MS }))
     .split("\n")
     .filter(Boolean)

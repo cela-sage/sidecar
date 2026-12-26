@@ -35,7 +35,7 @@ export const Desktop = {
   app,
   bundleId: BUNDLE_ID,
   isInApp,
-  hello: { header: "x-sidecar-desktop", path: "/api/desktop/hello" },
+  hello: { devPeer: "x-sidecar-dev-peer", header: "x-sidecar-desktop", path: "/api/desktop/hello" },
   launcher: { id: "local.sidecar.server", in: launcherIn, name: LAUNCHER, node, program: launcherProgram },
   name: NAME,
   serverProgram,

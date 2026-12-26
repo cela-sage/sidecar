@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@11.24.0",
   "scripts": {
-    "dev": "nuxt dev",
+    "dev": "node tools/dev.ts",
     "build": "node tools/rule-size.ts && node tools/build.ts",
     "preview": "nuxt preview",
     "typecheck": "nuxi typecheck && tsc --noEmit -p .nuxt/tsconfig.server.json",
