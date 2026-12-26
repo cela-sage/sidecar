@@ -20,6 +20,8 @@ const timeOf = (block: ConversationBlock): string => {
 };
 
 const lastWorked = computed(() => blocks.value.findLastIndex(({ kind }) => kind === "worked"));
+// What a turn worked stands under its last words, so it is never what the chat ends on.
+const ending = computed(() => blocks.value.findLastIndex(({ kind }) => kind !== "worked"));
 
 // A little one's card is the Project Lead's to send, as its messages are, and whoever else speaks here is a hand of their own.
 const handOf = (block?: ConversationBlock): string | undefined => {
@@ -85,7 +87,7 @@ const stepOut = (el: Element): void => {
       :ids="youIds"
       :is-arriving="isNew(block)"
       :is-busy="talk.isBusy.value"
-      :is-last="place === blocks.length - 1"
+      :is-last="place === ending"
       :results="talk.results.value"
       :style="block.kind === 'you' && { '--grown': grownOf(block.turn) }"
       @pick="emit('pick', block.key, $event)"
