@@ -18,8 +18,8 @@ export interface StepBack {
   foot: ComputedRef<number>;
   /** How high the window's bottom edge is, which the project leaves to the plan's limits, since they stay as they are. */
   low: Ref<number>;
-  /** How round its corners are now. */
-  radius: ComputedRef<number>;
+  /** How round its corners are once it stands back. */
+  radius: number;
   /** How wide it is once it stands back. */
   width: ComputedRef<number>;
 }
@@ -28,29 +28,32 @@ export interface StepBack {
 export const useStepBack = ({ back, project }: StepBackOptions): StepBack => {
   const layout = $layout();
   const low = ref(0);
+  let lift = 0;
   const at = (region: string): HTMLElement[] => [
     ...project().querySelectorAll<HTMLElement>(`[data-region="${region}"]`),
   ];
 
-  const lift = (): number => {
+  // Read once before it moves, since a read between two writes lays the whole window out again.
+  const measure = (): void => {
     const [name] = at("side-project");
-    return name ? Math.max(0, layoutBoxOf(name).y - HEAD) : 0;
+    lift = name ? Math.max(0, layoutBoxOf(name).y - HEAD) : 0;
+    low.value = at("edge")[0]?.offsetHeight ?? 0;
   };
 
-  const radius = computed(() => RADIUS * back());
-
+  // On its way it is one picture the window only scales, or every frame would draw the whole project again at another size.
   const place = (now: number): void => {
     const isBack = now > 0;
     const el = project();
+    el.style.willChange = isBack && now < 1 ? "transform" : "";
     el.style.transform = isBack ? `translateY(${TOP * now}px) scale(${1 - (1 - SCALE) * now})` : "";
-    el.style.clipPath = isBack ? `inset(0 0 ${low.value * now}px round ${radius.value}px)` : "";
-    for (const side of at("side-rows")) side.style.translate = isBack ? `0 ${-lift() * now}px` : "";
+    el.style.clipPath = isBack ? `inset(0 0 ${low.value * now}px round ${RADIUS * now}px)` : "";
+    for (const side of at("side-rows")) side.style.translate = isBack ? `0 ${-lift * now}px` : "";
     for (const one of at("side-settings")) one.style.opacity = isBack ? `${Math.max(0, 1 - 2 * now)}` : "";
     for (const one of at("composer-dock")) one.style.opacity = isBack ? `${1 - now}` : "";
   };
 
   watch(back, (now, before) => {
-    if (!before) low.value = at("edge")[0]?.offsetHeight ?? 0;
+    if (!before) measure();
     place(now);
   });
   onScopeDispose(() => place(0));
@@ -58,7 +61,7 @@ export const useStepBack = ({ back, project }: StepBackOptions): StepBack => {
   return {
     foot: computed(() => TOP + SCALE * (layout.height - low.value)),
     low,
-    radius,
+    radius: RADIUS,
     width: computed(() => SCALE * layout.width),
   };
 };

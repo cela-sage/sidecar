@@ -16,7 +16,7 @@ export interface TallChat {
   height: Readonly<Ref<number | undefined>>;
 }
 
-/** Scrolling up over the prompt first makes its chat taller with what was said before the last hour, and only a full one scrolls. Back at its end it folds to that hour again. */
+/** Scrolling up over the prompt first makes its chat taller with what was said before the last hour, and only a full one scrolls. Back at its end it folds to that hour again, and so it does once Chief of Staff is home. */
 export const useTallChat = ({ column, lastOf, most, scroller }: TallChatOptions): TallChat => {
   const chief = $chief();
   const height = ref<number>();
@@ -74,6 +74,16 @@ export const useTallChat = ({ column, lastOf, most, scroller }: TallChatOptions)
     { flush: "post" },
   );
 
+  const settle = (): void => {
+    height.value = undefined;
+    scroller.value?.scrollTo({ top: 0 });
+    chief.settle();
+  };
+  watch(
+    () => chief.place,
+    (place) => place === "home" && settle(),
+    { flush: "sync" },
+  );
   onScopeDispose(chief.settle);
 
   return { height };

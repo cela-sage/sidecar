@@ -26,7 +26,7 @@ const { isHome, isLanded, parts } = useChiefFlight({
   isOut: () => chief.isCalled,
   isTexting: () => !!chief.textsFrom && !!told.value,
 });
-const { foot, width, low, radius } = useStepBack({ back: () => parts.value.back, project: () => project });
+const { foot, low, radius, width } = useStepBack({ back: () => parts.value.back, project: () => project });
 const { height } = useElementSize(inner, undefined, { box: "border-box" });
 // On its way home it folds from the height it had, whatever the chat in it turns into.
 const whole = ref(LINE);
@@ -91,8 +91,8 @@ const box = computed(() => {
 });
 
 const veil = computed(() => ({
-  borderRadius: `${radius.value}px`,
-  bottom: `${low.value * parts.value.back}px`,
+  "--corner": `${radius}px`,
+  "--low": `${low.value}px`,
   opacity: parts.value.back,
 }));
 </script>
@@ -121,11 +121,16 @@ const veil = computed(() => ({
 <style scoped>
 /* What is global keeps its size and its light, and the project behind it goes dark, most where the chat stands. */
 .veil {
-  @apply pointer-events-none absolute inset-x-0 top-0 z-40 inset-ring inset-ring-line;
+  @apply pointer-events-none absolute inset-0 z-40 will-change-[opacity];
   background: linear-gradient(
     color-mix(in srgb, var(--canvas) 50%, transparent) 50%,
     color-mix(in srgb, var(--canvas) 82%, transparent) 78%
   );
+}
+
+/* It has its last shape from the start, so the veil is drawn once and only fades. */
+.veil::after {
+  @apply absolute inset-x-0 top-0 bottom-(--low) rounded-(--corner) inset-ring inset-ring-line content-[''];
 }
 
 .veil[data-open="true"] {

@@ -21,6 +21,13 @@ const { height } = useTallChat({
 });
 useOlderPages({ live: talk.live, scroller, top });
 const { isAtEnd } = useChatColumn({ column, keyOf: () => talk.key.value, scroller });
+
+const isBrief = ref(false);
+watch(
+  () => chief.place,
+  (place) => (isBrief.value = place === "moving" && isAtEnd()),
+  { flush: "sync" },
+);
 </script>
 
 <template>
@@ -29,6 +36,7 @@ const { isAtEnd } = useChatColumn({ column, keyOf: () => talk.key.value, scrolle
     class="said"
     aria-live="polite"
     data-region="prompt-said"
+    :data-brief="isBrief"
     :data-recalled="chief.isRecalled"
     :data-tall="!!height"
     :style="{ '--ink-who': color ?? 'initial', height: height && `${height}px` }"
@@ -59,6 +67,11 @@ const { isAtEnd } = useChatColumn({ column, keyOf: () => talk.key.value, scrolle
 /* What opens under the words takes their room, so the prompt never outgrows a small window. */
 .said:has(+ :not(:empty)) {
   @apply max-h-20;
+}
+
+/* On its way only the last words are drawn, which are more than it shows, so a long chat moves as lightly as a short one. */
+.said[data-brief="true"] > .column > :nth-last-child(n + 17) {
+  @apply hidden;
 }
 
 .column {
