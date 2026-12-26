@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.369.1
+
+### Fixed
+
+- `/usage` keeps off the edges of Chief of Staff's panel, and a bar at 0% shows ([#147](../../pull/147))
+
 ## 0.369.0
 
 ### Added
