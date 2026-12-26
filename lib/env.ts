@@ -66,6 +66,7 @@ export const Env = {
     sweepMs: every("SIDECAR_CONTEXT_SWEEP_MS", 1000),
   },
   events: {
+    keptMs: wait("SIDECAR_EVENTS_DAYS", 7) * DAY_MS,
     /** How soon a consumer that failed hears its events again. */
     retryMs: wait("SIDECAR_EVENTS_RETRY_MS", 1000),
   },

@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { and, desc, gt, inArray } from "drizzle-orm";
+import { and, desc, gt, inArray, lt, notInArray } from "drizzle-orm";
 import z, { type ZodType } from "zod";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/run.ts";
@@ -307,6 +307,18 @@ export const follow = (topics: readonly Topic[], heard: (landed: SidecarEvent[])
     clearTimeout(retry);
     stop();
   };
+};
+
+// A channel catches up on these when it is next opened, which can be weeks after they landed.
+const LASTING: Topic[] = ["relay.sent", "session.spawned"];
+
+/** Deletes what landed longer ago than events are kept. */
+export const forget = (now = Date.now()): void => {
+  const oldest = new Date(now - Env.events.keptMs).toISOString();
+  db()
+    .delete(events)
+    .where(and(lt(events.at, oldest), notInArray(events.topic, LASTING)))
+    .run();
 };
 
 type Row = typeof events.$inferSelect;
