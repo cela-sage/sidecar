@@ -59,7 +59,7 @@ Sidecar's own files are under `~/.claude/sidecar`, which is `Sidecar.home()`, an
 - `log/` holds a file per day of what broke, was refused or was slow, for the last seven (`lib/log/day.ts`).
 - `versions/<key>` is a git repo of each file a conversation wrote (`server/utils/version/repo.ts`), and `review/` what the user last kept of it (`server/utils/review/keep/book.ts`).
 
-Claude Code's own files are read where they are: the registry of live processes in `~/.claude/sessions`, with each one's inbox socket (`server/utils/conversation/list/registry.ts`), the transcripts in `~/.claude/projects` (`server/utils/conversation/list/transcripts.ts`), background jobs in `~/.claude/jobs`, task boards in `~/.claude/tasks` (`server/utils/board/file.ts`) and `settings.json` (`server/utils/permission/rule.ts`).
+Claude Code's own files are read where they are: the registry of live processes in `~/.claude/sessions`, with each one's inbox socket (`server/utils/conversation/list/registry.ts`), the transcripts in `~/.claude/projects` (`server/utils/conversation/list/transcripts.ts`), background jobs in `~/.claude/jobs` and `settings.json` (`server/utils/permission/rule.ts`).
 
 A conversation is known by its key, the first 8 hex of its session id (`keyOf` in `server/utils/conversation/list/paths.ts`).
 
@@ -99,7 +99,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `attachment`: a file pasted, attached or uploaded with a message
 - `background`: what a conversation left running: its shells, tasks and workflows
 - `bench`: where Chief of Staff works on folders that are no project yet: what it may read, the room it writes in, and Sidecar's own tools for it
-- `board`: a conversation's task board and its marks, where `task` is one item on it
+- `board`: a project's tickets in their columns, and what is said and pressed on the open one
 - `brief`: a card per project, its own only for a Chief of Staff
 - `build`: the app bundle the server hands out
 - `channel`: a workstream's channel: posts, reactions, members, guests and who a mention reaches
@@ -155,7 +155,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `shell`: a `!` command run from the chat
 - `side-question`: a blank Claude asked beside a comment
 - `sleeper`: the files an agent asleep for weeks still holds, and asking once whether they can go
-- `team`: a permanent workstream in a domain: its seats, hires, raises and board sweep
+- `team`: a permanent workstream in a domain: its seats, hires and raises
 - `terminal`: a pty and its screen
 - `text`: words and numbers formatted for the reader
 - `ticket`: a temporary workstream on a project as its board shows it: label, testers, review, chat, subtasks and blocks
@@ -167,7 +167,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `workstream`: a workstream and its lane: state, escalate, history, spinoff, trash
 - `worktree`: the git worktrees agents work in, removed once their job is over
 
-`conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`, and `task` stays only for an item on a board. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
+`conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
 
 ## Eight walks through the code
 
