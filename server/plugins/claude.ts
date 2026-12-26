@@ -1,4 +1,5 @@
 import { sweepEvery } from "~~/lib/sidecar/paths.ts";
+import { ClaudeDaemon } from "~~/server/utils/claude/daemon";
 import { ClaudeRestarts } from "~~/server/utils/claude/restart";
 import { ClaudeSetups } from "~~/server/utils/claude/setup";
 import { ClaudeUpdate } from "~~/server/utils/claude/update";
@@ -15,7 +16,7 @@ export default defineNitroPlugin((nitro) => {
   };
 
   check();
-  const stops = [sweepEvery(Env.claude.checkMs, check), ClaudeRestarts.sweep.start()];
+  const stops = [sweepEvery(Env.claude.checkMs, check), ClaudeRestarts.sweep.start(), ClaudeDaemon.keep()];
   const looking = setInterval(look, Env.claude.lookMs);
   nitro.hooks.hook("close", () => {
     clearInterval(looking);

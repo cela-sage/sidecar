@@ -5,6 +5,7 @@ import { realOf } from "../../../lib/sidecar/paths.ts";
 import { failureText } from "../../../lib/text.ts";
 import { CLAUDE_GONE } from "../../../shared/utils/claude.ts";
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
+import { ClaudeDaemon } from "./daemon.ts";
 
 export interface JobAsk {
   cwd: string;
@@ -50,7 +51,10 @@ const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
 };
 
 /** Starts a background conversation in `cwd` that also reaches the other folders of its project. */
-const start = async (ask: JobAsk): Promise<JobStart> =>
-  Host.installed() ? attempt(ask, reachOf(ask)) : { failed: CLAUDE_GONE };
+const start = async (ask: JobAsk): Promise<JobStart> => {
+  if (!Host.installed()) return { failed: CLAUDE_GONE };
+  await ClaudeDaemon.own();
+  return attempt(ask, reachOf(ask));
+};
 
 export const Job = { reachOf, start };
