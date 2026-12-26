@@ -5,7 +5,7 @@ import * as Events from "../../../db/events.ts";
 import { ArtifactLists } from "../../../../lib/artifact/list.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
-import type { Moved } from "../../../../shared/types/conversation/status.ts";
+import type { Moved, SessionStatus } from "../../../../shared/types/conversation/status.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import type { MoveInput } from "../../channel/crew.ts";
@@ -19,7 +19,7 @@ import { AgentLog } from "../../log/index.ts";
 import { People } from "../../person/people.ts";
 import { conversationsHome, keyOf } from "./paths.ts";
 import { Moves, type Hold } from "./move.ts";
-import { entryOf, runningEntries, sessionIdOf } from "./registry.ts";
+import { entryOf, runningEntries, sessionIdOf, type RegistryEntry } from "./registry.ts";
 import { customTitleOf, retitle, titleBefore } from "./title.ts";
 import { forkedFromOf, hasTurn, transcriptOf } from "./transcripts.ts";
 import { Processes } from "../../../../lib/processes.ts";
@@ -53,6 +53,7 @@ const WITHIN_MS = 120_000;
 
 const moving = new Map<number, Going>();
 const notes = new Map<number, string>();
+const statuses = new Map<number, SessionStatus | undefined>();
 
 const witness = ({ pid, seen }: Watch): boolean => {
   const id = sessionIdOf(pid);
@@ -215,23 +216,35 @@ const follow = ({ key, cause, within }: FollowInput): Promise<Moved> => {
   return start({ hold: entry, cause, within });
 };
 
-// A new process is held on its id, a gone one let go, and one on a new id is followed, whichever command moved it.
+/** Notes what a process says it is doing, and answers whether it came to rest since the last look. */
+const cameToRest = ({ pid, status }: RegistryEntry): boolean => {
+  const was = statuses.get(pid);
+  statuses.set(pid, status);
+  return !!was && was !== "idle" && status === "idle";
+};
+
+// Each start, move, rest and end of a process shows here first, a crash included and whichever command made it.
 const notice = (): void => {
   const running = runningEntries();
   const held = new Map(Moves.holding().map((one) => [one.pid, one]));
-  for (const { pid, id, startedAt } of running) {
+  for (const entry of running) {
+    const { pid, id, startedAt } = entry;
     const one = held.get(pid);
-    if (!one || one.startedAt !== startedAt) Moves.hold({ pid, id, startedAt });
-    else if (one.id !== id && !moving.has(pid))
+    const isNew = !one || one.startedAt !== startedAt;
+    if (isNew) Moves.hold({ pid, id, startedAt });
+    if (cameToRest(entry) || isNew) TurnBus.republish(keyOf(isNew ? id : one.id));
+    if (!isNew && one.id !== id && !moving.has(pid))
       void start({ hold: one, cause: "move" }).catch((error: unknown) =>
         console.error(`[move] pid ${pid} kept ${one.id}`, error),
       );
   }
   const pids = new Set(running.map(({ pid }) => pid));
   for (const { id, pid } of held.values()) {
-    if (pids.has(pid)) continue;
+    if (pids.has(pid) || Processes.isAlive(pid)) continue;
     Moves.release(pid);
+    statuses.delete(pid);
     AgentLog.gone(keyOf(id));
+    TurnBus.republish(keyOf(id));
   }
 };
 
