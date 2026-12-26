@@ -19,7 +19,6 @@ const keepAwake = ({ isOn }: ConfigSwitch): void => {
   release = undefined;
 };
 
-/** Keeps the Mac awake while the server says to, and macOS lets go of it when the app ends. */
 const follow = (): Promise<never> =>
   ServerLines.follow({ onLine: keepAwake, path: "/api/desktop/power", schema: ConfigSwitch });
 

@@ -104,7 +104,6 @@ const kindOf = ({ to }: Moved, { cause, seen }: Watch): MoveInput["kind"] => {
   return seen.includes(forkedFromOf(ref) ?? "") ? "branch" : "move";
 };
 
-// A conversation with a name of its own is another agent, and a plain one that was already there is another row.
 const staysApart = (moved: Moved, watch: Watch): boolean => {
   if (Moves.left().has(moved.to)) return false;
   const faces = Faces.all();
@@ -216,7 +215,6 @@ const follow = ({ key, cause, within }: FollowInput): Promise<Moved> => {
   return start({ hold: entry, cause, within });
 };
 
-/** Notes what a process says it is doing, and answers whether it came to rest since the last look. */
 const cameToRest = ({ pid, status }: RegistryEntry): boolean => {
   const was = statuses.get(pid);
   statuses.set(pid, status);
@@ -265,7 +263,6 @@ const noteOf = (key: string, opening: string): string | undefined => {
   return [opening, `${who.filter(Boolean).join(", ")}.`, ...(slugs.length ? [read] : [])].join(" ");
 };
 
-// Only a mod that reports its clears earns the note, and a hop can be shorter than a poll, so the report witnesses it too.
 const report = (key: string): Promise<Moved> => {
   const inFlight = goingOf(key);
   if (inFlight) {

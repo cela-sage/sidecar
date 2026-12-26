@@ -9,7 +9,6 @@ const { InkAvatar } = globalThis;
 const color = "orchid";
 const logo = "#2E8B57";
 
-// The agents of the README's other pictures, whose made-up project tools/shoot/readme/seed.sh holds.
 const juno: InkAvatarLook = { ...InkAvatar.look("Juno", "project"), color: logo };
 const nora: InkAvatarLook = { ...InkAvatar.look("Nora", "lead"), color, eyes: "round", wear: "mushroom" };
 const theo: InkAvatarLook = { ...InkAvatar.look("Theo", "lead"), color, wear: "flag" };

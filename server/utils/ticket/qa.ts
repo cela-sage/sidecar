@@ -51,7 +51,6 @@ const ruleAsk = (project: Project, domain: string): string =>
     `Answer with the rule's Markdown only, under ${RuleStore.MAX_CHARS - 1000} characters, in this shape: a first line "# QA", then a line "**Owns:** " and what the team owns, then "## Rules" and one bullet per rule. Call the user "the user", never by a name.`,
   ].join("\n\n");
 
-// The team lands only once its rule is in hand, so a run that fails makes nothing and the next sweep tries again.
 const makeTeam = async (ticket: TaskFile): Promise<void> => {
   const { project: key, domain } = ticket.task;
   const project = key ? Projects.named(key) : undefined;

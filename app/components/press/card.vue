@@ -16,15 +16,12 @@ const {
 } = defineProps<
   PressLook & {
     title: string;
-    /** Who asks, read out for the card. */
     label: string;
     face?: Agent;
     line?: string;
     risk?: string;
-    /** The press that does it, and a card with none is answered in its own body. */
     go?: string;
     no?: string;
-    /** What a sent card opens. */
     open?: string;
     isDanger?: boolean;
     isReady?: boolean;

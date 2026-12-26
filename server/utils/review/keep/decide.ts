@@ -27,7 +27,6 @@ const openOf = async (session: string, paths: readonly string[]): Promise<(Stand
   return read.filter((one) => !!one);
 };
 
-// History gains a commit only once the user said so.
 const dueOf = async (rewrites: readonly TextChange[], canCommit: boolean): Promise<HeadChange[]> => {
   const due = await Recommit.due(rewrites);
   if (due.length && !canCommit) throw new Refused("committed", { paths: due.map(({ path }) => path) });
@@ -72,7 +71,6 @@ const trackedAs = (
   return { ...Books.sideOf(session, before), ...rest, seen: Books.sideOf(session, seen) };
 };
 
-// Keeping moves the original forward and undoing writes the file, which is gone with its last line where one side never had it.
 const lines = async (session: string, action: ActionOf<"keep-lines" | "undo-lines">): Promise<void> => {
   const { path, blob, hash, canCommit } = action;
   const [standing] = await openOf(session, [path]);
@@ -114,7 +112,6 @@ const run = async (session: string, action: ReviewAction): Promise<string[]> => 
   return [];
 };
 
-/** Does what the user pressed, on the files and in the book. */
 export const decide = (session: string, action: ReviewAction): Promise<ReviewReply> =>
   Books.inTurn(session, async (): Promise<ReviewReply> => ({ mixed: await run(session, action) })).catch(
     (error: unknown): ReviewReply => {

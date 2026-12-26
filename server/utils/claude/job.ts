@@ -9,7 +9,6 @@ import { ClaudeDaemon } from "./daemon.ts";
 
 export interface JobAsk {
   cwd: string;
-  /** The project whose other folders it reaches too. */
   project?: string;
   args: string[];
   words?: string;
@@ -50,7 +49,6 @@ const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
   return attempt(ask, left.length < reach.length ? left : []);
 };
 
-/** Starts a background conversation in `cwd` that also reaches the other folders of its project. */
 const start = async (ask: JobAsk): Promise<JobStart> => {
   if (!Host.installed()) return { failed: CLAUDE_GONE };
   await ClaudeDaemon.own();

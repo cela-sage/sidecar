@@ -81,7 +81,6 @@ export interface Sitting {
   seat: Seat;
 }
 
-// A first seat opens the career when the first face mints the person, so only a seat changed from one it held writes a line.
 const sit = ({ key, seat }: Sitting): void => {
   const was = Seating.of(key);
   Seating.sit(key, seat);

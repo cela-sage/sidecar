@@ -37,7 +37,6 @@ interface CardMark {
   holdsCard: (line: Buffer) => boolean;
 }
 
-// A card stands in the words an agent wrote, or in the question it handed its message tool.
 const MARKS: CardMark[] = [
   {
     mark: Buffer.from("::"),
@@ -60,7 +59,6 @@ const linesFrom = ({ path, end }: Pick<Read, "path" | "end">, to: number): Pick<
   return { lines, end: read };
 };
 
-// Numbered over every card of the checked reply, as a press counts them, so a key here is the key the press and the page use.
 const writtenIn = async (entry: Record<string, unknown> | undefined, author: Caller): Promise<Written[]> => {
   const turn = Json.text(entry?.uuid);
   const at = Json.text(entry?.timestamp);
@@ -100,7 +98,6 @@ const sentAt = ({ card, rows }: PressRecord): string | undefined =>
     .sort()
     .at(-1);
 
-// Cards that share an id are one ask, so each older one is replaced by the next, and a press on one marks the later ones.
 const versionsOf = (cards: Written[], records: PressRecords): Record<string, PressVersion> => {
   const versions: Record<string, PressVersion> = {};
   for (const group of Map.groupBy(cards, (one) => one.id).values()) {
@@ -119,7 +116,6 @@ const versionsOf = (cards: Written[], records: PressRecords): Record<string, Pre
 const of = async (conversation: string): Promise<Record<string, PressVersion>> =>
   versionsOf(await cardsOf(conversation), PressStore.all(conversation));
 
-/** Where the newest card with this id stands, which is the one that takes a press. */
 const newestOf = async (conversation: string, id: string): Promise<PressSpot | undefined> => {
   const card = (await cardsOf(conversation)).findLast((one) => one.id === id);
   return card && { conversation, turn: card.turn, card: card.card };

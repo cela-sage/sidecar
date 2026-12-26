@@ -13,7 +13,6 @@ export interface GitSecondButton extends GitButton {
 const NEEDS_STAGE = "Check a file or a hunk first";
 const NEEDS_SUBJECT = "Write a subject first";
 
-/** The message being written, and the commit, amend or push it makes. */
 export const $commit = defineStore(() => {
   const sidecar = $sidecar();
   const tab = $tab();

@@ -13,16 +13,13 @@ import { isObject } from "../../../lib/text.ts";
 
 export const WEB_RECORDS = "web";
 
-// A web artifact lives in the database, and the file path it had before stays its path everywhere an artifact has one.
 export interface WebRecord {
-  /** The address it was opened on, which a link or the CLI opening that address again finds it by. */
   opened?: string;
   slug: string;
   threads: unknown[];
   title?: string;
   trail?: WebTrail;
   updated: string;
-  /** The page it shows now, on whichever site it has gone to. */
   url: string;
   v: 2;
 }
@@ -61,7 +58,6 @@ const webSlug = (url: URL): string => {
 
 const SLUG = /^[a-z0-9-]+$/;
 
-// A thread from when an entry was one site kept only its path, which was always on the entry's own origin.
 const placed = (thread: unknown, origin: string): unknown => {
   if (!isObject(thread)) return thread;
   const { anchor } = thread;
@@ -100,7 +96,6 @@ export const writeRecord = (record: WebRecord): void => {
 };
 
 export interface OpenRecordOptions {
-  /** Artifacts that may be reused, a conversation's own, so a link opened again lands on the tab already showing it. */
   reuse?: string[];
   title?: string;
   url: URL;
@@ -119,7 +114,6 @@ export const findRecord = ({ among, url }: FindRecordOptions): WebRecord | undef
     .find((one) => !!one && (pageAddressOf(one.url) === at || (!!one.opened && pageAddressOf(one.opened) === at)));
 };
 
-/** A new web artifact, a tab of its own, unless one in reuse already shows or was opened on the address. */
 export const openRecord = ({ reuse = [], title, url }: OpenRecordOptions): OpenedRecord => {
   const held = findRecord({ among: reuse, url });
   const now = new Date().toISOString();
@@ -155,7 +149,6 @@ export interface PageUpdate {
   url: URL;
 }
 
-/** Where the artifact's page went, so the list and a reopen land where the person left off. */
 export const updateRecord = (slug: string, { title, trail, url }: PageUpdate): WebRecord | undefined => {
   const held = readRecord(slug);
   if (!held) return undefined;
@@ -170,7 +163,6 @@ export const updateRecord = (slug: string, { title, trail, url }: PageUpdate): W
   return record;
 };
 
-/** Deletes the artifact and its threads; the session every artifact shares stays. */
 export const removeRecord = (slug: string): WebRecord | undefined => {
   const gone = readRecord(slug);
   if (!gone) return undefined;

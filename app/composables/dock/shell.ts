@@ -4,17 +4,12 @@ import type { ComputedRef, Ref } from "vue";
 export interface DockShell {
   isOpening: Ref<boolean>;
   open: () => Promise<void>;
-  /** The sentence of what the dock was last refused, until the next press. */
   refused: ComputedRef<string | undefined>;
   tell: (work: Promise<string | undefined>) => Promise<void>;
 }
 
 const isFocusInDock = (): boolean => !!document.activeElement?.closest('[data-region="dock"]');
 
-/**
- * Terminal never stands empty: with no tab it opens a shell. Once the last tab of either panel goes, the panel hides.
- * Only a panel the user opened takes the keyboard, so another project in front leaves it where it was.
- */
 export const useDockShell = createSharedComposable((): DockShell => {
   const sidecar = $sidecar();
   const dock = $dock();

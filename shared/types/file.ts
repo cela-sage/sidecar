@@ -5,7 +5,6 @@ export interface AttachedFile {
   path: string;
 }
 
-// Produced: Claude created the file in this conversation. Interacted: it read or changed one that existed.
 export type FileGroup = "produced" | "interacted";
 
 export interface SessionFile {
@@ -24,7 +23,6 @@ export interface SessionFiles {
 
 export type FileUnshown = "not-touched" | "missing" | "too-large" | "binary";
 
-// `hash` is what a save names as its base, so a write never lands over text the editor did not open.
 export type FileContent = { path: string; text: string; hash: string } | { path: string; reason: FileUnshown };
 
 export interface FilePassed {

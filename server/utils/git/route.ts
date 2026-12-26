@@ -31,7 +31,6 @@ export interface GitPlace {
   onChange: () => void;
 }
 
-/** A route on the folder a conversation works in, whose `onChange` tells the app that git moved there. */
 export const gitRoute = <Asks extends z.ZodRawShape, Answer>(
   asks: Asks,
   handle: (asked: z.output<z.ZodObject<Asks>> & GitPlace) => Answer | Promise<Answer>,

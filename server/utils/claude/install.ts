@@ -17,7 +17,6 @@ const changedAt = (binary = Host.link()): number | undefined => {
   return at ? Math.round(at) : undefined;
 };
 
-/** The Claude Code at a path, or nothing where another program or none is there. */
 const at = async (binary: string): Promise<ClaudeInstall | undefined> => {
   const { stdout } = await Host.run(["--version"], { at: binary, timeoutMs: VERSION_MS }).catch(() => ({ stdout: "" }));
   const version = /^(\d+\.\d+\.\d+) \(Claude Code\)/.exec(stdout.trim())?.[1];
@@ -27,7 +26,6 @@ const at = async (binary: string): Promise<ClaudeInstall | undefined> => {
 
 const installed = (): Promise<ClaudeInstall | undefined> => at(Host.link() ?? Host.binary());
 
-// Homebrew gets a version some time after npm, on the channel its cask names.
 const listing = (): string => {
   const origin = claudeOrigin();
   return origin.kind === "homebrew"

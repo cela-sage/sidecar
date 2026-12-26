@@ -24,7 +24,6 @@ const openRun = async ({ id }: RunningRow): Promise<void> => {
   if (failed) toasts.show(failed, "destructive");
 };
 
-// The menu stays open while a row stops, so a refusal stays under that row until Stop is pressed again.
 const stop = async ({ id }: RunningRow): Promise<void> => {
   stopFailed.value = { ...stopFailed.value, [id]: undefined };
   stopping.value = id;

@@ -9,7 +9,6 @@ import { Env } from "../../../lib/env.ts";
 import { Json } from "../../../lib/json.ts";
 import { curl } from "./curl.ts";
 
-/** Says how far a download is each time it is asked. */
 export type DownloadReader = () => Promise<Download | undefined>;
 
 interface PartName {
@@ -66,13 +65,11 @@ const cached = (folder: string, version: string): Promise<Part[]> =>
     CACHED.test(name) ? partAt(join(folder, name), { isPacked: false, platform, version }) : undefined,
   );
 
-// The speed so far, once there is enough of it to go by.
 const leftMs = ({ bytes, startedAt }: Part, total: number): number | undefined => {
   const passed = Date.now() - startedAt;
   return bytes && passed > STEADY_MS ? Math.round((passed * Math.max(total - bytes, 0)) / bytes) : undefined;
 };
 
-// None of them says how far it is before the end, so the files they write do.
 const follow = (base: string, partsNow: () => Promise<Part[]>): DownloadReader => {
   const since = Date.now();
   const totals = new Map<string, number>();
@@ -110,16 +107,13 @@ const follow = (base: string, partsNow: () => Promise<Part[]>): DownloadReader =
   };
 };
 
-/** What Anthropic's installer downloads, from the host its script names. */
 const ofInstaller = (script: string): DownloadReader | undefined => {
   const base = BASE.exec(script)?.[1];
   return base ? follow(base, downloaded) : undefined;
 };
 
-/** What `claude update` downloads. */
 const ofUpdate = (): DownloadReader => follow(Env.claude.releases, staged);
 
-/** What Homebrew downloads into a folder of its cache, which names no version. */
 const ofHomebrew = (folder: Promise<string>, version: string): DownloadReader =>
   follow(Env.claude.releases, async () => cached(await folder, version));
 

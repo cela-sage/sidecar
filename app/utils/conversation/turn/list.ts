@@ -13,7 +13,6 @@ export interface TurnFile {
   path: string;
   name: string;
   kind: TurnFileKind;
-  /** Absent while the store holds no version of the file from this turn. */
   churn?: { added: number; removed: number };
 }
 
@@ -23,7 +22,6 @@ export interface Turn {
   prompt?: string;
   reply?: ConversationTurn[];
   agents: string[];
-  /** Agent work after the session went quiet, which no prompt opened. */
   isOpen: boolean;
   state: TurnState;
   files: TurnFile[];
@@ -90,7 +88,6 @@ const stateOf = ({
   return status === "waiting" ? "waiting" : "running";
 };
 
-/** Newest first, the order the list reads in. */
 const build = ({ receipts, versions, replies, status }: TurnsInput): Turn[] => {
   const stored = new Map((versions?.files ?? []).map((one) => [one.path, one]));
   const newest = receipts.at(-1)?.turn;
@@ -146,7 +143,6 @@ const pointOf = (turn: Turn): string => {
   return turn.isOpen ? "this work" : `turn ${turn.turn}`;
 };
 
-/** Restore always means "before this turn": the store's end of the turn before it. */
 const restoreOf = ({ turn, file, versions }: RestoreQuery): RestorePlan => {
   const blocked = (tip: string): RestorePlan => ({ isEnabled: false, tip });
   const point = pointOf(turn);

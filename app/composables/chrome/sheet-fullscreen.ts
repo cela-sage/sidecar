@@ -27,7 +27,6 @@ export interface SheetFullscreen {
 const grow = (): KeyframeAnimationOptions => ({ duration: Motion.duration("slow"), easing: Motion.ease("out") });
 const shrink = (): KeyframeAnimationOptions => ({ duration: Motion.duration("base"), easing: Motion.ease("out") });
 
-// In viewport terms, since that is what a fixed sheet's left and top mean.
 const boxOf = (el: Element): Box => {
   const { height, left, top, width } = el.getBoundingClientRect();
   return { height, left, top, width };
@@ -50,7 +49,6 @@ const frameOf = ({ box: { height, left, top, width }, depth, radius }: FrameOpti
   };
 };
 
-// Where the sheet is headed, set as either motion starts, while isExpanded holds the fixed layout until a shrink lands.
 // Post flush, so a face leaving on the same switch has already cleared it.
 export const useSheetFullscreen = ({ conversation, path, preview, slot }: SheetFullscreenOptions): SheetFullscreen => {
   const artifact = $artifact();

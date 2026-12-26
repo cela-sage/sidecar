@@ -14,9 +14,7 @@ export interface QuitQuestion {
 }
 
 export interface AskedToQuit {
-  /** The agents that are awake, by key. */
   keys: string[];
-  /** Set where a stop was tried and these are left, with why where something said so. */
   failed?: { reason?: string };
 }
 

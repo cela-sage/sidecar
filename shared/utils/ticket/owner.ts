@@ -16,11 +16,9 @@ const HOLDS: Partial<Record<Role, (seat: Seat, home: Home) => boolean>> = {
   PL: (seat, { project }) => seat.project === project,
 };
 
-/** Who holds a lead's seat over a ticket. */
 const seated = ({ home, role, sessions }: SeatAsked): LiveSession | undefined =>
   Seated.latestFirst(sessions.filter(({ seat }) => seat?.role === role && HOLDS[role]?.(seat, home)))[0];
 
-/** The agent a ticket is with: its team's lead, or its domain's while no team has it. */
 const of = (home: Home, sessions: LiveSession[]): LiveSession | undefined =>
   seated({ home, role: "AL", sessions }) ?? seated({ home, role: "DL", sessions });
 

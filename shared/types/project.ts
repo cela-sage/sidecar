@@ -10,7 +10,6 @@ export interface FolderRead {
   file?: string;
   digest?: string;
   notes?: string;
-  /** Why it could not be read, such as Claude Code not being signed in. */
   failure?: string;
   files: number;
 }
@@ -35,12 +34,10 @@ export interface ProposedTeam {
   isNew?: true;
 }
 
-/** The chart as Claude is told of it. */
 export type ChartNames = { name: string; note: string; teams: { name: string; note: string }[] }[];
 
 export interface ProposedFace {
   icon?: string;
-  /** The path of the project's own icon in its folders, which stands in place of `icon`. */
   image?: string;
   name?: string;
   tag?: string;
@@ -72,7 +69,6 @@ export interface ProjectProposal {
   teams: ProposedTeam[];
   rule: ProposedRule;
   project?: string;
-  /** What a project that is not made yet could be called, and the icon it could have. */
   face?: ProposedFace;
   summary?: string;
   suggestions?: ChartSuggestion[];
@@ -107,13 +103,11 @@ export interface FolderScan {
   heldBy?: ProjectRef;
 }
 
-/** A file that loads into the same agents and is not Sidecar's to edit. */
 export interface RuleFile {
   name: string;
   path: string;
 }
 
-/** The rules of one level as their file holds them. */
 export interface RulePage {
   beside: RuleFile[];
   isDrafting: boolean;

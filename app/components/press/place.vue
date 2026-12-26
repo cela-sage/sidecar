@@ -17,7 +17,6 @@ const {
 } = defineProps<{
   find: string;
   groups: AskTargetGroup[];
-  /** Where it goes already, which the button says. */
   leftOut?: string[];
 }>();
 const emit = defineEmits<{ pick: [id: string] }>();

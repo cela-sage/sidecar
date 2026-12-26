@@ -17,12 +17,10 @@ const toasts = $toasts();
 const sidecarCommand = useSidecarCommand();
 const { attach, failure, files, isPending, pieces, remove, take } = useAttached();
 const commandFailure = ref<string>();
-// The prompt's one line names whatever failed last here: a file that did not attach, a command or the post.
 const line = computed(() => failure.value ?? commandFailure.value ?? channel.postFailure);
 const isRunning = ref(false);
 const input = useTemplateRef<ComposerInput>("input");
 
-// Who sits here leads the list, asleep or not, since an @ wakes a member.
 const candidates = computed(() => {
   const members = channel.roster?.members ?? [];
   const seated = members.flatMap((key) => Org.placeOf(tree.value, key)?.row ?? []);

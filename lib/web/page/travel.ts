@@ -12,7 +12,6 @@ const nav = "navigation" in window ? window.navigation : undefined;
 
 let how: WebArrival = nav?.activation?.navigationType ?? "push";
 
-/** How the page on screen was reached. */
 const arrival = (): WebArrival => how;
 
 // A page kept from strangers can answer as one that isn't there, as a private repo does on GitHub, so a 404 counts.
@@ -24,7 +23,6 @@ const isRefused = (): boolean => {
 const asksPassword = (): boolean =>
   [...document.querySelectorAll("input[type='password']")].some((field) => field.checkVisibility());
 
-/** Whether a sign-in would show more than the page on screen does. */
 const wantsSignIn = (): boolean =>
   WAY_IN.test(`${location.hostname}${location.pathname}`) || isRefused() || asksPassword();
 
@@ -38,7 +36,6 @@ const leave = (event: MouseEvent): void => {
   location.assign(link.href);
 };
 
-// The frame's own entry when it is the page asked for, which keeps an app's state; a frame that forgot it loads it in place.
 const step = (by: -1 | 1, to: string): void => {
   const index = nav?.currentEntry?.index ?? -1;
   const next = index < 0 ? undefined : nav?.entries()[index + by];
@@ -71,5 +68,4 @@ const watch = ({ busy, moved }: Watched): void => {
   }
 };
 
-/** Where the page goes and where it was stopped: its own links and history, a sign-in, and the back and forward Sidecar asks for. */
 export const Travel = { arrival, leave, step, wantsSignIn, watch };

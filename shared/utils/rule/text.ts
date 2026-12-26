@@ -8,7 +8,6 @@ export type RuleLines = Record<string, RuleLine[]>;
 interface RuleBlock extends RuleLine {
   isItem: boolean;
   raw: string;
-  /** What follows it that no line can hold. */
   tail: string[];
 }
 
@@ -20,7 +19,6 @@ interface RulePart {
 
 export interface RuleSection extends RulePart {
   blocks: RuleBlock[];
-  /** What no line can hold and stands before the first one. */
   lead: string[];
   raw: string;
 }
@@ -77,7 +75,6 @@ const sectionOf = (chunks: RuleChunk[], names: string[]): RuleSection => {
   return section;
 };
 
-// Owns and Leaves to others open a rule and Rules closes it, so a part the file lacks gets its place there.
 const completed = ([opening = emptyOf(OPENING), ...rest]: RuleSection[]): RuleSection[] => {
   const lacks = ({ id }: RulePart): boolean => !rest.some((one) => one.id === id);
   const sections = lacks(OWNS) ? [emptyOf(OWNS), ...rest] : rest;
@@ -86,7 +83,6 @@ const completed = ([opening = emptyOf(OPENING), ...rest]: RuleSection[]): RuleSe
   return [opening, ...drawn, ...(lacks(RULES) ? [emptyOf(RULES)] : [])];
 };
 
-/** A rule file as lines by part, where a head Sidecar does not know is a part of its own, so no words are lost. */
 const read = (text: string, names: string[] = []): RuleText => {
   const chunks = RuleChunks.of(text);
   const title = chunks.find(({ kind }) => kind !== "kept");
@@ -130,20 +126,17 @@ const written = ({ blocks, head, lead, raw }: RuleSection, { lines, names }: Wri
   return all.length ? [head, joined(all)].filter(Boolean).join("\n\n") : "";
 };
 
-/** The file again, where a part nobody changed stays as it was written and one left empty goes with its head. */
 const write = ({ names, sections, title }: RuleText, lines: RuleLines): string =>
   `${[title, ...sections.map((one) => written(one, { lines: lines[one.id] ?? [], names }))].filter(Boolean).join("\n\n")}\n`;
 
 const linesOf = ({ sections }: RuleText): RuleLines =>
   Object.fromEntries(sections.map(({ blocks, id }) => [id, blocks.map(lineOf)]));
 
-/** True for a file with code or a table, which no line shows and every write keeps. */
 const hasMore = ({ sections }: RuleText): boolean =>
   sections
     .flatMap(({ blocks, lead }) => [...lead, ...blocks.flatMap(({ tail }) => tail)])
     .some((one) => !one.trimStart().startsWith("<!--"));
 
-/** What a file says under a head, as it is written there. */
 const bodyOf = (text: string, name: string): string =>
   read(text)
     .sections.filter((one) => one.name.toLowerCase() === name.toLowerCase())

@@ -22,7 +22,6 @@ const placed = (project: Project | undefined, place: string): Place => ({
   ...filled({ project: project?.key }),
 });
 
-/** Who a conversation's card speaks as, and where it works. */
 const ofSession = (key: string, { projectOf, sessions }: CardsAround): Voice => {
   const speaker = ChannelCast.speakerIn({ key, sessions });
   const session = sessions.find((one) => one.key === key);
@@ -30,7 +29,6 @@ const ofSession = (key: string, { projectOf, sessions }: CardsAround): Voice => 
   return { name: speaker.name, speaker, ...place };
 };
 
-/** Who a channel's card speaks as, in the channel it was posted in. */
 const inChannel = ({ slug, speaker }: PostedBy, { nameOf, projectOf }: CardsAround): Voice => ({
   name: speaker.name,
   speaker,

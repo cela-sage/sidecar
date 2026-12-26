@@ -22,7 +22,6 @@ export interface TodoAsked {
   testing?: Tester[];
 }
 
-// The lead's domain comes from its title as the server knows it, so a Domain Lead of another domain stays refused.
 const isOwnLead = ({ task }: TaskFile, caller: Caller): boolean => {
   if (caller.who !== "DL" || !task.project || !task.domain) return false;
   const home = Domains.leadHomeOf(caller.seat)?.domain;
@@ -66,7 +65,6 @@ const demandTodo = ({ file, caller, testing }: TodoAsked): void => {
     );
 };
 
-// Whether a team's work gets tested is a decision, so the team that built it asks its Domain Lead instead of adding a tester itself.
 const demandTesters = ({ file, caller }: Omit<TodoAsked, "testing">): void => {
   if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket, so nobody tests it`, 2);
   if (caller.who !== "YOU" && !isOwnLead(file, caller))

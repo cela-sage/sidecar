@@ -31,7 +31,6 @@ const ticketsOf = (names: Set<string>): TaskFile[] =>
 const ticketsIn = (text: string): TaskFile[] =>
   ticketsOf(new Set(Handles.refs(text).flatMap((one) => (one.kind === "ticket" ? one.id.toLowerCase() : []))));
 
-// A lead writes the slug bare or as #slug from the CLI, and a handle holds its slug as a word too, so every word is read.
 const ticketsNamed = (text: string): TaskFile[] => ticketsOf(new Set(text.toLowerCase().split(/[^a-z0-9-]+/)));
 
 // A message that was sent has landed, so a ticket that cannot take its note never fails the send.

@@ -56,7 +56,6 @@ interface LineRef {
   text: string;
 }
 
-// The session can read the file itself, so a handover quotes only enough to find the spot, as the tray does.
 const QUOTE_MAX = 160;
 const LINE_REF = /\blines?\s+(\d+)(?:\s*(?:-|–|to)\s*(\d+))?/gi;
 const ELSEWHERE = /^\s*(?:of|in)\s+[`"']?((?:~?\/)?[\w@.-]+(?:\/[\w@.-]+)*\.[A-Za-z0-9]+)/;
@@ -71,7 +70,6 @@ const stateOf = ({ status, turns }: SideThread): SideQuestionState => {
   return turns.length > 1 ? "thread" : "answered";
 };
 
-/** A question and what came back, as the chat draws them. */
 const blocksOf = ({ answer, failure, id, question }: AskClaudeTurn): ConversationBlock[] => {
   const missed = { at: 0, role: "system", text: failure ?? "" } as const;
   return [
@@ -81,7 +79,6 @@ const blocksOf = ({ answer, failure, id, question }: AskClaudeTurn): Conversatio
   ];
 };
 
-// Numbered, so a "line 14" in the answer means the file's line 14 and lights the right row.
 const promptOf = (anchor: SideAnchor, question: string): string => {
   const [first = 1] = anchor.lines ?? [];
   const rows = anchor.quote.split("\n");
@@ -132,7 +129,6 @@ const textOf = (node?: Node): string => {
   return children.map((child) => textOf(child)).join("");
 };
 
-// Text nodes only, so a ref inside a code span or a fence stays code.
 const withLineRefs = (nodes: Node[], file: string): Node[] =>
   ProseWords.mark(nodes, {
     split: (text, next) =>

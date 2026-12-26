@@ -60,11 +60,9 @@ type Letter =
 type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 type FunctionKey = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
-// Named after the physical key, so `A` is the key printed A and never the character it emits.
 export type Key = Letter | `Digit${Digit}` | `F${FunctionKey}` | (typeof NAMED)[number];
 export const KEYS: ReadonlySet<string> = new Set([...LETTERS, ...DIGITS, ...FUNCTIONS, ...NAMED]);
 
-// `Mod` resolves when a combo is read: Command on Apple, Control elsewhere.
 export const MODS = ["Alt", "Ctrl", "Meta", "Mod", "Shift"] as const;
 export type Mod = (typeof MODS)[number];
 

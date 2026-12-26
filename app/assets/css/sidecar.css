@@ -3,37 +3,26 @@
   --notes-gap: 12px;
   --page-w: 880px;
 
-  /* The island geometry, in one place: the layout anchors its zones off these and
-     the stage derives the room it must leave, so moving a row moves the content. */
   --gutter: 16px;
   --island-row-h: 40px;
   --dock-rest-h: 64px;
-  /* Half a 1080p panel: 60vh reaches 540px on the ~900px viewport such a screen leaves. Only
-     the expanded (full-history) transcript gets this much room. */
   --transcript-max-h: clamp(160px, 50vh, 480px);
 
-  /* What a panelled face leaves clear to sit under the island row. The bottom is not a
-     token: the layout measures the dock and publishes --dock-h, with --dock-rest-h the
-     fallback for the frame before the observer has reported. The canvas opts out of
-     both and draws to the edges, with the islands floating over it. */
   --stage-top: calc(var(--gutter) * 2 + var(--island-row-h));
   --dot-size: 7px;
 }
 
-/* Sidecar's own palette as Tailwind colours, so `text-tint` resolves like `text-ink-secondary`. */
 @theme inline {
   --color-tint: var(--tint);
   /* Inline, so --side-w resolves on the workspace that sets it rather than once at the root. */
   --grid-template-columns-pane: min(var(--side-w), 50%) 0 minmax(0, 1fr);
 }
 
-/* What someone says over their own face, which is larger than a bubble in a chat. */
 @theme {
   --radius-bubble: 24px;
   --radius-bubble-lg: 34px;
 }
 
-/* A tint is one of Ink's seven agent hues by name, and slate is the grey of none. */
 [data-tint="amber"] {
   --tint: var(--agent-amber);
 }
@@ -69,7 +58,6 @@ body,
   @apply h-full;
 }
 
-/* The stage owns the scroll, so the floating islands never drift. */
 body {
   @apply overflow-hidden;
 }
@@ -82,18 +70,15 @@ body {
   @apply flex h-(--island-row-h) flex-none items-center;
 }
 
-/* A note waiting to go marks its passage in the answer, neutral so it reads in both themes. */
 ::highlight(sidecar-passage) {
   background-color: color-mix(in oklch, var(--ink) 16%, transparent);
 }
 
-/* The words a note is being written on keep the look of a selection, which the note's field takes from them. */
 ::highlight(sidecar-selection) {
   background-color: Highlight;
   color: HighlightText;
 }
 
-/* Laid over a row's right end on its --row-bg, so the name runs under the actions and never rewraps. */
 @utility row-actions {
   @apply pointer-events-none absolute inset-y-0 right-0 flex items-center rounded-l-none bg-linear-to-r from-transparent to-(--row-bg) to-[--spacing(4.5)] py-0 pl-4.5 opacity-0 transition-opacity duration-quick ease-out;
 }
@@ -120,7 +105,6 @@ body {
   scrollbar-width: none;
 }
 
-/* Preflight already strips a button's chrome, so what is left is the pointer. */
 @utility plain-button {
   @apply cursor-pointer;
 
@@ -129,7 +113,6 @@ body {
   }
 }
 
-/* How much of a limit is used, as data-use says it: ink for most of it, amber to slow down, red to be careful with what is left. */
 @utility usage-heat {
   --heat: var(--ink);
 
@@ -142,7 +125,6 @@ body {
   }
 }
 
-/* What stands under the prompt and opens a list or a page. */
 @utility prompt-pick {
   @apply flex h-7 min-w-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-2 ink-text-small text-ink-secondary transition-colors duration-quick ease-out;
 
@@ -152,12 +134,10 @@ body {
   }
 }
 
-/* One line of text where 0.1 drew a StateMessage, which Ink has no part for. */
 @utility state-line {
   @apply m-0 ink-text-body text-ink-secondary;
 }
 
-/* A head at the window's top edge moves the window, and what stands in it or opens over it still takes the press. */
 .shell[data-drags="true"] .window-head {
   app-region: drag;
 }
@@ -167,17 +147,14 @@ body {
   app-region: no-drag;
 }
 
-/* An empty list says so in one line at its top, where its first row would be. */
 @utility state-list {
   @apply state-line px-2.5 py-2;
 }
 
-/* An empty pane says so in one line at its centre. */
 @utility state-pane {
   @apply state-line grid flex-1 place-content-center px-6 text-center text-balance;
 }
 
-/* A message grows from the prompt it was sent from, or from the face that sent it. */
 @keyframes bubble-in {
   from {
     opacity: 0;
@@ -185,12 +162,10 @@ body {
   }
 }
 
-/* Fades in when it mounts or stops being display none, so content that replaces a loading state never pops. */
 @utility settle {
   @apply transition-opacity duration-quick ease-out motion-reduce:transition-none starting:opacity-0;
 }
 
-/* A loading line that waits a beat first, so a read that lands quickly never flashes it. */
 @utility settle-late {
   @apply settle delay-(--duration-quick);
 }
@@ -231,7 +206,6 @@ body {
 }
 
 /* Monaco draws its gutter outside any component's scope, so its marks are styled from here. */
-/* A line out of the commit reads grey, over Monaco's own token colours. */
 .monaco-editor .view-line .monaco-pick-out {
   @apply text-ink-secondary;
 }
@@ -253,7 +227,6 @@ body {
   @apply cursor-pointer;
 }
 
-/* Ink's messagePlus, the icon the Note pill wears, so the gutter and the pill read as one action. */
 .monaco-note-add::before {
   @apply mt-0.5 ml-0.75 block size-4 bg-ink content-[''];
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 3.5h7a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H8l-3 2.5V11h-.5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2zM8 5.5v3M6.5 7h3'/%3E%3C/svg%3E")
@@ -273,7 +246,6 @@ body {
   @apply bg-ink/16 inset-shadow-[3px_0_0_var(--ink)];
 }
 
-/* Stacked over .monaco-asked, so a line the answer names reads a step brighter than the selection. */
 .monaco-pointed {
   @apply bg-ink/22;
 }

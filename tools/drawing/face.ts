@@ -39,7 +39,6 @@ const eyesOf = ({ eyes, shape, wear }: InkAvatarLook): string => {
   return `<g class="eyes" style="transform-origin:16px ${y}px">${parts.join("")}</g>`;
 };
 
-/** A face, whose eyes move by the keyframes named `gaze`. */
 export const faceSvg = ({ look, x, y, size }: Face, gaze: string): string => {
   const { InkAvatar } = globalThis;
   const head = InkAvatar.head(look.shape, look.wear);

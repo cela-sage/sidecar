@@ -1,6 +1,5 @@
 import * as Events from "~~/server/db/events.ts";
 
-// Each message is named after its topic with its offset as id, so a reconnect resumes it, and ready hands a consumer with no event yet its offset.
 export default defineEventHandler((event): Promise<void> => {
   const stream = createEventStream(event);
   const query = getQuery(event);

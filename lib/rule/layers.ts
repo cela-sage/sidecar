@@ -81,7 +81,6 @@ const cardOf = (project: Project): Layer => {
   return { level: "project", of: project.name, text };
 };
 
-// A conversation Sidecar seated loads the rules of its project, domain and team. Any other loads its folder's project rule.
 const onPath = ({ seat, cwd = "" }: LayerAsk): Layer[] => {
   const projects = Projects.list();
   const project = seat?.project

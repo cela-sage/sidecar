@@ -20,7 +20,6 @@ export interface NamedInput {
   named: string;
 }
 
-// The user, a Project Lead and the channel's own Domain Lead bring a guest in, so a lead needs no one to add a specialist.
 const hosts = ({ file, folded }: Synced, { by, who }: Author): void => {
   const isHost = who === "YOU" || who === "PL" || (who === "DL" && folded.joined.has(by));
   if (!isHost)
@@ -30,7 +29,6 @@ const hosts = ({ file, folded }: Synced, { by, who }: Author): void => {
     );
 };
 
-// A guest joins by a line rather than its title, so it keeps its own row and workstream and leaves only by /uninvite.
 const invite = async ({ given, key: asked, author }: GuestInput): Promise<Guested> => {
   const synced = ChannelSync.sync(given);
   const { file, folded, sessions } = synced;

@@ -3,7 +3,6 @@ import type { ChartPlaces, DraftDomain } from "~/utils/project";
 
 const { chart, cues, domain, isHung } = defineProps<{
   chart: ChartPlaces;
-  /** When each team that pours out gets its shape. */
   cues: Record<string, number>;
   domain: DraftDomain;
   isHung: boolean;
@@ -13,7 +12,6 @@ const emit = defineEmits<{ lift: [event: PointerEvent, id: string]; menu: [event
 const { flow, hand, rules } = $project();
 
 const homeAt = computed(() => domain.teams.findIndex(({ id }) => id === hand.carried?.id));
-/** The place that waits for the team in hand, which is where it stood while no lead is under it. */
 const slot = computed(() => {
   const { carried } = hand;
   const isHere = carried?.into ? carried.into === domain.id : homeAt.value >= 0;
@@ -25,13 +23,11 @@ const shown = computed(() => {
 });
 const more = computed(() => domain.teams.length - shown.value.length);
 
-/** The line down the teams ends at the last row there would be if the team in hand were let go. */
 const grown = computed(() => {
   if (!hand.carried) return 0;
   return (slot.value ? 1 : 0) - (homeAt.value >= 0 ? 1 : 0);
 });
 
-/** How many places a row gives way to the team in hand. */
 const shiftOf = (row: number): number => {
   if (!hand.carried || row === homeAt.value) return 0;
   const left = homeAt.value >= 0 && row > homeAt.value ? 1 : 0;
@@ -140,12 +136,10 @@ const shiftOf = (row: number): number => {
   @apply hidden;
 }
 
-/* One that goes to another place has left this one already. */
 .team-leave-active[data-carried="true"] {
   @apply hidden;
 }
 
-/* The ones under it close in while it goes. */
 .team-leave-active {
   @apply pointer-events-none transition-[height,margin,opacity] duration-quick ease-out;
 }

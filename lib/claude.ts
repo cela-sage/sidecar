@@ -6,7 +6,6 @@ import { SidecarConfig } from "./config.ts";
 import { Env } from "./env.ts";
 
 export interface HostOptions extends CommandOptions {
-  /** Another Claude Code than the one Sidecar runs on. */
   at?: string;
 }
 
@@ -19,14 +18,12 @@ const binary = (): string => {
   return existsSync(own) ? own : "claude";
 };
 
-/** Where it is found, which is a link for most installs. */
 const link = (): string | undefined => {
   const set = binary();
   const paths = isAbsolute(set) ? [set] : Env.machine.path.split(delimiter).map((dir) => join(dir, set));
   return paths.find((path) => existsSync(path));
 };
 
-/** The program behind that link, which lies where whoever installed it keeps theirs. */
 const installed = (): string | undefined => {
   const found = link();
   return found && realpathSync(found);
@@ -36,7 +33,6 @@ const installed = (): string | undefined => {
 const env = (): Record<string, string> =>
   Env.inherit({}, (name) => name === "CLAUDE_CONFIG_DIR" || !name.startsWith("CLAUDE"));
 
-/** Runs Claude Code's own command line to its end. */
 const run = (args: string[], { at = binary(), ...options }: HostOptions = {}): Promise<CommandOutput> =>
   Command.run([at, ...args], { env: env(), ...options });
 

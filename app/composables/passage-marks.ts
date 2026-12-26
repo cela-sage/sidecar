@@ -5,7 +5,6 @@ const HIGHLIGHT = "sidecar-passage";
 
 export interface PassageMarksOptions {
   column: MaybeComputedElementRef;
-  /** The chat whose draft holds the notes. */
   keyOf: () => string | undefined;
 }
 
@@ -58,7 +57,6 @@ const rangeOf = (column: Element, { message, quote }: PromptRemark): Range | und
 const painted = new Map<symbol, Range[]>();
 const light = (): void => void CSS.highlights.set(HIGHLIGHT, new Highlight(...[...painted.values()].flat()));
 
-/** Keeps every passage a note waits on highlighted in its chat until the message goes. */
 export const usePassageMarks = ({ column, keyOf }: PassageMarksOptions): void => {
   const { draft } = $composer();
   const mine = Symbol("passage-marks");

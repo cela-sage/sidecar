@@ -48,7 +48,6 @@ const setPlist = ({ xml, key, value }: PlistSetOptions): string => {
 
 const PLUGIN_DIRS = [".claude-plugin", "agents", "bin", "cli", "hooks", "lib", "rules", "server", "shared", "types"];
 
-// The plugin carries no node_modules, so each script it runs ships bundled in place, under the path its callers name.
 const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
   const shared = {
     allowOverwrite: true,
@@ -89,7 +88,6 @@ const copyPlugin = (repo: string, plugin: string): void => {
     });
 };
 
-// The production server and the plugin files it reads are bundled in, so the app runs everything itself.
 const bundleServer = async (app: string): Promise<void> => {
   const repo = join(root, "..");
   const built = join(repo, ".output-app");

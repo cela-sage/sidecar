@@ -10,19 +10,16 @@ import type { ConversationVersions } from "~~/shared/types/version";
 export interface History extends Restore {
   bodyOf: (file: TurnFile) => FileBody;
   capped: ComputedRef<boolean>;
-  /** Set only when the first load failed; a later failed refresh keeps the last good turns. */
   error: Ref<string | undefined>;
   loading: Ref<boolean>;
   pick: (turn: number) => void;
   picked: ComputedRef<Turn | undefined>;
   retry: () => void;
-  /** The newest turn the reader had seen when History opened, which is where the divider stays. */
   seen: Ref<number>;
   turns: ComputedRef<Turn[]>;
 }
 
 interface Loaded {
-  /** What the counts said when this was read, so a conversation that did not move is not read again. */
   mark: string;
   receipts: TurnReceipt[];
   replies: Map<number, ConversationTurn[]>;
@@ -30,7 +27,6 @@ interface Loaded {
   writes: number;
 }
 
-/** What landed between each turn and the next, the work and the words, which is that turn's reply. */
 const repliesOf = (receipts: TurnReceipt[], said: ConversationTurn[]): Map<number, ConversationTurn[]> =>
   new Map(
     receipts.flatMap(({ at, turn }, index) => {
@@ -59,13 +55,11 @@ export const useHistory = (): History => {
   const turns = computed(() => (loaded.value ? Turns.build({ ...loaded.value, status: sidecar.session?.status }) : []));
   const picked = computed(() => turns.value.find((one) => String(one.turn) === picks.turn) ?? turns.value[0]);
 
-  // Picking the newest leaves no pick behind, so a new turn landing takes its place the way a tail does.
   const pick = (turn: number): void => {
     picks.turn = turn === turns.value[0]?.turn ? undefined : String(turn);
   };
 
-  // The offset is the main transcript's size alone, and a subagent's progress only shows in the other counts.
-  // A running turn editing the same file again changes no count, so the newest turn's writes re-pull too.
+  // A running turn that edits the same file again changes no count, so the newest turn's writes re-pull too.
   const read = async (key: string, held?: Loaded): Promise<Loaded | undefined> => {
     const { offset, turns: receipts } = await readReceipts(key);
     const newest = receipts.at(-1);

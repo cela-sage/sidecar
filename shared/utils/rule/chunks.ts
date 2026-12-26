@@ -1,11 +1,9 @@
 export interface RuleHead {
   head: string;
   name: string;
-  /** What stands on the head's own line after it. */
   rest: string;
 }
 
-/** `kept` is what an editor of lines has no line for: code, a table or a comment. */
 export type RuleChunk = { at: number; raw: string } & (
   ({ kind: "head" } & RuleHead) | { kind: "item" | "kept" | "text" }
 );
@@ -50,7 +48,6 @@ const runsOn = ({ kind, raw }: RuleChunk, line: string): boolean => {
   return kind !== "head" && !!line.trim() && chunkOf(line, 0).kind === "text";
 };
 
-/** A rule file cut into its heads, its list items, its paragraphs and what is neither. */
 const of = (text: string): RuleChunk[] => {
   const chunks: RuleChunk[] = [];
   let open: RuleChunk | undefined;

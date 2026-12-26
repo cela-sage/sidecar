@@ -10,7 +10,6 @@ import { $outfits } from "./outfits.ts";
 import { $rules } from "./rules.ts";
 
 export interface LeadStart {
-  /** Its domain's id in the draft. */
   id: string;
   lead: string;
   look: AgentLook;
@@ -27,10 +26,8 @@ export interface Creation {
   project: ProjectCreated;
 }
 
-/** Where the Project Lead is on the last screen: not there yet, named by Chief of Staff, on its way out of it, or standing there. */
 export type LeadPlace = "away" | "coming" | "here" | "named";
 
-// Its color is most often known by then, and a picture picked at the last moment is still looked at.
 const DRESS_MS = 12_000;
 
 export const $creation = defineStore(() => {
@@ -133,7 +130,6 @@ export const $creation = defineStore(() => {
     await startAll(made.value.leads);
   };
 
-  /** Opens the Project Lead's chat, while what was said here stays with Chief of Staff. */
   const land = (): void => {
     if (!made.value) return;
     const { leads, project } = made.value;

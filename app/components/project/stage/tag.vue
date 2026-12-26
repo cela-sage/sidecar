@@ -52,7 +52,6 @@ const { flow } = $project();
   @apply text-ink-tertiary;
 }
 
-/* All its voices are over it already. */
 .lead[data-open="true"] .voice {
   @apply opacity-0;
 }

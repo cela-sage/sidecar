@@ -2,7 +2,6 @@ import xterm from "@xterm/headless";
 
 export interface ShellScreen {
   feed: (data: string) => void;
-  /** What it shows by now, with every line whole. */
   text: () => Promise<string>;
   close: () => void;
 }
@@ -21,7 +20,6 @@ const linesOf = ({ buffer: { normal } }: xterm.Terminal): string[] => {
   return lines;
 };
 
-/** Reads what a command prints as a terminal would show it, so a progress bar is one line and colours leave nothing. */
 const open = (): ShellScreen => {
   const term = new xterm.Terminal({ allowProposedApi: true, convertEol: true, ...SIZE });
   return {

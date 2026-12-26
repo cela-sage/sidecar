@@ -6,12 +6,10 @@ import type { SignOffCard } from "./card/kind";
 
 export interface SignOffCardOptions {
   meta: TaskMeta;
-  /** Who asks where its team has no lead. */
   name: string;
   sessions: LiveSession[];
 }
 
-/** A finished ticket asks for itself, through the lead of its team. */
 const cardOf = ({ meta, name, sessions }: SignOffCardOptions): SignOffCard => {
   const { project, team } = meta.task;
   const [lead] = team

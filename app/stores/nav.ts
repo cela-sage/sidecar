@@ -104,7 +104,6 @@ export const $nav = defineStore(() => {
 
   const projectAs = <K extends Kind>(kind: K, place: PlaceOf<K>): string | undefined => PROJECT[kind](place);
 
-  // Its agents and channels can be listed a moment longer than the project itself.
   const leave = ({ key, name }: Project): void => {
     if (!$leaving().isOf(key)) toasts.show(`${name} is gone. Your files stay where they are.`, "success");
     const before = recent.value.find((place) => projectAs(place.kind, place) !== key);
@@ -121,7 +120,6 @@ export const $nav = defineStore(() => {
     },
   );
 
-  // The chat a window opens over on its way to a place is not one the user went to.
   const isOnItsWay = (): boolean => !!bound && !hasLanded.value;
 
   watch(
@@ -134,7 +132,6 @@ export const $nav = defineStore(() => {
     { immediate: true },
   );
 
-  /** Goes to what was in front when the last window closed, once. Home comes first, since a new chat beneath a ticket closes it. */
   const land = async (home?: string): Promise<void> => {
     if (hasLanded.value) return;
     bound ??= saved.nav.place;
@@ -144,7 +141,6 @@ export const $nav = defineStore(() => {
     if (bound && exists(bound)) go(bound);
   };
 
-  /** Goes there, or first thing in a window that is still opening. */
   const arrive = (place: Place): void => {
     if (isAtHome.value && !hasLanded.value) bound = place;
     else go(place);

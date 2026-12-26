@@ -41,7 +41,7 @@ const swept = async (earlier: Promise<void>): Promise<void> => {
       );
 };
 
-/** Deletes the conversation of every little one that is home. One that would not go is still seated, so the next sweep takes it. */
+/** One that would not go is still seated, so the next sweep takes it. */
 const sweep = (): Promise<void> => (sweeping = swept(sweeping));
 
 const leave = (id: string, event: "seen" | "dismissed"): Helper => {
@@ -52,13 +52,10 @@ const leave = (id: string, event: "seen" | "dismissed"): Helper => {
   return now;
 };
 
-/** The user has read the result, so the little one goes home and how it worked goes with it. */
 const seen = (id: string): Helper => leave(id, "seen");
 
-/** Sends a little one home whatever became of its job. */
 const dismiss = (id: string): Helper => leave(id, "dismissed");
 
-/** Chief of Staff or a Project Lead sends home one of its own. */
 const dismissBy = (session: string, id: string): Helper => {
   const { seat, who } = TaskCaller.of(session);
   if (!HelperJob.splits(who)) throw new Refusal("only Chief of Staff and a Project Lead send a little one home", 2);

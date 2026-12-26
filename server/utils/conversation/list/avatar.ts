@@ -67,13 +67,11 @@ const heldIn = (token: string): Drawn[] => {
 
 interface NameFor {
   held: Drawn[];
-  /** The name of the project's lead, who may have no conversation yet. */
   lead?: string;
   seat?: Seat;
   wanted?: string;
 }
 
-// A name brings its face, so the names whose face nobody in the project has come first.
 const nameFor = ({ held, lead, seat, wanted }: NameFor): string => {
   if (lead && seat?.role === "PL") return lead;
   const names = [...held.map(({ name }) => name), ...(lead ? [lead] : [])];
@@ -100,7 +98,6 @@ const leads = (): Drawn[] => {
 const headFor = (one: Drawn, taken: ReadonlySet<LookShape>): LookHead | undefined =>
   LookParts.headsFrom(AgentLooks.bornAs(one.born ?? one.name, "DL").shape, taken)[0];
 
-/** No two leads of a project share a head. One whose own is taken gets the next free one, and keeps it from then on. */
 const settleHeads = (): void => {
   const settled = new Set<string>();
   for (const peers of Map.groupBy(leads(), ({ project }) => project).values()) {
@@ -117,7 +114,6 @@ const settleHeads = (): void => {
   for (const project of settled) DomainLooks.changed(project);
 };
 
-/** The heads that the other leads of its project hold. */
 const headsBeside = (key: string): Set<LookShape> => {
   const { project } = lineOf(key);
   const others = leads().filter((one) => one.key !== key && one.project === project);
@@ -148,7 +144,6 @@ const demandName = (name: string, others: string[]): void => {
     throw new Refusal(`${name} is taken in this project, so pick another name`, 2);
 };
 
-/** Gives an agent another name, one word an @ can reach that nobody else in its project holds. */
 const rename = ({ key, name }: RenameInput): AgentFace => {
   const had = drawn().get(key);
   if (!had || had.removed) throw new Refusal("this conversation is no agent, so it has no name to change", 2);
@@ -167,13 +162,11 @@ const rename = ({ key, name }: RenameInput): AgentFace => {
   return faceOf(now);
 };
 
-// The face stays so the removed agent's old posts keep their author, and only its name goes back to the pool.
 const free = (key: string): void => {
   const had = drawn().get(key);
   if (had && !had.removed) Documents.put({ kind: KIND, key, value: { ...had, removed: true } });
 };
 
-// The new key holds the name from here on, so the old one stops counting as a second holder.
 const carry = ({ from, to }: Moved): void => {
   const all = drawn();
   const had = all.get(from);
@@ -181,7 +174,6 @@ const carry = ({ from, to }: Moved): void => {
   free(from);
 };
 
-/** A Project Lead goes by the name its project has for it, also where its face was drawn before the project had one. */
 const settleLeads = (): void => {
   const seats = Seating.all();
   for (const one of drawn().values()) {

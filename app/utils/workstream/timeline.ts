@@ -8,7 +8,6 @@ export interface TimelineRow {
   key: number;
   at: string;
   who: Who;
-  /** The conversation that did it, which names it with its face. */
   from?: string;
   kind: HistoryKind;
   lead: string;
@@ -42,7 +41,6 @@ const sameRun = (row: TimelineRow, entry: HistoryEntry): boolean => {
   return entry.kind === "content" && row.by === entry.by && Date.parse(row.at) - Date.parse(entry.at) < FOLD_MS;
 };
 
-// Only what the line does not say earns a chip: what moved, and the option a judge picked.
 const chipsOf = (entry: HistoryEntry): string[] => [
   ...(entry.kind === "judge" && entry.pick ? [`picked option ${entry.pick}`] : []),
   ...("move" in entry && entry.move ? [`${entry.move.was} to ${entry.move.now}`] : []),

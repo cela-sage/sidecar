@@ -20,10 +20,8 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 const FENCE = /^(```|~~~)[\s\S]*?^\1/gm;
 const H1 = /^#[ \t]+(.+?)[ \t#]*$/m;
 const HEAD_BYTES = 4000;
-// A notebook carries its plots inline, so past this its title is not worth reading the whole file for.
 const NOTEBOOK_BYTES = 4 * 1024 * 1024;
 
-// The list route touches every file in the dir, so a partial fd read beats loading each one whole.
 const readHead = async (path: string, bytes: number = HEAD_BYTES): Promise<string> => {
   const handle = await open(path, "r");
   try {
@@ -101,7 +99,6 @@ const previewOf = (head: string): string | undefined => {
   return (body && Html.innerOf(body) && Html.proseOf(body).slice(0, PREVIEW_CHARS)) || undefined;
 };
 
-// Each row costs 64 KB of reads, so a list that has not changed on disk is answered from here.
 const listed = new Map<string, { size: number; mtimeMs: number; storedAt?: number; meta: ArtifactMeta }>();
 
 export interface MetaOfInput {
@@ -141,7 +138,6 @@ const READ_META: Record<ArtifactFormat, (input: MetaOfInput) => Promise<Artifact
   media: async ({ file, path }) => ({ ...DESCRIBE.media({ file, path, text: "" }), threadCount: storedCount(path) }),
 };
 
-/** From the text alone, without what costs another read: the threads and the preview. */
 const describe = ({ file, path, text }: DescribeInput): ArtifactMeta =>
   DESCRIBE[file.format]({ file, path, text: file.format === "ipynb" ? text : text.slice(0, HEAD_BYTES) });
 

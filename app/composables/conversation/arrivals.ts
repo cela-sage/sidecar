@@ -17,18 +17,14 @@ export interface ArrivalsOptions {
 
 interface Growth {
   began: number;
-  /** How long its bubble had grown when it was drawn. */
   grown: number;
 }
 
 export interface Arrivals {
-  /** How far along a bubble starts, where it takes over from one that was still growing. */
   grownOf: (turn: ConversationTurn) => string | undefined;
-  /** The live line stands at the end of the chat. */
   hasLine: ComputedRef<boolean>;
   isArriving: (turn: ConversationTurn) => boolean;
   isLineArriving: ComputedRef<boolean>;
-  /** What the chat opened with is on the page, so what comes and goes from here on moves. */
   isLive: Readonly<Ref<boolean>>;
   isSending: (one: PromptSent) => boolean;
 }
@@ -41,7 +37,6 @@ const sentNameOf = ({ at }: PromptSent): string => `sent:${at}`;
 const isYours = ({ role }: ConversationTurn): boolean => role === "user";
 const wordsOf = ({ text }: { text: string }): string => QuoteReactions.without(text).trim();
 
-/** The bubbles of a chat, what stands between them and what it stands under, from top to bottom. */
 const partsOf = (chat: Element): Element[] => [
   ...[...(chat.parentElement?.children ?? [])].filter((one) => one !== chat),
   ...[...chat.children].flatMap((child) => {
@@ -50,9 +45,7 @@ const partsOf = (chat: Element): Element[] => [
   }),
 ];
 
-// History lands in one snapshot and stays still, its reactions too, and words that grow or settle are the ones that already arrived.
-// The words the user sent already stand in the chat, so the stored ones take their place, half grown where those were.
-// A slide is measured right before the frame, because a bubble keeps the height of its raw words until they are parsed.
+// A bubble keeps the height of its raw words until they are parsed, so a slide is measured right before the frame.
 export const useArrivals = ({ isAtEnd, talk }: ArrivalsOptions): Arrivals => {
   const { blocks, isRead, isTyping, key, pending } = talk;
   const reaction = $reaction();

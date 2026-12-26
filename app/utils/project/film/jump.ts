@@ -3,7 +3,6 @@ import type { Point, Pose } from "@cela/design/film";
 
 export interface Jump {
   from: Point;
-  /** How high above the straight way it jumps. */
   height: number;
   size: [from: number, to: number];
   start: number;
@@ -44,7 +43,6 @@ const poseOf = ({ from, start, to }: Jump, now: number): Partial<Pose> => {
   };
 };
 
-/** Someone gathers, jumps from one place to another and lands. */
 export const jump = (move: Jump, now: number): Jumping => {
   const { from, height, size, start, to } = move;
   const flight = share(now, start, FLIGHT);

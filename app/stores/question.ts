@@ -90,7 +90,6 @@ export const $questions = defineStore(() => {
     for (const { question } of open.value[ref]?.questions ?? []) await pick({ ref, question, answer: REJECTION });
   };
 
-  // A Close that failed comes back as its sentence, for the card to show at its foot.
   const dismiss = (ref: string): Promise<string | undefined> =>
     failureOf(
       () => close(ref),

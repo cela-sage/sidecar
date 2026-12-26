@@ -7,7 +7,6 @@ import { type BrowserTab, openTab } from "./tab.ts";
 
 export interface FilmLook {
   path: string;
-  /** Seconds into the film. Left out, the frames are spread over all of it. */
   at?: number[];
 }
 
@@ -78,7 +77,6 @@ const shoot = async (tab: BrowserTab, { path, at }: FilmLook): Promise<FilmFrame
   return frames;
 };
 
-/** Frames of a film, taken by the installed Chrome, which plays what the app itself plays. */
 const frames = async (look: FilmLook): Promise<FilmFrame[]> => {
   const folder = mkdtempSync(join(tmpdir(), "sidecar-film-"));
   const page = join(folder, "film.html");

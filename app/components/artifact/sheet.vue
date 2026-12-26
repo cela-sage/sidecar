@@ -120,7 +120,6 @@ const ACTIONS: Record<string, () => void> = {
 </template>
 
 <style scoped>
-/* The slot keeps the grid track while the sheet inside it grows out, and is where it shrinks back to. */
 .slot {
   @apply flex min-h-0 min-w-0;
 }
@@ -129,17 +128,14 @@ const ACTIONS: Record<string, () => void> = {
   @apply relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface;
 }
 
-/* Fixed, so it fills the window past the shell's max width; the header sits above the page, never over it. */
 .preview[data-expanded="true"] {
   @apply fixed inset-0 z-10 rounded-none border-0 shadow-float;
 }
 
-/* On the grown flag, not the fixed one, so a shrink turns the sheet back into a card while it travels. */
 .preview[data-grown="true"] {
   @apply bg-canvas;
 }
 
-/* The header sits over the page while the sheet fills the window, so it stands above what the page floats. */
 .head {
   @apply relative z-30 flex h-15 flex-none items-center gap-1 pr-3 pl-3.5 whitespace-nowrap transition-opacity duration-quick ease-out motion-reduce:transition-none;
 }
@@ -168,12 +164,10 @@ const ACTIONS: Record<string, () => void> = {
   @apply flex flex-none items-center gap-1;
 }
 
-/* The reader sizes its frame to the page, so this pane owns the scroll. */
 .read {
   @apply min-h-0 flex-1 overflow-y-auto bg-canvas;
 }
 
-/* The prompt floats over a page that fills the window, so that page ends above it. */
 .preview[data-grown="true"] .read {
   @apply pb-(--float-clear);
 }
@@ -182,17 +176,14 @@ const ACTIONS: Record<string, () => void> = {
   @apply pt-4;
 }
 
-/* A document is written on the pane itself, as a message is written in the chat. */
 .read[data-format="md"] {
   @apply bg-transparent;
 }
 
-/* A live page scrolls itself and runs to the sheet's edges, with its notes over it. */
 .preview .read[data-kind="web"] {
   @apply flex overflow-hidden p-0;
 }
 
-/* A file brings its own bar and scrolls itself, so the sheet only lends it the room. */
 .preview .read[data-kind="files"],
 .preview .read[data-format="media"] {
   @apply flex flex-col overflow-hidden p-0;

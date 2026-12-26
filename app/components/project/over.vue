@@ -4,7 +4,6 @@ import { useEventListener } from "@vueuse/core";
 import { delay } from "es-toolkit";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 
-// Whether Claude Code is there decides the step a draft opens on, which waits this long at most to know.
 const SETUP_WAITS_MS = 800;
 
 const { editor, flow } = $project();
@@ -119,12 +118,10 @@ onMounted(async () => {
   @apply pointer-events-none;
 }
 
-/* The window is already in its place once a project opens or the projects are read, so nothing fades over it. */
 .over-leave-active:is(:not([data-phase="idle"]), [data-read="false"]) {
   @apply hidden;
 }
 
-/* The window it opens into waits under it until everything is in its place. */
 .over:not([data-phase="idle"]) {
   @apply z-31;
 }

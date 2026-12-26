@@ -6,7 +6,6 @@ const { isOver, room } = defineProps<{ isOver: boolean; room: Size }>();
 
 const { editor, proposal } = $project();
 
-// How long either part takes is anybody's guess, so the line heads for the end of the part it is in and slows down.
 const READ_SHARE = 0.5;
 const FACT_MS = 2600;
 const TOP = { least: 56, share: 1 / 3, up: 140 };
@@ -27,7 +26,6 @@ const share = computed(() => {
 const turn = ref(0);
 useIntervalFn(() => (turn.value += 1), FACT_MS);
 
-// What each folder is comes first, then what is in it, one line at a time for as long as the wait is.
 const facts = computed(() => {
   const read = reads.value.filter((one) => one.state === "read");
   const isMany = editor.scanned.length > 1;

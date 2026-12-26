@@ -93,7 +93,6 @@ const backtrack = ({ trace, n, m }: BacktrackOptions): ReviewChange[] => {
   return out;
 };
 
-/** How many lines those changes add and remove. */
 const counts = (changed: readonly ReviewChange[]): { added: number; removed: number } => ({
   added: sumBy(changed, ({ newEnd, newStart }) => newEnd - newStart),
   removed: sumBy(changed, ({ oldEnd, oldStart }) => oldEnd - oldStart),

@@ -24,12 +24,10 @@ const { foldUp, unfold } = useGrowth((panel) => {
 </template>
 
 <style scoped>
-/* Over what a page raises above itself, such as the head of an artifact. */
 .over {
   @apply absolute inset-0 z-36 overflow-clip bg-surface;
 }
 
-/* The heads it covers still drag the window through it, except where this says not to. */
 .shell[data-drags="true"] .over {
   app-region: no-drag;
 }

@@ -149,7 +149,6 @@ const parse = (raw: unknown): JupyterMessage | undefined => {
   );
 };
 
-// The kernel's folder is the notebook's own, so a relative read in a cell finds the files beside it.
 const open = async ({ kernel, onClose, onMessage, path }: JupyterKernelOptions): Promise<JupyterKernel> => {
   const { base, token } = await up();
   const session = Session.parse(

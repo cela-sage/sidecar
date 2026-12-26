@@ -5,9 +5,7 @@ import { $chart } from "./chart.ts";
 import { $editor } from "./editor.ts";
 
 export interface IconAsk extends IconAsked {
-  /** The draft project or domain it is for, or a domain's channel. */
   id: string;
-  /** Shows what was drawn. The sketch stands until it has. */
   put: (icon: string) => unknown;
   signal?: AbortSignal;
 }
@@ -16,7 +14,6 @@ export type IconDraft = Omit<IconAsk, "name" | "now" | "put">;
 
 const STROKE_MS = 1200;
 
-/** The icons Chief of Staff is drawing, each seen line by line until it is done. */
 export const $icons = defineStore(() => {
   const editor = $editor();
   const chart = $chart();
@@ -60,7 +57,6 @@ export const $icons = defineStore(() => {
     else if (chart.find(id)) chart.setIcon(id, icon);
   };
 
-  /** Draws the icon of the project that is being set up, or of a domain on its chart. */
   const drawDraft = (draft: IconDraft): Promise<void> => {
     const { icon, name } = chart.find(draft.id)?.domain ?? editor.draft;
     return draw({ ...draft, name, put: (made) => setDraft(draft.id, made), ...filled({ now: icon }) });
@@ -68,7 +64,6 @@ export const $icons = defineStore(() => {
 
   const isBusy = computed(() => !!asked.value.length);
   const isDrawing = (id: string): boolean => asked.value.includes(id);
-  /** The lines drawn so far. */
   const sketchOf = (id: string): string | undefined => sketches.value[id];
 
   return { draw, drawDraft, isBusy, isDrawing, setDraft, sketchOf };

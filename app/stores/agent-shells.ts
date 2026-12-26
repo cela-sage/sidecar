@@ -25,7 +25,6 @@ interface Opened {
   pin?: ShellPin;
 }
 
-// Agents start shells all day, so one has a tab only from the moment the user opens it until they close it.
 // Claude Code drops an ended shell from the job once the agent is told, so its tab keeps the last row it had.
 export const $agentShells = defineStore(() => {
   const tree = useOrgTree();
@@ -87,8 +86,6 @@ export const $agentShells = defineStore(() => {
 
   const shellOf = (tab: DockTab): AgentShellOf | undefined => shells.value.find((one) => one.id === tab.id);
 
-  // The tab shows the run that was asked for until a newer run of the command starts. It answers undefined only for a row
-  // the list lacks or an output the route answers 404 for, and any other failed read throws so the caller can say it failed.
   const reveal = async (key: string, id: string): Promise<DockTab | undefined> => {
     const got = await readTasks(key);
     const task = got.find((one) => one.id === id);

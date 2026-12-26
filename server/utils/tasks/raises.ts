@@ -39,7 +39,6 @@ export interface RaiseInput {
   target: string;
 }
 
-// The model switch is the control message the page's picker sends, reached here behind the lane's caller check.
 const raise = async ({ given, caller, target }: RaiseInput): Promise<LaneRaised> => {
   Allocations.demand(caller);
   const file = TaskFiles.open(given);

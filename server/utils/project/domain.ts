@@ -31,7 +31,6 @@ export interface DomainIcon {
   icon: string;
 }
 
-// The domains that are open in a project, and the domain each of its teams sits in.
 export interface DomainPlaces {
   words: Set<string>;
   teams: Map<string, string>;
@@ -177,7 +176,6 @@ const leadHomeOf = (seat?: Seat): LeadHome | undefined => {
   return { ...filled({ domain }), choices: choices.length ? choices : [project] };
 };
 
-// The domain workstream a lead sits on.
 const seatOf = (seat?: Seat): string | undefined => {
   const word = Seated.leadDomainOf(seat);
   return word && seat?.project ? slugOf(seat.project, word) : undefined;

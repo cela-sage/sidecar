@@ -55,7 +55,6 @@ watch(
   { immediate: true },
 );
 
-// A closed fence says it is being drawn rather than showing its code first, which only a source that does not draw keeps.
 watch(
   [text, () => language === "mermaid" && !isOpen],
   async ([source, isClosed]) => {

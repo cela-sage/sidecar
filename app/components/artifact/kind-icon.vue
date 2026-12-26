@@ -6,7 +6,6 @@ import { FileKind } from "~~/shared/utils/file";
 
 const { meta, page } = defineProps<{
   meta: ArtifactMeta;
-  /** The page on screen when this is the open entry, whose own icon wins for its site. */
   page?: WebPage;
 }>();
 

@@ -14,7 +14,6 @@ const {
 } = defineProps<{
   changes: ReviewChange[];
   diff: MonacoApi.editor.IStandaloneDiffEditor;
-  /** How tall the diff is drawn, so a hunk past it shows nothing. */
   height?: number;
 }>();
 
@@ -26,7 +25,6 @@ const [original, modified] = sides;
 const hunks = ref<HunkAt[]>([]);
 const left = ref(0);
 
-// The two panes scroll together, so a hunk's top in whichever pane holds its lines is where its arrows sit.
 const place = (): void => {
   left.value = original.getLayoutInfo().width;
   hunks.value = changes.map(({ newEnd, newStart, oldStart }, change) => {
@@ -66,7 +64,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Pinned to the seam between the panes, over the original's right edge where its scrollbar would be. */
 .hunks {
   @apply pointer-events-none absolute inset-y-0 right-auto left-0 w-0;
 }

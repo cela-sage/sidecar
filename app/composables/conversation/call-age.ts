@@ -12,7 +12,6 @@ export interface CallAge {
   reset: () => void;
 }
 
-/** Whether the call an agent is on has run for long, timed from the call's own start and stopped by its result. */
 export const useCallAge = (): CallAge => {
   const isLong = ref(false);
   const leftMs = ref(0);
@@ -34,7 +33,6 @@ export const useCallAge = (): CallAge => {
     ageing.start();
   };
 
-  // A call that ran two minutes was long, so its end leaves that standing.
   const close = (call: string): void => {
     begun.delete(call);
     if (call === followed) ageing.stop();

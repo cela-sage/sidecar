@@ -10,7 +10,6 @@ export interface OlderPagesOptions {
   top: TemplateRef<HTMLElement>;
 }
 
-/** Loads the page before while its start is near the view. */
 export const useOlderPages = ({ live, scroller, top }: OlderPagesOptions): void => {
   const isNearTop = useElementVisibility(top, { scrollTarget: scroller, rootMargin: `${NEAR_TOP_PX}px 0px 0px 0px` });
   let isFilling = false;

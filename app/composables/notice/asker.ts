@@ -8,14 +8,12 @@ import { agentOf } from "~/components/channel/face.vue";
 export interface AskerDraft extends Pick<AttachedDraft, "attach" | "failure" | "pieces" | "remove"> {
   canSend: ComputedRef<boolean>;
   face: ComputedRef<Agent | undefined>;
-  /** What is typed is a command or the start of one, which an asker never takes. */
   isCommand: ComputedRef<boolean>;
   placeholder: ComputedRef<string>;
   send: () => void;
   text: WritableComputedRef<string>;
 }
 
-/** The words typed under a question, which answer whoever asked it. */
 export const useAskerDraft = (cardOf: () => StackCard | undefined): AskerDraft => {
   const { waiting } = $notice();
   const { attach, clear, failure, files, isPending, pieces, remove, take } = useAttached();

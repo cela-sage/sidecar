@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Checkbox } from "@cela/design";
 
-// Written prose shows whether a task is done, and the box is ticked in the editor, so here it only reads.
 const { checked = false, type } = defineProps<{ checked?: boolean; disabled?: boolean; type?: string }>();
 </script>
 

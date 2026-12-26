@@ -57,7 +57,6 @@ const land = ({ channel, raise, text, source, verdict }: Landing): void => {
 const reply = ({ channel, raise, answer, id }: TicketReplyInput): void =>
   land({ channel, raise, text: answer, source: `channel:${channel}:${id}` });
 
-// The decision on a raise is the verdict that stands, so it lands each time it changes and a ✅ given twice adds nothing.
 const verdict = ({ channel, raise, emoji }: TicketVerdictInput): void => {
   const said = Emoji.verdictOf(emoji);
   if (said)

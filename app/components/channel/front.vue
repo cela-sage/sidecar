@@ -14,7 +14,6 @@ const { height } = useElementSize(foot, undefined, { box: "border-box" });
 
 const name = computed(() => (task.slug ? Tasks.saidOf(sidecar.catalogue, task.slug) : ""));
 const isOpen = computed(() => !!channel.beside || !!channel.page);
-// The prompt stands under whatever hears it: the thread wherever that is, else the channel or what covers it on the left.
 const footAt = computed(() => {
   if (channel.thread) return channel.page ? "left" : "right";
   return isOpen.value ? "left" : "whole";

@@ -2,11 +2,9 @@ import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path";
 import { readTextSafe } from "../../../../lib/file.ts";
 
-/** A file at one moment. */
 export type Content = { text: string } | { isGone: true };
 
 const GONE: Content = { isGone: true };
-// Past it, or holding a NUL byte, a file is not reviewable.
 const MAX_BYTES = 4 * 1024 * 1024;
 
 const isPlain = (text: string): boolean => text.length < MAX_BYTES && !text.includes("\u0000");

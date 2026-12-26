@@ -42,7 +42,6 @@ const keyOf = (target: Dismissable): string => {
   return target.kind === "agent" ? target.session.key : target.file.slug;
 };
 
-/** Every conversation and team that goes with a row, in one order, so two looks at the same compare. */
 const placesOf = ({ goes, teams = [] }: DismissRow): string[] => [...goes, ...teams.map(({ key }) => key)].toSorted();
 
 const unlessRefused = <T>(make: () => T): T | Refusal => {

@@ -17,7 +17,6 @@ type Found = { kind: "agent"; session: LiveSession } | { kind: "team" | "domain"
 
 const metasOf = ({ catalogue }: PressWorld): TaskMeta[] => Tasks.withDomains(catalogue);
 
-// A team or a domain as a sentence says it, with the domain after a team whose name another team of the project shares.
 const spokenOf = ({ catalogue }: PressWorld, slug: string): string => {
   const { name, domain } = Tasks.nameOf(catalogue, slug);
   return domain ? `${name} in ${domain}` : name;
@@ -156,7 +155,6 @@ const whereOf = (world: PressWorld, seat?: Seat): string | undefined => {
 };
 
 export interface PressHand {
-  /** Every place that comes down to them, such as a domain and who leads it. */
   ids: string[];
   name: string;
   says: string;
@@ -179,7 +177,6 @@ const handOfAgent = (world: PressWorld, session: LiveSession): PressHand => {
   };
 };
 
-// Who gets what is handed over, by the name the user knows them by, or the place itself while nobody leads it.
 const handOf = (world: PressWorld, to?: string): PressHand | undefined => {
   const found = to ? find(world, to) : undefined;
   if (!found) return undefined;
@@ -201,7 +198,6 @@ const kickerOf = ({ world, seat, said }: PressKicker): string => {
   return where ? `${said}, in ${where}` : said;
 };
 
-// A returned card says its line quietly like a sent one, where a failure reads as a sentence above its press.
 const failedOf = (outcome: PressOutcome | undefined, lead?: string): string | undefined => {
   if (outcome?.state === "returned") return outcome.line;
   return outcome?.state === "failed" ? asSentence([lead, capital(outcome.line)].filter(Boolean).join(" ")) : undefined;

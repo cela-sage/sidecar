@@ -35,7 +35,6 @@ const editedIn = async (session: string | undefined, folder: string): Promise<Gi
   return last && last.folder === folder ? checkoutOf(dirname(last.path)) : undefined;
 };
 
-/** The branch or the worktree a conversation works on. */
 export const placeOf = async (key: string): Promise<ReviewPlace | undefined> => {
   const folder = shownFolderOf(key);
   if (!folder) return undefined;

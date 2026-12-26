@@ -20,7 +20,6 @@ export const $press = defineStore(() => {
 
   const versionOf = (spot: PressSpotOf): PressVersion => books.value[spot.conversation]?.versions[keyOf(spot)] ?? {};
 
-  // A press that never reached the server hands its reason back, and the card that was pressed draws it as its own failure.
   const press = (ask: PressRequest): Promise<string | undefined> =>
     failureOf(
       async () => {

@@ -27,7 +27,6 @@ const partsOf = (rule: RuleText): RuleText[] => {
   return cuts.map((text, at) => ({ ...rule, text: `(${rule.kind}, part ${at + 1} of ${cuts.length})\n${text}` }));
 };
 
-/** Rules put on as few pages as hold them, each one hook's words, and the last page takes what no page has room for. */
 const pack = (rules: RuleText[], pages: number): RulePage[] => {
   const packed: RulePage[] = [];
   for (const { text, kind, hash } of rules.flatMap(partsOf)) {

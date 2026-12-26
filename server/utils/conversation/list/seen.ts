@@ -17,7 +17,6 @@ const snapshot = (): Record<string, Unseen> =>
 const publish = (key: string, unseen?: Unseen): void =>
   Events.publish({ topic: "conversation.unseen", key, data: { key, ...filled({ unseen }) } });
 
-/** What it says from here on it writes unasked, until the user has seen it. */
 const first = (key: string, at: number): void => {
   if (!firstOf(key)) Documents.put({ kind: FIRST, key, value: at, at });
 };

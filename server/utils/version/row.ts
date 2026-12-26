@@ -1,7 +1,6 @@
 import z from "zod";
 import type { FileVersion } from "../../../shared/types/version.ts";
 
-/** One saved version of a file, as the store's index holds it and as its writer prints it. */
 export const VersionRow = z.object({
   path: z.string(),
   turn: z.number(),

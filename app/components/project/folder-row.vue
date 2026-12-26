@@ -10,7 +10,6 @@ const [mark, name, path, act] = [0, 0.05, 0.15, 0.25].map((late) => at + late);
 const issue = computed(() => DraftFolders.issueOf(scan));
 const note = computed(() => DraftFolders.noteOf(scan));
 const canPick = ShellPicks.canPick();
-// The name stands beside it, so it says only where the folder is.
 const home = computed(() => homePath(scan.path.slice(0, scan.path.lastIndexOf("/"))) || "/");
 </script>
 

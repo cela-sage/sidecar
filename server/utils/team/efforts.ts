@@ -32,7 +32,6 @@ const send = async (key: string, level: EffortLevel | "auto"): Promise<void> => 
   if (!sent.delivered) throw new Refusal(`${key} took no effort, because ${sent.reason}`, 2);
 };
 
-// What a raise gives stays until the seat changes, so nothing lent before it is taken back over it.
 const raise = async (key: string, effort: string): Promise<void> => {
   await send(key, levelOf(effort));
   forget(key);
@@ -44,7 +43,6 @@ const lend = async (key: string, effort: string): Promise<void> => {
   Documents.put({ kind: KIND, key, value: {} });
 };
 
-/** The work it was lent for is confirmed, so the next sweep takes it back. */
 const end = (given: string): void => {
   const key = lentTo(given);
   if (key) Documents.put({ kind: KIND, key, value: { isOver: true } });
@@ -53,7 +51,6 @@ const end = (given: string): void => {
 const normalOf = (key: string): EffortLevel | "auto" =>
   Seats.isRaised(key) ? levelOf(Seats.raised(Seats.teamOf(key)).effort) : "auto";
 
-// One asleep takes it back when it is next awake, and the row goes first so no two sweeps send it.
 const sweep = async (): Promise<void> => {
   for (const { key: lent, value } of Documents.all(KIND, Lent)) {
     const key = Moves.latest(lent);

@@ -4,7 +4,6 @@ import { Composer, Tooltip } from "@cela/design";
 defineOptions({ inheritAttrs: false });
 
 const { leaves } = defineProps<{
-  /** What Esc closes, named in its button's tip. */
   leaves?: string;
 }>();
 const emit = defineEmits<{ leave: [] }>();
@@ -42,12 +41,10 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
   @apply relative mx-auto box-border w-full max-w-220 flex-none px-4 [--control-md:--spacing(9)];
 }
 
-/* Its chat swaps the fills around, so the fill it stands on keeps a name of its own. */
 .dock {
   --chat-ground: var(--surface-raised);
 }
 
-/* What scrolls behind the prompt fades before it reaches it. */
 .dock::before {
   @apply pointer-events-none absolute inset-x-0 bottom-full h-6 content-[""];
   background: linear-gradient(transparent, var(--surface));
@@ -65,7 +62,6 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
   @apply flex-1 py-1.5;
 }
 
-/* Kept on every prompt, so the prompt stands at one height whether or not anything is under it. */
 .foot {
   @apply flex h-9 items-center gap-1 px-3;
 }

@@ -17,7 +17,6 @@ const followWrites = (): (() => void) =>
 export default defineNitroPlugin((nitro) => {
   let seen: Set<string> | undefined;
 
-  // A conversation lists a page it may have written a moment ago, before the folder's watch reports it.
   const announce = async (key: string): Promise<void> => {
     const fresh = ArtifactLists.entries(key).filter((entry) => seen && !seen.has(entry));
     if (!seen || !fresh.length) return;

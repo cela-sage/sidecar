@@ -2,7 +2,6 @@
 import { Button } from "@cela/design";
 import type { DiffGap } from "~~/shared/types/version";
 
-/** `why` is set once the read answered that there is nothing to show. */
 const { turn, why } = defineProps<{ turn?: number; why?: DiffGap }>();
 const emit = defineEmits<{ latest: [] }>();
 

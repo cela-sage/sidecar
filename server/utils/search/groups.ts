@@ -61,7 +61,6 @@ const isAbout = ({ doc, marks }: Hit<Said>): boolean => doc.by !== "YOU" && (!ma
 
 const lineOf = ({ doc, marks }: Hit<Said>): DmResult["line"] => SearchWords.segments(marks?.body || doc.head);
 
-// Hits arrive best first, so only the first few score: one strong post beats forty passing mentions.
 const knownOf = (hits: Hit[]): Map<string, Known> => {
   const BEST_HITS = 2;
   const byAuthor = Map.groupBy(hits.filter(isSaid).filter(isAbout), ({ doc }) => doc.by);
@@ -99,7 +98,6 @@ const agentsOf = (hits: Hit[]): Groups["agents"] => {
   return { total: found.length, rows };
 };
 
-// A channel is a name, so only a word hit lists one, and meaning finds threads and what an agent knows.
 const channelsOf = (hits: Hit[]): Groups["channels"] => {
   const rows = hits.flatMap(({ doc, marks }) =>
     doc.kind === "channel" && marks
@@ -131,7 +129,6 @@ const threadsOf = (hits: Hit[]): Groups["threads"] => {
   return { total: threads.length, rows };
 };
 
-/** What a search found by its words and by its meaning, best first, as the agents, channels and threads to show. */
 export const groupsOf = (found: Found): Groups => {
   const fused = fuse(found);
   const docs = SearchDocs.read(fused.map((one) => one.row));

@@ -17,11 +17,9 @@ export interface SessionAgent extends SessionAgentChange {
 
 export interface AgentFace extends AgentLook {
   name: string;
-  /** The name its face was drawn from, which stays its face once it is renamed. */
   born?: string;
 }
 
-/** What /status says of one conversation, where a sleeping one has no version. */
 export interface ConversationFacts {
   folder?: string;
   session?: string;
@@ -57,20 +55,17 @@ export interface Moved {
   to: string;
 }
 
-// no-live-session means no process ran under the key and none could be woken, and no-claude-code that nothing can wake it.
 export type DeliveryRefusal =
   "no-live-session" | "no-claude-code" | "refused-by-inbox" | "dropped-as-repeat" | "mod-not-ready";
 
 export type Delivery = { delivered: true; session: string } | { delivered: false; reason: DeliveryRefusal };
 
-// What Sidecar shows of a conversation: the registry's status, or gone once no process holds it.
 export type SessionState = SessionStatus | "gone";
 
 export interface SessionLane {
   name: "review" | "blocked" | "working" | "done";
 }
 
-// A team seat keeps no domain, since its team names one and moves with it. No role means a conversation of yours.
 export interface Seat {
   role?: Role;
   agent?: string;
@@ -78,7 +73,6 @@ export interface Seat {
   domain?: string;
   team?: string;
   ticket?: string;
-  // The folder of Sidecar's probe that started this conversation, which owns it wherever it sits.
   probe?: string;
 }
 
@@ -127,18 +121,17 @@ export interface LatestMessage {
   text: string;
 }
 
+// `inView` is set only when `claude agents` answered, so its absence means unknown, not empty.
 export interface LiveSession {
   id: string;
   key: string;
   name?: string;
   cwd: string;
-  // Its project's own folder where it runs in Sidecar's folder for the project, and its cwd anywhere else.
   folder: string;
   presence: Presence;
   color?: string;
   artifacts: string[];
   agents?: SessionAgent[];
-  // Additive to the frozen contract: a narrower type on the client ignores these at runtime.
   status?: SessionStatus;
   waitingSince?: number;
   waitingFor?: string;
@@ -148,10 +141,8 @@ export interface LiveSession {
   latest?: LatestMessage;
   lane?: SessionLane;
   detail?: string;
-  // No background job owns this key: history Sidecar kept, not a conversation `claude agents` lists.
   archived?: boolean;
   startedAt?: number;
-  // Set only when `claude agents` answered, so its absence means the agent view is unknown, not empty.
   inView?: boolean;
   agent?: AgentFace;
   restartsOn?: string;

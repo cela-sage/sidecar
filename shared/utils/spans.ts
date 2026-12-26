@@ -9,7 +9,6 @@ export interface FoundSpan extends Span {
 
 export interface SpanCutOptions<Marked extends Span, Part> {
   text: string;
-  /** In the order they stand. One that starts inside the span before it is left out. */
   spans: Iterable<Marked>;
   partOf: (span: Marked, raw: string) => Part;
   wordsOf: (words: string) => Part;
@@ -18,7 +17,6 @@ export interface SpanCutOptions<Marked extends Span, Part> {
 const of = (text: string, pattern: RegExp): FoundSpan[] =>
   [...text.matchAll(pattern)].map((hit) => ({ start: hit.index, end: hit.index + hit[0].length, hit }));
 
-/** Cuts a text at its spans: each span becomes a part, and so do the words before, between and after them. */
 const cut = <Marked extends Span, Part>({ text, spans, partOf, wordsOf }: SpanCutOptions<Marked, Part>): Part[] => {
   const parts: Part[] = [];
   let at = 0;

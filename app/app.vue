@@ -56,7 +56,6 @@ const typing = (event: KeyboardEvent): boolean => {
 // The physical key, since ⌥ held over it turns the c of its release into a ç on a Mac.
 let armKey: string | undefined;
 
-// ⌘⇧K means comment everywhere: an editor notes its selection itself, so what reaches here arms the picker.
 // A held key auto-repeats into the popover its own click focused.
 const onKeyDown = (event: KeyboardEvent): void => {
   const meta = event.metaKey || event.ctrlKey;
@@ -118,7 +117,7 @@ const onKeyUp = (event: KeyboardEvent): void => {
 
 const BLUR_SETTLE_MS = 100;
 
-// A held key loses its keyup on blur, so blur disarms, but a click into the page or back into the prompt blurs the window without leaving the app. The focus settles a tick later, so only a window that still has no focus then is a real leave.
+// A click into the page or the prompt blurs the window too, so only one that still has no focus a tick later is left.
 const onBlur = (): void => {
   armKey = undefined;
   comment.isWide = false;
@@ -172,7 +171,6 @@ events.on("agent.changed", () => void stopped.hear());
 events.on("question.changed", ({ data }) => questions.hear(data));
 events.on("commands.changed", ({ data }) => list.heard(data));
 events.on("usage.changed", ({ data }) => usage.heard(data));
-// Where Chief of Staff asked for the sign-in, it says itself how that went.
 events.on("account.changed", ({ data }) => {
   if (flow.step !== "setup") account.heard(data);
   void status.load();
@@ -216,8 +214,6 @@ onMounted(() => {
 <template>
   <NuxtPage />
 
-  <!-- Viewport overlays, not islands: they answer to the window rather than to the
-       content column, so the layout shell deliberately does not bound them. -->
   <OrgConversationMenu />
   <FileMenu />
   <CommentMode />

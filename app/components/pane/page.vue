@@ -8,7 +8,6 @@ const {
   slug,
 } = defineProps<{
   conversation?: string;
-  /** What else can be opened here, which its name lists. */
   pages?: ArtifactMeta[];
   slug: string;
 }>();
@@ -21,7 +20,6 @@ const actions = shallowRef<HTMLElement>();
 provide(FACE_ACTIONS, actions);
 
 const meta = computed(() => sidecar.metaOf(slug));
-// The pill is the list's own first line, so the page that is open stands there alone.
 const others = computed(() => pages.filter((one) => one.slug !== slug));
 const title = computed(() => (meta.value ? Artifacts.nameOf(meta.value) : deslug(slug)));
 
@@ -80,7 +78,6 @@ const open = (at: string, close: () => void): void => {
   @apply truncate;
 }
 
-/* The pane is the card around the page, until the page fills the window. */
 .page > :deep([data-surface="raised"]:not([data-expanded="true"])) {
   @apply rounded-none border-0 bg-transparent;
 }

@@ -168,7 +168,6 @@ watch(isOpen, () => {
   @apply gap-y-0.5;
 }
 
-/* An emoji keeps the grid's square and its own size, on Ink's icon button for its fill, press and ring. */
 .cell {
   @apply h-8 w-full rounded-lg text-xl leading-none;
 }
@@ -177,7 +176,6 @@ watch(isOpen, () => {
   @apply bg-line;
 }
 
-/* Its button keeps the corner the picker grew out of, so the line there stops before it. */
 .ink-popover[data-side="bottom"] .search,
 .ink-popover[data-side="top"] .footer {
   @apply pr-(--ink-seat-room);

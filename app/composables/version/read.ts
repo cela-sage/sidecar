@@ -18,11 +18,9 @@ export interface ReadVersions {
 export interface VersionsInput {
   path: Maybe<string>;
   sessionKey: Maybe<string>;
-  // True for a markdown artifact: a non-creation version reads as a diff of that turn, not the whole file.
   diffable?: MaybeComputed<boolean>;
 }
 
-/** `at` unset means the file as it sits on disk, which is what Latest returns you to. */
 // The version at turn-1 is whatever preceded this turn, not literally turn-1; versionAt walks back to it.
 export const useReadVersions = ({ path, sessionKey, diffable }: VersionsInput): ReadVersions => {
   const at = ref<number>();

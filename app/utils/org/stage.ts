@@ -55,7 +55,6 @@ const move = (el: HTMLElement, y: number): void => {
 
 const follow = (el: HTMLElement, y: number): void => el.style.setProperty("--carry-by", px(y));
 
-/** Puts a plate under what is held, clear of the space a domain keeps above its name. */
 const hold = (el: HTMLElement, height: number): void => {
   const above = el.dataset.list === "domains" && el.firstElementChild ? marginOf(el.firstElementChild) : 0;
   el.dataset.held = "true";
@@ -70,7 +69,6 @@ const blockOf = (el: HTMLElement, isClosing: boolean): CarryBlock => {
   return { closed, height, top };
 };
 
-/** Tucks everyone in a block into its first row, their faces side by side at its end. */
 const close = (block: HTMLElement): void => {
   const [head] = childrenOf(block);
   if (!head) return;
@@ -91,7 +89,6 @@ const close = (block: HTMLElement): void => {
   head.style.setProperty("--tuck-room", px(INSET_PX + faced.length * FACE_ROOM_PX));
 };
 
-/** Sends everything back to where it stands on its own, and opens what was closed. */
 const open = (root: HTMLElement): void => {
   for (const el of every(root, "[data-tucked]")) delete el.dataset.tucked;
   for (const el of every(root, "[data-closed]")) delete el.dataset.closed;
@@ -107,7 +104,6 @@ const clear = (root: HTMLElement): void => {
   }
 };
 
-/** Scrolls at once and lets everything slide after it, so it moves as one with the rows. */
 const scroll = (root: HTMLElement, { by, ms }: StageScroll): void => {
   const before = root.scrollTop;
   root.scrollTop += by;
@@ -116,5 +112,4 @@ const scroll = (root: HTMLElement, { by, ms }: StageScroll): void => {
     one.animate([{ translate: `0 ${slid}` }, { translate: "none" }], { duration: ms, easing: Motion.ease("out") });
 };
 
-/** The sidebar's rows while one of them is carried. */
 export const OrgStage = { around, blockOf, clear, close, follow, hold, move, open, scroll };

@@ -12,7 +12,6 @@ const PAGES = new Set<FileKind | undefined>(["markdown", "notebook", "page"]);
 
 const isPage = (event: H3Event, path: string): boolean => FramedPage.isAsked(event) && PAGES.has(FileKind.of(path));
 
-/** A framed page moves to the address that carries its pass, so the pictures and sounds it names beside it carry it too. */
 const reframe = (event: H3Event, { key, path }: FileReach.At): Promise<void> => {
   const pass = FilePass.of({ conversation: key });
   const { search } = getRequestURL(event);
@@ -24,5 +23,4 @@ const isShown = (event: H3Event, { key, pass, path }: ShownAt): boolean =>
   (FileKind.isMedia(path) || isPage(event, path)) &&
   FileReach.isReadable({ key, path });
 
-/** What a framed page or a widget of a conversation shows and plays, which is only what the chat itself may read. */
 export const ShownFiles = { isPage, isShown, reframe };

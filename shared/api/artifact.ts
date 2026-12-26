@@ -33,7 +33,6 @@ export const artifact = {
     request(route`/api/artifacts/${slug}/review`, { body, method: "POST" }),
   save: (slug: string, body: { base: string; text: string }): Promise<FileSave> =>
     request(route`/api/artifacts/${slug}/source`, { body, method: "PUT" }),
-  /** Says how the server answers a page, which a frame that stays blank can't tell. */
   status: (address: string): Promise<number> => statusOf(address),
   source: (slug: string): Promise<FileContent> => request(route`/api/artifacts/${slug}/source`),
   upload: (slug: string, image: File): Promise<ArtifactUpload> =>

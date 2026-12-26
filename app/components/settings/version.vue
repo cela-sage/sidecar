@@ -12,7 +12,6 @@ const {
   detail?: string;
   download?: Download;
   failure?: string;
-  /** Whether a newer version is on its way, even before anything of it is here. */
   isArriving?: boolean;
   name: string;
 }>();

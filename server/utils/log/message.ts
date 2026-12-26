@@ -9,7 +9,6 @@ export interface DeliveredMessage {
   sent: Delivery;
 }
 
-// Messages reach a conversation in the order they were sent, so the oldest one not read yet is the one it reads.
 const unread = new Map<string, number[]>();
 const unanswered = new Map<string, number>();
 
@@ -22,7 +21,6 @@ const delivered = ({ by, key: given, ms, sent }: DeliveredMessage): void => {
   Log.note({ kind: "message", did: "sent", by, key, ms });
 };
 
-/** The conversation took it in, where one typed in its own terminal was never sent from here. */
 const read = (key: string): void => {
   const [sentAt, ...later] = unread.get(key) ?? [];
   if (!sentAt) return;
@@ -31,7 +29,6 @@ const read = (key: string): void => {
   Log.note({ kind: "message", did: "read", key, ms: Date.now() - sentAt });
 };
 
-/** The conversation texted the user, which counts from the first message still without an answer. */
 const answered = (key: string): void => {
   const askedAt = unanswered.get(key);
   if (!askedAt) return;

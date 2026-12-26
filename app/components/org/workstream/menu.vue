@@ -29,7 +29,6 @@ const openFor = (event: MouseEvent, meta: TaskMeta): void => {
   openAt(event.clientX, event.clientY);
 };
 
-// The menu has closed by the time Restore fails, so the toast points at the row's own Restore.
 const restore = async (meta: TaskMeta): Promise<void> => {
   const failure = await desk.restore(meta);
   if (failure) toasts.show(withNextStep(failure, "Press Restore on its row in the tree."), "destructive");

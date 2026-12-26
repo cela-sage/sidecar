@@ -11,7 +11,6 @@ export interface PageBox {
 
 export interface PageSelection {
   block?: Element;
-  /** The last line selected, in its own document's viewport, which is where the chip sits. */
   end: PageBox;
   quote: string;
   range: Range;
@@ -41,7 +40,6 @@ export const selectionIn = (doc: Document): PageSelection | undefined => {
   };
 };
 
-/** What is selected in a page and the block it sits in, placed in the window rather than in the page's own frame. */
 export const selectionOf = (doc: Document, hitOf: (el: Element) => WebHit | undefined): WebSelection | undefined => {
   const selection = selectionIn(doc);
   const hit = selection?.block && hitOf(selection.block);

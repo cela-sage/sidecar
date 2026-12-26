@@ -52,7 +52,6 @@ export interface LandingOptions {
   caller: Caller;
 }
 
-// A workstream takes a domain as it lands on a project, so no agent on it ever sits in none.
 const landingOf = ({ file, asked, caller }: LandingOptions): Landing => {
   const named = Domains.all().find((one) => one.slug === asked.toLowerCase());
   if (named?.task.project && named.task.domain)
@@ -106,7 +105,6 @@ export interface TeamOpening {
   rule?: string;
 }
 
-/** Opens a team on a domain as the user asked for it, and answers with its slug. */
 const openTeam = ({ project, domain, name, rule }: TeamOpening): string => {
   const caller: Caller = { who: "YOU" };
   const { slug } = TaskLane.create({ title: name, kind: "permanent", caller });

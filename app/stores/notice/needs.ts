@@ -15,9 +15,7 @@ import { TicketBoard } from "~/utils/ticket/board";
 import { $bell } from "./bell.ts";
 
 export interface Needs {
-  /** What waits on an answer, in the order it is asked. */
   cards: StackCard[];
-  /** Reports that work is done, which only say so. */
   finished: MentionCard[];
 }
 
@@ -35,7 +33,6 @@ const Closed = z.object({
 
 const isFinished = (card: StackCard): card is MentionCard => card.kind === "mention" && !!card.raise.finished;
 
-/** Everything that waits on the user, which stands over the Project Lead's chat. */
 export const $needs = defineStore(() => {
   const sidecar = $sidecar();
   const task = $task();
@@ -77,7 +74,6 @@ export const $needs = defineStore(() => {
       .map((meta) => SignOffs.cardOf({ meta, name: leadNameOf(meta.task.project), sessions: sidecar.sessions })),
   );
 
-  // What no one project owns, such as a missing Claude Code, needs you in every project.
   const needsIn = (key?: string): Needs => {
     const shown = [...cards.value, ...signOffs.value].filter((one) => !one.project || one.project === key);
     return {
@@ -89,14 +85,12 @@ export const $needs = defineStore(() => {
 
   const openLine = (key: string): void => nav.go({ kind: "conversation", key });
 
-  /** Opens the place where a need is answered. */
   const open = (card: StackCard): void => {
     if (card.kind === "mention") channel.land({ slug: card.raise.slug, thread: card.raise.post });
     else if (card.kind === "signOff") nav.go({ kind: "ticket", slug: card.slug });
     else if ("key" in card) openLine(card.key);
   };
 
-  // A row's own failure stays on it, and the next press on that row clears it.
   const settle = async ({ fallback, id, run }: Settling): Promise<void> => {
     if (sending.value[id]) return;
     sending.value = { ...sending.value, [id]: true };
@@ -131,7 +125,6 @@ export const $needs = defineStore(() => {
       run: () => ticket.judge({ note, slug, verdict: "back" }),
     });
 
-  /** A report that work is done is read once it was seen. */
   const seen = async (list: MentionCard[]): Promise<void> => {
     await Promise.all(list.map(({ id }) => bell.answer(id, { pick: "read" }).catch(() => undefined)));
     await bell.load();

@@ -3,10 +3,6 @@ export interface OpenPage {
   slug: string;
 }
 
-/**
- * Makes this Sidecar's one open page while its face shows, and leaves its side question and the comment mode with it.
- * It says so again after every pull, since the list picks another slug whenever the held one is unknown.
- */
 export const useOpenPage = (page: () => OpenPage): Ref<boolean> => {
   const sidecar = $sidecar();
   const comment = $comment();

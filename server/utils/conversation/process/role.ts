@@ -26,7 +26,6 @@ interface Start {
   agent?: string;
   name?: string;
   cwd: string;
-  /** The project whose other folders it reaches too. */
   project?: string;
   prompt: string;
   by: string;
@@ -39,10 +38,8 @@ interface Start {
 
 export interface Launch extends Omit<Start, "cwd"> {
   seat: Seat;
-  /** The folder it opens in, where that is not its seat's own. */
   cwd?: string;
   face?: string;
-  /** How it texts, where the user picked it, instead of a personality drafted for it. */
   voice?: VoicePick;
 }
 
@@ -71,11 +68,9 @@ const pathOf = (agent: string): string | undefined =>
 
 const fileOf = (role: Role): string | undefined => pathOf(agentOf(role));
 
-// A plugin's agent answers to its namespaced name when the user keeps no copy of it.
 const flagOf = (agent: string): string =>
   existsSync(join(configRoot(), "agents", `${agent}.md`)) ? agent : `${PLUGIN}${agent}`;
 
-// A seat names the agent it started as, and one that was given a role later, such as by a drop, runs its role's.
 const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => {
   const agent = seat?.agent ?? (seat?.role && agentOf(seat.role));
   if (!agent) return undefined;
@@ -90,7 +85,6 @@ const isGone = (flag: string): boolean => flag.startsWith(PLUGIN) && !pathOf(bar
 
 const seatOf = (agent: string): Role | undefined => Role.find((seat) => agentOf(seat) === bareOf(agent));
 
-// The Domain Lead running on a project's domain, or on any of its domains when none is named.
 const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
   const seats = Seating.all();
   const leads = liveEntries().filter((one) => {
@@ -146,7 +140,7 @@ const background = async ({
   return ran;
 };
 
-// claude --bg picks its own key even when given --session-id, so the seat is written under the key it prints, and what a probe's conversation starts belongs to that probe too.
+// claude --bg picks its own key even when given --session-id, so the seat is written under the key it prints.
 const seated = async ({ seat, probe, face, voice, ...start }: Launch): Promise<Launched> => {
   const owner = probe ?? Seating.of(start.by)?.probe;
   const { role, team } = seat;

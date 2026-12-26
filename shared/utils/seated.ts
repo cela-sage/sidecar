@@ -17,7 +17,6 @@ export interface DomainOptions {
 
 const TEAM_ROLES: readonly Role[] = ["AL", "IC"];
 
-/** What the seats that hold no name of their own are called. */
 const CALLED: Partial<Record<Role, string>> = { EA: "Chief of Staff", OA: "Sprout" };
 
 const namesOf = (work: string | NamedWork): string[] => {
@@ -26,7 +25,6 @@ const namesOf = (work: string | NamedWork): string[] => {
   return [slug, task.id, ...(task.was ?? [])].flatMap((one) => (one ? [one.toLowerCase()] : []));
 };
 
-/** The seats with one name everywhere, who hold none of a project's. */
 const isCalled = (seat?: Seat): boolean => !!seat?.role && !!CALLED[seat.role];
 
 const isTeamRole = (seat?: Seat): boolean => !!seat?.role && TEAM_ROLES.includes(seat.role);
@@ -38,11 +36,9 @@ const worksOn = (seat: Seat | undefined, work: string | NamedWork): boolean => {
 
 const leadDomainOf = (seat?: Seat): string | undefined => (seat?.role === "DL" ? seat.domain : undefined);
 
-// A team seat keeps no domain, so it sits on the domain its team names today, which follows a team move.
 const domainOf = (seat: Seat | undefined, teams: ReadonlyMap<string, string>): string | undefined =>
   seat?.domain ?? (seat?.team ? teams.get(seat.team.toLowerCase()) : undefined);
 
-/** The domain each team sits on today, by the team's slug in lower case. */
 const homesOf = (files: readonly { slug: string; task: ArtifactTask }[]): ReadonlyMap<string, string> =>
   new Map(
     files.flatMap(({ slug, task }) =>
@@ -59,13 +55,11 @@ const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket 
 
 const tagOf = (role?: Role): Role | undefined => (role && CALLED[role] ? undefined : role);
 
-/** Who answers for a seat that several conversations have held: one that is awake, then the one last at work. */
 const latestFirst = (sessions: readonly LiveSession[]): LiveSession[] =>
   orderBy(sessions, [({ presence }) => presence === "online", ({ lastActive }) => lastActive ?? 0], ["desc", "desc"]);
 
 type Named = Pick<LiveSession, "agent" | "cwd" | "key" | "name" | "seat">;
 
-/** Who a conversation is with, as everyone calls them. Its title says what it is about, so it only stands in for a name. */
 const nameOf = ({ agent, cwd, key, name, seat }: Named): string =>
   (seat?.role && CALLED[seat.role]) ?? agent?.name ?? (name || cwd.split("/").findLast(Boolean) || key);
 

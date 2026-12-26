@@ -8,7 +8,6 @@ const {
   state = "idle",
 } = defineProps<{
   isAsleep?: boolean;
-  /** Chief of Staff split it off, so it is pale like them. */
   isOfChief?: boolean;
   size: number;
   state?: Agent.State;

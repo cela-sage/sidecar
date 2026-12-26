@@ -22,7 +22,6 @@ const SYSTEM =
 export interface FolderSource {
   name: string;
   text: string;
-  /** Its path in the folder, which what git or a channel says does not have. */
   file?: string;
 }
 
@@ -53,7 +52,6 @@ const docsIn = (folder: string): string[] => {
   return [...others, ...forClaude];
 };
 
-// A folder that does not say what it is gets read by what lies in it, its own notes first.
 const insideOf = (folder: string): FolderSource[] => {
   const names = listDir(folder).filter((name) => !name.startsWith("."));
   const inner = names

@@ -64,7 +64,6 @@ const holds = (seat: Seat, roles: Role[]): boolean => !!seat.role && roles.inclu
 const joinsDomain = ({ seat, project, room }: MembersRoomOptions): boolean =>
   holds(seat, DOMAIN_SEATS) && isHome({ seat, project, room });
 
-// A domain's leads answer for all of it, so the org alone seats them in each of its channels, with no invite.
 const leadsRoom = ({ seat, project, room }: MembersRoomOptions): boolean =>
   seat.role === "DL" && isHome({ seat, project, room });
 
@@ -86,14 +85,11 @@ const derive = (input: DeriveInput): Candidate[] =>
     return isIn ? [{ session, role: seat.role }] : [];
   });
 
-// A team's seats are the conversations seated in it, so the domain's leads sit in its channel and hold none of them.
 const seats = ({ sessions, slug }: SeatsInput): Candidate[] => derive({ sessions, slug, isTeam: true });
 
-// The domain's leads sit in every channel of it, so their going offline and back is told once, in the domain's own.
 const leadsOf = ({ sessions, project, room }: LeadsInput): Set<string> =>
   new Set(sessions.flatMap(({ key, seat }) => (seat && leadsRoom({ seat, project, room }) ? [key] : [])));
 
-// Joining is sticky, so a member whose seat moved to another domain is walked out rather than kept.
 const strays = ({ folded, sessions, project, room }: StrayInput): string[] => {
   if (!room) return [];
   const byKey = new Map(sessions.map((one) => [one.key, one]));
@@ -103,7 +99,6 @@ const strays = ({ folded, sessions, project, room }: StrayInput): string[] => {
   });
 };
 
-// Whoever joined stays a member, offline or retitled, until its conversation is removed and no session is left.
 const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
   const byKey = new Map(sessions.map((one) => [one.key, one]));
   const members = [...folded.joined.values()].flatMap(({ key, title, role, at }): ChannelMember[] => {
@@ -142,7 +137,6 @@ const namedIn = (folded: Folded): Set<string> => {
   return keys;
 };
 
-// Everyone the channel's record names whose conversation is gone, a member who left before it went included, so an old post keeps its author's name and never shows as a bare key or as a namesake drawn later.
 const removedOf = (folded: Folded, sessions: LiveSession[]): RemovedMember[] => {
   const known = new Set([...sessions.map((one) => one.key), "YOU"]);
   const faces = Faces.all();

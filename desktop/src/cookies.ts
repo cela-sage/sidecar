@@ -195,5 +195,5 @@ const copyInto = async (session: Session): Promise<CookieImport> => {
   return out;
 };
 
-/** The cookies of the user's Chrome. Reading them makes macOS ask for its key, so nothing here runs before the user said yes. */
+/** Reading them makes macOS ask for its key, so nothing here runs before the user said yes. */
 export const ChromeCookies = { areThere, copyInto };

@@ -9,7 +9,6 @@ export interface HearerOf {
 
 const LEADS: Record<"domain" | "team", Role[]> = { domain: ["DL", "AL"], team: ["AL", "DL"] };
 
-/** Who hears the user's words that name no one: whoever spoke last in the thread, and for a new one the channel's lead. */
 const of = ({ isDomain, members, thread }: HearerOf): string | undefined => {
   const own = members.filter((one) => !one.guest);
   const last = thread.findLast((post) => members.some((one) => one.key === post.by))?.by;

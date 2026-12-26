@@ -23,29 +23,22 @@ import { runningEntries } from "../../server/utils/conversation/list/registry.ts
 import { SleeperFiles } from "../../server/utils/sleeper/files.ts";
 import { Seating } from "../../server/utils/team/seating.ts";
 
-/** What a backup holds beside the database, each a path under Claude's config folder that is copied whole. */
 export const Pieces = z.object({
-  /** Sidecar's own files. */
   own: z.array(z.string()),
-  /** What Claude Code keeps of each agent, which lists it and lets it wake. */
   records: z.array(z.string()),
   chats: z.array(z.string()),
-  /** Checkouts in the agents' scratch folders whose work is saved nowhere else. */
   unsaved: z.array(z.string()),
 });
 export type Pieces = z.infer<typeof Pieces>;
 
 export interface Agents {
-  /** How many Claude Code can still wake, since a dismissed one keeps its seat in the database. */
   count: number;
-  /** Every key they had, since each may have left files under its own. */
   keys: string[];
 }
 
 const SCRATCH = "tmp";
 const MEMORY = "memory";
 
-// What Sidecar makes again by itself, and what is this Mac's rather than a project's.
 const LEFT_OUT = new Set([
   "build-design-checkout.log",
   "build-queue",
@@ -85,7 +78,6 @@ const recordsOf = (key: string): string[] => {
   return [...kept.map((name) => join(job, name)), ...beside];
 };
 
-// The leads run in Sidecar's own folder, so what Claude Code remembers there is theirs, and in a repository it is the user's too.
 const chatsOf = (keys: Set<string>): string[] => {
   const leads = folderSlug(realOf(join(Sidecar.home(), "projects")));
   return listDir(projectsHome()).flatMap((slug) =>
@@ -98,7 +90,6 @@ const chatsOf = (keys: Set<string>): string[] => {
   );
 };
 
-// A worktree or a submodule is nothing without the repository it belongs to, which can be in the same scratch folder.
 const repositoryOf = async (checkout: string, scratch: string): Promise<string[]> => {
   const git = await Git.ask(checkout, "rev-parse", "--path-format=absolute", "--git-common-dir");
   const path = git && join(scratch, relative(realOf(scratch), realOf(git)));
@@ -121,7 +112,6 @@ const unsavedOf = async (key: string): Promise<string[]> => {
 
 const under = (paths: string[]): string[] => paths.map((path) => relative(configRoot(), path));
 
-/** Everything of Sidecar's and of these agents as it is on disk now. */
 const find = async (keys: string[]): Promise<Pieces> => {
   const unsaved: string[] = [];
   for (const key of keys) unsaved.push(...(await unsavedOf(key)));
@@ -133,7 +123,6 @@ const find = async (keys: string[]): Promise<Pieces> => {
   };
 };
 
-/** The agents a copy of the database names. */
 const agentsIn = (database: string): Agents => {
   const client = new DatabaseSync(database, { readOnly: true });
   try {
@@ -154,11 +143,9 @@ const agentsIn = (database: string): Agents => {
   }
 };
 
-/** How many of these agents run right now. */
 const awakeOf = (keys: string[]): number =>
   uniq(runningEntries().map(({ id }) => keyOf(id))).filter((key) => keys.includes(key)).length;
 
-/** Sidecar's own files as they are now, without the database. */
 const own = (): string[] => under(ownFiles());
 
 export const World = { agentsIn, awakeOf, find, own };

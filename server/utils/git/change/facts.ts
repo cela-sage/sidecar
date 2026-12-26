@@ -95,7 +95,6 @@ const ofWorktree = async (options: WorktreeOptions): Promise<GitWorktreeFacts> =
   };
 };
 
-/** How many commits here no branch on origin holds. */
 const onlyHere = (root: string): Promise<number> => Git.count(root, "HEAD", "--not", "--remotes=origin").catch(() => 0);
 
 const ofCheckout = async (options: FactsOptions): Promise<GitMainFacts | GitBranchFacts | undefined> => {
@@ -106,5 +105,4 @@ const ofCheckout = async (options: FactsOptions): Promise<GitMainFacts | GitBran
   return upstream && branch === main ? { ...facts, seat: "main" } : { ...facts, seat: "branch", upstream };
 };
 
-/** What a push depends on, read from the checkout, its base and origin. */
 export const Facts = { ofCheckout, ofWorktree, onlyHere };

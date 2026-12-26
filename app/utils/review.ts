@@ -26,7 +26,6 @@ const FORWARD: Record<ReviewPastKind, (what: string) => string> = {
   "put-back": (what) => `Put ${what} back again`,
 };
 
-/** What ⌘Z and ⌘⇧Z do next, named by what the last press did. */
 const travel = {
   back: ({ kind, what }: ReviewPast): string => BACK[kind](what),
   forward: ({ kind, what }: ReviewPast): string => FORWARD[kind](what),
@@ -42,7 +41,6 @@ const REFUSED: Record<ReviewRefusal["reason"], (names: string, refusal: ReviewRe
 
 const refused = (refusal: ReviewRefusal): string => REFUSED[refusal.reason](filesNamed(refusal.paths), refusal);
 
-/** "Kai changed these lines too", for a file someone else worked on in the same place. */
 const mixed = (names: readonly string[]): string =>
   `${names.length ? names.join(" and ") : "Someone else"} changed these lines too`;
 

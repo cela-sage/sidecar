@@ -41,7 +41,6 @@ const put = (helper: Helper): Helper => {
   return helper;
 };
 
-/** Moves a job on, and tells nobody where it stays as it was. */
 const move = (helper: Helper, { event, runs }: HelperMove): Helper => {
   const phase = HelperJob.next(helper.phase, event);
   const left = phase === "working" ? runs : undefined;

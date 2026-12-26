@@ -20,9 +20,7 @@ type Body = z.infer<typeof Body>;
 interface Setting {
   about: string;
   now?: () => string;
-  /** What it can be set to, any words where it names none. */
   takes?: readonly string[];
-  /** Keeps it, and answers with what is left for the window to keep. */
   set: (value: string) => WindowSettings;
 }
 
@@ -82,7 +80,6 @@ const rowOf = (name: string, { about, now, takes }: Setting): SettingRow => ({
   ...filled({ now: now?.() }),
 });
 
-/** The settings with what each takes, after the one that was named is changed. */
 const change = ({ session, name, value }: Body): SettingRow[] => {
   TaskCaller.demandChief(session, "changing a setting");
   if (!name) return Object.entries(SETTINGS).map(([one, setting]) => rowOf(one, setting));

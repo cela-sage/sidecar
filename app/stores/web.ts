@@ -7,7 +7,6 @@ import { Trail } from "~~/shared/utils/web";
 export type WebState = "down" | "live" | "starting";
 
 export interface WebOpenOptions {
-  /** Lands on an artifact of this conversation already showing the address, as a link opened again should. */
   reuse?: boolean;
 }
 
@@ -83,7 +82,6 @@ export const $web = defineStore(() => {
     isBusy.value = true;
   };
 
-  // Inside the artifact, whatever site it is on, as a tab goes wherever its address bar is sent.
   const visit = (url: URL): void => {
     trail.value = Trail.arrive(trail.value, { how: "push", url: url.href });
     page.value = { title: "", url: url.href };
@@ -132,8 +130,6 @@ export const $web = defineStore(() => {
     return () => restorePage(meta.slug, record);
   };
 
-  // Only the entry goes: a web artifact's cookies and storage, or a file on disk, stay for when it is put back.
-  // A removal that failed comes back as its sentence.
   const remove = async (meta: ArtifactMeta): Promise<string | undefined> => {
     const name = meta.title || meta.slug;
     try {

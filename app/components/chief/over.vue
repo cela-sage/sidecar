@@ -6,9 +6,7 @@ import type { LayoutBox } from "~/utils/layout-box";
 const LINE = 56;
 const FACE = 28;
 const WIDE = 848;
-// What stays free between the panel and the edge of the project behind it.
 const EDGE = 16;
-// How much lighter it is halfway, where it is nothing but a pill on its way.
 const LIT = 7;
 const TEXTS = { lift: 0.8, radius: 22, width: 392 };
 
@@ -28,7 +26,6 @@ const { isHome, isLanded, parts } = useChiefFlight({
 });
 const { foot, low, radius, width } = useStepBack({ back: () => parts.value.back, project: () => project });
 const { height } = useElementSize(inner, undefined, { box: "border-box" });
-// On its way home it folds from the height it had, whatever the chat in it turns into.
 const whole = ref(LINE);
 watch(height, (now) => chief.isCalled && (whole.value = now), { flush: "sync" });
 
@@ -49,7 +46,6 @@ const place = computed<ChiefPlace>(() => {
 });
 watch(place, (now) => (chief.place = now), { flush: "sync", immediate: true });
 watchSyncEffect(() => (chief.isTexting = !!chief.textsFrom || !!parts.value.told));
-// It keeps the height it had while its words leave.
 const grown = ref(0);
 watch(told, (now) => now && (grown.value = now), { flush: "sync" });
 
@@ -119,7 +115,6 @@ const veil = computed(() => ({
 </template>
 
 <style scoped>
-/* What is global keeps its size and its light, and the project behind it goes dark, most where the chat stands. */
 .veil {
   @apply pointer-events-none absolute inset-0 z-40 will-change-[opacity];
   background: linear-gradient(
@@ -128,7 +123,6 @@ const veil = computed(() => ({
   );
 }
 
-/* It has its last shape from the start, so the veil is drawn once and only fades. */
 .veil::after {
   @apply absolute inset-x-0 top-0 bottom-(--low) rounded-(--corner) inset-ring inset-ring-line content-[''];
 }
@@ -182,7 +176,6 @@ const veil = computed(() => ({
   @apply hidden;
 }
 
-/* The face stands in the middle of the round end, and the bubbles keep one distance from the edge all around. */
 .panel :deep(.dock .ink-composer:has(> .ink-composer__start)) {
   @apply min-h-14 rounded-none bg-transparent p-2.5;
 }
@@ -213,7 +206,6 @@ const veil = computed(() => ({
   @apply px-3.5 pb-3.5;
 }
 
-/* It is there from the start, and only grows. */
 .panel :deep(.face) {
   @apply animate-none;
 }

@@ -12,7 +12,6 @@ type Answer = { result: string } | { deny: string };
 
 interface Ask extends Pick<Forwarded, "path" | "body"> {
   api: string;
-  /** What the agent does next where no answer came, though Sidecar may have done it. */
   unheard: string;
 }
 
@@ -39,7 +38,6 @@ async function ask($: EngineInterface, { api, path, body, unheard }: Ask): Promi
   return { deny: Json.text(said?.message) ?? `Sidecar answered ${reply.status} and gave no reason.` };
 }
 
-/** Gives a conversation the tools its agent talks in channels with, before its first turn. */
 export async function offerChannel($: EngineInterface): Promise<void> {
   await $.tool.register({
     name: ChannelTool.POST.NAME,

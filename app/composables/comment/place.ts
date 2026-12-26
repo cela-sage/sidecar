@@ -9,12 +9,10 @@ const GAP = 8;
 const EDGE = 8;
 
 export interface NotePlace {
-  /** The words are out of sight, so the bar waits at the edge they left by. */
   isAway: boolean;
   style: CSSProperties;
 }
 
-/** Stands the note's bar over its words, its text in line with theirs, and moves it with them inside the chat. */
 export const useNotePlace = ({ at, words }: OpenRemark): Readonly<ShallowRef<NotePlace>> => {
   const frameOf = (): ViewBox =>
     words?.pane.getBoundingClientRect() ?? { bottom: window.innerHeight, left: 0, right: window.innerWidth, top: 0 };
@@ -24,7 +22,6 @@ export const useNotePlace = ({ at, words }: OpenRemark): Readonly<ShallowRef<Not
   const head = EDGE + (isAbove ? BAR.height : 0);
   const foot = EDGE + (isAbove ? 0 : BAR.height);
 
-  // The bar grows with its text, so CSS holds it inside the chat by its own height.
   const measure = (): NotePlace => {
     const frame = frameOf();
     const box = words?.range.getBoundingClientRect();

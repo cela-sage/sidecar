@@ -9,7 +9,6 @@ export interface ImagePasteOptions {
 
 const ALT = "Pasted image";
 
-/** Uploads each image pasted into a workstream, and writes its link where the cursor is with its alt text selected. */
 export const useImagePaste = ({
   pane,
   slug,

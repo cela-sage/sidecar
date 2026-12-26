@@ -27,7 +27,6 @@ const holdsInView = computed(
     Org.tasksOf(group).some(holdsTask),
 );
 
-// A project or domain head marks what is under it only while folded, since open, each row under it shows its own.
 const isOpen = computed(() => isBare || folds.isOpen(group.project.key, Org.isActNow(group.mark) || holdsInView.value));
 const base = computed(() => (isBare ? 0 : 1));
 
@@ -49,7 +48,6 @@ const vLeaves: ObjectDirective<HTMLElement, string> = {
   beforeUnmount: (el, { value }) => leaving.place(el, value),
 };
 
-// A rename that fails says so under the domain's row, until the next rename starts.
 const renameFailure = ref<{ slug: string; text: string }>();
 
 const renameDomain = async (slug: string, title: string): Promise<void> => {

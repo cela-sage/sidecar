@@ -5,13 +5,10 @@ import { vHug } from "~/utils/hug";
 import type { ChartPlaces, DraftDomain, Seat } from "~/utils/project";
 
 const { chart, cues, domain, isComing, isHung, lane, seat } = defineProps<{
-  /** Its place among the leads. */
   at: number;
   chart: ChartPlaces;
-  /** When each team that pours out gets its shape. */
   cues: Record<string, number>;
   domain: DraftDomain;
-  /** Its ink is still on the way down. */
   isComing: boolean;
   isHung: boolean;
   lane: number;
@@ -161,7 +158,6 @@ watch(
   @apply pointer-events-none opacity-0;
 }
 
-/* It fades where it stood, and the ink goes on from there. */
 .lead[data-filming="name"] {
   transition-delay: var(--duration-base), 0s;
   transition-duration: 0s, var(--duration-base);
@@ -180,7 +176,6 @@ watch(
   @apply pointer-events-auto;
 }
 
-/* What is raised under the pointer is what a press opens. */
 .press::before {
   @apply absolute inset-x-0 -top-2 -bottom-1.5 -z-1 rounded-xl bg-surface-raised opacity-0 transition-opacity duration-quick ease-out content-[""];
 }
@@ -249,7 +244,6 @@ watch(
   animation: show-in var(--duration-arrive) var(--ease-out) 500ms backwards;
 }
 
-/* A press lands on a lead only once it is drawn. */
 .lead[data-filming="domains"] .press {
   animation: wait 1ms calc(var(--n) * 50ms + 1570ms) backwards;
 }

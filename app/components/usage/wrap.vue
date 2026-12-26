@@ -18,7 +18,6 @@ const nameOf = (key: string): string[] => {
   return session ? [Seated.nameOf(session)] : [];
 };
 
-/** The furthest from asleep that anyone is, which is what the line is about. */
 const now = computed(() => {
   const { back, isResuming, seats = [] } = view.value ?? {};
   const state = FIRST.find((one) => seats.some((seat) => seat.state === one));

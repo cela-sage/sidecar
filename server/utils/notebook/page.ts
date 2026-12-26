@@ -163,7 +163,6 @@ const cellHtml = async ({ cell, index, language, runnable }: CellOptions): Promi
 
 export interface NotebookPageOptions {
   notebook: Notebook;
-  /** Off where nothing listens for a run, as in a preview inside Files. */
   runnable?: boolean;
   title: string;
 }

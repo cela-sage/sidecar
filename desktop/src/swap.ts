@@ -8,11 +8,8 @@ import { Update } from "../../shared/utils/update.ts";
 import { Quitting } from "./quit.ts";
 
 export interface Swap {
-  /** Why this app can't be replaced where it is. */
   flaw: () => string | undefined;
-  /** Hears why a version was turned down. */
   listen: (refused: (error: unknown) => void) => void;
-  /** Closes this version and opens the one in the zip. */
   put: (release: AppRelease, zip: string) => Promise<void>;
 }
 
@@ -42,5 +39,4 @@ const tried: Swap = {
   put: async () => Quitting.toReturn(() => app.exit(Update.REOPENS)),
 };
 
-/** What puts a downloaded version in the place of this one. */
 export const swap = app.isPackaged ? squirrel : tried;

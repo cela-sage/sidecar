@@ -18,7 +18,6 @@ import { Seating } from "~~/server/utils/team/seating";
 import { Tracked } from "~~/server/utils/tracked";
 import { WEB_RECORDS } from "~~/server/utils/web/records";
 
-// An agent writes its own files beside its job's state, and only the state says what the job does.
 const onJob = (path: string): void => {
   const [job = "", file = "state.json"] = path.split(sep);
   if (!file.startsWith("state.json")) return;
@@ -32,7 +31,6 @@ const onList = (): void => {
   SessionNews.sweep.soon();
 };
 
-// A session's file is beside a folder of its name, which holds what its agents and its workflows wrote.
 const onProject = (path: string): void => {
   const [slug = "", session = "", kind] = path.split(sep);
   if (kind === "workflows") return BackgroundNews.ran(slug);
@@ -54,7 +52,6 @@ const onTurned = ({ key }: { key: string }): void => {
   SessionNews.sweep.soon();
 };
 
-/** Hears what Claude Code and the agents write, and has the news of each list looked at. */
 export default defineNitroPlugin((nitro) => {
   LiveTurns.heard.on("turned", onTurned).on("missed", onTurned).on("left", onLeft);
   const stops = [

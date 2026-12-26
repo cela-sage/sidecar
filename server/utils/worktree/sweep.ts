@@ -13,7 +13,6 @@ import { Git } from "../../../lib/git.ts";
 
 interface Around {
   isClosed: (ticket: string) => boolean;
-  /** Whether nobody works in it any more: all its agents are gone, or they sleep and its ticket is archived. */
   isLeft: (tree: AgentWorktree) => boolean;
 }
 
@@ -55,7 +54,6 @@ const left = async (tree: AgentWorktree): Promise<void> => {
   await vanished(tree);
 };
 
-// A ticket sent back is built again on its branch, so the branch waits for the ticket to be archived too.
 const gone = async (tree: AgentWorktree, { isClosed }: Around): Promise<void> => {
   const { base, branch, isOwnBranch, path, ticket } = tree;
   if (existsSync(path)) return;
@@ -77,7 +75,6 @@ const STEPS: Record<WorktreePhase, (tree: AgentWorktree, now: Around) => Promise
 
 let isRunning = false;
 
-/** Removes each worktree whose job is over, then its branch once main has the work. */
 const sweep = async (): Promise<void> => {
   const trees = WorktreeBook.all();
   if (isRunning || !trees.length) return;

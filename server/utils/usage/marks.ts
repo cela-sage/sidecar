@@ -16,7 +16,6 @@ const grown = (marks: LimitMark[], { percentUsed }: RateLimit): LimitMark[] => {
   return [...marks, { at: Date.now(), percentUsed }];
 };
 
-/** Keeps how each limit filled up, and starts over with the limit. */
 const add = (limits: RateLimit[], before: RateLimit[]): RateLimit[] =>
   limits.map((limit) => {
     if (!isLimitKind(limit.kind) || !limit.resetsAt) return limit;

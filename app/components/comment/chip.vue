@@ -11,7 +11,6 @@ const layout = $layout();
 const { draft } = $composer();
 const talker = useTalker(() => draft.key);
 
-// Room for the chip above the line, and its widest label, so it never clips at the top or the inline start.
 const LIFT = 40;
 const CHIP_W = 72;
 const EDGE = 12;

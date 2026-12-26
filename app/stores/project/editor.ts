@@ -12,7 +12,6 @@ interface Face {
 interface Past {
   domains: DraftDomain[];
   face: Face;
-  /** Everything that one ask changed comes back with one undo. */
   ask?: symbol;
 }
 
@@ -43,7 +42,6 @@ export const $editor = defineStore(() => {
     return free;
   };
 
-  // A name the user typed has a tag of its own, and one that is only proposed keeps the tag proposed with it.
   const callIt = (name: string): void => {
     const held = draft.value;
     held.rule = ProjectDrafts.renamed(held, name);
@@ -113,7 +111,6 @@ export const $editor = defineStore(() => {
     draft.value.image = image;
   };
 
-  /** Takes what Chief of Staff would call it and draw it as, where the user has not chosen. */
   const adoptFace = ({ icon, image, name, tag }: ProposedFace): void => {
     const held = draft.value;
     const isChosen = held.icon !== held.proposed.icon || held.image !== held.proposed.image;
@@ -132,7 +129,6 @@ export const $editor = defineStore(() => {
     draft.value.domains = domains;
   };
 
-  /** Takes something off the chart, and whatever spoke of it is written again. */
   const cut = (change: ChartCut): void => {
     edit(ChartCuts.made(change));
     const held = draft.value;
@@ -140,7 +136,6 @@ export const $editor = defineStore(() => {
     if (!held.isRuleTyped && ChartCuts.isNamedIn(held.rule, change.names)) held.rule = "";
   };
 
-  /** Runs one of the changes an ask makes, so that one undo brings back all of them. */
   const editFor = <T>(ask: symbol, change: () => T): T => {
     asking = ask;
     const result = change();

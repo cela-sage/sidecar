@@ -11,7 +11,6 @@ export interface PromptSent {
 export interface DeliverOptions {
   key: string;
   send: () => Promise<Delivery>;
-  /** What the user wrote, which starts the Project Lead where it has no conversation yet. */
   text?: string;
 }
 
@@ -20,7 +19,6 @@ export interface MessageBody {
   text: string;
 }
 
-/** What went to each conversation, until its chat shows it. */
 export const $delivery = defineStore(() => {
   const sidecar = $sidecar();
   const lasting = [$chief(), $project().lead];
@@ -45,7 +43,6 @@ export const $delivery = defineStore(() => {
     wakingKey.value !== at &&
     sent.value.some((one) => one.key === at && !one.isQueued && !SlashCommand.parse(one.text));
 
-  // What was sent before its chat had a conversation moves to the one it starts.
   const begin = async (at: string, text: string): Promise<boolean> => {
     const chat = lasting.find((one) => one.isIts(at));
     if (!chat) return false;

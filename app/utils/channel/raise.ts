@@ -5,7 +5,6 @@ import { capital } from "../text/label.ts";
 
 export interface RaiseAnswer {
   label: string;
-  /** What the press says of itself, where the label is only yes or no. */
   reason?: string;
   reply: AskReply;
 }
@@ -22,7 +21,6 @@ const TO = /^to\s+/iu;
 const TAIL = /(?:[\s,;]|\b(?:and|or|your|then)\b)+$/iu;
 const NOUN = /(?:\bthe|[✅❌]\s*(?:and|or|,|\/))\s*$/iu;
 const NAMED = /^(?:for\s+)?(?:yes|no)$/iu;
-// A check also stands beside what is done, so it asks for one only where the words around it call it a reaction.
 const ASKS_CHECK =
   /\b(?:react(?:s|ion|ing)?|with|your|an?|the|my|on|for|until|once|after|you)\s+✅|✅\s*(?:to\b|means\b|=)/iu;
 

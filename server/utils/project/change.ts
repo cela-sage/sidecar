@@ -20,11 +20,9 @@ const Body = ProjectEdit.Whole.omit({ folders: true })
   .extend({
     session: z.string(),
     project: z.string().min(1),
-    /** What a new icon shows, for Claude to draw. */
     drawn: IconDrawing.Asked.shape.told.optional(),
     added: ProjectEdit.Path.optional(),
     removed: ProjectEdit.Path.optional(),
-    /** What its lead wears. */
     color: Palette.Given.optional(),
     lead: z.string().trim().min(1).optional(),
     voice: Voices.Picked.shape.told,
@@ -32,7 +30,6 @@ const Body = ProjectEdit.Whole.omit({ folders: true })
 
 type Body = z.infer<typeof Body>;
 
-/** Chief of Staff changes any project, and a Project Lead its own. */
 const demand = (session: string, key: string): void => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU" || caller.who === "EA") return;
@@ -50,7 +47,6 @@ const demand = (session: string, key: string): void => {
   );
 };
 
-/** The project an agent asks to change, by any name it goes by. */
 const asked = (session: string, given: string): Project => {
   const project = Projects.named(given);
   if (!project) throw new Refusal(`no project '${given}'`, 2);
@@ -81,7 +77,6 @@ const imageOf = ({ image }: Project, move?: FolderMove): string | undefined => {
   return now && ProjectEdit.isPicture(now) ? now : image;
 };
 
-// An icon replaces a picture, since the picture wins wherever both are set.
 const change = async (body: Body): Promise<Project> => {
   const { session, project: given, added, removed, drawn, color, lead, voice, ...fields } = body;
   const now = asked(session, given);

@@ -32,7 +32,6 @@ export interface ResumableAsk {
 }
 
 export const conversation = {
-  /** Asks a blank Claude that has read the conversation, beside it. */
   ask: ({ asked, key, signal }: ConversationAsk): Promise<AskClaudeReply> =>
     request(route`/api/sessions/${key}/ask`, { body: asked, method: "POST", signal }),
   busy: (): Promise<Record<string, Busy>> => request("/api/sessions/busy"),
@@ -48,7 +47,6 @@ export const conversation = {
   read: (key: string): Promise<ConversationSlice> => request(route`/api/sessions/${key}/conversation`),
   receipts: (key: string): Promise<ReceiptsSlice> => request(route`/api/sessions/${key}/receipts`),
   remove: (key: string): Promise<void> => request(route`/api/sessions/${key}`, { method: "DELETE" }),
-  /** Names the agent, where `retitle` names what it works on. */
   rename: (key: string, name: string): Promise<AgentRenamed> =>
     request(route`/api/sessions/${key}`, { body: { name }, method: "PATCH" }),
   respawn: (key: string): Promise<Moved> => request(route`/api/sessions/${key}/respawn`, { method: "POST" }),

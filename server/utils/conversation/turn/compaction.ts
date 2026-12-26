@@ -49,7 +49,6 @@ const compact = async (key: string): Promise<boolean> => {
   return sent.delivered;
 };
 
-/** Leaves a conversation whose work is over with a summary of it, and waits for that. A short one keeps every word. */
 const shorten = async (key: string): Promise<void> => {
   const tokens = tokensOf(key);
   if (tokens <= SHORT) return;
@@ -157,7 +156,6 @@ export const sizesOf = (entry: Record<string, unknown>): CompactSizes | undefine
   return data && { before: data.compactMetadata.preTokens, after: data.compactMetadata.postTokens };
 };
 
-// A transcript runs to hundreds of megabytes, so it is streamed and only the summary's own line is parsed.
 export const summaryOf = async ({ key, row }: { key: string; row: string }): Promise<string | undefined> => {
   const path = transcriptOf(key)?.path;
   if (!path) return undefined;

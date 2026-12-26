@@ -21,7 +21,6 @@ if (design.note) console.info(design.note);
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-09-01",
-  // Non-negotiable: this whole app renders client side, never on the server.
   ssr: false,
   // The log reads them to say where in the code a thing went wrong, once tools/log/module.ts has cut them down.
   sourcemap: { client: "hidden", server: true },
@@ -57,8 +56,7 @@ export default defineNuxtConfig({
       },
     ],
     output: { dir: Env.build.outputDir },
-    // Listed before the scanned plugins, so a second server on the live root exits before any of them starts a sweep,
-    // the log hears what every other one says, and the transcript index is watched before any of them looks a transcript up.
+    // Listed first, so a second server on the live root exits before any sweep starts, and the log hears every other plugin.
     plugins: ["~~/server/plugins/server.ts", "~~/server/plugins/log.ts", "~~/server/plugins/transcripts.ts"],
     experimental: { websocket: true },
     // Ink's avatar puts itself on globalThis and exports nothing, which the bundler reads as unused.

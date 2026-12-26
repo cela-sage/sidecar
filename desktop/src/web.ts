@@ -114,7 +114,6 @@ const start = (): void => {
   });
 };
 
-/** The pages Sidecar shows from the web, in a session of their own that takes Chrome's cookies once the user says yes. */
 export const WebPages = {
   chromeCopy,
   declineCookies,

@@ -36,7 +36,6 @@ export interface GitRevs {
   to?: string;
 }
 
-/** The files on view, and the one that is picked. */
 export const $list = defineStore(() => {
   const sidecar = $sidecar();
   const tab = $tab();

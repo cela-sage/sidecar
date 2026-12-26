@@ -4,9 +4,7 @@ import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { Maybe, MaybeComputed } from "~/composables/conversation/list";
 
 export interface Made {
-  /** What the open conversation made, the page opened last first. */
   entries: ComputedRef<ArtifactMeta[]>;
-  /** The page opened last until one is picked, and any page the catalogue holds, since Claude Code can point at one this conversation never made. */
   picked: MaybeComputed<ArtifactMeta>;
   selected: Maybe<string>;
 }

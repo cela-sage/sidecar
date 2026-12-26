@@ -70,5 +70,4 @@ const among = (narrowed: Narrowed): number[] | undefined => {
   return readRows(ask).map((one) => one.row);
 };
 
-/** What the words of a search find, with the hits marked in the text. */
 export const SearchWords = { among, find, isHit, segments };

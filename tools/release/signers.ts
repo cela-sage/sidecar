@@ -10,7 +10,6 @@ import { Releases } from "../../lib/update.ts";
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const FILE = join("lib", "signers.json");
 
-/** Takes a Developer ID that is new on this Mac into the teams Sidecar trusts, once the user says so, and says whether it did. */
 const welcome = async (canRelease: () => unknown): Promise<boolean> => {
   const found = Signing.newcomer();
   if (!found) return false;
@@ -32,7 +31,6 @@ const welcome = async (canRelease: () => unknown): Promise<boolean> => {
 
 export interface LeftBehind {
   team: string;
-  /** Whether a build under its own signature can bring its apps along, or their users download this one by hand. */
   canFollow: boolean;
 }
 
@@ -47,10 +45,7 @@ const isAccepted = async (team: string): Promise<boolean> => {
   return !isCancel(answer) && answer;
 };
 
-/**
- * The older teams whose apps still wait for a build that trusts the newest one. macOS lets an app take only what its own
- * signature names, so they get this release under the old one, and from the next on they follow the new.
- */
+/** macOS lets an app take only what its own signature names, so those teams get this release under the old one. */
 const leftBehind = async (): Promise<LeftBehind[]> => {
   const { team, teams } = Desktop.signature;
   const older = teams.filter((one) => one !== team);
@@ -61,5 +56,4 @@ const leftBehind = async (): Promise<LeftBehind[]> => {
   return left;
 };
 
-/** Who signs a release, when that changes. */
 export const Signers = { leftBehind, welcome };

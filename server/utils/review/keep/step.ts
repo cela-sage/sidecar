@@ -22,7 +22,6 @@ export interface ReviewHeard {
 }
 
 export interface ReviewNotes {
-  /** What the agent has yet to hear about what the user undid. */
   tells: string[];
 }
 
@@ -40,5 +39,4 @@ const run = async ({ session, cwd, step }: ReviewHeard): Promise<ReviewNotes> =>
   return { tells: Tells.taken(session) };
 };
 
-/** Follows what the mod hands over as the agent works. */
 export const hear = (heard: ReviewHeard): Promise<ReviewNotes> => Books.inTurn(heard.session, () => run(heard));

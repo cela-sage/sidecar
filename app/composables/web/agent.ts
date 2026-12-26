@@ -54,7 +54,6 @@ export const useWebAgent = ({ capture, deliver, events, owner, rect, scale }: We
     deliver({ ...message, channel: CHANNEL } satisfies Envelope<SidecarMessage>);
   };
 
-  // The page scrolls itself, so the frame's own box is all of it that can be on screen; grown, nothing floats over it.
   const clipOf = (box: DOMRect): ViewBox => {
     return {
       bottom: Math.min(box.bottom, window.innerHeight),

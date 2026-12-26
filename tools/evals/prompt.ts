@@ -14,7 +14,6 @@ export type Seat = z.infer<typeof Seat>;
 
 const listed = (lines: string[]): string => lines.map((line) => `- ${line}`).join("\n");
 
-/** The role file a seat starts on, with the model and effort it names. */
 const seatOf = ({ seat }: Moment): Seat => {
   const [, head = "", role = ""] =
     /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readFileSync(join(Sidecar.root(), "agents", `${seat}.md`), "utf8")) ?? [];
@@ -39,7 +38,6 @@ const recapOf = ({ said = [], known, jobs = {} }: Moment): string => {
   ].join("\n\n");
 };
 
-/** What a session start tells the agent, one text per hook, in the order Sidecar's own hooks land. */
 const startOf = (moment: Moment): string[] => [
   ...["sidecar.md", "roles.md"].map((name) => readFileSync(join(Sidecar.root(), "rules", name), "utf8")),
   layerOf(moment),

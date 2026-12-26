@@ -11,7 +11,6 @@ const agent = computed(() => chart.leadFace(domain));
 const isAsked = computed(() => ["changing", "proposed"].includes(rules.jobOf(domain.id)?.kind ?? ""));
 const card = useTemplateRef<HTMLElement>("card");
 
-// While a change is on its way or on offer the card is only read, drawn as it is so nothing on it moves.
 const enter = ({ target }: FocusEvent): void => {
   if (isAsked.value && target instanceof HTMLElement) target.blur();
   else rules.isTyping = true;
@@ -21,7 +20,6 @@ const leave = ({ relatedTarget }: FocusEvent): void => {
 };
 onBeforeUnmount(() => (rules.isTyping = false));
 
-// The new lines are read first, so the card scrolls to them.
 watch(proposed, async (now) => {
   if (!now.length) return;
   await nextTick();

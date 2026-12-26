@@ -2,7 +2,6 @@ const SKIP = new Set(["NOSCRIPT", "SCRIPT", "STYLE", "TEMPLATE", "TEXTAREA"]);
 const ALL = "sidecar-find";
 const NOW = "sidecar-find-now";
 const STYLE_ID = "sidecar-find-style";
-// Chrome's own find colours, so a match reads the same in a page as it does in a tab.
 const STYLE = `::highlight(${ALL}){background-color:#fde293;color:#1f1f1f}::highlight(${NOW}){background-color:#ff9632;color:#1f1f1f}`;
 
 export type FindRoot = Document | Element;

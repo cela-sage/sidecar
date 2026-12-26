@@ -31,7 +31,6 @@ const isDown = computed(() => !!sidecar.failure);
 const isCovered = computed(() => flow.covers || leaving.isShown || settings.isOpen);
 const isBehind = computed(() => isCovered.value || chief.isCalled);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
-// With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
 const isHalved = computed(
   () => isSplit.value || (!!ticket.project && !!ticket.beside) || (!!task.slug && (!!channel.beside || !!channel.page)),
 );
@@ -120,7 +119,6 @@ useResizeObserver(dockEl, ([entry]) => {
             </div>
             <ChannelFront v-if="task.slug" :inert="isDown" />
 
-            <!-- One row, so the notes take the width the board leaves and the two never collide in the middle. -->
             <div class="foot" data-region="dock-row">
               <div class="foot-board" data-region="board-corner">
                 <slot name="board" />
@@ -133,7 +131,6 @@ useResizeObserver(dockEl, ([entry]) => {
           </div>
         </div>
 
-        <!-- The column stays mounted under it, so the conversation, its draft and its place are as they were. -->
         <div v-if="ticket.project" class="desk">
           <TicketBoardFront :inert="isDown" />
         </div>
@@ -171,7 +168,6 @@ useResizeObserver(dockEl, ([entry]) => {
   @apply relative grid h-screen min-h-140 min-w-190 grid-cols-pane grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-canvas transition-[grid-template-columns] duration-base ease-out motion-reduce:transition-none;
 }
 
-/* All of the project in one box, which steps back as one piece when Chief of Staff comes over it. */
 .project {
   @apply relative col-span-full row-span-full grid origin-top grid-cols-subgrid grid-rows-subgrid;
 }
@@ -181,22 +177,18 @@ useResizeObserver(dockEl, ([entry]) => {
   padding-right: var(--limits-w, 0px);
 }
 
-/* The plan is the user's own and no project's, so it stays as it is while the project steps back from under it. */
 .limits {
   @apply relative col-start-3 row-start-2 self-center justify-self-end;
 }
 
-/* Laid over its own column rather than in it, so it can open over the chat and folds in step with the pane that opens. */
 .side {
   @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-3 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden bg-canvas transition-[width,box-shadow] duration-base ease-out motion-reduce:transition-none;
 }
 
-/* A sheet that fills the window covers the sidebar and the strip under it too. */
 .shell[data-full="true"] :is(.side, .edge, .limits) {
   @apply invisible;
 }
 
-/* The work stands on the window's darker ground, which holds the sidebar and the strip, so its corner turns where the two meet. */
 .panes {
   @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] rounded-bl-(--corner) border-b border-l border-line bg-surface;
   --corner: var(--radius-lg);
@@ -250,7 +242,6 @@ useResizeObserver(dockEl, ([entry]) => {
   app-region: no-drag;
 }
 
-/* The notes float over the panes, so a pane's last row pads by --float-clear to stay clickable above them. */
 .column {
   @apply relative col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-bl-(--corner) bg-surface;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
@@ -285,7 +276,6 @@ useResizeObserver(dockEl, ([entry]) => {
   @apply pointer-events-auto;
 }
 
-/* A grown sheet brings its own islands, and the notes wait in the dock until it shrinks back. */
 .shell[data-full="true"] .foot {
   @apply invisible opacity-0 duration-instant;
 }

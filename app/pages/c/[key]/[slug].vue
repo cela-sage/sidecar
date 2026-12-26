@@ -7,7 +7,6 @@ const artifact = $artifact();
 
 const key = computed(() => String(route.params.key ?? ""));
 const slug = computed(() => String(route.params.slug ?? ""));
-// The list answers before the read of the page does, so the title and the kind are known as the page opens.
 const entry = computed(() => (sidecar.artifact?.slug === slug.value ? sidecar.artifact : sidecar.metaOf(slug.value)));
 const title = computed(() => entry.value?.title || deslug(slug.value));
 const isWeb = computed(() => entry.value?.kind === "web");
@@ -41,12 +40,10 @@ const close = (): void => {
 </template>
 
 <style scoped>
-/* The page owns the scroll — the frame inside it is sized to its content and never scrolls itself. */
 .stage {
   @apply absolute inset-0 overflow-y-auto px-0 pt-(--stage-top) pb-[calc(var(--dock-h,var(--dock-rest-h))_+_var(--gutter)_*_2)];
 }
 
-/* A live page scrolls itself, so the stage only holds it. */
 .stage[data-web="true"] {
   @apply flex overflow-hidden;
 }

@@ -224,7 +224,6 @@ const toDomain = async ({ domain, ...asked }: RelayDomain): Promise<RelayOutcome
   return send({ ...asked, who: lead.key, slug: file.slug });
 };
 
-/** Reaches whoever leads a project, who starts with this ask when nobody does yet. */
 const toProject = async ({ project, ...asked }: RelayProject): Promise<RelayOutcome> => {
   const home = Projects.named(project);
   if (!home)

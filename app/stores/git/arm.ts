@@ -11,7 +11,6 @@ export interface GitHeld {
 export type GitArmed =
   { kind: "blocked" | "file" | "land" | "push" } | { kind: "held"; held: GitHeld } | { kind: "hunk"; change: number };
 
-/** The one press that waits for a second, with the panel that says what it will do. */
 export const $arm = defineStore(() => {
   const sidecar = $sidecar();
   const now = shallowRef<GitArmed>();

@@ -24,9 +24,9 @@ const Suggestion = z.discriminatedUnion("type", [
 ]);
 type Suggestion = z.infer<typeof Suggestion>;
 
+// A suggestion this version cannot read is not offered, since its card could not say what it allows.
 const asked = {
   permission_mode: z.string().optional(),
-  // One this version cannot read is not offered, since its card could not say what it allows.
   permission_suggestions: z
     .array(z.unknown())
     .default([])
@@ -38,10 +38,8 @@ type Request = z.output<z.ZodObject<typeof asked>>;
 
 export interface PermissionAsk {
   key: string;
-  /** The hook's own name for its ask, the same each time it asks again. */
   ref: string;
   request: Request;
-  /** Aborts as the hook ends without its answer. */
   gone: AbortSignal;
 }
 
@@ -73,7 +71,6 @@ const namedOf = (input: unknown): string | undefined => {
   return typeof named === "string" ? named : undefined;
 };
 
-// The card reads the input whole, where the question line keeps its cut.
 const inputOf = (input: unknown): string => namedOf(input) ?? JSON.stringify(input, undefined, 2) ?? "";
 
 const briefOf = (input: unknown): string => (namedOf(input) ?? JSON.stringify(input) ?? "").slice(0, BRIEF_MAX);
@@ -154,7 +151,6 @@ const close = (ref: string): void => {
   OpenQuestions.close(ref);
 };
 
-/** Puts a call that needs a yes on a card, and answers with the pick, or with nothing yet while the card waits. */
 const hear = async ({ key, ref, request, gone }: PermissionAsk): Promise<Heard> => {
   if (OWN_FLOW.has(request.tool_name)) return OVER;
   if (!OpenQuestions.has(ref) && !OpenQuestions.isDismissed(ref)) open({ key, ref, request });

@@ -3,7 +3,6 @@ import { ErrorLine } from "@cela/design";
 import type { PostItem } from "~/utils/channel/post";
 
 const { isRoot = false, item } = defineProps<{
-  /** A post in the channel is a card of its own that opens its thread. */
   isRoot?: boolean;
   item: PostItem;
 }>();
@@ -17,7 +16,6 @@ const isLittle = computed(() => item.speaker.role === "OA");
 const files = computed(() => (isYou.value ? undefined : item.speaker.key));
 const canReact = computed(() => !!channel.room && !channel.room.archived && !item.id.startsWith("held:"));
 const isOpen = ref(channel.mark === item.id);
-// What the Project Lead told a little one is the little one's to read, so only its title stands open.
 const isBrief = computed(() => !isYou.value && !!helpers.of(item.id));
 const isCut = computed(() => isBrief.value && !isOpen.value);
 const isAsked = computed(() => item.answers.length > 0 && canReact.value);
@@ -155,7 +153,6 @@ const copyLink = (): void => {
   @apply mt-1 max-w-110;
 }
 
-/* A brief that opens on a long paragraph is cut within it. */
 .text[data-cut="true"] {
   @apply line-clamp-3;
 }

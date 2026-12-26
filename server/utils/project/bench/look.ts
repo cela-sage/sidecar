@@ -28,7 +28,6 @@ const sectionOf = (heading: string, paths: string[]): string[] =>
     paths.map((path) => `- ${path}`),
   );
 
-/** Looks through the folders for the project's own picture, and gives none where none is surely that. */
 const find = ({ folders, reads, signal }: PictureLooking): Promise<string | undefined> =>
   ProjectBench.open(folders, async (bench) => {
     const { drawn, films, pictures } = await ProjectMedia.list(bench.folders);

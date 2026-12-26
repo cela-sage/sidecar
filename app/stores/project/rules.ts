@@ -72,7 +72,6 @@ export const $rules = defineStore(() => {
     return job?.kind === "writing" ? job.text : storedOf(id);
   };
 
-  /** Why a rule cannot be saved as it stands. */
   const missOf = (id: string): string | undefined => {
     const target = targetOf(id);
     return target && RuleSize.missOf(target);
@@ -168,7 +167,6 @@ export const $rules = defineStore(() => {
     store(id, { isTyped: true, rule: text });
   };
 
-  /** Takes what Chief of Staff wrote after an ask, which was only a suggestion until then. */
   const keep = (id: string): void => {
     const job = jobOf(id);
     if (job?.kind === "proposed") type(id, job.text);
@@ -184,7 +182,6 @@ export const $rules = defineStore(() => {
     if (target) void run(target);
   };
 
-  /** The rule of what the user or Chief of Staff names, by its id. */
   const named = (name: string): string | undefined =>
     targets.value.find((one) => ProjectDrafts.isSame(one.name, name))?.id;
 
@@ -195,7 +192,6 @@ export const $rules = defineStore(() => {
     open.value = undefined;
   };
 
-  /** Lands once nothing is being written, and what failed gets one more try, since a domain needs its rule. */
   const settled = async (): Promise<void> => {
     for (const { id, text } of targets.value) if (!text.trim() && jobOf(id)?.kind === "failed") forget(id);
     writeMissing();
@@ -207,7 +203,6 @@ export const $rules = defineStore(() => {
     close();
   };
 
-  // What left the chart needs no rule, and an open one closes with it.
   const dropGone = (): void => {
     const ids = new Set(targets.value.map((one) => one.id));
     for (const id of Object.keys(jobs.value)) if (!ids.has(id)) forget(id);
@@ -215,7 +210,6 @@ export const $rules = defineStore(() => {
   };
   watch(targets, dropGone);
 
-  // What is being written was told of the chart as it was, so a cut starts it over.
   const startOver = (): void => {
     for (const [id, { kind }] of Object.entries(jobs.value)) if (kind === "writing") forget(id);
   };

@@ -17,7 +17,6 @@ const without = (block: SaidBlock, { id }: Helper): ConversationBlock[] => {
 export interface WithHelpers {
   blocks: ConversationBlock[];
   helpers: Helper[];
-  /** What was said before is left out, and only a job that still goes on stands over the rest. */
   since: number;
 }
 
@@ -28,7 +27,6 @@ const cardOf = (helper: Helper): ConversationBlock => ({
   kind: "helper",
 });
 
-/** Each little one's card stands where it started, so the message that first tells of it comes without one. */
 export const withHelpers = ({ blocks, helpers, since }: WithHelpers): ConversationBlock[] => {
   const [before, after] = partition(sortBy(helpers, ["startedAt"]), ({ startedAt }) => Date.parse(startedAt) < since);
   const out = [...blocks];

@@ -2,7 +2,6 @@ import { Node, mergeAttributes, type JSONContent, type NodeConfig } from "@tipta
 
 const textOf = ({ content = [] }: JSONContent): string => content.map(({ text = "" }) => text).join("");
 
-/** A block that holds its Markdown word for word, so it writes back the bytes it read. Its `mark` names it in the page. */
 export const heldAsWritten = (mark: string): Partial<NodeConfig> => ({
   group: "block",
   content: "text*",

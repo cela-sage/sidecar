@@ -19,7 +19,6 @@ const LOOKS: Record<ContextPartKind, Look> = {
 
 const lookOf = ({ kind }: ContextPart): Look => LOOKS[kind];
 
-/** A part's own size, which is small beside the window, so it keeps the tenth that `Count.whole` rounds off. */
 const size = (tokens: number): string =>
   tokens < 1000 || tokens >= 1_000_000 ? Count.whole(tokens) : `${Number((tokens / 1000).toFixed(1))}k`;
 

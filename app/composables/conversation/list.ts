@@ -10,7 +10,6 @@ export type MaybeComputed<T> = ComputedRef<T | undefined>;
 
 const DOWN_MS = 1000;
 
-/** Called once by the page. Loads everything, then reads each row and the catalogue again when the server says they moved. */
 export const loadSidecar = (): void => {
   const sidecar = $sidecar();
   const { run: readSome } = useAction(api.conversation.some);
@@ -71,7 +70,6 @@ export const loadSidecar = (): void => {
     start();
   };
 
-  // For what touches every row at once, such as the look of a domain, and for what nobody heard while the stream was away.
   const readEverything = (): void => {
     isAllDue = true;
     start();
@@ -83,7 +81,6 @@ export const loadSidecar = (): void => {
     sidecar.catalogue = await readCatalogue().catch(() => sidecar.catalogue);
   };
 
-  // A specialist spawned a moment ago is not listed yet, and its lead's row brings it in with its state.
   const onAgent = ({ data }: SidecarEvent<"agent.changed">): void => {
     const settled = (agent: SessionAgent): SessionAgent =>
       agent.id === data.id ? { ...agent, state: data.state } : agent;
@@ -95,7 +92,6 @@ export const loadSidecar = (): void => {
     sidecar.sessions = sidecar.sessions.filter((one) => one.key !== key);
   };
 
-  // Its transcript outlives a removal, so a conversation can be resumed in a terminal after one.
   const onPresence = ({ data }: SidecarEvent<"conversation.changed">): void => {
     if (data.presence === "online") left.delete(data.key);
   };
@@ -140,8 +136,7 @@ export const loadSidecar = (): void => {
     immediate: true,
   });
 
-  // Two picks in one tick fetch twice, and only the one still held may land. A page that failed before is tried
-  // again, so its old error does not stand over the new read.
+  // Two picks in one tick fetch twice, and only the one still held may land.
   const loadArtifact = async (slug: string | undefined): Promise<void> => {
     if (!slug) {
       sidecar.artifact = undefined;

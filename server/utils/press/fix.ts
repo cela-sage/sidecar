@@ -42,7 +42,6 @@ const textOf = ({ context: { id, author }, action, row, reason }: Telling): stri
   ].join(" ");
 };
 
-// The refusal is the agent's to fix, so only one that missed the agent stays failed and keeps the user's press.
 const of =
   (context: Context, failed: FailedAct) =>
   async (reason: string): Promise<PressFailed> => {

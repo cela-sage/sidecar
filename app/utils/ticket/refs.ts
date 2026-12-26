@@ -7,7 +7,6 @@ import { TicketBoard } from "./board.ts";
 const ID = /(?<![\w/#-])[A-Z][A-Z0-9]*-\d+(?![\w-])/g;
 const VERBATIM = new Set(["a", "code", "pre", "line-ref", "media-ref", "media-set", "mention-ref", "tag"]);
 
-// A renumbered ticket keeps answering to the ids it had, so an old id in an old reply still resolves.
 const idsOf = (catalogue: ArtifactMeta[]): Set<string> =>
   new Set(
     catalogue

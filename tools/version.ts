@@ -32,7 +32,7 @@ const manifestAt = (tip: string, path: string): z.output<typeof Manifest> => {
   return manifest;
 };
 
-// The preset bumps a breaking change a major, a feat a minor and every other kind a patch, and it skips merges unless told, which carry the pull requests' titles.
+// The preset skips merges unless told, which carry the pull requests' titles.
 const recommendedSince = (since: string, tip: string): Promise<BumperRecommendationResult> =>
   new Bumper(ROOT)
     .loadPreset(

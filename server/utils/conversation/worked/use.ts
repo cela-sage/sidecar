@@ -84,5 +84,4 @@ const total = (uses: Map<string, Use>): Figures => {
   };
 };
 
-/** What the messages of a transcript used: tokens, and the dollars they stand for. */
 export const Uses = { add, of, total };

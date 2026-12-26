@@ -4,7 +4,6 @@ import type { ImagePart } from "~~/shared/utils/pasted-images";
 
 interface SentRow {
   kind: "lead" | "quote" | "note" | "more" | "after" | "answer";
-  /** The bubble a quote came from. */
   spot?: string;
   text: string;
 }

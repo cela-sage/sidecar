@@ -33,7 +33,6 @@ const archive = async (slug: string): Promise<void> => {
   await TaskLane.dismiss({ given: slug, caller: OWNER });
 };
 
-// Lanes archive while the project exists, then go to the trash, so a project onboarded again gets their slugs.
 const endProject = async (key: string): Promise<void> => {
   const open = TaskFiles.all().filter((one) => one.task.project === key && !Workstreams.isArchived(one.task.state));
   for (const file of open.filter((one) => !Workstreams.isDomain(one.task))) await archive(file.slug);

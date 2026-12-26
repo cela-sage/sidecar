@@ -22,7 +22,6 @@ const succeeds = ([command = "", ...args]: string[]): boolean =>
 
 type Run = (cwd: string, line: string[]) => Promise<void>;
 
-// A step's own output scrolls past in a few lines while it works, and prints in full only if the step fails.
 const folded = async (title: string, work: (run: Run) => Promise<string>): Promise<void> => {
   const shown = taskLog({ title, limit: 6 });
   const said: string[] = [];
@@ -161,7 +160,6 @@ const ship = async (): Promise<void> => {
   }
 };
 
-// A new signer is a commit the release has to build from, so the release starts over on it.
 const start = async (): Promise<void> => {
   if (!(await Signers.welcome(releaseAtHead))) return ship();
   process.exitCode = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit" }).status ?? 1;

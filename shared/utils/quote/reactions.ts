@@ -9,7 +9,6 @@ const emojisOf = ({ note }: QuoteNote): string[] => {
 
 const isReaction = (note: QuoteNote): boolean => !!emojisOf(note).length;
 
-/** A message with the reactions its agent has not read yet, ahead of its own notes and words. */
 const ahead = (text: string, reactions: QuoteNote[]): string => {
   if (!reactions.length) return text;
   const { after, lead, notes } = QuoteNotes.parse(text);
@@ -17,7 +16,6 @@ const ahead = (text: string, reactions: QuoteNote[]): string => {
   return [lead, QuoteNotes.textOf([...reactions, ...notes], after)].filter(Boolean).join("\n\n");
 };
 
-/** A message without the reactions it carried to its agent, which the chat draws on the bubbles they sit on. */
 const without = (text: string): string => {
   const { after, lead, notes } = QuoteNotes.parse(text);
   if (!notes.some(isReaction)) return text;
@@ -25,10 +23,8 @@ const without = (text: string): string => {
   return [lead, QuoteNotes.textOf(kept, after)].filter(Boolean).join("\n\n");
 };
 
-/** Whether a message is the user's reaction and nothing else, which asks for no answer. */
 const isAlone = (text: string): boolean => !!text.trim() && !without(text).trim();
 
-/** What a message says in one line: its own words, else its last note, else the reaction it is. */
 const lineOf = (text: string): string => {
   const { after, lead, notes } = QuoteNotes.parse(text);
   if (!notes.length) return Plain.of(text);

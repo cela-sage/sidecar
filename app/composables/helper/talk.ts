@@ -3,12 +3,10 @@ import { talkOf, type SpotReactions, type Talk } from "~/composables/conversatio
 import { HelperThread } from "~/utils/helper/thread";
 
 export interface HelperTalk {
-  /** Writes in the thread, which starts a new little one where the last one went home. */
   say: (text: string) => Promise<void>;
   talk: Talk;
 }
 
-/** The thread of a little one, as a chat to read and write in outside its room. */
 export const useHelperTalk = (helperOf: () => Helper): HelperTalk => {
   const sidecar = $sidecar();
   const { delivery } = $composer();

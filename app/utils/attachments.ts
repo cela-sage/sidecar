@@ -16,7 +16,6 @@ const { run: save } = useAction(api.attachment.upload);
 
 const upload = async (file: File): Promise<Attachment> => ({ ...(await save(file)), preview: previewOf(file) });
 
-/** How a file stands in a prompt until it is sent. */
 const pieceOf = ({ name, path, preview }: Attachment): ComposerPieceItem => ({
   id: path,
   icon: "paperclip",

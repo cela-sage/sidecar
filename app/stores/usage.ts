@@ -25,7 +25,6 @@ export const $usage = defineStore(() => {
 
   const visibility = useDocumentVisibility();
 
-  // Held open only while the window is on screen, which is how the server knows to keep the limits fresh.
   const watching = (): string | undefined =>
     visibility.value === "visible" ? Stream.at("/api/usage/stream") : undefined;
 

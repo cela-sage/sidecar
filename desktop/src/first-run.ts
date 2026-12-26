@@ -67,7 +67,6 @@ const installServer = async ({ app: bundle, plugin, server, port }: Bundle): Pro
   });
 };
 
-// Every launch checks what the install put down and repairs it, so the first launch is the install and a moved app heals.
 const install = async (bundle: Bundle): Promise<void> => {
   if (!app.isPackaged) return;
   linkPlugin(bundle);
@@ -75,7 +74,6 @@ const install = async (bundle: Bundle): Promise<void> => {
   await installServer(bundle).catch((error: unknown) => console.error("[first-run] the LaunchAgent", error));
 };
 
-/** Whether this app is the Sidecar that runs here, and not one a checkout built, which git updates. */
 const isInstalled = ({ plugin }: Pick<Bundle, "plugin">): boolean =>
   app.isPackaged && linkedTo(pluginLink()) === plugin;
 

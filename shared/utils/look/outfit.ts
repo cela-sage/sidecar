@@ -2,7 +2,6 @@ import z from "zod";
 
 const Drawing = z.object({ id: z.string(), object: z.string(), wear: z.string() });
 
-/** What a lead wears, and everything else that was drawn for its job. */
 const Shape = z.object({ drawn: z.array(Drawing), worn: Drawing });
 
 const Line = z.discriminatedUnion("kind", [
@@ -15,7 +14,6 @@ const Line = z.discriminatedUnion("kind", [
 
 export type Drawing = z.infer<typeof Drawing>;
 export type Outfit = z.infer<typeof Shape>;
-/** What Sprout says of the leads it draws while a project is set up. */
 export type OutfitLine = z.infer<typeof Line>;
 
 export const Outfits = { Drawing, Line, Shape };

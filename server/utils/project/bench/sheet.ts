@@ -11,7 +11,6 @@ const CLEAR = { alpha: 0, b: 0, g: 0, r: 0 };
 const sized = (path: string, size: number): Promise<Buffer> =>
   sharp(path, { density: DENSITY }).rotate().resize(size, size, { background: CLEAR, fit: "contain" }).png().toBuffer();
 
-/** A picture the way the app shows it, large and as small as it gets, on the dark and the light theme. */
 const of = async (path: string): Promise<Buffer> => {
   const [large, small] = await Promise.all([sized(path, LARGE), sized(path, SMALL)]);
   const sides = (["dark", "light"] as const).map((theme: Theme, at) => {

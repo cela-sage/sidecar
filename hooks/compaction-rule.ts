@@ -2,7 +2,6 @@ import type { EngineInterface } from "claude-code";
 
 // Claude Code compacts this far under the window it is given, to leave room for the answer.
 const RESERVE = 33_000;
-// Without a window of the user's own, only the model's stands in the way.
 const DEFAULT_WINDOW = 1_000_000;
 const NONE = "none";
 
@@ -21,7 +20,6 @@ async function ownVariable($: EngineInterface): Promise<string> {
   return own;
 }
 
-/** Compacts this conversation at its seat's line in the middle of a turn too, unless the user's own window is smaller. */
 export async function holdLine($: EngineInterface, answer: unknown): Promise<void> {
   line = lineOf(answer);
   const own = (await ownVariable($)) || (await $.settings.read({ key: "autoCompactWindow" }));

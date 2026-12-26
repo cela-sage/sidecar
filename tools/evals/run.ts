@@ -16,7 +16,6 @@ const USAGE = `usage: pnpm evals [--only teased,stop] [--times 3] [--out <folder
   plays made-up chats to real agents on this checkout's prompts and checks how they text
   --examples  checks the good and the dull reply each chat ships with, which no agent has to write`;
 const AT_ONCE = 4;
-// A text differs from run to run, so a chat holds when two runs of three do.
 const ENOUGH = 2 / 3;
 
 const Args = z.object({

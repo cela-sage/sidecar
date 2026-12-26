@@ -11,7 +11,6 @@ export interface CommitKind {
   section: Section;
 }
 
-/** The commits that move the version, the strongest first. */
 const KINDS: CommitKind[] = [
   { type: "feat", section: "Added" },
   { type: "fix", section: "Fixed" },
@@ -44,7 +43,6 @@ export interface EntryOptions {
   mergedBy: (merge: string) => string[];
 }
 
-// A pull request is told once, by its title, so the commits it brought are left out.
 const entryOf = ({ version, commits, mergedBy }: EntryOptions): string => {
   const brought = new Map(commits.flatMap(({ hash, merge }) => (hash && merge ? [[hash, mergedBy(hash)]] : [])));
   const isBrought = new Set([...brought.values()].flat());
@@ -62,7 +60,6 @@ const entryOf = ({ version, commits, mergedBy }: EntryOptions): string => {
   return [`## ${version}\n`, ...parts].join("\n");
 };
 
-/** The entry goes on top, and takes in what someone wrote under Unreleased by hand. */
 const withEntry = (changelog: string, entry: string): string =>
   changelog.replace(/^(?:## Unreleased\n+|(?=## \d))/m, () => `${entry}\n`);
 

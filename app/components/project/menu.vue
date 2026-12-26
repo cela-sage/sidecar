@@ -37,7 +37,6 @@ const put = async (slug: string, icon: string): Promise<void> => {
   await task.readTasks();
 };
 
-// The menu closes at once, and the icon it was opened on shows what comes of it.
 const change = async (close: () => void, run: (domain: PlaceDomain) => Promise<void>): Promise<void> => {
   const domain = target.value?.domain;
   close();

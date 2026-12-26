@@ -109,7 +109,6 @@ onScopeDispose(onUp);
 </template>
 
 <style scoped>
-/* Sits in a zero-size track, so the hit area reaches into the gap on both sides. */
 .resizer {
   @apply relative z-2 touch-none;
 }

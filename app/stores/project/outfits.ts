@@ -3,21 +3,16 @@ import { type Drawing, type Outfit, type OutfitLine, Outfits } from "~~/shared/u
 import type { DraftDomain } from "~/utils/project";
 import { $editor } from "./editor.ts";
 
-/** What Sprout is drawing for one lead, under the name its domain had when it was asked. */
 interface OutfitJob {
   drawn: Drawing[];
   failure?: string;
   name: string;
-  /** Which ask draws it, so nothing of an earlier one lands. */
   run: symbol;
 }
 
 export interface OutfitChange {
-  /** The domain whose lead it is. */
   id: string;
-  /** What the user wants it to be, in their words. */
   told: string;
-  /** Changes of one ask come back with one undo. */
   ask?: symbol;
   signal?: AbortSignal;
 }
@@ -33,11 +28,9 @@ interface OutfitRun {
   change?: OutfitChange;
 }
 
-// The user waits for a first drawing only where they made the project before Sprout had one.
 const WAIT_MS = 20_000;
 const HALFWAY = "Sprout stopped halfway.";
 
-/** What each lead wears for its job, drawn while the project is set up, so nobody's face changes once it runs. */
 export const $outfits = defineStore(() => {
   const editor = $editor();
   const jobs = ref<Record<string, OutfitJob>>({});
@@ -67,7 +60,6 @@ export const $outfits = defineStore(() => {
     jobs.value = rest;
   };
 
-  // What the user asked for is one step of theirs to undo, and beside it stays everything that was there already.
   const putOn = ({ ask, domain: { id, name }, outfit }: PuttingOn): void => {
     const next = { ...outfit, isAsked: true, name };
     const put = (): void => editor.edit(ProjectDrafts.amended(domains.value, { change: { outfit: next }, id }));
@@ -75,7 +67,6 @@ export const $outfits = defineStore(() => {
     else put();
   };
 
-  /** Answers with what is left of the ask once it is over: the leads it found nothing for. */
   const draw = async ({ change, leads, signal }: OutfitRun): Promise<OutfitJob[]> => {
     const run = Symbol("outfits");
     for (const { id, name } of leads) jobs.value[id] = { drawn: [], name, run };
@@ -122,7 +113,6 @@ export const $outfits = defineStore(() => {
     if (isDue.value) await draw({ leads: missing.value, signal: stopper.signal });
   };
 
-  /** Draws one lead again the way the user says and puts it on. What was under way for that lead is dropped. */
   const change = async (asked: OutfitChange): Promise<void> => {
     const { id, signal } = asked;
     const lead = domainOf(id);
@@ -138,7 +128,6 @@ export const $outfits = defineStore(() => {
     failWith(left.failure ?? HALFWAY);
   };
 
-  /** Puts on the next of what is there already, and answers whether there is another. */
   const another = (id: string, ask?: symbol): boolean => {
     const domain = domainOf(id);
     const { drawn = [], worn } = domain ? DraftLeads.wardrobeOf(domain, domains.value) : {};
@@ -154,7 +143,6 @@ export const $outfits = defineStore(() => {
     jobs.value = {};
   };
 
-  /** Lands once every lead can start with a face. One whose drawings still wait for a second look wears the first. */
   const settled = async (): Promise<void> => {
     void drawMissing();
     if (coming.value.length) await until(coming).toMatch((left) => !left.length, { timeout: WAIT_MS });

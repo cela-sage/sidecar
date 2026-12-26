@@ -59,7 +59,6 @@ const sketch = async (file: TaskFile, { told }: LeadAsk): Promise<Drawing[]> => 
   });
 };
 
-// A drawing the user put on while Sprout looked again stays the way they saw it.
 const amend = (file: TaskFile, { best, better, told }: Reviewed & { told?: string }): void => {
   DomainLooks.change(file, (look) => {
     const kept = told ? undefined : look.worn?.id;

@@ -12,7 +12,6 @@ type SignerKind = "developer-id" | "development" | "ad-hoc";
 export interface Signer {
   hash: string;
   kind: SignerKind;
-  /** As the keychain names it, "Developer ID Application: Ada Lovelace (AB12CD34EF)". */
   name: string;
   team: string;
 }
@@ -38,7 +37,6 @@ const teamsByHash = (): Map<string, string> => {
   );
 };
 
-/** Every Apple identity this Mac can sign with. */
 const identities = (): Signer[] => {
   const teams = teamsByHash();
   const valid = security("find-identity", "-v", "-p", "codesigning");
@@ -59,13 +57,10 @@ const best = (held: Signer[]): Signer | undefined =>
       Number(b.kind === "developer-id") - Number(a.kind === "developer-id"),
   )[0];
 
-/** What signs a build here: the newest team Sidecar trusts, or any identity there is where it trusts none of them. */
 const identity = (): Signer => best(identities()) ?? AD_HOC;
 
-/** What signs for one team, for the apps that trust no newer one. */
 const identityOf = (team: string): Signer | undefined => best(identities().filter((one) => one.team === team));
 
-/** A Developer ID this Mac has that Sidecar does not trust yet, as a paid developer account brings. */
 const newcomer = (): Signer | undefined =>
   identities().find((one) => one.kind === "developer-id" && !!one.team && !isTrusted(one));
 
@@ -132,7 +127,6 @@ const profileArgs = (): string[] => ["--keychain-profile", Env.build.notaryProfi
 const canNotarize = (): boolean =>
   spawnSync("xcrun", ["notarytool", "history", ...profileArgs()], { stdio: "ignore" }).status === 0;
 
-/** Asks once in the terminal for the login Apple notarizes with, and keeps it in the keychain. */
 const signInToNotarize = ({ team }: Signer): void => {
   if (canNotarize()) return;
   const store = ["notarytool", "store-credentials", Env.build.notaryProfile, "--team-id", team];

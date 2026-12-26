@@ -18,7 +18,6 @@ export interface TrackAt {
 }
 
 export interface TrackEdit extends TrackAt {
-  /** What the file held as the edit began. */
   was: Content;
 }
 
@@ -40,7 +39,6 @@ const asSeen = ({
   ...filled({ root: tracked?.root, mixedWith: standing.mixedWith }),
 });
 
-// What others changed since goes under the agent's lines, so an undo leaves it there. A file with none of them is on another branch.
 const absorb = async ({ session, path }: TrackAt): Promise<void> => {
   const standing = await Standings.of({ session, path });
   if (!standing || Standings.isSettled(standing)) return;
@@ -136,7 +134,6 @@ const recheck = async (session: string): Promise<void> => {
   }
 };
 
-/** A save the user made from Sidecar stays theirs, unless it changed the agent's own lines, which makes it part of them. */
 const adopt = ({ session, path }: TrackAt): Promise<void> =>
   Books.inTurn(session, async () => {
     const standing = await Standings.of({ session, path });

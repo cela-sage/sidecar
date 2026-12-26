@@ -9,7 +9,6 @@ const KEPT = "Sidecar keeps the text, so Undo brings it back.";
 
 const todo = (step: Omit<GitStep, "mark">): GitStep => ({ ...step, mark: "todo" });
 
-/** Taking a file or one of its hunks back to what HEAD has, on a second press. */
 export const $rollback = defineStore(() => {
   const tab = $tab();
   const arm = $arm();

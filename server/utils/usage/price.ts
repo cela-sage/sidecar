@@ -41,7 +41,6 @@ const LIST: Record<string, Price> = {
   "claude-haiku-4-5": { input: 1, output: 5, read: 0.1 },
 };
 
-// A model newer than this list costs what its family's newest does until the list learns it.
 const NEWEST: Record<string, string> = {
   fable: "claude-fable-5-2",
   mythos: "claude-mythos-5-2",

@@ -8,7 +8,6 @@ import type { VisualKind } from "~/utils/visual-frame";
 
 const Point = z.object({ prompt: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 
-// A card fills its frame, a drawing with a look of its own is left as it came, and Ink's parts get room around them.
 const Holds = z.enum(["own", "panel", "parts"]);
 
 const Said = z.object({

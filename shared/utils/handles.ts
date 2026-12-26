@@ -15,7 +15,6 @@ export interface MentionRef extends Span {
 
 export interface ConversationRef extends Span {
   key: string;
-  /** What it was called where it was written, which stands in for a conversation nobody knows. */
   name?: string;
 }
 
@@ -62,7 +61,6 @@ const conversations = (text: string): ConversationRef[] =>
     ...filled({ name: hit[1] }),
   }));
 
-/** The text with each agent by its name alone, for a line that draws no tag. */
 const named = (text: string): string =>
   Spans.cut({
     text,

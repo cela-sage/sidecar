@@ -174,7 +174,6 @@ const save = ({ opened, threads, thread }: Pending): Thread[] => {
   return saved;
 };
 
-// The last escalation settled lets the workstream run again.
 const settle = ({ opened, threads, thread }: Pending, { answer, said, recordedBy, resolvedBy }: Settling): Settled => {
   const decision = { ...said, ...answer, ...filled({ recordedBy }) };
   const ask = { ...thread.ask, decision };
@@ -194,7 +193,6 @@ const announce = ({ file, question, ask, text }: Decided, { said, thread }: Anno
   Events.publish({ topic: "task.decided", data: { slug: file.slug, thread, text, who: said.who } });
 };
 
-// Bare, --settle settles the verdict already standing, so an Individual Contributor can close one its lead judged.
 const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = false }: JudgeInput): Judged => {
   const held = pendingOn(given, n);
   const { ask } = held.thread;
@@ -272,7 +270,6 @@ const tell = async (
   return sent.delivered;
 };
 
-/** Settles an ask with the answer the user gave in the app, and tells whoever asked. */
 const answer = async (given: Omit<DecideInput, "caller">): Promise<TaskDecided> => {
   const decided = decide({ ...given, caller: { who: "YOU" } });
   const told = await tell(decided, { fromPlugin: OwnPage.ORIGIN });

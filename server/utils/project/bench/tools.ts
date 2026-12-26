@@ -7,7 +7,6 @@ import { stemOf } from "../../../../lib/file.ts";
 import { PictureSheet } from "./sheet.ts";
 
 export interface ToolCall {
-  /** The file a path names, refused when it is not on the bench. */
   fileOf: (path: string) => string;
   request: Request;
   room: string;
@@ -48,5 +47,4 @@ const serverFor = ({ fileOf, room }: ToolCall): McpServer => {
 
 const answer = (call: ToolCall): Promise<Response> => createMcpHandler(() => serverFor(call)).fetch(call.request);
 
-/** What Claude Code's own tools cannot do on a bench, served to the run over MCP. */
 export const BenchTools = { NAMES: [FRAMES, LOOK], answer };

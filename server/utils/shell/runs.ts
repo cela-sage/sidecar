@@ -134,5 +134,4 @@ const recover = (): void => {
   }
 };
 
-/** The commands the user runs from a chat, whose output its agent gets the moment each one ends. */
 export const ShellRuns = { end, of, press, recover, stop };

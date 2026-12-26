@@ -17,8 +17,7 @@ const SAMPLED = /^::(agent|ticket)\{id="([^"]+)"\}/;
 
 const isOpen = ref(true);
 
-// An example names no real ticket or agent, and the chat's card draws an id it can't find as text, so the catalog draws
-// the card a slash inserts with sample fields.
+// The chat's card draws an id it can't find as text, so the catalog draws sample fields.
 const sample = computed((): Sample | undefined => {
   const [, kind, id = ""] = (variant === "catalog" && SAMPLED.exec(value ?? "")) || [];
   return kind === "agent" || kind === "ticket" ? { id, kind } : undefined;

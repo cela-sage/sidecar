@@ -4,7 +4,6 @@ import type { Helper } from "~~/shared/types/helper";
 import { HelperSays } from "~/utils/helper/says";
 
 const { at, helper } = defineProps<{
-  /** When the message that carries it was sent. */
   at?: number;
   helper: Helper;
 }>();
@@ -16,11 +15,9 @@ const card = useTemplateRef<HTMLElement>("card");
 const face = useTemplateRef<HTMLElement>("face");
 const { end, film, hasFace, isOpen } = useHelperParting({ at: () => at, card, face, helper: () => helper });
 
-// Chief of Staff has no channel to open, so the card names none.
 const room = computed(() => helper.project && Tasks.saidOf(sidecar.catalogue, helper.room));
 const isHome = computed(() => HelperJob.isHome(helper));
 const isWaiting = computed(() => helpers.isWaiting(helper));
-// Its thread takes the face from here, so a film that still brings it here is over.
 const open = (): void => {
   end();
   emit("open");
@@ -68,7 +65,6 @@ const ended = computed(() => {
   @apply relative box-border flex h-16 w-full min-w-0 items-center text-ink;
 }
 
-/* It opens out of the face that lands in it. */
 .card::before {
   @apply absolute inset-0 rounded-lg bg-(--ink-fill,var(--surface-raised)) content-[""];
   clip-path: circle(0 at --spacing(8) 50%);
@@ -102,7 +98,6 @@ const ended = computed(() => {
   @apply invisible;
 }
 
-/* A long job wraps the room out of sight, since the job is what tells two of them apart. */
 .about {
   @apply relative flex h-10 min-w-0 flex-1 flex-wrap items-center gap-x-3 overflow-hidden;
 }

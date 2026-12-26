@@ -12,7 +12,6 @@ export { isTopic };
 export interface Publish<T extends Topic> {
   topic: T;
   data: Topics[T];
-  // The conversation the event belongs to, as its 8-hex key; defaults to the Claude Code session running this.
   key?: string;
 }
 
@@ -30,7 +29,6 @@ export const publish = <T extends Topic>({ topic, data, key = Host.key() || unde
   published.emit("published");
 };
 
-// One consumer that throws neither fails the publisher nor keeps the event from the others.
 export const subscribe = (listener: () => void): (() => void) => {
   const guarded = (): void => {
     try {
@@ -50,7 +48,6 @@ export const end = (): number => {
 
 const TRIES = 3;
 
-/** Hands over what lands from now on, and answers with how to stop. What a consumer throws on comes again, `TRIES` times in all. */
 export const follow = (topics: readonly Topic[], heard: (landed: SidecarEvent[]) => void): (() => void) => {
   let offset = end();
   let failures = 0;
@@ -89,10 +86,8 @@ export const follow = (topics: readonly Topic[], heard: (landed: SidecarEvent[])
   };
 };
 
-// A channel catches up on these when it is next opened, which can be weeks after they landed.
 const LASTING: Topic[] = ["relay.sent", "session.spawned"];
 
-/** Deletes what landed longer ago than events are kept. */
 export const forget = (now = Date.now()): void => {
   const oldest = new Date(now - Env.events.keptMs).toISOString();
   db()
@@ -118,7 +113,6 @@ const eventFor = <T extends Topic>(topic: T, row: Row): SidecarEvent<T> | undefi
 
 const eventOf = (row: Row): SidecarEvent | undefined => (isTopic(row.topic) ? eventFor(row.topic, row) : undefined);
 
-// An offset past the end is a byte offset from before the log was a table, so its reader is caught up.
 export const read = (since = 0, topics?: readonly Topic[]): Slice => {
   const from = Math.min(since, end());
   const rows = db()

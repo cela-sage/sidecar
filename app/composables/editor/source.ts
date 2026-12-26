@@ -7,7 +7,6 @@ export interface SourceView {
   isShown: Ref<boolean>;
 }
 
-// A block drawn from its source opens with the source hidden, and the caret reaching the source by any key shows it.
 export const useSourceView = (view: NodeViewProps): SourceView => {
   const isShown = ref(false);
 

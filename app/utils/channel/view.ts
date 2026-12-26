@@ -23,7 +23,6 @@ export interface StreamOptions {
   cast: Cast;
   since?: string;
   now?: Date;
-  /** Leaves out who came and went, where the posts already tell it. */
   isQuiet?: boolean;
 }
 
@@ -58,8 +57,6 @@ const followsOn = (previous: ChannelItem | undefined, post: PostItem): boolean =
   previous.speaker.key === post.speaker.key &&
   Date.parse(post.at) - Date.parse(previous.at) <= GROUP_MS;
 
-// Who joined or left only means something on the day it happened, so older system lines leave the stream and stay in the CLI's history.
-// A reply sent to the channel too is drawn once, in its thread.
 const streamOf = ({ channel, cast, since, now = new Date(), isQuiet = false }: StreamOptions): ChannelItem[] => {
   const context = contextOf(channel, cast);
   const shown = channel.lines
@@ -149,7 +146,6 @@ const dmsOf = (channel: Channel, cast: Cast): DmItem[] =>
     };
   });
 
-/** What two agents wrote each other, as the chat it is, with the message a search found marked. */
 const blocksOf = (messages: DmItem["messages"], mark?: string): ConversationBlock[] =>
   messages.map(({ at, from, text }, place) => {
     const id = `${at}:${place}`;

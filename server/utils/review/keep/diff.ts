@@ -30,7 +30,6 @@ const textOf = (source?: string): Text =>
 const sourceOf = ({ lines, hasEol }: Text): string =>
   lines.length === 0 ? "" : lines.join("\n") + (hasEol ? "\n" : "");
 
-// Walked row by row, as the review pairs them, so a picked line lands where its row sits.
 const pick = ({ original, current, old, new: picked, isAccept }: PickOptions): Text => {
   const target = isAccept ? original : current;
   const lines = [...target.lines];
@@ -66,7 +65,6 @@ const locate = ({ lines, block, near }: DiffLocateOptions): number => {
   return -1;
 };
 
-// Rebuilds the text a Bash command started from, out of the hunks it reported against the result.
 const unapply = (after: Text, hunks: readonly PatchHunk[]): Text | undefined => {
   const text = { lines: [...after.lines], hasEol: after.hasEol };
   let hadEol = text.hasEol;

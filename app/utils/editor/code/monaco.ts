@@ -2,7 +2,6 @@ import { Monaco as InkMonaco } from "@cela/design/editor";
 import { pick } from "es-toolkit";
 import type * as MonacoApi from "monaco-editor";
 
-/** An editor on the page, with the Monaco it was made by. */
 export interface CodePane {
   api: typeof MonacoApi;
   editor: MonacoApi.editor.IStandaloneCodeEditor;
@@ -17,7 +16,6 @@ const openLinksWith = (open: (href: string) => boolean): void => {
   opener = open;
 };
 
-// What every code editor in Sidecar shares, whatever it is opened for.
 const look = (): MonacoApi.editor.IEditorOptions =>
   pick(InkMonaco.optionsOf(), [
     "automaticLayout",

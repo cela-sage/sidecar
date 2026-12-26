@@ -86,7 +86,6 @@ const read = (given: string): Chat => {
   };
 };
 
-// Sidecar compacts a chat itself: past its line the old session writes what the next one needs, and the next one starts from that.
 const carriedFrom = async (session: string): Promise<string | undefined> => {
   const asked = {
     ...runner(),
@@ -106,7 +105,6 @@ const optionsIn = (text: string): string[] =>
     .map((one) => one.trim())
     .filter(Boolean);
 
-// A run that failed may have lost its session, so the turn after it starts a new one and reads the description again.
 const answer = async (file: TaskFile, text: string): Promise<Stored> => {
   const last = stored(file.slug).findLast((one) => one.who === "assistant");
   const held = last?.failed ? undefined : last?.session;
@@ -178,7 +176,6 @@ const land = async ({ slug, turn, isAsked }: { slug: string; turn: Stored; isAsk
   return wrote ? { ...turn, wrote: true } : turn;
 };
 
-// A pass the server's own stop cuts short keeps no turn, so the next boot asks it again.
 const run = async (file: TaskFile, text: string): Promise<void> => {
   live.add(file.slug);
   Events.publish({ topic: "ticket.chat", data: { slug: file.slug, live: true } });
@@ -219,7 +216,6 @@ const refine = (file: TaskFile): void => {
   if (!live.has(file.slug)) void run(file, FIRST_PASS);
 };
 
-// What a failed or cut pass was asked: your last question when nothing answered it, or else the first pass.
 const askOf = (turns: Stored[]): string => {
   const last = turns.findLast(({ who, failed }) => who === "you" || !failed);
   return last?.who === "you" ? last.text : FIRST_PASS;
@@ -238,7 +234,6 @@ const again = (given: string): Chat => {
 const isCut = (file: TaskFile, turns: Stored[]): boolean =>
   turns.at(-1)?.who === "you" || (isRefining(file) && !turns.some(({ who }) => who === "assistant"));
 
-// A restart ends every pass in flight with no turn kept, so the boot starts again each one still owed.
 const resume = (): void => {
   for (const file of TaskFiles.all().filter(({ task }) => Workstreams.isTicket(task))) {
     const turns = stored(file.slug);

@@ -7,7 +7,6 @@ import type { CommandRan } from "~/stores/command/list";
 type Runner = (call: SidecarCall, where: SpawnWhere) => Promise<boolean>;
 
 export interface SidecarCommand {
-  /** The last run's failure, for the composer that ran it to show. */
   failure: Ref<string | undefined>;
   run: (call: SidecarCall, where: SpawnWhere) => Promise<CommandRan>;
 }
@@ -48,7 +47,6 @@ export const useSidecarCommand = (): SidecarCommand => {
       return undefined;
     };
 
-  // The channel's own cast puts its members first, and anywhere else a name must belong to one agent alone.
   const castOf = (slug?: string): Cast =>
     slug && channel.room?.slug === slug
       ? channel.cast

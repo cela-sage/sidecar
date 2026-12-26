@@ -10,9 +10,7 @@ export interface IssueAnswer {
 }
 
 export interface IssueAnswered {
-  /** What the card says once it is pressed. */
   line: string;
-  /** What the agent that asked goes on with, or nothing where Sidecar did all there is to do. */
   told?: string;
 }
 
@@ -24,7 +22,6 @@ const ANSWERS: Record<IssueKind, (answer: IssueAnswer) => Promise<IssueAnswered 
   worktree: WorktreeAsk.answer,
 };
 
-/** Does what the user pressed on the card of an issue. Any other card, or another answer, is the Project Lead's own. */
 const answer = async ({ card, pick }: { card: string; pick: string }): Promise<IssueAnswered | undefined> => {
   const issue = Issues.byCard(card);
   return issue && ANSWERS[issue.kind]({ about: issue.about, pick });

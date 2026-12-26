@@ -21,7 +21,6 @@ export interface Inbox {
 export interface Row {
   type: "user" | "assistant";
   text: string;
-  /** Why no answer came, drawn as Claude Code's own error. */
   isFault?: boolean;
 }
 
@@ -38,7 +37,6 @@ export interface TestSession {
 
 const DAY_SECONDS = 86_400;
 
-/** Keeps the files Claude Code writes for a session, with a sleeping process as the one that runs it. */
 const start = ({ config, cwd, key, title }: SessionStart): TestSession => {
   const sleeper: ChildProcess = spawn("sleep", [String(DAY_SECONDS)], { stdio: "ignore" });
   const id = `${key}-0000-4000-8000-000000000000`;

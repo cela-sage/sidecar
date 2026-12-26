@@ -11,7 +11,6 @@ export interface FrameBlock {
   top: number;
 }
 
-/** A block the frame can name as well as place, so a comment can outlive one render of it. */
 export interface FrameMark extends FrameBlock {
   key: string;
   label: string;
@@ -35,7 +34,6 @@ export interface Indexed {
 }
 
 export interface MeasureOptions {
-  /** The outermost document read, so a block in a nested frame is placed in that one's viewport. */
   root?: Document;
   scroll?: number;
 }
@@ -57,7 +55,6 @@ const wordsOf = (el: Element): string => {
   return norm(named || el.textContent || src || el.tagName.toLowerCase());
 };
 
-// A wrapper holding one block child with the same words is not a block of its own.
 const tighten = (el: Element): Element => {
   let node = el;
   for (;;) {

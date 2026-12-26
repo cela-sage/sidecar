@@ -39,7 +39,6 @@ async function heldId($: EngineInterface): Promise<string> {
   return id;
 }
 
-// The user's own pick wins over what a lead or a raise set.
 async function heldLevel($: EngineInterface): Promise<EffortLevel | undefined> {
   const { own, seat } = await levelsOf($, await heldId($));
   return own ?? seat;
@@ -52,13 +51,11 @@ async function letGoOfLevels($: EngineInterface): Promise<void> {
   await $.store.delete(seatKey(id));
 }
 
-/** The level a lead or a raise sets, which the user's own pick wins over. */
 export async function holdSeatLevel($: EngineInterface, level: EffortLevel | "auto"): Promise<void> {
   const key = seatKey(await heldId($));
   await (level === "auto" ? $.store.delete(key) : $.store.set(key, level));
 }
 
-/** The level the user picked for this conversation, in Sidecar's menu or with /effort. */
 export async function holdOwnLevel($: EngineInterface, level: EffortLevel | "auto"): Promise<void> {
   if (level === "auto") await letGoOfLevels($);
   else await $.store.set(ownKey(await heldId($)), level);

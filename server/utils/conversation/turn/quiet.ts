@@ -18,5 +18,4 @@ const heard = (key: string, turns: ConversationTurn[]): void => {
   }
 };
 
-/** Turns the user's reaction opened in which the agent did and said nothing, so their end is no news. */
 export const QuietTurns = { has: (key: string): boolean => quiet.has(key), heard };

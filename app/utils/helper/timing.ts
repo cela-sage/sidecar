@@ -1,4 +1,3 @@
-/** Seconds from the moment the little one starts to leave. */
 export const LEAVE = {
   bud: 0.3,
   wake: 0.8,
@@ -6,7 +5,6 @@ export const LEAVE = {
   end: 2.75,
 } as const;
 
-/** Seconds from the moment it starts home. */
 export const RETURN = {
   crouch: 0.3,
   leap: 0.52,

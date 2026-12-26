@@ -8,7 +8,6 @@ const SIGN: Record<string, DiffLine["type"]> = { "+": "add", "-": "del" };
 
 const linesOf = (text: string): string[] => text.split("\n").filter((line) => line.trim());
 
-// A timed line is something prepared, so it goes under Prepared whatever section sits above it, as the board draws a brief.
 const brief = (text: string): BriefSection[] => {
   const sections = new Map<string, BriefSection>();
   let under = "Updates";

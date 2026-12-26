@@ -37,7 +37,6 @@ const isPlain = (chunk: string): boolean => !RICH.test(chunk) && !FENCE.test(chu
 
 const wholeOf = (text: string): Bubble => ({ text, isRich: !chunksOf(text).every(isPlain) });
 
-/** An answer as the messages it reads as: short paragraphs one by one, anything richer in one piece. */
 const of = (text: string): Bubble[] => {
   const chunks = chunksOf(text);
   if (chunks.every(isPlain) && chunks.length <= APART && chunks.every((chunk) => chunk.length <= SHORT_CHARS))
@@ -45,7 +44,6 @@ const of = (text: string): Bubble[] => {
   return [wholeOf(text)];
 };
 
-/** The bubbles of what an agent said: a message stays the one it was sent as, also when it only carries something. */
 const ofTurn = ({ attached, kind, text }: SpokenTurn): Bubble[] => {
   if (kind !== "message") return of(text);
   return text || attached?.length ? [wholeOf(text)] : [];

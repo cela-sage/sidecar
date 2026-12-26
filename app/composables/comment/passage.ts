@@ -9,7 +9,6 @@ const paneOf = (el: HTMLElement): HTMLElement => {
   return document.documentElement;
 };
 
-// The note keeps the passage's lines, which selectionIn flattens for a one-line excerpt.
 const passageOf = (text: string): string =>
   text
     .split("\n")
@@ -18,7 +17,6 @@ const passageOf = (text: string): string =>
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-/** Selecting words of a chat message opens the note box a tick after the release that still changes them. */
 export const usePassageNote = (): void => {
   const { remark } = $composer();
 

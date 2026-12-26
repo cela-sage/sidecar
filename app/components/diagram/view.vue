@@ -4,7 +4,6 @@ import type { DrawnDiagram } from "~~/shared/types/diagram";
 
 const { diagram, look = "opens" } = defineProps<{
   diagram: DrawnDiagram;
-  /** Fits its box and opens the preview, only fits it, or keeps its own size and scrolls. */
   look?: "fits" | "opens" | "scrolls";
 }>();
 

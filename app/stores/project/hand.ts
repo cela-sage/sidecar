@@ -4,21 +4,17 @@ import { $chart } from "./chart.ts";
 import { $flow } from "./flow.ts";
 
 export interface TeamPlace {
-  /** Its place among the other teams there. */
   at: number;
-  /** The domain whose lead has it there. Left out, it goes back where it stood. */
   into?: string;
 }
 
 export interface TeamCarried extends TeamPlace {
-  /** How far it is from where it stood. */
   by: Point;
   id: string;
   isLanding: boolean;
   width: number;
 }
 
-/** The team the user has in hand on the chart, to give it another name or another place. */
 export const $hand = defineStore(() => {
   const flow = $flow();
   const chart = $chart();
@@ -27,7 +23,6 @@ export const $hand = defineStore(() => {
   const carried = ref<TeamCarried>();
   const isDragging = ref(false);
 
-  // The end of a drag is a click on the team too.
   const type = (id: string): void => {
     if (!isDragging.value) typing.value = id;
   };

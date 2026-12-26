@@ -24,7 +24,6 @@ const {
   conversation?: string;
   count?: number;
   depth?: number;
-  /** What the arrow at its end folds away or shows, where it has one. */
   foldTip?: string;
   isChannel?: boolean;
   isFront?: boolean;
@@ -181,7 +180,6 @@ onBeforeUnmount(() => {
   @apply min-w-0 flex-1 truncate;
 }
 
-/* White words and one white dot are what waits on you, and nothing else here is white but a name. */
 .row[data-news="true"] .latest {
   @apply text-ink;
 }
@@ -198,7 +196,6 @@ onBeforeUnmount(() => {
   @apply flex-none;
 }
 
-/* With two lines, both stand at the end of the second, under the time. */
 .row[data-said="true"] :is(.count, .flag) {
   @apply absolute right-0 bottom-1.5;
 }
@@ -224,7 +221,6 @@ onBeforeUnmount(() => {
   @apply opacity-100;
 }
 
-/* While its team or domain is closed, a row is only its face at the end of that one's name, and its words come back last. */
 .row[data-tucked] {
   @apply bg-transparent;
 }
@@ -257,7 +253,6 @@ onBeforeUnmount(() => {
     @apply h-12;
   }
 
-  /* With no name beside it a face is all there is to know an agent by, so it stands larger. */
   .row:not([data-tucked]) .lead {
     scale: calc(36 / 28);
   }
@@ -274,7 +269,6 @@ onBeforeUnmount(() => {
     @apply absolute top-0 right-auto bottom-auto left-7;
   }
 
-  /* Among faces a channel is only its tile, so it shows while something in it waits or it is the one open. */
   .row[data-channel="true"]:not([data-front="true"], [data-news="true"]) {
     @apply hidden;
   }

@@ -16,13 +16,9 @@ const {
 } = defineProps<{
   source: TreeSource;
   selected?: string;
-  /** The row whose actions stay up without a hover, such as one waiting for a second press. */
   pinned?: string;
-  /** A line down the left of each open folder's children. */
   hasGuides?: boolean;
-  /** Review opens everything; a whole folder opens one level at a time. */
   isOpenByDefault?: boolean;
-  /** A word the row is coloured by, such as `added`, `modified` or `deleted`. */
   toneOf?: (entry: TreeEntry) => string | undefined;
 }>();
 
@@ -33,7 +29,6 @@ defineSlots<{
   actions?: (props: { entry: TreeEntry }) => unknown;
 }>();
 
-// What the person flipped from the default, so a new folder still opens or stays shut as the tree says.
 const flipped = ref(new Set<string>());
 
 const isOpen = (dir: string): boolean => {
@@ -68,7 +63,6 @@ const rows = computed<Row[]>(() => {
   return out;
 });
 
-// A folder shown open has to have its listing asked for, whether it opened by default or by a click.
 watchEffect(() => {
   const root = source.root.value;
   if (!root) return;
@@ -159,7 +153,6 @@ watchEffect(() => {
   --row-bg: var(--surface-raised);
 }
 
-/* On the item, so the row keeps its hover while the pointer sits on the actions laid over it. */
 .item:hover > .row:not([aria-current="true"]) {
   @apply bg-surface-raised;
 }
@@ -220,7 +213,6 @@ watchEffect(() => {
   @apply min-w-0 flex-1 truncate font-mono;
 }
 
-/* JetBrains' colours for a change: added green, modified blue, deleted grey. */
 .row[data-tone="added"] .name {
   @apply text-success;
 }

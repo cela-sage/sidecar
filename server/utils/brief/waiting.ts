@@ -59,7 +59,6 @@ const asksOf = ({ path, slug, title }: TaskFile): BriefWaiting[] =>
         : {}),
     }));
 
-// The closing paragraph is where a lead writes what is left, so a sentence naming the user anywhere else is a requirement, not a wait.
 const notesOf = ({ path, slug, title }: TaskFile): BriefWaiting[] => {
   const waits = new RegExp(`\\bwaits? (on|for) ${SidecarConfig.user()}\\b`);
   const closing =

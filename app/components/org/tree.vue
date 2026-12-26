@@ -27,14 +27,12 @@ const isScoped = computed(() => scoped.value.length > 0);
 const shown = computed(() => (isScoped.value ? scoped.value : tree.value.projects));
 const room = computed(() => tree.value.assistants.find((one) => one.project === bar.project?.key));
 
-// The count beside it says what waits on you, so in words it only stands in for a first message.
 const latest = computed((): LatestMessage | undefined => {
   if (room.value?.latest || !waiting.left) return room.value?.latest;
   const text = waiting.left === 1 ? "One thing needs you" : `${waiting.left} things need you`;
   return { at: waiting.newest, by: "agent", text };
 });
 
-// What waits on you is the count's to say, so the dot is only for what it finished since you looked.
 const mark = computed((): Mark => (room.value?.mark === "unseen" ? "unseen" : "idle"));
 
 const isAtRoom = computed(
@@ -114,7 +112,6 @@ events.on("task.decided", heard);
 </template>
 
 <style scoped>
-/* The list runs to the window's edge and fades there, so no row is cut through, and its last one stops clear of the fade. */
 .tree {
   @apply flex min-h-0 flex-1 scroll-pb-10 scrollbar-thin flex-col overflow-y-auto px-2 pb-10 select-none;
   scrollbar-color: transparent transparent;
@@ -138,7 +135,6 @@ events.on("task.decided", heard);
   @apply flex-none;
 }
 
-/* While something is carried every row leaves the pointer alone, and only what it can change places with stays bright. */
 .tree[data-carry] {
   @apply cursor-grabbing;
 }
@@ -201,7 +197,6 @@ events.on("task.decided", heard);
   syntax: "<length>";
 }
 
-/* Only a scrolled list fades under the search, since at rest its first row is whole. */
 @keyframes tree-top {
   to {
     --tree-top: --spacing(10);

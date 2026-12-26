@@ -7,25 +7,20 @@ export interface InlineEditsOptions {
   anchor: ScrollAnchor;
   clearPick: () => void;
   isLive: () => boolean;
-  /** Whether the page is one whose text can be changed in place. */
   isPage: () => boolean;
   isShown: () => boolean;
-  /** Reads the page again after a change landed in its file. */
   reload: () => void;
 }
 
 export interface InlineEdits {
   applied: () => void;
   close: () => void;
-  /** Why a change could not be settled, by its id. */
   failures: Ref<Partial<Record<string, string>>>;
   isHeld: ComputedRef<boolean>;
-  /** The page is back after a change, with whatever still waits on it. */
   landed: () => void;
   open: () => void;
   pending: Ref<FramePending[]>;
   reset: () => void;
-  /** The words picked to be changed. */
   selection: Maybe<FrameSelection>;
   settle: (action: "accept" | "revert", edit: FramePending) => Promise<void>;
   take: (next: FramePending[]) => void;
@@ -40,7 +35,6 @@ const selectionOf = ({ height, key, label, left, path, text, top, width }: Frame
   top,
 });
 
-/** A page's words changed in place: picked, asked for, then kept or put back. */
 export const useInlineEdits = (options: InlineEditsOptions): InlineEdits => {
   const { anchor, clearPick, isLive, isPage, isShown, reload } = options;
   const sidecar = $sidecar();
@@ -55,7 +49,6 @@ export const useInlineEdits = (options: InlineEditsOptions): InlineEdits => {
 
   const isHeld = computed(() => isAwaiting.value || !!pending.value.length);
 
-  // The change lands on the page and not in a message, so the pick's piece leaves the prompt.
   const open = (): void => {
     const hit = comment.pick;
     if (!hit || !isPage()) return;

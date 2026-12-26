@@ -76,7 +76,7 @@ const afterBareBuilds = async (options: Omit<HoldOptions, "run">, deadline: numb
   return undefined;
 };
 
-// Every build reads .nuxt through the root tsconfig and a build in .nuxt clears it first, so whatever reads or writes .nuxt holds the checkout's lock and runs alone.
+// A build in .nuxt clears it first, and every build reads it through the root tsconfig, so whatever touches .nuxt holds the checkout's lock.
 const hold = async ({ run, ...options }: HoldOptions): Promise<string | undefined> => {
   const deadline = Date.now() + PATIENCE_MS;
   let other = "";

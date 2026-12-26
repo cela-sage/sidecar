@@ -11,9 +11,7 @@ export interface DockTerminalOptions {
   isReadOnly?: boolean;
 }
 
-// Each fit reflows the whole buffer, and one per drag frame overruns xterm's idle deadline.
-// FitAddon takes the padding off the .xterm element and never off its host, so a host must carry none: the screen holds the
-// gutter and the host sits at its bottom, which leaves the pixels short of a whole row above the first line.
+// One fit per drag frame overruns xterm's idle deadline, and FitAddon ignores the host's padding, so a host carries none.
 export const useDockTerminal = ({
   host,
   isShown,

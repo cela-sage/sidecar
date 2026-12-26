@@ -13,7 +13,6 @@ export interface ChromeCookies {
   reread: () => Promise<void>;
 }
 
-/** Chrome's cookies as Sidecar holds them. Settings, a page and the View menu all copy them, so this follows the copy and not the press. */
 export const useChromeCookies = ({ onCopied }: ChromeCookiesOptions = {}): ChromeCookies => {
   const { chromeCopy, importCookies, onCookies } = sidecarShell();
   const failure = ref<string>();

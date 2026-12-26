@@ -35,7 +35,6 @@ export const $presence = defineStore(() => {
     resume: { send: wake, failed: "resume", done: (name: string) => `${name} is awake again` },
   };
 
-  // A change names what failed and shows nothing, so each caller places the sentence where its thing is.
   const change = (key: string, verb: keyof typeof SAID): Promise<string | undefined> => {
     const { done, failed, send } = SAID[verb];
     return failureOf(
@@ -52,7 +51,6 @@ export const $presence = defineStore(() => {
 
   const takeOffline = (key: string): Promise<string | undefined> => change(key, "kill");
 
-  // A failed Resume stays on the offline conversation's bar, whichever Resume was pressed, until the next one starts.
   const resume = async (key: string): Promise<void> => {
     resuming.value = [...resuming.value, key];
     resumeFailures.value = { ...resumeFailures.value, [key]: undefined };

@@ -3,7 +3,6 @@ import { WrapOffer } from "./offer.ts";
 import { Resuming } from "./resume.ts";
 import { WrapSeats } from "./seats.ts";
 
-/** Sees who is done, makes the offer and has whoever may go on do so, as conversations change. */
 export const WrapSweep = EventSweep.of({
   topics: ["conversation.changed"],
   run: async () => {

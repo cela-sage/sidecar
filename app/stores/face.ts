@@ -3,7 +3,6 @@ import { clamp } from "es-toolkit";
 export const FACES = ["artifacts", "review", "files", "history"] as const;
 export type Face = (typeof FACES)[number];
 
-/** The pane beside a conversation, where `last` is the face it still shows while it closes and `kept` the width the user left it at. */
 export const $face = defineStore(() => {
   const { last: before, picked, width: kept } = toRefs($saved().face);
   const faces = ref<Face[]>([]);
@@ -51,7 +50,6 @@ export const $face = defineStore(() => {
     picked.value = "";
   };
 
-  /** Opens the face that was last open. */
   const open = (): void => {
     picked.value = faces.value.find((face) => face === before.value) ?? faces.value[0] ?? "";
   };

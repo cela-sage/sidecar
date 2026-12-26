@@ -91,9 +91,7 @@ const ran = Pace.spaced({ apartMs: Env.news.transcriptMs, settleMs: Env.news.set
   if (keys.length) Events.publish({ topic: "background.changed", data: { keys } });
 });
 
-/** Looks at what a conversation runs in the background whenever its job was written, and tells when that moved. */
 export const BackgroundNews = {
-  /** A workflow of this project left its run, which every conversation there lists. */
   ran: ran.soon,
   stir,
   sweep,

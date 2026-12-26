@@ -4,13 +4,11 @@ import { FLIGHT, jump, SETTLE } from "./jump";
 import type { Jump } from "./jump";
 
 export interface Move extends Jump {
-  /** The avatar that sits where it lands. */
   seat: HTMLElement;
   who: Who;
 }
 
 export interface OpenFilm {
-  /** The avatars standing on the last screen. */
   leaving: HTMLElement[];
   moves: Move[];
 }
@@ -20,7 +18,6 @@ interface Mover extends Move {
   land: number;
 }
 
-/** The organization leaves the last screen of onboarding for its seats in the window: each one gathers, jumps and lands where it will be found from now on. */
 export const open = (root: HTMLElement, { leaving, moves }: OpenFilm): Film => {
   const stage = openStage(root);
   const movers: Mover[] = moves.map((move) => ({

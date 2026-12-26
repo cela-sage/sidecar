@@ -12,7 +12,6 @@ export interface StageStepsOptions {
 }
 
 export interface StageSteps {
-  /** The words over the reading leave with it. */
   isReadingOver: Ref<boolean>;
   playCreate: () => void;
   playName: () => void;
@@ -21,10 +20,8 @@ export interface StageSteps {
 
 const CHIEF = "Chief of Staff";
 const CREATE = { apart: 0.06, first: 1.08 };
-// Everyone has made room by then.
 const GLIDE_MS = 460;
 
-/** The ink that runs from one step into the next, with everyone in it. */
 export const useStageSteps = ({ cast, drawn, play, scene }: StageStepsOptions): StageSteps => {
   const { creation, editor, flow, proposal } = $project();
   const isReadingOver = ref(false);
@@ -86,7 +83,6 @@ export const useStageSteps = ({ cast, drawn, play, scene }: StageStepsOptions): 
       veiled: everyone(),
     });
 
-  /** The Project Lead comes out of Chief of Staff, so it is met before it takes over. */
   const playOwn = (): void => {
     const { chief, own } = cast.running.value;
     if (!own) return;

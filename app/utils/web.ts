@@ -12,14 +12,12 @@ const pageOf = (href: string): string => {
   return `${at.pathname}${at.search}`;
 };
 
-// The address as one would type it: the scheme goes only when typing it back would bring the same one.
 const typed = (href: string): string => {
   const at = new URL(href);
   const bare = href.slice(at.protocol.length + 2).replace(/^([^/?#]*)\/$/, "$1");
   return parseTarget(bare)?.href === at.href ? bare : href;
 };
 
-// Shorter when it is on the site already showing, the way a tab names a page of its own site.
 const shortOf = (address: string, { from }: { from?: string }): string => {
   const at = new URL(address);
   return from && new URL(from).origin === at.origin ? pageOf(address) : `${at.host}${pageOf(address)}`;
@@ -36,7 +34,6 @@ const threadsOn = (threads: ReviewThread[], page: string): ReviewThread[] => {
   return threads.filter((thread) => pageOfThread(thread) === page);
 };
 
-// The page with the newest open thread leads, since that is the one being worked on.
 const elsewhere = (threads: ReviewThread[], page: string): WebElsewhere[] => {
   const groups = new Map<string, { count: number; latest: string }>();
   for (const thread of threads) {

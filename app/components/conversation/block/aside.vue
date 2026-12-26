@@ -5,7 +5,6 @@ import type { Cast } from "~/utils/channel/cast";
 import type { Aside } from "~/utils/conversation/aside";
 import type { Channel } from "~~/shared/types/channel";
 
-// An agent let go lives on only in its channel's removed list, so each channel is read once for all its lines.
 const rooms = new Map<string, Promise<Channel | undefined>>();
 </script>
 

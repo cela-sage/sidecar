@@ -7,21 +7,16 @@ import type { TaskState, Tester } from "~~/shared/types/workstream/state";
 import { filled } from "../../../shared/utils/filled.ts";
 import { ConversationBlocks } from "../conversation/blocks.ts";
 
-/** Something said on a ticket, or done to it where nobody said it. */
 export interface TicketLine {
   id: string;
   at: string;
   text: string;
-  /** The ask on the ticket that these words put to you, as a question or as what a lead would answer. */
   asks?: string;
   attachments?: TicketAttachment[];
-  /** What can be pressed to answer it. */
   options?: string[];
-  /** Which of the ask's options a lead would take, counted from one. */
   pick?: number;
   speaker?: Speaker;
   tip?: string;
-  /** Written with the ticket's assistant, whose answers read as an agent's do. */
   isDraft?: true;
 }
 
@@ -29,10 +24,8 @@ export interface TicketTold {
   chat: TicketChatTurn[];
   comments: TicketComment[];
   entries: HistoryEntry[];
-  /** The key of the chat they make. */
   key: string;
   isWriting: boolean;
-  /** Whom the ticket is with, who also writes its page. */
   owner: Speaker;
   placeOf: (slug: string) => string;
   speakerOf: (said: Pick<TicketComment, "from" | "key" | "who">) => Speaker;
@@ -69,7 +62,6 @@ const MOVED: Partial<Record<TaskState, (who: string, on: string) => string>> = {
   waiting: (who, on) => `${who} is waiting on ${on === "user" ? "you" : on}`,
 };
 
-// Whoever moves a ticket and says why has said it, so those are their words in the chat.
 const stateOf = ({ at, from, move, on, reason, who }: EntryOf<"state">, { speakerOf }: TicketTold): TicketLine[] => {
   const speaker = speakerOf({ from, who });
   if (reason && speaker.kind !== "you") return [{ at, id: `state:${at}`, speaker, text: reason }];
@@ -134,7 +126,6 @@ const commentOf = (one: TicketComment, { speakerOf }: TicketTold): TicketLine =>
 
 const isAgents = ({ speaker }: TicketLine): boolean => !!speaker && speaker.kind !== "you";
 
-// What happened between two messages is one line.
 const joined = (lines: TicketLine[]): TicketLine[] => {
   const out: TicketLine[] = [];
   for (const line of lines) {
@@ -163,7 +154,6 @@ const turnOf = ({ at, attachments, id, isDraft, speaker, text }: TicketLine): Co
   ...(attachments ? { attached: attachments.map(({ path }) => ({ kind: "file", path })) } : {}),
 });
 
-/** Everything said on a ticket, as the chat that goes on under its page, where an answer shows that what came before it was read. */
 const of = (told: TicketTold): TicketThreadOf => {
   const lines = linesOf(told);
   const byRow = new Map(lines.map((line) => [line.id, line]));
@@ -183,7 +173,6 @@ const of = (told: TicketTold): TicketThreadOf => {
   return { blocks, lines };
 };
 
-/** The agent's words that still wait for you, which your own words after them do not take the answers from. */
 const lastOf = (lines: TicketLine[]): TicketLine | undefined => {
   const line = lines.findLast((one) => !one.speaker || isAgents(one));
   return line?.speaker && line;

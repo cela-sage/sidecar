@@ -10,30 +10,25 @@ import { filled } from "../../../../shared/utils/filled.ts";
 export interface StandingAt {
   session: string;
   path: string;
-  /** What the file holds, read from the disk where it is left out. */
   now?: Content;
 }
 
 export interface Standing {
   original: Content;
   now: Content;
-  /** False where someone else changed the same lines since. */
   isClean: boolean;
   mixedWith?: string[];
 }
 
-/** Whether another conversation's agent was the one who left the file as it is now. */
 const isLeftBy = ({ session, path, now }: Required<StandingAt>): boolean => {
   const seen = Books.of(session).files[path]?.seen;
   const content = seen && Books.contentOf(session, seen);
   return !!content && Contents.isSame(content, now);
 };
 
-/** The conversations whose agent left the file as it is now. */
 const othersAt = ({ session, path, now }: Required<StandingAt>): string[] =>
   Books.holding(path).filter((other) => other !== session && isLeftBy({ session: other, path, now }));
 
-/** The file before the agent beside the file now, with what others changed in between on both sides. One a branch switch took away has neither. */
 const of = async ({ session, path, now = Contents.at(path) }: StandingAt): Promise<Standing | undefined> => {
   const tracked = Books.of(session).files[path];
   const before = tracked && Books.contentOf(session, tracked);

@@ -3,7 +3,6 @@ import { watchDebounced, whenever } from "@vueuse/core";
 import type { Component } from "vue";
 
 // One page across conversations, so switching one keeps the tree's folds and every face already opened.
-// The Project Lead has no address until its first message, so their chat is the same page with no key and stays as it gets one.
 definePageMeta({ key: "conversation", path: "/c/:key?" });
 
 const route = useRoute();
@@ -36,11 +35,9 @@ const built: Record<Face, Component | undefined> = {
 
 sidebar.faces = FACES.filter((face) => built[face]);
 
-// A link such as `?face=review`, `?artifact=<slug>` or `?task=<slug>` picks once, then the switcher owns it.
 const asked = FACES.find((face) => face === route.query.face);
 const linked = typeof route.query.artifact === "string" ? route.query.artifact : undefined;
 if (asked || linked) follow.show({ face: asked, slug: linked });
-// A ticket has one view, the board's, so its link opens there once the catalogue says it is one.
 const linkedTask = typeof route.query.task === "string" ? route.query.task : undefined;
 whenever(
   () => sidecar.ready && linkedTask,
@@ -64,7 +61,6 @@ watch(
   },
   { immediate: true },
 );
-// A window that opens goes where the last one was, so this shows only once the Project Lead is who it opens on.
 const isHome = ref(false);
 whenever(
   () => nav.hasLanded && !projectLead.key,
@@ -85,7 +81,6 @@ watchDebounced(
   { debounce: GONE_MS },
 );
 
-// A face stays mounted behind the others once opened, so coming back neither reloads a live page nor reads its data again.
 const opened = ref<Face[]>([]);
 watch(
   () => sidebar.current,
@@ -95,7 +90,7 @@ watch(
   { immediate: true },
 );
 
-// Re-asserted after every pull: the list re-picks a session whenever the held key is unknown. An open ticket holds the front for whoever runs it.
+// The list re-picks a session whenever the held key is unknown, so it is asserted again after every pull.
 watch(
   [key, () => sidecar.sessions],
   () => {
@@ -112,7 +107,6 @@ watch(
 );
 onScopeDispose(() => (sidebar.room = 0));
 useSidebarMotion(drawer);
-// The pane keeps its width while the drawer closes over it, so what is in it leaves whole.
 const paneWidth = computed<number>((before) => sidebar.width || (before ?? 0));
 
 loadSidecar();
@@ -220,7 +214,6 @@ loadSidecar();
   @apply relative min-h-0 flex-1;
 }
 
-/* Inside the main panel a face's panes are its columns, split by the resizer, rather than cards of their own. */
 .stage :deep(.face > .split > .content > [data-surface="raised"]),
 .stage :deep(.face > .artifacts > .slot > [data-surface="raised"]:not([data-expanded="true"])),
 .stage :deep(.face > .split > .content > .slot > [data-surface="raised"]:not([data-expanded="true"])) {

@@ -4,13 +4,11 @@ import type { LeadStart } from "~/stores/project/creation";
 import type { Move } from "~/utils/project";
 
 export interface ProjectOpening {
-  /** The film is over, so the window is all there is. */
   arrive: () => void;
   film: Readonly<ShallowRef<((root: HTMLElement) => Film) | undefined>>;
   open: (stage: HTMLElement) => Promise<void>;
 }
 
-/** A face on the stage, and the avatar in the window that it lands on. */
 interface Flyer {
   from: HTMLElement;
   seat: HTMLElement;
@@ -18,9 +16,7 @@ interface Flyer {
 
 interface Landed {
   leads: (Flyer & { lead: LeadStart })[];
-  /** Chief of Staff goes to its button, which brings it back over any project. */
   chief?: Flyer;
-  /** The Project Lead goes to the top of the sidebar. */
   own?: Flyer;
 }
 
@@ -43,7 +39,6 @@ const HOME = '[data-region="chief-call"] ink-avatar';
 const TREE = '[data-region="org-tree"]';
 const LEAD_SEAT = `${TREE} [data-region="lead-place"] ink-avatar`;
 
-/** The stage becomes the window: the sidebar slides in, everyone flies to the seat they keep there, and the prompt stays where it is. */
 export const useProjectOpening = (): ProjectOpening => {
   const { creation, editor, flow, lead: projectLead, outfits, rules, voices } = $project();
   const { draft } = $composer();
@@ -120,7 +115,6 @@ export const useProjectOpening = (): ProjectOpening => {
     );
   };
 
-  // The Project Lead texts once it sits, one text at a time.
   const fillWindow = ({ leads }: Landed): void => {
     const landAt = (at: number): number => LEAD.first + at * LEAD.gap + FLIGHT;
     for (const [at, el] of every(document, `${BAR} > *, [data-region="side-find"]`).entries())

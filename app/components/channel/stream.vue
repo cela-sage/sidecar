@@ -23,7 +23,6 @@ useMarkedPost(root);
 
 <template>
   <div ref="root" class="scroll">
-    <!-- Keyed by the channel, so only a post that comes while it is open slides in. -->
     <TransitionGroup
       :key="channel.room?.slug"
       aria-label="Threads"
@@ -52,7 +51,6 @@ useMarkedPost(root);
   @apply mx-auto box-border flex w-full max-w-220 flex-col gap-3 px-4 pt-6 pb-[calc(var(--under,0px)+--spacing(3))];
 }
 
-/* Your own post is there from the press, so the stored one takes its place without a move. */
 .post-enter-active:not([data-by="you"]) {
   animation: bubble-in var(--duration-slow) var(--ease-out) both;
 }

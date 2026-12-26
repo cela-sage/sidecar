@@ -8,7 +8,6 @@ import type { Reply } from "~/stores/project/talk/replies";
 import { $status } from "./status.ts";
 
 interface Scene {
-  /** What typed words hear back, since only Claude Code could think about them. */
   answer?: string;
   replies: Reply[];
   says: StageLine[];
@@ -38,7 +37,6 @@ const then = (says: StageLine[], next: Pick<StageLine, "look" | "text">): StageL
   { at: APART * says.length, ...next },
 ];
 
-/** Chief of Staff asking for Claude Code, which has to be there and signed in before it can read a folder. */
 export const $scene = defineStore(() => {
   const status = $status();
   const { flow } = $project();
@@ -129,7 +127,6 @@ export const $scene = defineStore(() => {
     return (status.state && HINTS[status.state.kind]) ?? "Pick one to go on";
   });
 
-  /** Takes typed words as the way to Claude Code where they can be one, and says what stands in the way where they can't. */
   const tell = async (told: string): Promise<string | undefined> => {
     if (!status.isGone || (status.asking !== "path" && !PATH.test(told))) return scene.value.answer;
     await status.locate(told);

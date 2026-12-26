@@ -9,7 +9,6 @@ export interface RuleTestOptions {
 
 export interface RuleTest {
   answer: Ref<RuleAnswer | undefined>;
-  /** Asks again once a rule that was just written has reached the session. */
   askOnceLanded: () => void;
   command: Ref<string>;
 }
@@ -18,7 +17,6 @@ const ASK_AFTER_MS = 300;
 /** A running session reads a rule from the file about 2 seconds after the write, and later on a busy machine. */
 const LANDS_MS = [2500, 6000];
 
-/** Would this command run? The session's own rules answer. */
 export const useRuleTest = ({ conversation, modeName }: RuleTestOptions): RuleTest => {
   const sidecar = $sidecar();
   const { rules } = $permission();

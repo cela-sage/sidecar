@@ -8,7 +8,6 @@ export interface SiteIcon {
 
 export interface IconInput {
   origin: string;
-  /** Sidecar browser's own, so the site answers the lookup as it would that browser's tab. */
   userAgent?: string;
 }
 
@@ -21,7 +20,6 @@ const WAIT = 4000;
 const HEAD_MAX = 512 * 1024;
 const ICON_MAX = 256 * 1024;
 const HIT_FOR = 24 * 60 * 60 * 1000;
-// Short, so a dev server started after its address was typed still gets its icon.
 const MISS_FOR = 60 * 1000;
 const KEPT_MAX = 256;
 const SIGNATURES: [string, number[]][] = [
@@ -33,7 +31,6 @@ const SIGNATURES: [string, number[]][] = [
 
 const kept = new Map<string, Kept>();
 
-// The page agent's own pick, so the typed address and the loaded page show the same icon.
 const linkedIcon = (html: string, page: URL): URL | undefined => {
   const links = Html.elementsIn(Html.read(html), "link").map((link) => ({
     href: Html.attributeOf(link, "href"),
@@ -90,7 +87,6 @@ const lookUp = async ({ origin, userAgent }: IconInput): Promise<SiteIcon | unde
   return fromLink ?? iconAt(new URL("/favicon.ico", got?.at ?? root), userAgent);
 };
 
-/** A site's favicon, looked up once per origin and kept, so typing an address fetches it a single time. */
 export const siteIcon = ({ origin, userAgent }: IconInput): Promise<SiteIcon | undefined> => {
   const held = kept.get(origin);
   if (held && held.until > Date.now()) return held.icon;

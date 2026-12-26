@@ -25,7 +25,6 @@ let reviving: Promise<boolean> | undefined;
 
 const stop = (): boolean => !!child?.kill();
 
-// The port is free only once the old process is gone.
 const ended = async (): Promise<void> => {
   if (child && stop()) await once(child, "exit", { signal: AbortSignal.timeout(ENDS_MS) }).catch(() => undefined);
 };
@@ -56,7 +55,6 @@ const bring = async (ask: () => boolean, within: number): Promise<void> => {
     throw new Error("Sidecar's server did not come up");
 };
 
-/** Starts the server the app comes with, or the one launchd runs, unless one answers already. */
 const start = async (own: ServerCopy): Promise<void> => {
   copy = own;
   await bring(LaunchAgent.start, LAUNCH_MS);
@@ -66,7 +64,6 @@ const start = async (own: ServerCopy): Promise<void> => {
 const isFree = (): Promise<boolean> =>
   Pace.until(async () => !LaunchAgent.isHeld() || (await SidecarServer.isUp()), { every: POLL_MS, within: REVIVE_MS });
 
-// Only the user's own press goes over a hold, or ends a server that hangs.
 const revived = async (isAsked: boolean): Promise<boolean> => {
   if (isAsked) LaunchAgent.release();
   else if (!(await isFree())) return false;
@@ -75,7 +72,6 @@ const revived = async (isAsked: boolean): Promise<boolean> => {
   return SidecarServer.isUp();
 };
 
-/** Starts a server that stopped answering, and says whether it answers again. */
 const revive = (isAsked: boolean): Promise<boolean> =>
   (reviving ??= revived(isAsked).finally(() => (reviving = undefined)));
 

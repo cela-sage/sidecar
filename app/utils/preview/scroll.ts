@@ -1,6 +1,5 @@
 import { FileKind } from "~~/shared/utils/file";
 
-// How far along each axis a pane is scrolled, 0 to 1, so two panes of different lengths still line up.
 export interface PreviewScroll {
   x: number;
   y: number;
@@ -18,7 +17,6 @@ const TEXT = new Set(["htm", "html", "ipynb", "markdown", "md", "svg"]);
 const ZOOMABLE = new Set<FileKind>(["image", "markdown", "notebook", "page", "video"]);
 const RENDERED = new Set<FileKind>(["markdown", "notebook"]);
 
-// Text the editor opens as well, so the face offers the code beside the rendering.
 const isText = (path: string): boolean => {
   return TEXT.has(FileKind.extensionOf(path));
 };

@@ -6,7 +6,6 @@ const {
 } = defineProps<{
   isWhole?: boolean;
   open: boolean;
-  /** The place kept for it inside a prompt. With none it floats over what it is written in. */
   to?: HTMLElement;
 }>();
 </script>
@@ -20,7 +19,6 @@ const {
 </template>
 
 <style scoped>
-/* A list taller than the window has room for fades where it is cut, so it reads as longer than it looks. */
 .shelf {
   @apply max-h-[min(--spacing(160),65dvh)] scrollbar-thin overflow-y-auto;
   mask-image: linear-gradient(to bottom, black calc(100% - var(--shelf-more)), transparent);
@@ -28,7 +26,6 @@ const {
   animation-timeline: scroll(self);
 }
 
-/* The raised row says which one Enter takes, as it does in the list for what is typed. */
 .shelf :deep(.ink-menu__item:focus-visible) {
   @apply outline-none;
 }
@@ -43,7 +40,6 @@ const {
   mask-image: none;
 }
 
-/* The prompt grows to hold the list rather than jumping to its height. */
 .shelf.rise-enter-active,
 .shelf.rise-leave-active {
   @apply overflow-hidden transition-[height,opacity] duration-quick ease-out;

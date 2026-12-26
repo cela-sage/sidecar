@@ -5,10 +5,8 @@ import type { Download } from "~~/shared/types/download";
 
 const READ_MS = 500;
 
-/** What the user does in place of a press: says where Claude Code is, or installs it in a terminal. */
 export type SetupAsking = "path" | "self";
 
-/** Whether Claude Code is on this Mac and signed in, looked at again when the user is back from a terminal. */
 export const $status = defineStore(() => {
   const { data: state, refresh: load } = useApi(api.claude.setup, { immediate: false });
   const { run: startInstall } = useAction(api.claude.install);

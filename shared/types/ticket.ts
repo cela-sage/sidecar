@@ -7,7 +7,6 @@ export interface TicketChatTurn {
   at: string;
   who: ChatWho;
   text: string;
-  /** The answers offered to press under a question. */
   options?: string[];
   proposal?: string;
   wrote?: true;
@@ -40,7 +39,6 @@ export interface TicketComment {
   attachments?: TicketAttachment[];
 }
 
-/** What was said on a ticket, and the names of the agents the last words did not reach. */
 export interface TicketCommented {
   comments: TicketComment[];
   missed: string[];

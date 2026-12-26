@@ -17,11 +17,8 @@ export interface NoteOffer {
 export interface NotesOptions {
   api: typeof MonacoApi;
   editor: MonacoApi.editor.IStandaloneCodeEditor;
-  /** Called with 1-based lines and where the popover should sit; the caller opens it, since it owns the chrome. */
   onNote: (at: NoteAt) => void;
-  /** Called with nothing once the selection is gone or scrolled out of the editor. */
   onOffer?: (at?: NoteOffer) => void;
-  /** A line whose glyph margin belongs to something else, such as a line's checkbox. */
   isTaken?: (line: number) => boolean;
 }
 
@@ -31,7 +28,6 @@ export interface Notes {
   paint: (spans: { lines: LineSpan; text: string }[]) => void;
 }
 
-// The popover is 420 wide and about 300 tall, and stays inside the window.
 const HINT: MonacoApi.IMarkdownString = {
   supportHtml: true,
   value: "Add a note <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>K</kbd>",
@@ -49,7 +45,6 @@ const linesOf = (editor: MonacoApi.editor.ICodeEditor, line?: number): LineSpan 
   return [at, at];
 };
 
-// A comment icon in the glyph margin follows the pointer, so a note is one click from any line; ⌘⇧K and the menu have it too.
 // Registered after Monaco's own keys, so ⌘⇧K notes here instead of deleting the line.
 const attach = ({ api, editor, isTaken, onNote, onOffer }: NotesOptions): Notes => {
   const hovered = editor.createDecorationsCollection();

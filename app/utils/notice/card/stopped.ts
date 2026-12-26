@@ -34,7 +34,6 @@ const statusOf = (batch: StoppedBatch, lines: StoppedLine[]): string | undefined
   return sent ? `Sent continue to ${sent} of ${batch.total}` : "Nothing was sent, because they all moved on";
 };
 
-/** One card for every conversation that stopped, and once Continue was pressed, for the ones it did not reach. */
 const card = ({ batch, rows }: Stopped, around: CardsAround): StoppedCard[] => {
   const failed = batch ? failedOf(batch) : [];
   const shown = failed.length ? failed : (batch?.rows ?? rows);

@@ -18,7 +18,6 @@ interface Step {
   tag: string;
 }
 
-/** The first question without an answer, or the last once each has one. */
 const stepOf = ({ picks, questions }: AskedQuestion): Step | undefined => {
   const open = questions.findIndex((one) => !picks[one.question]);
   const question = questions.at(open);
@@ -31,7 +30,6 @@ const stepOf = ({ picks, questions }: AskedQuestion): Step | undefined => {
   return { question, tag: parts.filter(Boolean).join(" · ") };
 };
 
-/** A question an agent asks, or the tool it asks to use. */
 const question = (ask: AskedQuestion, around: CardsAround): (PermissionCard | QuestionCard)[] => {
   const step = stepOf(ask);
   if (!step) return [];

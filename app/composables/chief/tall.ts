@@ -3,20 +3,15 @@ import type { TemplateRef } from "vue";
 
 export interface TallChatOptions {
   column: TemplateRef<HTMLElement>;
-  /** What was said last, so the chat makes room for it. */
   lastOf: () => string | undefined;
-  /** The most it takes, in pixels. */
   most: () => number;
-  /** Reversed, so its end is at 0. */
   scroller: TemplateRef<HTMLElement>;
 }
 
 export interface TallChat {
-  /** In pixels, or nothing while it is as tall as what was said within the hour. */
   height: Readonly<Ref<number | undefined>>;
 }
 
-/** Scrolling up over the prompt first makes its chat taller with what was said before the last hour, and only a full one scrolls. Back at its end it folds to that hour again, and so it does once Chief of Staff is home. */
 export const useTallChat = ({ column, lastOf, most, scroller }: TallChatOptions): TallChat => {
   const chief = $chief();
   const height = ref<number>();

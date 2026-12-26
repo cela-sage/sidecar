@@ -5,7 +5,6 @@ export interface Size {
   width: number;
 }
 
-/** Where a face stands, by its middle, and how wide it is drawn. */
 export interface Seat {
   at: Point;
   size: number;
@@ -13,7 +12,6 @@ export interface Seat {
 
 export const FACE = 96;
 
-// Everything is drawn for a window this large, and a smaller one draws all of it smaller.
 const LEAST: Size = { height: 780, width: 920 };
 const PROMPT = 64;
 const REPLIES = 50;
@@ -26,10 +24,8 @@ export const roomOf = (size: Size): Size => {
   return { height: size.height / fit, width: size.width / fit };
 };
 
-/** The lowest that anything stands, over the prompt and the replies on it. */
 export const floorOf = ({ height }: Size): number => height - PROMPT - REPLIES - APART;
 
-/** A point by how far it is from the stage's own middle, which sits a little over the window's. */
 export const from = ({ height, width }: Size, [x, y]: Point): Point => [width / 2 + x, height / 2 - 30 + y];
 
 export interface Row {

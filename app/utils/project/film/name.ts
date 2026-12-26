@@ -27,14 +27,12 @@ export interface NameFilm {
 
 const LEAVE = 0.5;
 
-/** The project's mark as a shape about its own middle. */
 export const tileOf = ({ corner, size }: Mark): Shape => {
   const flat = size - corner * 2;
   const path = `M${corner} 0h${flat}a${corner} ${corner} 0 0 1 ${corner} ${corner}v${flat}a${corner} ${corner} 0 0 1 ${-corner} ${corner}h${-flat}a${corner} ${corner} 0 0 1 ${-corner} ${-corner}v${-flat}a${corner} ${corner} 0 0 1 ${corner} ${-corner}z`;
   return fromPath(path, { cx: size / 2, cy: size / 2, unit: 1 });
 };
 
-/** Everyone the project has so far closes their eyes, turns back into ink and runs together into its mark. */
 export const name = (root: HTMLElement, { faces, mark }: NameFilm): Film => {
   const stage = openStage(root);
   const [mx, my] = mark.at;

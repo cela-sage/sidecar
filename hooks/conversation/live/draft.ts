@@ -6,7 +6,6 @@ interface Open extends LiveBlock {
   index: number;
 }
 
-// Thinking runs long and the chat shows where it has got to, so only its end goes out.
 const THINKING_CHARS = 2000;
 
 let blocks: Open[] = [];
@@ -14,10 +13,9 @@ let blocks: Open[] = [];
 const isContent = (chunk: TurnStepChunk): chunk is Extract<TurnStepChunk, { index: number }> => "index" in chunk;
 
 export const Draft = {
-  /** The chunk opens a block, so it wants the time. */
   isOpening: (chunk: TurnStepChunk): boolean => isContent(chunk) && blocks.at(-1)?.index !== chunk.index,
 
-  /** Whether the draft reads any different for the chunk. A lower index is the reply starting over after a retry. */
+  /** A lower index is the reply starting over after a retry. */
   add(chunk: TurnStepChunk, at: number): boolean {
     if (!isContent(chunk)) return false;
     blocks = blocks.filter(({ index }) => index <= chunk.index);
@@ -32,7 +30,6 @@ export const Draft = {
     return true;
   },
 
-  /** A reply's rows land in its own order, so the row of one block ends every block before it. */
   land(kind: string): void {
     const at = blocks.findIndex((one) => one.kind === kind);
     blocks = blocks.slice(at + 1);

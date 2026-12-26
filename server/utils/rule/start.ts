@@ -56,7 +56,6 @@ const ruleOf = (layer: Layer): RuleText => {
   return { kind: `layer-${layer.level}`, hash: hashOf(text), text };
 };
 
-// The page people read on GitHub too, so an agent and the user go by one text on who does what.
 const roles = (): RuleText => {
   const text = readFileSync(join(Sidecar.root(), "rules", "roles.md"), "utf8");
   return { kind: "roles", hash: hashOf(text), text };
@@ -77,13 +76,11 @@ const of = async (ask: StartAsk): Promise<RuleText[]> => {
   return REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
 };
 
-/** One page of what a conversation is told as it starts, or nothing where fewer pages hold it all. */
 const page = async ({ page: at, pages, ...ask }: StartPageAsk): Promise<RulePage | undefined> => {
   const all = await starts.of(`${ask.key} ${ask.source}`, async () => RulePages.pack(await of(ask), pages));
   return all[at - 1];
 };
 
-/** The same for a conversation that Sidecar never answered as it started, because it was down. */
 const late = async (ask: Omit<StartAsk, "source">): Promise<RuleText[]> => {
   if (TOLD.some((kind) => Copies.held(kind, ask.key))) return [];
   return of({ ...ask, source: HouseRule.isHeld(ask.key) ? "resume" : "clear" });

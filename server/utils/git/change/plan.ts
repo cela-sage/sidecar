@@ -232,5 +232,4 @@ const withCommit = ({ root, facts, work }: CommitPushOptions): GitCommitPush => 
   };
 };
 
-/** What the push button says and does from where the checkout stands, alone or after a commit. */
 export const Plan = { of, withCommit };

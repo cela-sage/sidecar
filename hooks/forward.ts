@@ -34,7 +34,6 @@ async function post(
     .catch((error: unknown) => (wasRefused(error) ? "refused" : undefined));
 }
 
-/** Asks the server on a CLI route, and waits up to `waitMs` for one that is restarting and `answerMs` for its answer. */
 export async function reach(
   $: EngineInterface,
   { waitMs, answerMs = 0, ...asked }: Forwarded,
@@ -47,7 +46,6 @@ export async function reach(
   }
 }
 
-/** What the server answered on a CLI route, or nothing where it refused or was not there. */
 export async function forward($: EngineInterface, asked: Forwarded): Promise<string | undefined> {
   const reply = await reach($, asked);
   return reply !== "refused" && reply?.ok ? reply.text : undefined;

@@ -25,7 +25,6 @@ const threeWay = async (texts: Record<(typeof SIDES)[number], string>): Promise<
   }
 };
 
-/** What `theirs` did to `base`, done to `mine` too, and undefined where both changed the same lines. */
 const of = async ({ mine, base, theirs }: MergeSides): Promise<Content | undefined> => {
   if (Contents.isSame(base, theirs) || Contents.isSame(mine, theirs)) return mine;
   if (Contents.isSame(mine, base)) return theirs;

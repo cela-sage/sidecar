@@ -3,7 +3,6 @@ import type { Ink, Point } from "@cela/design/film";
 
 export interface Toss {
   from: Point;
-  /** How far ink reaches for the ink beside it. */
   goo: number;
   height: number;
   radius: [from: number, to: number];
@@ -12,7 +11,6 @@ export interface Toss {
   to: Point;
 }
 
-/** A drop thrown from one place to another, long while it is fast. */
 export const toss = ({ from, goo, height, radius, start, time, to }: Toss, now: number): Ink[] => {
   const flight = share(now, start, time);
   if (now < start || flight >= 1) return [];

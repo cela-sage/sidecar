@@ -15,7 +15,6 @@ export interface Decision {
   kind: ReviewPastKind;
   what: string;
   paths: string[];
-  /** What the book holds for those paths afterwards. */
   after: Files;
   rewrites: TextChange[];
   due: HeadChange[];
@@ -26,7 +25,6 @@ const HISTORY = 50;
 const only = (files: Files, paths: readonly string[]): Files =>
   Object.fromEntries(Object.entries(files).filter(([path]) => paths.includes(path)));
 
-/** Does what was decided and keeps both sides of it, so ⌘Z can take it back. */
 const settle = async ({ session, kind, what, paths, after, rewrites, due }: Decision): Promise<void> => {
   await apply({ session, kind, rewrites, due });
   const { back, files, turn } = Books.of(session);
@@ -44,7 +42,6 @@ const settle = async ({ session, kind, what, paths, after, rewrites, due }: Deci
   });
 };
 
-// The kind a step has when it is walked the other way.
 const reversed = ({ kind }: BookStep): ReviewPastKind => (kind === "undo" ? "put-back" : "undo");
 
 const rewritesOf = (session: string, { step, way }: { step: BookStep; way: Way }): TextChange[] =>
@@ -83,7 +80,6 @@ const undoneSteps = (session: string): Map<string, BookStep> => {
   return new Map([...last].filter(([path, { kind }]) => kind === "undo" && !files[path]));
 };
 
-/** The files an undo left as they were before the agent, until the agent works again. */
 const undone = (session: string): string[] => [...undoneSteps(session).keys()];
 
 const putBack = async (session: string, path: string): Promise<void> => {

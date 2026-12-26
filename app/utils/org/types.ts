@@ -11,8 +11,6 @@ import type { Project, Role, TaskState } from "~~/shared/types/workstream/state"
 import type { Busy } from "../../../shared/utils/conversation/busy.ts";
 import type { TaskMeta } from "../workstream/look.ts";
 
-// Colour means alive: a mark is black and white at rest, takes the agent's colour while it works, thinks or has news,
-// and turns red only for a lost connection.
 export type Mark =
   | "raised"
   | "working"
@@ -71,15 +69,12 @@ export interface OrgTree {
   projects: OrgProject[];
 }
 
-/** What you can put in order by hand. */
 export type OrgKept = "domains" | "seats" | "streams";
 
 export interface OrgOrder {
   projects: string[];
-  /** By the project they are in. */
   domains: Partial<Record<string, string[]>>;
   streams: Partial<Record<string, string[]>>;
-  /** By the team they are in. */
   seats: Partial<Record<string, string[]>>;
 }
 

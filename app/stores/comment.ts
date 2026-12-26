@@ -5,7 +5,6 @@ import type { ElementPick } from "~~/shared/types/pick";
 
 const QUOTE_MAX = 280;
 
-/** Pointing at a page to say something about it, where `isHolding` says the arm belongs to a hold, `isHeld` that its key is down now, and `isWide` that ⌥ is. */
 export const $comment = defineStore(() => {
   const sidecar = $sidecar();
   const sides = $sideQuestion();
@@ -65,7 +64,6 @@ export const $comment = defineStore(() => {
     $composer().draft.attach({ id: element.id, label: element.label, pick: element, text: element.text });
   };
 
-  /** A Sidecar view's note becomes a piece in the prompt at once. */
   const take = (at: CommentSpot): void => {
     const { block, canEdit, chat, file, label, mark, page, path, slug, tell, top } = at;
     const quote = at.quote ?? at.excerpt;
@@ -96,7 +94,6 @@ export const $comment = defineStore(() => {
     if (mine && offered.value === mine) offered.value = undefined;
   };
 
-  /** Takes the offered selection, false when there is none, so ⌘⇧K falls through to arming. */
   const openOffer = (): boolean => {
     const at = offered.value;
     if (!at) return false;
@@ -108,7 +105,6 @@ export const $comment = defineStore(() => {
     return true;
   };
 
-  /** Opens the inline edit panel at the pick, which takes its piece out of the prompt. */
   const edit = (): void => {
     isInlineAsk.value = true;
   };

@@ -21,7 +21,6 @@ const state = computed((): Agent["state"] => {
   if (busy.keys[session.key]?.doing) return "working";
   return session.status === "waiting" ? "needs" : "idle";
 });
-// Several share the name Sprout, so the line under it says which one this is.
 const seat = computed(() => (talker.value.role === "OA" ? session.name : Org.seatOf(tree.value, session.key)));
 const face = computed(() => talker.value.face && { ...talker.value.face, state: state.value });
 </script>

@@ -38,10 +38,8 @@ const state = async (): Promise<ClaudeSetup> => {
 
 const publish = async (): Promise<void> => Events.publish({ topic: "setup.changed", key: "", data: await state() });
 
-/** Since when the projects here have had no Claude Code to run on. */
 const goneSince = (): number | undefined => (!isThere && Projects.list().length ? missedAt : undefined);
 
-/** Whether Claude Code came or went since the last look, or came back before its going was told. */
 const isMoved = (): boolean => {
   const isFound = !!Host.installed();
   const isBack = isFound && !!missedAt;
@@ -59,7 +57,6 @@ const tell = async (): Promise<void> => {
   if (isThere) await ClaudeUpdate.check();
 };
 
-/** Notices a Claude Code that somebody else put on this Mac or took off it. */
 const look = async (): Promise<void> => {
   if (attempt?.kind !== "installing" && isMoved()) await tell();
 };
@@ -74,7 +71,6 @@ const settle = async (): Promise<void> => {
   await tell();
 };
 
-/** Installs Claude Code where there is none yet, and a second press joins the one that runs. */
 const install = async (): Promise<ClaudeSetup> => {
   if (attempt?.kind === "installing" || Host.installed()) return state();
   attempt = { kind: "installing" };
@@ -92,7 +88,6 @@ const pathIn = (said: string): string =>
       .replace(/^(['"])(.*)\1$/, "$2"),
   );
 
-/** Runs the Claude Code at the path the user gave from now on. */
 const locate = async (said: string): Promise<ClaudeSetup> => {
   const path = pathIn(said);
   if (!isAbsolute(path)) throw new Refusal("That isn't a path like /opt/homebrew/bin/claude");
@@ -103,7 +98,6 @@ const locate = async (said: string): Promise<ClaudeSetup> => {
   return state();
 };
 
-/** Why the last install did not go through. */
 const refused = (): string | undefined => (attempt?.kind === "failed" ? attempt.reason : undefined);
 
 export const ClaudeSetups = { goneSince, install, locate, look, refused, state };

@@ -65,7 +65,6 @@ const marked =
     return true;
   };
 
-// A bare [WAIT] stays as written, and only an explicit [text]{attrs} is a span.
 const span: Wrap = (rule) => {
   const mark = marked("mdc_inline_span")(rule);
   return (state, silent) => {
@@ -74,7 +73,6 @@ const span: Wrap = (rule) => {
   };
 };
 
-// Props bind only to a component or a span, so `obj{a}` in a reply keeps its braces.
 const props: Wrap = (rule) => (state, silent) => {
   const owner = ownerOf(state);
   if (!owner || !rule(state, silent)) return false;
@@ -144,7 +142,6 @@ const sourceOfBlock = (token: Token, lines: string[]): void => {
   if (!closed) token.attrSet(OPEN, "true");
 };
 
-// Every component keeps the text it was written as, so one that cannot draw shows exactly that.
 const sources = (md: MarkdownExit): void => {
   md.core.ruler.push("ink_sources", (state) => {
     const lines = state.src.split("\n");

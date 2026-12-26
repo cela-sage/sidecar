@@ -2,11 +2,9 @@
 import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
 
 const { at, attached, conversation, message } = defineProps<{
-  /** When they were sent. */
   at?: number;
   attached: MessageAttachment[];
   conversation: string;
-  /** What names the message they hang on. */
   message: string;
 }>();
 

@@ -25,7 +25,6 @@ export interface CreateFilm {
   chief: { at: Point; size: number };
   leads: { at: Point; size: number; start: number; who: Who }[];
   mark: Mark;
-  /** Holds the faces that the drawn ones stand in for. */
   scene: HTMLElement;
 }
 
@@ -33,7 +32,6 @@ const FILL = 0.06;
 const UP = 0.38;
 const THROW = 0.52;
 
-/** The mark just named fills with ink and jumps up as Chief of Staff, who hops and throws every lead into place. */
 export const create = (root: HTMLElement, { chief: top, leads, mark, scene }: CreateFilm): Film => {
   const stage = openStage(root);
   const drop = (top.size / 32) * 15;

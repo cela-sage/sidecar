@@ -28,7 +28,6 @@ const keep = ({ kind, key, hash }: CopySeen & { key: string }): void => {
   if (held(kind, key) !== hash) Documents.put({ kind, key, value: { hash } });
 };
 
-/** A changed text whole, so the agent that holds an older copy answers without opening a file first. */
 const renewed = (name: string, text: string): string =>
   `${name} changed since your copy, and this is all of it now. Go by it, and answer the message beside it as you would without this note.\n\n${text}`;
 

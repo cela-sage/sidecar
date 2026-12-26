@@ -115,7 +115,6 @@ const pages = computed(() => (framed ? ProseTree.pagesOf(sidecar.catalogue) : []
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
 const ticketIds = computed(() => TicketRefs.idsOf(sidecar.catalogue));
 const ticketKnown = computed(() => [...ticketIds.value].sort().join("\n"));
-// A card presses in the reply or the post that holds it, and the seat of its writer gates it as the server will.
 const reply = computed((): ProseReply | undefined => {
   if (post) return { conversation: post.by, turn: post.id, channel: post.channel };
   return conversation && turn ? { conversation, turn } : undefined;
@@ -180,7 +179,6 @@ watch(
   @apply mb-0;
 }
 
-/* The terminal leaves one blank line between blocks, and 1lh is exactly that at any body size. */
 .prose :deep(p:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
 .prose :deep(ul:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
 .prose :deep(ol:not(:where([class*="ink-"], .prose [class*="ink-"] *))),
@@ -245,7 +243,6 @@ watch(
   @apply pointer-events-none mr-1.5 align-[-3px];
 }
 
-/* A link skips Ink parts but not a Popover's trigger, which wraps a link that opens a hover card. */
 .prose :deep(a:not(:where([class*="ink-"], .prose [class*="ink-"]:not(.ink-popover__trigger) *))) {
   @apply text-ink underline underline-offset-2;
 }
@@ -258,7 +255,6 @@ watch(
   @apply ink-text-caption font-mono text-ink;
 }
 
-/* The bubble is width-capped, so a long line scrolls inside the block's padding, in MarkdownScroll, or it drags the layout wider. */
 .prose :deep(pre:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply max-w-full rounded-lg border border-line bg-surface px-2.5 py-2;
 }

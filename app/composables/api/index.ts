@@ -46,7 +46,6 @@ import { useAction } from "./action.ts";
 import { useApiBook } from "./book.ts";
 import { useApi } from "./read.ts";
 
-/** Everything the app asks of Sidecar's server. A call is handed to one of the three below, never made on its own. */
 export const api = {
   account,
   agent,

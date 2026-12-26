@@ -18,7 +18,6 @@ export interface RulePartsOf {
   voice: RuleVoice;
 }
 
-/** The parts the editor draws, in the owner's voice, where one the file has under a head of its own keeps its name. */
 const of = ({ hasTakers, sections, voice }: RulePartsOf): RulePart[] =>
   sections
     .filter(({ blocks, id }) => blocks.length || id !== "opening")

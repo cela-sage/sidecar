@@ -129,7 +129,6 @@ const oneWord = (opened: EditorSource.Opened, { index, reword, where }: Edit): s
   return reads ? undefined : `${Edits.kindOf(block.node)} block ${index}: the edited block reads back different`;
 };
 
-// A drag moves a block, and the save must write it at its new place with its own bytes.
 const movedDown = (opened: EditorSource.Opened): string | undefined => {
   const block = opened.blocks[1];
   if (!block || opened.blocks.length < 4) return undefined;
@@ -191,8 +190,7 @@ const guarded = (run: () => string | undefined): string | undefined => {
   }
 };
 
-// Every entry's example in one document, so a block is checked the day its entry lands, though no file holds it yet. A line
-// naming each entry keeps two examples apart, since a list next to a to-do list would read as one list.
+// A line naming each entry keeps two examples apart, since a list next to a to-do list would read as one list.
 const EXAMPLES = "registry examples";
 const examples = InkRegistry.names.flatMap((name) => {
   const entry = InkRegistry.of(name);

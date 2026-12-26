@@ -6,7 +6,6 @@ import { TicketBody } from "~/utils/ticket/body";
 
 const NOTHING: TicketChat = { isLive: false, turns: [] };
 
-/** What is said on the open ticket. Until it starts, its description is written with you there, and from then on the words go to whoever has it. */
 export const $talk = defineStore(() => {
   const ticket = $ticket();
   const { delivery, draft } = $composer();
@@ -61,7 +60,6 @@ export const $talk = defineStore(() => {
     if (missed.length) fail(at, `Did not reach ${andList(missed)}`);
   };
 
-  /** Says it at once and sends it behind, so the words are yours again only if they did not go. */
   const say = async (text: string): Promise<boolean> => {
     const at = ticket.slug;
     if (!at) return false;
@@ -83,7 +81,6 @@ export const $talk = defineStore(() => {
     if (at) await talk(at, { again: true }).catch((error) => fail(at, failLine(error, "It did not start again")));
   };
 
-  /** Puts a description that was offered in the ticket's own, for one that changed under it while it was written. */
   const take = async (proposal: string): Promise<void> => {
     const at = ticket.slug;
     if (!at) return;

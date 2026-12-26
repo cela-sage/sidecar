@@ -20,10 +20,8 @@ interface Held {
   pill: HTMLElement;
 }
 
-// A press that moves less than this is still a click on the name.
 const STARTS_PX = 5;
 
-/** Takes a team to a place under any lead, and back where it stood when no lead is under the pointer. */
 export const useTeamCarry = ({ places, room, scene }: TeamCarryOptions): TeamCarry => {
   const { chart, hand } = $project();
   let held: Held | undefined;

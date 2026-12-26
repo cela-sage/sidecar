@@ -1,10 +1,6 @@
 import type { ArtifactDetail, ArtifactMeta } from "~~/shared/types/artifact";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 
-/**
- * Every conversation and page Sidecar holds, and which of them is open. Both lists are only ever replaced whole, so neither is
- * tracked field by field, and `missing` is the page whose read failed, which a reader tells from one still on its way.
- */
 export const $sidecar = defineStore(() => {
   const artifact = ref<ArtifactDetail>();
   const failure = ref<string>();

@@ -4,7 +4,6 @@ import type { Cast } from "~/utils/channel/cast";
 const { cast, conversation, turn, value } = defineProps<{
   cast?: Cast;
   conversation?: string;
-  /** The turn that said it, whose cards can be pressed from here. */
   turn?: string;
   value: string;
 }>();
@@ -20,7 +19,6 @@ const { cast, conversation, turn, value } = defineProps<{
   @apply ink-text-body-lg;
 }
 
-/* What a message carries sits in the bubble edge to edge, a step under it. */
 .words :deep(:is(figure, .ink-ask, .ink-table, .prose > * > pre)) {
   @apply -mx-2 rounded-lg border-0 bg-surface;
 }

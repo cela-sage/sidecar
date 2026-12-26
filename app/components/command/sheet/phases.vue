@@ -8,7 +8,6 @@ const {
 } = defineProps<{
   isLive?: boolean;
   phases: RunPhase[];
-  /** How much longer than its figures say whatever still runs has run. */
   sinceRead?: number;
 }>();
 

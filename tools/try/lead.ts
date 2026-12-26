@@ -29,7 +29,6 @@ interface Said {
   text: string;
 }
 
-/** Who answers in a test copy: a Project Lead, and Chief of Staff while there is no project. */
 const ROLES = ["project-lead", "executive-assistant"];
 const READ_ONLY = ["Read", "Glob", "Grep"];
 const ANSWER_MS = 300_000;
@@ -54,7 +53,6 @@ const promptOf = (said: Said[]): string => {
   return ["Your talk with the user so far:", ...talk, "Answer what they said last."].join("\n\n");
 };
 
-/** Lets the Project Lead of a test copy answer for real, on the login of whoever runs it, with the session's own files as its voice. */
 const open = ({ code, config, effort, prompt, role, session }: LeadStart): (() => void) => {
   const said: Said[] = [];
   const queue: string[] = [];

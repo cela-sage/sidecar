@@ -13,7 +13,6 @@ import { $trees } from "./trees.ts";
 
 export type ReviewTab = "ledger" | "git";
 
-/** Review's two tabs, and what the keys and the panel do in the git one, whichever part is on view. */
 export const $view = defineStore(() => {
   const tab = $tab();
   const arm = $arm();

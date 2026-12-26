@@ -2,9 +2,7 @@ import { ProjectDrafts, type DraftDomain, type DraftTeam, type ProjectDraft } fr
 
 export interface ChartCut {
   domains: DraftDomain[];
-  /** What left the chart. */
   names: string[];
-  /** The domain it was in. */
   homeId?: string;
 }
 
@@ -34,7 +32,6 @@ const textsWithout = ({ id, texts }: DraftDomain, { homeId, names }: ChartCut): 
   return { texts: isDue ? { ...texts, isDue } : texts };
 };
 
-/** The chart after a cut. Whatever spoke of what left is due again, but a rule the user typed stays theirs. */
 const made = (cut: ChartCut): DraftDomain[] =>
   cut.domains.map((one) => ({
     ...withoutNames(one, { isHome: one.id === cut.homeId, names: cut.names }),
@@ -42,7 +39,6 @@ const made = (cut: ChartCut): DraftDomain[] =>
     teams: one.teams.map((team) => withoutNames(team, { isHome: false, names: cut.names })),
   }));
 
-/** What the user took off the chart and did not bring back. */
 const goneFrom = ({ cut, domains }: ProjectDraft): string[] => {
   const here = domains.flatMap((one) => [one, ...one.teams]);
   return cut.filter((name) => !here.some((one) => ProjectDrafts.isSame(one.name, name)));

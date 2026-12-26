@@ -123,7 +123,6 @@ const sweep = (): void => runAll(SWEPT);
 
 const LIVE: SourceName[] = ["question", "prompt", "block", "stopped", "setup", "update"];
 
-// A source changed a moment ago may not have its row yet, so a miss syncs the live sources once before it answers.
 const find = (id: string): Ask | undefined => {
   const ask = Asks.get(id);
   if (ask) return ask;

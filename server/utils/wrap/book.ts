@@ -5,10 +5,8 @@ const KIND = "wrap-up";
 
 const Wrapping = z.object({
   askedAt: z.number(),
-  /** When the limit that is nearly used up starts again. */
   back: z.number().optional(),
   isAsleep: z.boolean().optional(),
-  /** The user wants it to go on by itself then. */
   isResumed: z.boolean().optional(),
 });
 export type Wrapping = z.infer<typeof Wrapping>;

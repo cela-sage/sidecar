@@ -8,7 +8,6 @@ export const plural = (count: number, noun: string): string => `${count} ${count
 
 const VERBS: Record<string, string> = { has: "have", is: "are", was: "were" };
 
-/** The verb after a count: "is" or "are", "stays" or "stay". */
 export const does = (count: number, verb: string): string =>
   count === 1 ? verb : (VERBS[verb] ?? verb.replace(/(?<=ch|o)es$|s$/, ""));
 
@@ -20,5 +19,4 @@ export const shortSha = (sha: string): string => sha.slice(0, 7);
 
 export const mintId = (chars: number): string => crypto.randomUUID().replaceAll("-", "").slice(0, chars);
 
-/** Flattens first: a prompt's newlines would otherwise survive into a one-line label. */
 export const shorten = (text: string, max: number): string => clip(oneLine(text), max);

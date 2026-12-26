@@ -64,8 +64,6 @@ const POOLS: Record<Role, string[][]> = {
   IC: [plain, short, reserve],
 };
 
-/* One agent, one name: a name is free once no conversation of the project that still exists holds it, and when
-   every name fit for a role is held the next pool opens, so a name stays one word an @ can reach and never takes a number. */
 const free = (taken: ReadonlySet<string>, role: Role = "IC"): string[] => {
   for (const pool of POOLS[role]) {
     const left = pool.filter((one) => !taken.has(one.toLowerCase()));

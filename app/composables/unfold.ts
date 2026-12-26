@@ -11,23 +11,18 @@ interface Move extends Record<"from" | "to", Stood> {
 }
 
 export interface UnfoldOptions {
-  /** The box that hugs its words, such as a bubble. */
   boxOf: () => HTMLElement | undefined;
-  /** The line that was pressed. */
   lineOf: () => HTMLElement | undefined;
   open: () => boolean;
-  /** What opens in the box, once it is there. */
   partOf: () => HTMLElement | undefined;
 }
 
 export interface Unfold {
   foldUp: (part: Element, done: () => void) => Promise<void>;
-  /** The side of the line it opens on. */
   side: Readonly<Ref<UnfoldSide>>;
   unfold: (part: Element, done: () => void) => Promise<void>;
 }
 
-// A box that closes may be wider than its style allows once closed, so the motion lifts that limit.
 const sizeOf = (el: HTMLElement): Keyframe => {
   const { height, width } = getComputedStyle(el);
   return { height, maxWidth: "none", width };
@@ -36,7 +31,6 @@ const sizeOf = (el: HTMLElement): Keyframe => {
 // Markdown is parsed just after it is drawn, so what opens has its real height a frame later.
 const nextFrame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
 
-/** A Transition's hooks for what opens inside a box in the page's flow: the box grows from the size it has, and the pressed line stays in place. */
 export const useUnfold = ({ boxOf, lineOf, open, partOf }: UnfoldOptions): Unfold => {
   const side = ref<UnfoldSide>("above");
   let from: Stood | undefined;
@@ -57,7 +51,6 @@ export const useUnfold = ({ boxOf, lineOf, open, partOf }: UnfoldOptions): Unfol
     boxOf()?.style.removeProperty("overflow");
   };
 
-  // No line wraps while the box is still narrow.
   const holdWidth = (part: HTMLElement): void => {
     part.style.width = getComputedStyle(part).width;
   };

@@ -11,12 +11,10 @@ const {
   write,
 } = defineProps<{
   isAnswering?: boolean;
-  /** They stand beside the question, where there is room for small buttons. */
   isInline?: boolean;
   isMulti?: boolean;
   options: QuestionOption[];
   question: string;
-  /** The button that starts an answer in words of your own. */
   write?: string;
 }>();
 const emit = defineEmits<{ pick: [answer: string]; write: [] }>();
@@ -63,7 +61,6 @@ const lettered = computed(() => ({
 </template>
 
 <style scoped>
-/* An option's letter stands under the first letter of the question. */
 .lettered {
   @apply mt-1.5 -ml-2;
 }

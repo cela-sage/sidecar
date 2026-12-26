@@ -90,7 +90,6 @@ export const $dock = defineStore(() => {
     isOpen.value = true;
   };
 
-  /** Opens a tool's panel, or hides it where that tool is the one in it. */
   const press = (which: DockTool): void => {
     const isIn = isOpen.value && tool.value === which;
     isQuiet.value = false;
@@ -191,7 +190,6 @@ export const $dock = defineStore(() => {
     added(await shellIn(where));
   };
 
-  // The dock shows only the project in front, so attaching another project's conversation goes to it, as any pick does.
   const attach = async (key: string, typed?: string): Promise<void> => {
     const where = projectOf(key);
     added(await startSession({ project: where.key, key, ...size.value, ...filled({ typed }) }));
@@ -205,7 +203,6 @@ export const $dock = defineStore(() => {
     return undefined;
   };
 
-  // A shell is named after what runs in it, so one named after itself only shows its prompt.
   const isBusy = ({ kind, status, title }: DockTab): boolean =>
     kind === "run" ? status === "running" : kind === "shell" && !PROMPTS.test(title);
   const busy = computed(() => held.value.filter(isBusy).length);

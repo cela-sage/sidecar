@@ -2,7 +2,7 @@ import { useElementBounding, useWindowFocus } from "@vueuse/core";
 
 const LIGHTS = { height: 12, inset: 12, width: 52 };
 
-/** The shell draws macOS's buttons in whichever bar is on top. macOS moves them back when the window changes size, so they are placed again. */
+/** macOS moves its buttons back when the window changes size, so they are placed again. */
 export const useTrafficLights = (bar: () => HTMLElement | undefined): void => {
   const { height, width, x, y } = useElementBounding(bar);
   const layout = $layout();

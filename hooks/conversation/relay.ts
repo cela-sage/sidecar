@@ -6,13 +6,12 @@ const MID_TURN_HEAD =
   /^<system-reminder(?: [^>]*)?>\s*Another Claude session sent a message while you were working:\s*/;
 
 export const Relay = {
-  // Claude Code escapes a closing reminder tag in a peer's words when it puts them in a reminder, so what the mod kept compares escaped the same way.
+  // Claude Code escapes a closing reminder tag in a peer's words, so what the mod kept compares escaped the same way.
   asFramed: (words: string): string =>
     words
       .replaceAll(/<\s*\/\s*system-reminder\s*>/gi, "&lt;/system-reminder&gt;")
       .replaceAll(/<(?=\s*\/\s*system-reminder\b)/gi, "&lt;"),
 
-  /** The user's own words when this is a delivery from Sidecar, with the marker gone. */
   unwrap(text: string): string | undefined {
     const body = text.trim();
     return MARKER.test(body) ? body.replace(MARKER, "").trim() : undefined;

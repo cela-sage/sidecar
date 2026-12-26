@@ -75,11 +75,7 @@ const GAPS: Record<DiffGap, (file: FileVersions, to: DiffTarget) => DiffState> =
   "store-failed": () => ({ kind: "unknown", reason: "the version store could not be read" }),
 };
 
-/**
- * Every gap the store can report is a different sentence. Collapsing any of them into an empty
- * pane would tell the reader nothing happened, which is the one thing that must never be said
- * about a change we could not compute.
- */
+/** Every gap the store can report is its own sentence, because an empty pane would say that nothing happened. */
 const gapOf = ({ reason, file, to }: { reason: DiffGap; file: FileVersions; to: DiffTarget }): DiffState =>
   GAPS[reason](file, to);
 
@@ -109,7 +105,6 @@ const BASELINE_NOTES: Record<BaselineOrigin, DiffNote | undefined> = {
   },
 };
 
-/** An unknown baseline is an honest gap and says so; a reconstructed one is a good answer, quietly. */
 const baselineNote = (baseline: BaselineOrigin): DiffNote | undefined => BASELINE_NOTES[baseline];
 
 const STATE_TONES: Record<DiffState["kind"], DiffNote["tone"] | undefined> = {

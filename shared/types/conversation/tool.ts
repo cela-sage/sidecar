@@ -17,7 +17,6 @@ export interface DiffHunk {
   lines: string[];
 }
 
-/** Counted over the whole change, so the totals stay true when the hunks are clipped. */
 export interface ToolDiff {
   add: number;
   del: number;

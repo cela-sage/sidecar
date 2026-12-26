@@ -9,7 +9,6 @@ const srcOf = (src: string, theme: string): string => {
 export interface PageFrameTellOptions {
   frame?: HTMLIFrameElement;
   theme: string;
-  /** The colour of the agent who drew what the frame holds. */
   who?: string;
   zoom?: number;
 }

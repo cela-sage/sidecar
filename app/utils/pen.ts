@@ -1,6 +1,5 @@
 let context: CanvasRenderingContext2D | undefined;
 
-/** How wide a line of the interface's own type is, in pixels, without laying it out. */
 const width = (text: string, size: number): number => {
   context ??= document.createElement("canvas").getContext("2d") ?? undefined;
   if (!context) return 0;

@@ -16,7 +16,6 @@ export interface CommandRun {
 const FRESH_MS = 60_000;
 const NONE: SessionCommand[] = [];
 
-/** The slash commands each conversation has, and running one. */
 export const $list = defineStore(() => {
   const { delivery, draft } = $composer();
   const { choice } = $conversation();
@@ -55,7 +54,6 @@ export const $list = defineStore(() => {
     if (shown && lists.value[shown]) void load(shown);
   };
 
-  // The / list offers first what was typed or picked last, and a button that runs a command says nothing about it.
   const used = ({ name }: CommandCall): void => void sendUsed(name).catch(() => undefined);
 
   const dockIn = async (key: string, command: CommandCall): Promise<CommandRan> => {

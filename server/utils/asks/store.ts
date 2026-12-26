@@ -123,7 +123,6 @@ const carriedAsk = (ask: Ask, renamed: Renamed): Ask => ({
   slug: renamed.to,
 });
 
-// Each row's id names the workstream, so a rename rewrites it and the next sync finds its rows and refreshes their detail.
 const carry = (renamed: Renamed): void => {
   const named = bodies(db().select({ body: asks.body }).from(asks).where(eq(asks.slug, renamed.from)).all());
   for (const ask of named) {

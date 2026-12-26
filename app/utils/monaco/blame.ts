@@ -58,7 +58,6 @@ const attach = ({ api, editor, onLine }: BlameOptions): Blames => {
   return { dispose, paint };
 };
 
-/** How many characters Blame adds to the side it paints. */
 const EXTRA_CHARS = WIDTH + NUMBER_CHARS - PLAIN_CHARS;
 
 export const EditorBlame = { EXTRA_CHARS, attach };

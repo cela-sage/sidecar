@@ -18,7 +18,6 @@ export const $previewOverlay = defineStore(() => {
     openAmong([next], 0);
   };
 
-  /** Opens one of several that were sent together, so the arrows go through the rest. */
   const openAmong = (list: Glance[], place: number): void => {
     among.value = list;
     at.value = place;

@@ -3,14 +3,12 @@ import type { KeyedTopic, SidecarEvent, Topic } from "~~/shared/types/events";
 
 export interface Events {
   on: <T extends Topic>(topic: T, handler: (event: SidecarEvent<T>) => void) => void;
-  /** Runs each time the stream drops, which is the first sign of the server going away. */
   onLost: (handler: () => void) => void;
   onReady: (handler: () => void) => void;
 }
 
 type Handler = (event: SidecarEvent) => void;
 
-// One stream for the whole app, open while any handler listens.
 const handlers = new Map<Topic, Set<Handler>>();
 const lost = new Set<() => void>();
 const ready = new Set<() => void>();
@@ -94,7 +92,6 @@ export const useEvents = (): Events => {
 
 const keysOf = (data: { key: string } | { keys: string[] }): string[] => ("keys" in data ? data.keys : [data.key]);
 
-/** Reads each key the first time it is asked for, again when an event names it, and all of them once the stream is back. */
 export const useKeyReads = (
   topic: KeyedTopic,
   read: (keys: string[]) => Promise<unknown>,
@@ -114,13 +111,11 @@ export const useKeyReads = (
 };
 
 export interface ShownReads {
-  /** The conversation on view. */
   key: () => string | undefined;
   read: (key: string) => Promise<unknown>;
   topics: KeyedTopic[];
 }
 
-/** Reads what is on view when it comes into view, when an event names its conversation, and once the stream is back. Out of view it reads nothing. */
 export const useShownReads = ({ key, read, topics }: ShownReads): void => {
   const isShown = useFaceShown();
   const events = useEvents();

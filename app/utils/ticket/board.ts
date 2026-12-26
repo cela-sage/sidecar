@@ -33,11 +33,9 @@ const COLUMN_OF: Partial<Record<TaskState, BoardColumnKey>> = {
   waiting: "you",
 };
 
-// A stamped file a conversation linked from elsewhere, such as a throwaway server's folder, is no ticket: the moves only find the live artifacts folder.
 const isTicket = (meta: ArtifactMeta): meta is TaskMeta =>
   meta.kind === "page" && !!meta.task && Workstreams.isTicket(meta.task);
 
-/** The ticket a slug or an id names, also by an id it had before it was renumbered. */
 const named = (catalogue: ArtifactMeta[], given: string): TaskMeta | undefined =>
   catalogue
     .filter(isTicket)
@@ -57,7 +55,6 @@ const byPriority = (a: TaskMeta, b: TaskMeta): number =>
 const passes = ({ task }: TaskMeta, { team, domain }: BoardFilter): boolean =>
   (!team || task.team === team) && (!domain || task.domain === domain);
 
-// A review waits on you only at your own step, while a tester or a pull request still has it before that.
 const columnOf = ({ review, state }: Pick<ArtifactTask, "review" | "state">): BoardColumnKey | undefined => {
   if (state === "review") return review === "you" ? "you" : "doing";
   return COLUMN_OF[state];

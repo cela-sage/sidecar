@@ -46,7 +46,6 @@ const current = (): CopySeen & { text: string } => {
   return { kind: KIND, hash: hashOf(text), text };
 };
 
-// A conversation with no copy yet is starting, and the mod hands it the current text.
 const noteOf = (key: string): CopyNote | undefined => {
   const { hash, text } = current();
   const known = Copies.held(KIND, key) ?? heldInTranscript(key);

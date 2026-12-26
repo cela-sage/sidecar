@@ -5,14 +5,11 @@ import type { Role } from "~~/shared/types/workstream/state";
 export interface Talker {
   color?: string;
   face?: Agent;
-  /** Chief of Staff and a Project Lead never sleep, since they answer whoever is up. */
   isAsleep?: boolean;
   name: string;
   role?: Role;
 }
 
-// A chat on a ticket is with whoever has it, which is the Project Lead until another lead does.
-/** Who a chat is with, as its face, its bubbles and its prompt name them. */
 export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> => {
   const sidecar = $sidecar();
   const chief = $chief();

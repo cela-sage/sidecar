@@ -1,4 +1,3 @@
-/* What a drawing's frame holds. Ink sits in a layer, so a drawing that brings its own styles keeps them. */
 @import "@cela/design/css/tokens" layer(ink);
 @import "@cela/design/drawing/css" layer(ink);
 
@@ -28,7 +27,6 @@ body {
   overflow: hidden;
 }
 
-/* A widget that is one card fills its frame, whose own corners are the round ones. */
 [data-holds="panel"] .ink-panel {
   border-radius: 0;
 }

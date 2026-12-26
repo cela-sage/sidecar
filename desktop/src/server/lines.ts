@@ -25,7 +25,6 @@ const hear = async <T>({ onLine, path, schema }: FollowOptions<T>): Promise<void
   }
 };
 
-/** Hears what the server says at a path for as long as the app runs, also with its window closed, and finds a restarted server again. */
 const follow = async <T>(options: FollowOptions<T>): Promise<never> => {
   for (;;) {
     await hear(options).catch(() => undefined);

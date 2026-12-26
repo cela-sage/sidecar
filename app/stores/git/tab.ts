@@ -2,7 +2,6 @@ import { createEventHook, useNow } from "@vueuse/core";
 
 export type GitChip = "work" | "against" | "log" | "worktrees" | "compare";
 
-/** The repository the conversation works in, and the one way anything here is done to it. */
 export const $tab = defineStore(() => {
   const sidecar = $sidecar();
   const {
@@ -25,7 +24,6 @@ export const $tab = defineStore(() => {
     await tellRead();
   };
 
-  /** Waits for git, and keeps the line that says why it refused. */
   const tried = <T>(asked: Promise<T>): Promise<T | undefined> => {
     failure.value = undefined;
     return asked.catch((error: unknown) => {
@@ -34,7 +32,6 @@ export const $tab = defineStore(() => {
     });
   };
 
-  /** Runs something git does here, says why when it refuses, and reads the repo again. */
   const act = async (ask: (key: string) => Promise<unknown>): Promise<void> => {
     const key = sidecar.sessionKey;
     if (!key) return;

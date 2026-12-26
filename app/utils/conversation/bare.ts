@@ -8,7 +8,6 @@ export interface BareWords {
   text: string;
 }
 
-/** Words with no message behind them, as a chat draws them. */
 export const bareOf = ({ answers, id, isMine = false, text }: BareWords): ConversationBlock => {
   const turn = { at: 0, row: id, text };
   if (isMine) return { images: [], isBare: true, key: id, kind: "you", text, turn: { ...turn, role: "user" } };

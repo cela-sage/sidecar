@@ -2,16 +2,13 @@ import { useNow } from "@vueuse/core";
 import type { StopDone } from "~~/shared/types/conversation/background";
 
 export interface BackgroundStop {
-  /** Why a row did not do what was pressed on it, under its id, until that row is tried again. */
   failed: Ref<Partial<Record<string, string>>>;
-  /** How long ago the list was read, which is how much longer whatever still runs has run by now. */
   sinceRead: ComputedRef<number>;
   stop: (id: string) => Promise<void>;
   stopping: Ref<string | undefined>;
   tried: (id: string, failure?: string) => void;
 }
 
-/** What a conversation started in the background, read again when it moves, and stopped by its id. */
 export const useBackgroundStop = (conversation: () => string, load: () => Promise<unknown>): BackgroundStop => {
   const now = useNow({ interval: 1000 });
   const readAt = ref(Date.now());

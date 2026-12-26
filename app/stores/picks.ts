@@ -5,7 +5,6 @@ export interface FileLines {
   lines: [number, number];
 }
 
-/** What is picked in the pane beside each conversation, and the lines a link asked the open file for. */
 export const $picks = defineStore(() => {
   const sidecar = $sidecar();
   const lines = ref<FileLines>();

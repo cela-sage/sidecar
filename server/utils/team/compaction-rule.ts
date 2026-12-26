@@ -22,7 +22,6 @@ const focusOf = (key: string): string | undefined => {
   return seat?.role && BY_ROLE[seat.role];
 };
 
-/** When a conversation compacts and what that keeps, for the seat it holds. */
 const of = (key: string): CompactionRule => filled({ line: Seats.lineOf(key), focus: focusOf(key) });
 
 export const CompactionRules = { of };

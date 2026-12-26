@@ -10,7 +10,6 @@ const talker = useTalker(() => sidecar.sessionKey);
 const showIgnored = ref(false);
 
 const touched = computed(() => new Map((files.value?.files ?? []).map((file) => [file.path, file])));
-// The dot is solid for whatever the most recent turn that touched a file read or edited.
 const latest = computed(() => {
   let at = 0;
   for (const one of files.value?.files ?? []) at = Math.max(at, one.lastTurn);
@@ -22,7 +21,6 @@ const folder = useFolderTree({
   root: () => sidecar.session?.folder ?? "",
   showIgnored,
 });
-// Every page the catalogue holds opens as an artifact, stamped on this conversation or not.
 const pages = computed(() => new Map(sidecar.catalogue.map((meta) => [meta.path, meta.slug])));
 const pageOf = computed(() => (picks.file ? pages.value.get(picks.file) : undefined));
 
@@ -34,13 +32,11 @@ const GROUPS: { id: FileGroup; label: (name: string) => string; source: TreeSour
 ];
 const groups = computed(() => GROUPS.filter((one) => one.source.root.value));
 
-// The whole folder waits closed under what they touched, and stands open when they touched nothing.
 const asked = ref<boolean>();
 const isWholeOpen = computed({
   get: () => asked.value ?? (!!files.value && !groups.value.length),
   set: (open: boolean) => (asked.value = open),
 });
-// The folder is read the first time it opens, and stays while its rows fold away.
 const hasRead = ref(false);
 watch(isWholeOpen, (open) => (hasRead.value ||= open), { immediate: true });
 watch(

@@ -87,7 +87,6 @@ useIntersectionObserver(
   @apply truncate;
 }
 
-/* It keeps its room while it hides, so no tab moves under the pointer. */
 .end {
   @apply opacity-0;
 }

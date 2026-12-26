@@ -3,7 +3,6 @@ import z from "zod";
 import { isObject } from "../../../lib/text.ts";
 import { NotebookFormat, type NotebookOutput } from "./format.ts";
 
-/** What a running cell has printed and shown so far. */
 export interface CellOutput {
   clearOnNext: boolean;
   count?: number;
@@ -96,5 +95,4 @@ const stored = (output: NotebookOutput): NotebookOutput => {
   return { ...output, data };
 };
 
-/** Folds what a kernel says of a cell into the outputs the notebook shows and keeps. */
 export const CellOutputs = { blank, hear, stored };

@@ -16,9 +16,7 @@ import { ChatAsked } from "./asked.ts";
 import { Mac } from "./mac.ts";
 import { MacWords } from "./words.ts";
 
-// An ask answered at once, or a turn whose last words are still landing, settles before it rings.
 const SETTLE_MS = 1000;
-// A rename writes old asks under new ids, so only one asked just now rings.
 const FRESH_MS = 60_000;
 const TOPICS: Topic[] = ["notices.changed", "task.changed", "conversation.unseen"];
 
@@ -44,13 +42,11 @@ const latestOf = (key: string): LatestMessage | undefined => {
   return ref && Latest.of(ref);
 };
 
-/** The lead who answers a team's question or brings it to the user, where the one who asks is not that lead. */
 const leadOver = ({ detail: { from, project } }: AskOf<"escalation" | "hire">): LiveSession | undefined => {
   const lead = project ? ProjectLeads.lasting(project) : undefined;
   return lead && ![lead.key, lead.name].includes(from) ? lead : undefined;
 };
 
-// A question its lead neither answered nor brought to the user in time is told by itself, so none is lost.
 const ringUnanswered = (id: string, lead: LiveSession): void => {
   const open = Asks.open().find((one) => one.id === id);
   if (open?.kind !== "escalation" && open?.kind !== "hire") return;
@@ -68,7 +64,6 @@ const ring = (ask: Ask, sessions: LiveSession[]): void => {
   showAny(MacWords.ofAsk(ask, sessions));
 };
 
-// A conversation that asks also counts as waiting, and its question says more.
 const isExplained = ({ from, kind }: Ask, open: Ask[]): boolean =>
   kind === "prompt" && open.some((one) => one.from === from && (one.kind === "question" || one.kind === "permission"));
 
@@ -91,7 +86,6 @@ const signOffOf = (slug: string): MacNotice | undefined => {
   return isAwaiting ? MacWords.ofTicket(file, liveSessions({ scope: "live" })) : undefined;
 };
 
-// What an agent asks or reports as it stops is told by its own ask, so only a plain end of what the user asked is told here.
 const answerOf = (key: string): MacNotice | undefined => {
   const askedAt = ChatAsked.at(key);
   if (!askedAt || TurnBus.snapshot()[key]?.doing) return undefined;
@@ -122,7 +116,6 @@ const heard = (event: SidecarEvent): void => {
   }
 };
 
-/** Rings the Mac for what is done or needs the user, from now on: what already waits as the server starts stays quiet. */
 const start = (): (() => void) => {
   known = Asks.open();
   awaiting = new Set(TaskFiles.all().flatMap(({ slug, task }) => (Workstreams.awaitsYou(task) ? [slug] : [])));

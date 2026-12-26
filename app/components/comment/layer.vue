@@ -17,10 +17,8 @@ const {
   live?: boolean;
   marks?: FrameMark[];
   notices?: Record<string, string>;
-  /** A live site's page: its notes dock in a gutter headed by it, and float beside their blocks once grown. */
   page?: string;
   ready?: boolean;
-  /** The surface scrolls inside itself, so its marks are where blocks sit on screen and the notes clip to it. */
   scrolls?: boolean;
   slug?: string;
   threads?: ReviewThread[];
@@ -31,7 +29,6 @@ const artifact = $artifact();
 const noteCount = ref(0);
 const notesEl = useTemplateRef<HTMLElement>("notesEl");
 
-// The sheet on a face is too narrow for a second column; a routed page or a grown sheet has the room.
 const isRoomy = computed(() => artifact.isFull || !!route.params.slug);
 const hasNotes = computed(() => (!!page || isRoomy.value) && ready);
 const canAsk = computed(() => hasNotes.value && live);
@@ -90,8 +87,6 @@ const inset = computed(() =>
 </template>
 
 <style scoped>
-/* The notes share the surface's cell and sit over its inline end, so the page's own ground runs under
-   them and the surface pads its content clear of them instead of the whole page narrowing. */
 .layer {
   @apply relative grid shrink-0 grow grid-cols-1;
 }

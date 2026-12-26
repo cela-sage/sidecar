@@ -5,7 +5,6 @@ const REMOVERS = new Set(["rm", "unlink"]);
 const WORD = /(?:[^\s"'\\]|\\[\s\S]|\\$|"[^"]*(?:"|$)|'[^']*(?:'|$))+/g;
 const QUOTED = /"([^"]*)(?:"|$)|'([^']*)(?:'|$)|\\([\s\S])/g;
 
-// Quoting has to survive so a path with a space in it stays one word.
 const shellWords = (segment: string): string[] =>
   [...segment.matchAll(WORD)].map(([word]) =>
     word.replace(QUOTED, (_, double = "", single = "", escaped = "") => `${double}${single}${escaped}`),

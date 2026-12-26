@@ -48,7 +48,6 @@ const open = (at: number): void =>
   @apply col-span-2 aspect-video min-w-0;
 }
 
-/* Fewer pictures stand larger, and where one is left over the larger row goes on top. */
 .grid-of:is([data-count="2"], [data-count="3"], [data-count="4"]) .tile,
 .grid-of[data-count="5"] .tile:nth-child(-n + 2) {
   @apply col-span-3;

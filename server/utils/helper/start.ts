@@ -42,10 +42,6 @@ const launch = async ({ project, title, prompt, by }: Launching): Promise<string
   return ran.key;
 };
 
-/**
- * Chief of Staff or a Project Lead gives a long job to a little one, which works on it in a thread of its room. It starts
- * before its post is written, so a start that fails leaves no job in the room.
- */
 const byLead = async ({ session, title, brief }: HelperBrief): Promise<Helper> => {
   const { key: by, seat, who } = TaskCaller.of(session);
   if (!HelperJob.splits(who) || !by) throw new Refusal("only Chief of Staff and a Project Lead have little ones", 2);
@@ -82,7 +78,6 @@ const NAMED: { [K in MessageAttachment["kind"]]: (one: Extract<MessageAttachment
 const nameOf = <K extends MessageAttachment["kind"]>(one: Extract<MessageAttachment, { kind: K }>): string =>
   NAMED[one.kind](one);
 
-// Its messages and files are all that was kept, so they are all the next one knows of the job.
 const handover = ({ helper, by: asker, text }: HelperAgain): string => {
   const whoOf = (by: string): string => {
     if (by === "YOU") return SidecarConfig.userAtStart();
@@ -99,7 +94,6 @@ const handover = ({ helper, by: asker, text }: HelperAgain): string => {
   ].join("\n\n");
 };
 
-/** Starts a new little one on a job whose last one went home. */
 const again = async (asked: HelperAgain): Promise<Helper> => {
   const { helper, by } = asked;
   const { project, room, title } = helper;

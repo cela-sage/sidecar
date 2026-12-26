@@ -69,7 +69,6 @@ const take = (seen: Scan, text: string): void => {
   }
 };
 
-// Through the last whole line of each chunk, and a line longer than the chunk doubles it until the line fits.
 const catchUp = async (seen: Scan, { path, size }: TranscriptRef): Promise<void> => {
   const file = await open(path, "r");
   try {
@@ -112,7 +111,6 @@ const sync = (ref: TranscriptRef): Scan => {
 
 const refsOf = (key: string): TranscriptRef[] => Moves.before(key).flatMap((one) => transcriptOf(one) ?? []);
 
-// A first read of every transcript takes seconds, so a poll answers with what is scanned so far and the next one has the rest.
 const of = (key: string): EndedShell[] =>
   refsOf(key).flatMap((ref) => {
     const { shells, doneAt } = sync(ref);

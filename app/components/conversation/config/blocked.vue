@@ -22,7 +22,6 @@ const whenOf = ({ at }: BlockedRow): string => {
   return When.isToday(at, now) ? When.clock(at) : When.day(at);
 };
 
-// A gone conversation, or one known by its key alone, names nothing, since a raw key tells the reader nothing.
 const whereOf = ({ key, isGone }: BlockedRow): string | undefined => {
   if (isGone) return undefined;
   const place = Org.placeOf(tree.value, key);

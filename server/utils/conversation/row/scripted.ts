@@ -23,7 +23,6 @@ type Row = z.infer<typeof Row>;
 export type ScriptedEntry = Record<string, unknown>;
 
 export interface Script {
-  /** The conversation of the agent in whose name it is. */
   key: string;
   text: string;
   ask?: MessageAsk;
@@ -81,7 +80,6 @@ const carry = ({ from, to }: Moved): void => {
 
 const entries = (key: string): ScriptedEntry[] => rowsOf(key).map(entryOf);
 
-/** Puts the messages of a stretch of a chat between the turns read from its transcript. */
 const into = (
   turns: ConversationTurn[],
   { key, from = 0, until = Number.POSITIVE_INFINITY }: ScriptedSpan,
@@ -106,5 +104,4 @@ const before = (key: string): string | undefined => {
   return said.length ? `This was said in this chat before you started. ${told(said)}` : undefined;
 };
 
-/** What Sidecar writes in an agent's chat in its name, for when it can't write itself. No transcript holds it. */
 export const Scripted = { before, carry, entries, into, move, told, write };

@@ -24,7 +24,6 @@ export interface RulesDraft {
 
 const SAVE_MS = 600;
 
-/** One level's rules as lines, saved as they change and read again when somebody else writes them. */
 export const useRules = ({ address, place }: UseRules): RulesDraft => {
   const { domain, project, team } = address;
   const { run: read } = useAction(api.rule.read);
@@ -91,7 +90,6 @@ export const useRules = ({ address, place }: UseRules): RulesDraft => {
     void saveSoon();
   };
 
-  /** Has the project's folders read again and these rules written anew from them. */
   const writeAgain = async (): Promise<void> => {
     isDrafting.value = true;
     try {

@@ -13,7 +13,6 @@ type Choices = z.infer<typeof Choices>;
 const choices = (): Choices[] =>
   [SettingsFile.managed, SettingsFile.user()].map((path) => Choices.parse(SettingsFile.read(path)));
 
-/** The channel Claude Code's own updates follow, an organization's choice before the user's. */
 const channel = (): string =>
   choices().find(({ autoUpdatesChannel }) => autoUpdatesChannel)?.autoUpdatesChannel ?? "latest";
 

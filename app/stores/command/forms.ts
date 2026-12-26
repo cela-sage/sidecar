@@ -5,7 +5,6 @@ import type { CommandRan } from "~/stores/command/list";
 
 type Form = (key: string | undefined) => Promise<CommandRan>;
 
-/** What opens inside the prompt that talks to a conversation. */
 export type PromptPanel = "context" | "mode" | "model" | "plus" | "review" | "status" | "usage";
 
 export interface PanelAsk {
@@ -25,7 +24,6 @@ const THEMES = new Set(["dark", "light"]);
 
 const exportName = (now: Date): string => `conversation-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.txt`;
 
-// Claude Code draws these only in a terminal, and Sidecar has its own form of each.
 export const $forms = defineStore(() => {
   const sidecar = $sidecar();
   const toasts = $toasts();
@@ -54,7 +52,6 @@ export const $forms = defineStore(() => {
     return "shown";
   };
 
-  // What the prompt itself opens stays where it was asked, so ⌘K leaves the chat behind it in place.
   const opening =
     (ask: (key: string) => void): Form =>
     async (key) => {

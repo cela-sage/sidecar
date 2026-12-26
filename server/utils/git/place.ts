@@ -5,13 +5,9 @@ import { Git } from "../../../lib/git.ts";
 
 export interface GitPlaceAt {
   root: string;
-  /** The checkout a worktree was cut from, and the checkout itself anywhere else. */
   base: string;
-  /** The git folder of this checkout alone, whose HEAD names the branch. */
   own: string;
-  /** The git folder that every checkout of the repository shares. */
   common: string;
-  /** Where the asked folder sits under the root, empty at the root and with its slash below it. */
   prefix: string;
   isWorktree: boolean;
   branch?: string;

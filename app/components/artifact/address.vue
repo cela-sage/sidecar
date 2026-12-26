@@ -47,7 +47,6 @@ const onSeekKey = (event: KeyboardEvent): void => {
   }
 };
 
-// The host reads quieter than the path, as the design draws it; the field under it carries the caret and the selection.
 const lead = computed(() =>
   isWeb.value
     ? (/^([a-z][a-z0-9+.-]*:\/\/)?[^/?#]*/i.exec(draft.value)?.[0] ?? "")
@@ -170,7 +169,6 @@ const track = (): void => {
   @apply inset-ring inset-ring-line-strong;
 }
 
-/* A narrow pane keeps the page's own keys, since the name beside them already says which site it is. */
 @container face (max-width: 36rem) {
   .island > .rule,
   .named-tip,
@@ -211,7 +209,6 @@ const track = (): void => {
   @apply min-w-0 truncate ink-text-small text-ink-secondary;
 }
 
-/* The typed address starts where the site's name did. */
 .edit {
   @apply m-0 flex min-w-0 flex-1 items-center gap-2 self-stretch pl-1;
 }
@@ -225,7 +222,6 @@ const track = (): void => {
   @apply ink-text-small-strong font-mono;
 }
 
-/* Its text is drawn by the mirror above it, so only the caret and the selection show from here. */
 .field {
   @apply absolute inset-0 size-full border-0 bg-transparent py-0 pr-1 pl-0 text-transparent caret-ink outline-none;
 }

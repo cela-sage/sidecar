@@ -1,30 +1,22 @@
 import type { Ref } from "vue";
 
-// Away from the window's top, so what is global has that row to itself.
 const TOP = 44;
 const SCALE = 0.92;
 const RADIUS = 16;
-/** What the sidebar keeps over the project's name once the row of Settings is gone from it. */
 const HEAD = 12;
 
 export interface StepBackOptions {
-  /** From 0, where the project fills the window, to 1. */
   back: () => number;
   project: () => HTMLElement;
 }
 
 export interface StepBack {
-  /** Where the project ends on the window once it stands back. */
   foot: ComputedRef<number>;
-  /** How high the window's bottom edge is, which the project leaves to the plan's limits, since they stay as they are. */
   low: Ref<number>;
-  /** How round its corners are once it stands back. */
   radius: number;
-  /** How wide it is once it stands back. */
   width: ComputedRef<number>;
 }
 
-/** The whole project gets smaller as one piece behind Chief of Staff, and leaves the window's own parts at their size. */
 export const useStepBack = ({ back, project }: StepBackOptions): StepBack => {
   const layout = $layout();
   const low = ref(0);

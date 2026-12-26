@@ -4,7 +4,6 @@ import type { HistoryEntry, TaskDecided, TaskStands } from "../types/workstream/
 import type { TaskState } from "../types/workstream/state.ts";
 import { request, route } from "./request.ts";
 
-/** An answer to what a workstream asks: one of its options, or words. */
 export type Decision = { option: number } | { text: string };
 
 export const workstream = {

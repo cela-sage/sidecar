@@ -2,15 +2,12 @@ import type { ChartSuggestion } from "~~/shared/utils/project";
 import type { DraftDomain } from "./draft";
 
 export interface FittingOptions {
-  /** There is room for another domain. */
   canAdd: boolean;
   domains: DraftDomain[];
-  /** The names the user took off the chart. */
   gone: string[];
   suggestions: ChartSuggestion[];
 }
 
-/** The domain that each name on the chart is under, a domain being under itself. */
 type Homes = Map<string, string>;
 
 const MOST = 2;
@@ -26,7 +23,6 @@ const homesOf = (domains: DraftDomain[]): Homes =>
 
 const isDomain = (homes: Homes, name: string): boolean => homes.get(name) === name;
 
-/** The chart once a change is made, or nothing when it has no room for it as it stands. */
 const after = (homes: Homes, change: ChartSuggestion["does"][number]): Homes | undefined => {
   const name = keyOf(change.name);
   if (change.kind === "add") {
@@ -39,7 +35,6 @@ const after = (homes: Homes, change: ChartSuggestion["does"][number]): Homes | u
   return new Map([...homes].map(([one, its]) => [one, one === name || its === name ? into : its]));
 };
 
-/** The first ones that still make sense on the chart, where what the user took off never comes back by itself. */
 const fitting = ({ canAdd, domains, gone, suggestions }: FittingOptions): ChartSuggestion[] => {
   const cut = new Set(gone.map(keyOf));
   const fits = ({ does }: ChartSuggestion): boolean => {

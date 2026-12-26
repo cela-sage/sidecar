@@ -59,7 +59,6 @@ export const useEditorFile = ({
   const read = (): Promise<FileContent | undefined> => readSource(slug()).catch(() => undefined);
 
   const failure = ref<string>();
-  // What failed in the editor says so on its line above the page, and the next try clears it.
   const fail = (message: string): false => {
     failure.value = message;
     return false;
@@ -106,7 +105,6 @@ export const useEditorFile = ({
 
   const autosave = useDebounceFn(() => void save(), SAVE_MS);
 
-  // An edit not yet saved takes the change from disk on its own write, which merges it.
   const refresh = async (): Promise<void> => {
     await saving;
     const got = await read();

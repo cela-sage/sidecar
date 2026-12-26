@@ -12,7 +12,6 @@ const WAIT_MS = 5000;
 const REASON = "Texting the user is what Sidecar gives its agents this tool for";
 const NOT_YOURS = "Only the conversation the user reads texts them, so report to it instead";
 
-// Beside a prompt typed at this terminal, whose reader sees the plain reply and no message, though they can write on from Sidecar.
 export const TYPED =
   "Typed in the terminal, where your plain reply is what they read, so answer there. A message without this line comes from Sidecar, so answer that one with `message`, in this turn too.";
 
@@ -37,7 +36,6 @@ async function refusalOf(
   return isTaken(said) ? said.refused : undefined;
 }
 
-/** Gives a conversation the tool its agent texts the user with, before its first turn. */
 export async function offerMessage($: EngineInterface): Promise<void> {
   await $.tool.register({
     name: MessageTool.NAME,
@@ -48,14 +46,12 @@ export async function offerMessage($: EngineInterface): Promise<void> {
   });
 }
 
-/** Whether the turn ends on a message, which leaves its closing words nothing to add. */
 export const endsOnMessage = (): boolean => {
   const isEnding = isJustSent;
   isJustSent = false;
   return isEnding;
 };
 
-/** Any other call is work, so words after it are news again. */
 export const workedOn = (tool: string): void => {
   if (tool !== MessageTool.ID) isJustSent = false;
 };

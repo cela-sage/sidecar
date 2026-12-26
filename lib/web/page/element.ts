@@ -42,7 +42,6 @@ const LOOK: Record<string, string> = {
   transform: "none",
 };
 
-// A shape inside an icon is drawn by the icon, so the icon is what the pointer means.
 export const elementAt = (target: unknown, wide = false): Element | undefined => {
   if (!hasClosest(target) || target.matches(OUTER)) return undefined;
   const el = target.closest("svg") ?? target;

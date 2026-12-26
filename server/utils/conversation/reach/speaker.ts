@@ -60,7 +60,6 @@ export type Piece =
   | { kind: "printed"; text: string }
   | { kind: "shell"; row: ShellPiece };
 
-// The Compacted note stands in for the terminal's hint.
 const COMPACTED_HINT = /^Compacted \(.+ to see full summary\)$/;
 const HOOK_RECEIPT = /^(\w+) \[.*\] (completed successfully|failed)(?:: (.*))?$/;
 
@@ -101,7 +100,6 @@ const ranOf = (body: string): Piece[] | undefined => {
   ];
 };
 
-// The harness indents every line of a report under its frame, which a subagent's hand-back opens with.
 const reportOf = (body: string): Piece | undefined => {
   const hit = HAND_BACK.exec(body);
   if (!hit) return undefined;

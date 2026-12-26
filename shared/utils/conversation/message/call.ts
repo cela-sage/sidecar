@@ -10,7 +10,6 @@ interface Said {
 const isInput = (input: unknown): input is Said & { attach?: unknown; react?: unknown } =>
   typeof input === "object" && !!input && !Array.isArray(input);
 
-/** The words of a message, with the question it asks as the card the user presses under them. */
 const textOf = ({ text, ask }: Said): string => {
   const words = typeof text === "string" ? text.trim() : "";
   const asked = MessageAsk.safeParse(ask).data;
@@ -21,8 +20,7 @@ const textOf = ({ text, ask }: Said): string => {
   return [words, `${opened}\n${question}${choices}\n::`].filter(Boolean).join("\n\n");
 };
 
-// An attachment the chat can't read drops alone, so the words it came with still arrive. A message that only reacts
-// holds nothing to draw, and still tells that the words after it are no answer.
+// An attachment the chat can't read drops alone, so the words it came with still arrive.
 const of = (tool: string, input: unknown): AgentMessage | undefined => {
   if (tool !== MessageTool.ID || !isInput(input)) return undefined;
   const text = textOf(input);

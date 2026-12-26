@@ -38,7 +38,6 @@ const carryDomain = ({ project, title, file }: Carrying): void => {
 const slugFor = ({ task }: TaskFile, title: string): string =>
   Workstreams.isDomain(task) ? `${task.project}-${Workstreams.slugOf(title)}` : Workstreams.slugOf(title);
 
-// A domain's or a team's slug names its file, channel, history, seats, rules and terms, so a rename moves every one.
 const carry = (file: TaskFile, title: string): TaskFile => {
   const { project } = file.task;
   const isDomain = Workstreams.isDomain(file.task);

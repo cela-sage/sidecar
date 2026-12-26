@@ -13,7 +13,6 @@ const reading =
   (...[src, , lexer]) =>
     read(src, lexer);
 
-/** What a block holds, which is an empty paragraph where nothing was written, so the caret has a place. */
 const blocksOf = ({ tokens = [] }: MarkdownToken, helpers: MarkdownParseHelpers): JSONContent[] => {
   const blocks = helpers.parseChildren(tokens);
   return blocks.length ? blocks : [helpers.createNode("paragraph")];

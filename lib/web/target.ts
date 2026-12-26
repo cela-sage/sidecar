@@ -2,7 +2,6 @@ const LOOPBACK_NAME = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$|\.localhost$/i;
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 const SEARCH = "https://www.google.com/search?q=";
 
-// A lone word is a search, as a browser reads it, unless it names this machine or carries a port, and a local name defaults to http.
 export const parseTarget = (raw: string): URL | undefined => {
   const typed = raw.trim();
   if (!typed || /\s/.test(typed)) return undefined;
@@ -23,7 +22,6 @@ export const isLocalPath = (raw: string): boolean => {
   return /^(file:|~(\/|$)|\/)/i.test(raw.trim());
 };
 
-/** Where typing it in an address bar goes: the address it names, or a search for it. */
 export const addressOf = (raw: string): URL | undefined => {
   const typed = raw.trim();
   return typed ? (parseTarget(typed) ?? new URL(`${SEARCH}${encodeURIComponent(typed)}`)) : undefined;

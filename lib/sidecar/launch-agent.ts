@@ -22,8 +22,7 @@ const domain = (): string => `gui/${process.getuid?.()}`;
 const service = (): string => `${domain()}/${LABEL}`;
 const launchctl = (...args: string[]): number => spawnSync("launchctl", args, { stdio: "ignore" }).status ?? 1;
 
-// launchd keeps the job running while the held file is absent, so a process launchd no longer answers can still stop and start it.
-// Login Items files the job under the app it names.
+// launchd keeps the job running while the held file is absent, so a process it no longer answers can still stop and start it.
 const plist = ({ program, root, env, log }: LaunchJob): string =>
   spawnSync("plutil", ["-convert", "xml1", "-o", "-", "-"], {
     encoding: "utf8",
@@ -39,7 +38,6 @@ const plist = ({ program, root, env, log }: LaunchJob): string =>
     }),
   }).stdout;
 
-/** Keeps the server down until the hold is released, through a stop or while a restart swaps the build. */
 const hold = (): void => {
   mkdirSync(Sidecar.home(), { recursive: true });
   writeFileSync(held(), "");

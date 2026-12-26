@@ -31,7 +31,6 @@ const says = computed(() => {
   @apply flex h-8 w-17 flex-none items-center rounded-full border-0 bg-surface-raised p-0 pl-1.25 transition-colors duration-quick ease-out hover:bg-line;
 }
 
-/* It has left for the middle of the window, and comes back into the same place. */
 .call[data-out="true"] {
   @apply invisible;
 }

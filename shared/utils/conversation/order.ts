@@ -1,7 +1,5 @@
 import type { LiveSession } from "../../types/conversation/status.ts";
 
-// Alive first because the design shows only those as tabs; then the conversations `claude agents`
-// owns, because the desk opens on those; the rest is history, newest first.
 export const sessionOrder = (a: LiveSession, b: LiveSession): number => {
   if (a.presence !== b.presence) return a.presence === "online" ? -1 : 1;
   if (!!a.archived !== !!b.archived) return a.archived ? 1 : -1;
@@ -16,7 +14,6 @@ const isSame = (a: LiveSession, b: LiveSession): boolean => a === b || JSON.stri
 export interface SettleOptions {
   current: LiveSession[];
   next: LiveSession[];
-  /** The keys that moved to another one or were removed. */
   left: ReadonlySet<string>;
 }
 
@@ -36,7 +33,6 @@ export interface MergeOptions extends SettleOptions {
   asked: string[];
 }
 
-/** Puts the rows that were asked for in the list, where one the server no longer has went offline. */
 export const mergeAsked = ({ asked, current, next, left }: MergeOptions): LiveSession[] => {
   const kept = current.map((one) => (asked.includes(one.key) ? gone(one) : one));
   const merged = new Map([...kept, ...next].map((one) => [one.key, one]));

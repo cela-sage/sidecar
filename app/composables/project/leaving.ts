@@ -6,14 +6,12 @@ import type { LeaveColumn, LeaveLead, LeaveSeat } from "~/utils/project";
 import type { OrgConversation, OrgProject } from "~/utils/org/seat";
 
 export interface ProjectLeavingOptions {
-  /** Holds the picture of the sidebar that slides out. */
   aside: TemplateRef<HTMLElement>;
   panel: TemplateRef<HTMLElement>;
 }
 
 export interface ProjectLeaving {
   film: (root: HTMLElement) => Film;
-  /** The last screen stands, so the user can press on. */
   isStanding: Readonly<Ref<boolean>>;
 }
 
@@ -44,7 +42,6 @@ const leadSeat = (): LeaveSeat | undefined => {
 
 const whoLeads = ({ lead }: Project): Who => projectLeadFace(lead);
 
-// A row that is folded away jumps out of the row that holds it.
 const columnsOf = (group: OrgProject, home: LeaveSeat): LeaveColumn[] => {
   const list = one(document, TREE);
   const rowOf = (slug = ""): HTMLElement | undefined => list && one(list, `[data-id="${CSS.escape(slug)}"] .lead`);
@@ -65,7 +62,6 @@ const columnsOf = (group: OrgProject, home: LeaveSeat): LeaveColumn[] => {
   return [...domains, loose].filter(({ people }) => people.length);
 };
 
-/** The sidebar slides out as the project's people jump out of it, and the next project's slides in once the user presses on. */
 export const useProjectLeaving = ({ aside, panel }: ProjectLeavingOptions): ProjectLeaving => {
   const leaving = $leaving();
   const front = $frontProject();
@@ -84,7 +80,6 @@ export const useProjectLeaving = ({ aside, panel }: ProjectLeavingOptions): Proj
   let next: (LeaveLead & { face: HTMLElement }) | undefined;
   let runs: Animation[] = [];
 
-  // Where the chat stands in the window, as a clip of the panel, and how far the sidebar is from there to the edge.
   const chatOf = (): { clip: string; left: number } | undefined => {
     const panes = one(document, PANES);
     if (!panes || !panel.value) return undefined;
@@ -94,7 +89,6 @@ export const useProjectLeaving = ({ aside, panel }: ProjectLeavingOptions): Proj
     return { clip: `inset(0 ${right}px ${bottom}px ${left}px round 0 0 0 ${MOVE.corner}px)`, left };
   };
 
-  // The panel starts as the chat's own surface, so what is seen is the chat growing over the window.
   const makeRoom = (): void => {
     const chat = chatOf();
     if (!panel.value || !chat) return;
@@ -166,7 +160,6 @@ export const useProjectLeaving = ({ aside, panel }: ProjectLeavingOptions): Proj
     });
   };
 
-  // The first run stands on the same empty ground, so it opens under the last screen once its words are gone.
   const toFirstRun = async (): Promise<void> => {
     await delay(CLEARED_MS);
     flow.isFirst = true;

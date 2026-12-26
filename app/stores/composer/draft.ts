@@ -4,7 +4,6 @@ import type { Draft, PromptBlock, PromptNote, PromptRemark } from "~/utils/compo
 
 export interface DraftAttach {
   id?: string;
-  /** The chat it goes to, which is the one in front where nothing names another. */
   key?: string;
   label: string;
   note?: PromptNote;
@@ -25,7 +24,6 @@ export interface DraftReply extends Pick<PromptRemark, "message" | "quote" | "so
   key: string;
 }
 
-/** What is written to each conversation and not sent yet, with the line under it that says what did not work. `hearer` is who hears what is typed now, where that is not the chat in front: Chief of Staff once called, or `below` it the project's lead in a place with no chat. */
 export const $draft = defineStore(() => {
   const sidecar = $sidecar();
   const chief = $chief();
@@ -80,7 +78,6 @@ export const $draft = defineStore(() => {
     focus();
   };
 
-  // A piece that is there already changes where it stands.
   const place = (at: string, block: PromptBlock): void => {
     const draft = of(at);
     draft.blocks = draft.blocks.some((one) => one.id === block.id)
@@ -113,7 +110,6 @@ export const $draft = defineStore(() => {
     draft.files = draft.files.filter((one) => one.path !== id);
   };
 
-  /** Puts what was sent back in front of what is written since. */
   const putBack = (at: string, went: Draft[]): void => {
     const now = of(at);
     const all = [...went, now];
@@ -141,7 +137,6 @@ export const $draft = defineStore(() => {
     endAsked.value += 1;
   };
 
-  /** Takes what went out of the draft, and leaves what was written while it was on its way. */
   const clear = (at: string, went: Draft): void => {
     drafts.value = { ...drafts.value, [at]: PromptDrafts.leftAfter(of(at), went) };
   };

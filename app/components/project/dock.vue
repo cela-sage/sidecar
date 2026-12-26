@@ -11,7 +11,6 @@ const { scene, status } = $setup();
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 
 const offered = computed(() => (ask.isBusy || flow.filming ? [] : replies.list));
-// What was on offer is still there while the prompt folds over it.
 const shown = ref<Reply[]>([]);
 watch(offered, (now) => (shown.value = now.length ? now : shown.value), { immediate: true });
 
@@ -163,7 +162,6 @@ defineExpose({ answerFirst });
   }
 }
 
-/* The window's own prompt stands under this one, and takes over from it. */
 .over[data-phase="opening"] .foot {
   @apply invisible;
 }

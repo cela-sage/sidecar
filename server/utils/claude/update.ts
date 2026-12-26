@@ -76,17 +76,14 @@ const run = (isAsked = true): ClaudeState => {
   return state;
 };
 
-// One that did not go in waits for the user's press, and is tried again here each time all the same.
 const check = async (): Promise<ClaudeState> => {
   const state = await look();
   const isDue = !!ClaudeVersion.pending(state) && !state.isUpdating && ClaudePolicy.isAutomatic();
   return isDue ? run(false) : state;
 };
 
-/** How far the update that runs has come. */
 const download = async (): Promise<Download | undefined> => (read().isUpdating ? reading?.() : undefined);
 
-/** Looks at once when another program put a version in, which Claude Code does by itself. */
 const notice = async (): Promise<void> => {
   const at = ClaudeInstalls.changedAt();
   if (!at || at === noticedAt) return;
@@ -106,7 +103,6 @@ const prove = (): void => {
   change({ isNew: false });
 };
 
-/** The newer version that waits on the user, since Sidecar puts in the others by itself. */
 const pending = (): ClaudePending[] => {
   const { installed } = read();
   const to = ClaudeVersion.asked(read());

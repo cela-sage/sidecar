@@ -3,12 +3,10 @@ import type { DeliveryRefusal } from "./conversation/status.ts";
 import type { UpdateStepKind } from "./update.ts";
 import type { Role } from "./workstream/state.ts";
 
-/** Which part of Sidecar saw it. */
 export type LogSource = "app" | "mod" | "server" | "window";
 
 const Name = z.string().regex(/^[A-Za-z][\w.-]{0,60}$/);
 
-/** A place in the built window, which the server turns into one in Sidecar's code. */
 export const LogFrame = z.object({
   column: z.number().int().nonnegative(),
   file: z.string().regex(/^[\w-]+\.js$/),
@@ -20,7 +18,7 @@ const Ask = z.string().regex(/^[A-Z]+ \/api(\/[\w:.*-]+)+$/);
 const Frames = z.array(LogFrame).max(40);
 const Link = z.object({ kind: z.literal("connection"), what: z.literal("events"), did: z.enum(["down", "up"]) });
 
-/** What the window tells. An error's own words stay out, since they can quote a message or a file. */
+/** An error's own words stay out, since they can quote a message or a file. */
 export const WindowFact = z.discriminatedUnion("kind", [
   Link,
   z.object({ kind: z.literal("error"), name: Name.optional(), frames: Frames }),
@@ -37,7 +35,6 @@ export type WindowFact = z.infer<typeof WindowFact>;
 export const WindowEntry = z.object({ at: z.iso.datetime(), fact: WindowFact });
 export type WindowEntry = z.infer<typeof WindowEntry>;
 
-/** Where in Sidecar's code, as `server/utils/git/exec.ts:52`, with the calls that led there. */
 export interface LogPlace {
   place?: string;
   trail?: string[];
@@ -56,12 +53,10 @@ export interface SetupFact {
 
 export interface ErrorFact extends LogPlace {
   kind: "error" | "note";
-  /** Where Sidecar caught it, when that is another place than where it was thrown. */
   caught?: string;
   code?: string;
   key?: string;
   name?: string;
-  /** The sentence Sidecar gave, only when its code holds that very sentence, so nothing was filled into it. */
   says?: string;
 }
 
@@ -74,7 +69,6 @@ export interface RefusedFact extends LogPlace {
   status?: number;
 }
 
-/** A command, a process of the app or a hook of the mod that ended badly. */
 export interface FailedFact {
   kind: "failed";
   code?: string;
@@ -112,7 +106,6 @@ export type AgentDid =
 export interface AgentFact {
   kind: "agent";
   by?: "agent" | "you";
-  /** How full its context is, in percent. */
   context?: number;
   did: AgentDid;
   effort?: string;
@@ -121,9 +114,7 @@ export interface AgentFact {
   ms?: number;
   project?: string;
   role?: Role;
-  /** What Claude Code's job says once its process is gone. */
   state?: string;
-  /** The key it had before. */
   was?: string;
 }
 
@@ -138,13 +129,11 @@ export interface ConnectionFact {
 export interface LeftoverFact {
   kind: "leftover";
   count?: number;
-  /** A code for the folder, the same one each time. */
   folder?: string;
   key?: string;
   what: "conversation" | "script" | "worktree";
 }
 
-/** How far the Mac app got on the way to its next version. */
 export interface UpdateFact {
   kind: "update";
   did: UpdateStepKind;
@@ -166,6 +155,5 @@ export type LogFact =
 export type LogEntry = LogFact & {
   at: string;
   from: LogSource;
-  /** How many more times it came in the minute after. */
   times?: number;
 };

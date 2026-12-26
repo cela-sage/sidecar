@@ -1,7 +1,6 @@
 import { highlightText } from "@speed-highlight/core";
 import type { ShjLanguage } from "@speed-highlight/core/detect";
 
-// Fence tags and file extensions that don't match speed-highlight's own language ids.
 const ALIASES: Record<string, ShjLanguage> = {
   javascript: "js",
   jsx: "js",

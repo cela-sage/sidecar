@@ -31,10 +31,8 @@ export type MessageAttachment = z.infer<typeof MessageAttachment>;
 
 const Line = z.string().trim().min(1);
 
-/** What names a card, so a press on it is known for what was asked. */
 export const CardId = z.string().regex(/^[a-z0-9]{4,8}$/);
 
-/** A question whose answer is one of a few, which the user presses. It has no words of its own where the answers say it. */
 export const MessageAsk = z.object({
   id: CardId.optional(),
   question: Line.optional(),
@@ -42,12 +40,10 @@ export const MessageAsk = z.object({
 });
 export type MessageAsk = z.infer<typeof MessageAsk>;
 
-/** What Sidecar made of a message, with what the agent has to change where it took nothing of it. */
 export interface MessageTaken {
   refused?: string;
 }
 
-/** What an agent sends the user on purpose, apart from the words it works with. */
 export interface AgentMessage {
   text: string;
   attached: MessageAttachment[];

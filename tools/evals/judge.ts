@@ -52,7 +52,6 @@ const promptOf = ({ moment, texted, claims }: Reading): string => {
     .join("\n\n");
 };
 
-/** Reads the texts with another model than the one that wrote them, one verdict per claim. */
 export const judge = async (moment: Moment, texted: Texted[]): Promise<Check[]> => {
   if (!moment.wants.length || !texted.length) return [];
   const claims = [...moment.wants, ...EVERY];

@@ -74,5 +74,4 @@ const landing = (facts: GitWorktreeFacts): GitMove[] => [...(facts.remote ? [toO
 
 const skipped = (one: GitMove): GitMove => ({ ...one, call: undefined, step: { ...one.step, mark: "skip" } });
 
-/** The steps that take commits to origin and into the base checkout. */
 export const Moves = { landing, push, skipped, toBase, toOrigin };

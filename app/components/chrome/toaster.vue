@@ -16,7 +16,6 @@ const queued = computed(() => toasts.list.length - 1);
 const { height, width } = useWindowSize();
 const place = ref<CSSProperties>({});
 
-// Over the prompt in use, which is where the eyes are, and at the foot of a screen that has none.
 const settle = (): void => {
   const docks = [...document.querySelectorAll('[data-region="composer-dock"]')].filter(
     (one) => one.getClientRects().length && !one.closest("[inert]"),

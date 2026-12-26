@@ -36,7 +36,6 @@ interface Speaking {
   nobody: string;
 }
 
-// An ask names its speaker by title, and that conversation's seat says the role.
 const speaker = ({ title, nobody }: Speaking): { badge: string; name: string } => {
   const session = title ? sidecar.sessions.find((one) => one.name === title) : undefined;
   return { badge: session?.seat?.role ?? "IC", name: session?.agent?.name ?? title ?? nobody };

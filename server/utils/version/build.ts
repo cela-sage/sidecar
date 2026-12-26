@@ -131,7 +131,7 @@ const rowsOf = (lines: string[]): Row[] =>
     return file ? [{ added: Number(added) || 0, removed: Number(removed) || 0, file }] : [];
   });
 
-// One `git log --numstat` beats a diff per version. A commit that is no turn's has turn 0, and a store with no commit yet has no versions.
+// One `git log --numstat` beats a diff per version, and a commit that is no turn's has turn 0.
 const commitsOf = (tree: string): Commit[] => {
   if (!Git.holdsSync(tree, "rev-parse", "--verify", "-q", "HEAD")) return [];
   const log = Git.readSync(tree, "log", "--reverse", "--numstat", "--format=%x00%H %s", "--no-renames");
@@ -192,7 +192,6 @@ const filesOf = ({ key, who, plan, marks }: Hydrating): Record<string, IndexedFi
   return files;
 };
 
-/** Brings a conversation's store up to its transcript, writing the last turn it held again, which may have been open. */
 export const buildStore = (key: string): StoreIndex => {
   const ref = transcriptOf(key);
   if (!ref) return { key, id: "", size: 0, turns: 0, bytes: 0, files: {} };

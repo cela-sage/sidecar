@@ -22,7 +22,6 @@ export const $offline = defineStore(() => {
     await load();
   };
 
-  // Each press hands its failure back as a sentence, for the card that holds the button to show.
   const press = (named: string, key: string): Promise<string | undefined> =>
     failureOf(
       async () => {

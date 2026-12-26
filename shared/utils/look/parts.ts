@@ -1,7 +1,6 @@
 import type { LookEyes, LookHead, LookShape } from "../../types/look.ts";
 import type { Role } from "../../types/workstream/state.ts";
 
-/** Eyes that look alike stand apart here, since a picker offers the ones that follow an agent's own. */
 const EYES = [
   "half",
   "one",
@@ -30,7 +29,6 @@ const SHAPES = [
   "shield",
 ] as const satisfies readonly LookShape[];
 
-/** The plain heads a lead has where its drawing brings none. The ones that look alike stand apart here, since a taken one gives way to the next. */
 const HEADS = [
   "nut",
   "flower",
@@ -64,7 +62,6 @@ const isLead = (role?: Role): boolean => !!role && LEADS.includes(role);
 
 const isHead = (shape: LookShape): shape is LookHead => HEADS.some((one) => one === shape);
 
-/** The heads nobody holds, from the wanted one on, or all of them once every one is held. */
 const headsFrom = (wanted: LookShape, taken: ReadonlySet<LookShape>): readonly LookHead[] => {
   const at = isHead(wanted) ? HEADS.indexOf(wanted) : 0;
   const all = [...HEADS.slice(at), ...HEADS.slice(0, at)];

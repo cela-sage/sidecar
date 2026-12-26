@@ -32,7 +32,6 @@ const Words = z.object({
   isRaised: z.boolean().optional(),
 }) satisfies z.ZodType<OwedWords>;
 const Held = z.object({ words: z.array(Words), asks: z.number() });
-// An agent that still says nothing after this many asks is stuck, and its last words stand as the answer.
 const ASKS_MAX = 3;
 const TEXTED = Buffer.from(`"name":"${MessageTool.ID}"`);
 const TEXTED_BYTES = 4 * 1024 * 1024;
@@ -54,7 +53,6 @@ const placeOf = (note: string): Place | undefined => {
   return place && { ...place, command: answer.command };
 };
 
-// A little one's emoji goes to its thread, where its words go too.
 const hasReacted = (key: string, since: number): boolean => {
   const helper = HelperStore.byKey(key);
   if (helper) return SPOKE_IN.channel({ at: since, key, slug: helper.room });
@@ -80,7 +78,6 @@ const askHere = (): string =>
 const askRaised = (): string =>
   `Sidecar told you of something ${SidecarConfig.userAtStart()} has to hear about, and they have had no message from you since. Before you end this turn, text them with the \`message\` tool.`;
 
-// Whether a reaction gets anything back is its agent's choice.
 const askOf = (key: string, { at, isNote, isRaised, text }: OwedWords): string | undefined => {
   if (isRaised) return askRaised();
   if (!isNote && QuoteReactions.isAlone(text)) return undefined;
@@ -106,21 +103,17 @@ const hasTexted = (key: string, since: number): boolean => {
 const heldOf = (key: string): z.infer<typeof Held> =>
   Documents.get({ kind: KIND, key, schema: Held }) ?? { words: [], asks: 0 };
 
-/** Something the user wrote, or has to hear about, reached the agent's turn. */
 const owe = (key: string, said: OwedWords): void =>
   Documents.put({ kind: KIND, key, value: { words: [...heldOf(key).words, said], asks: 0 } });
 
-/** They have heard back in this chat, wherever they wrote. */
 const settle = (key: string): void => void Documents.drop(KIND, key);
 
-/** The turn is over, and what reached the next one since is still owed. */
 const ended = (key: string, at: number): void => {
   const words = heldOf(key).words.filter((one) => one.at > at);
   if (words.length) Documents.put({ kind: KIND, key, value: { words, asks: 0 } });
   else settle(key);
 };
 
-/** What to ask an agent before its turn may end, or nothing once the user has heard back. */
 const ask = (key: string): string | undefined => {
   const { words, asks } = heldOf(key);
   if (!words[0] || asks >= ASKS_MAX || hasTexted(key, words[0].at)) return undefined;

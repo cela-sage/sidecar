@@ -18,7 +18,6 @@ export interface DocumentGetOptions<T> {
 
 const written = new EventEmitter<{ written: [string] }>().setMaxListeners(0);
 
-/** Says when a document of these kinds is written or dropped, and hands back its stop. */
 const follow = (kinds: string[], heard: () => void): (() => void) => {
   const onWritten = (kind: string): void => {
     if (kinds.includes(kind)) heard();
@@ -112,7 +111,6 @@ export interface KeptOptions<T> {
   schema: z.ZodType<T>;
 }
 
-// Read once and written through, so a cache in memory keeps what it learned across a restart.
 const kept = <T>({ kind, schema }: KeptOptions<T>): KeptMap<T> => {
   let held: Map<string, T> | undefined;
   const loaded = (): Map<string, T> => (held ??= new Map(all(kind, schema).map(({ key, value }) => [key, value])));

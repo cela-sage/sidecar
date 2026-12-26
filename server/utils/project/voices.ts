@@ -15,7 +15,6 @@ const Asked = z.object({
   gone: ProjectProposals.Gone,
   summary: z.string().default(""),
   proposal: z.string().optional(),
-  /** What the user asked these leads to sound like, with what each one texts now and in which voice. */
   change: z.object({ told: z.string().trim().min(1).max(1200), now: z.record(z.string(), Now) }).optional(),
 });
 

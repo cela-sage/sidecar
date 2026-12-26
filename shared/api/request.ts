@@ -14,14 +14,12 @@ const AGAIN = { retry: 1, retryStatusCodes: [401] };
 
 let server = ofetch;
 
-/** Says how a program reaches the server and hears its refusals, before its first call. */
 export const connect = (by: FetchOptions): void => {
   server = ofetch.create(by);
 };
 
 const sent = (options: RequestOptions): RequestOptions => ({ ...(options.method ? AGAIN : {}), ...options });
 
-/** The one way to Sidecar's server. */
 export const request = <T>(path: string, options: RequestOptions = {}): Promise<T> => server<T>(path, sent(options));
 
 export const text = (path: string, options: RequestOptions = {}): Promise<string> =>
@@ -29,7 +27,6 @@ export const text = (path: string, options: RequestOptions = {}): Promise<string
 
 export const bytes = (path: string): Promise<ArrayBuffer> => server(path, { responseType: "arrayBuffer" });
 
-/** The status a page answers with, a refusal included. */
 export const statusOf = async (path: string): Promise<number> =>
   (await server.raw(path, { ignoreResponseError: true, responseType: "stream" })).status;
 
@@ -40,7 +37,6 @@ export interface Streaming<Asked extends object> {
   signal: AbortSignal;
 }
 
-/** What the server writes line by line while a model answers. */
 export const lines = (path: string, { asked, signal }: Streaming<object>): Promise<Lines> =>
   server(path, { ...sent({ body: asked, method: "POST", signal }), responseType: "stream" });
 

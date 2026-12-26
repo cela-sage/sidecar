@@ -40,7 +40,6 @@ const pressAction = (row: GitPopRow): void => {
 };
 
 onMounted(() => box.value?.querySelector<HTMLInputElement>(".ink-menu__input")?.focus());
-// The side menu opens beside the row the keys reached, which is the one the store marks.
 watch(
   () => branches.menuFor,
   () => void nextTick(() => (menuRow.value = box.value?.querySelector<HTMLElement>('[data-on="true"]') ?? undefined)),
@@ -65,7 +64,6 @@ useShortcuts(
   { when: () => branches.isOpen },
 );
 
-// Escape steps back out of the side menu, the name field or a compare first, and Ink closes the popover once nothing is left.
 const onEscape = (event: KeyboardEvent): void => {
   if (!branches.menuFor && !branches.field && !branches.compareFrom) return;
   event.stopPropagation();

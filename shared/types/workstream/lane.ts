@@ -45,7 +45,6 @@ export interface DomainsListed {
 export interface LaneAsked extends LaneFiled {
   n: string;
   decisions: HistoryEntry[];
-  /** Sidecar handed it to the Project Lead. */
   isPassedOn?: boolean;
 }
 
@@ -66,7 +65,6 @@ export interface LaneRaised extends LaneFiled {
 }
 
 export interface LaneJudged extends LaneFiled {
-  /** Sidecar handed it to the Project Lead. */
   isPassedOn?: boolean;
   settled?: LaneDecided;
 }

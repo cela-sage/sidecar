@@ -33,7 +33,6 @@ watch(
   { immediate: true },
 );
 
-// A reading stops where Claude Code went away or was signed out, which is asked for before the folders.
 watch(
   () => proposal.phase,
   async (phase) => {
@@ -43,7 +42,6 @@ watch(
   },
 );
 
-// Everyone is up, so Chief of Staff hands over to the Project Lead before the window takes the stage's place.
 const isLive = computed(() => flow.step === "running" && creation.isUp && !flow.filming);
 const HAND_OVER: Partial<Record<LeadPlace, { ms: number; run: () => void }>> = {
   away: { ms: 900, run: () => (creation.place = "named") },

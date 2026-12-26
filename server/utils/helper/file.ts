@@ -10,7 +10,6 @@ const isLasting = (path: string): boolean =>
     isInside(folder, path),
   );
 
-// Its own folders go when it goes home, so a file it sends from one is copied beside the room's other files.
 const keep = async (helper: Helper, one: MessageAttachment): Promise<MessageAttachment> => {
   if (one.kind !== "file" || isLasting(one.path)) return one;
   const { path } = await Uploads.copyTo({ slug: helper.room, source: one.path });

@@ -30,7 +30,6 @@ interface SendOptions {
   slug?: string;
   from?: string;
   isRelay?: boolean;
-  /** Sidecar noticed something, and the agent is the one who tells the user. */
   isRaised?: boolean;
   fromPlugin?: string;
   isMarked?: boolean;
@@ -60,7 +59,6 @@ const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Pr
   return isHeard();
 };
 
-/** Sends words to a running conversation, through the socket its process holds open. */
 export const sendTo = async (entry: RegistryEntry, words: Words): Promise<Delivery> => {
   const token = readTextSafe(keyFileOf(entry.pid))?.trim();
   if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
@@ -104,7 +102,6 @@ export const deliver = async (options: DeliverOptions): Promise<Delivery> => {
 const recipientOf = (socketPath: string): RegistryEntry | undefined =>
   liveEntries().find((one) => one.messagingSocketPath === socketPath);
 
-// The mod takes a control itself, so only words for Claude get a verdict back.
 const isControl = (text: string): boolean => {
   const value = Json.of(text);
   return isObject(value) && "do" in value && typeof value.do === "string";

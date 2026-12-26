@@ -2,7 +2,6 @@ import { ICONS, type IconName, type IconPath } from "@cela/design";
 import { FaceIcon } from "~~/shared/utils/project";
 
 export interface NameIconOptions {
-  /** A stored emoji, read as a hint to Ink's icon of the same meaning. A project keeps its emoji in icon. */
   emoji?: string;
   icon?: string;
   name: string;
@@ -10,7 +9,6 @@ export interface NameIconOptions {
 
 const FALLBACK: IconName = "layers";
 
-// An emoji the user chose says what the place is, so it picks Ink's icon of that meaning where Ink draws one.
 const BY_EMOJI: [string[], IconName][] = [
   [["💞", "❤", "💕", "💖", "💗", "💓", "💘", "💝", "🩷", "♥"], "heart"],
   [["⚙", "🛠", "🔧", "🔨", "🪛"], "wrench"],
@@ -46,7 +44,6 @@ const BY_EMOJI: [string[], IconName][] = [
   [["📦"], "archive"],
 ];
 
-// A function's usual words pick its icon, the way a company names its departments.
 const BY_WORDS: [RegExp, IconName][] = [
   [/\b(ai|agents?|ml|models?)\b/, "spark"],
   [/\b(engineering|infra|infrastructure|platform|devs?|developers?|development|code|backend|frontend)\b/, "code"],
@@ -76,7 +73,6 @@ const of = (name: string): IconName => {
   return BY_WORDS.find(([pattern]) => pattern.test(words))?.[1] ?? FALLBACK;
 };
 
-// The user's pick when Ink has it or it was drawn for them, else the stored emoji's meaning, else the default the name picks.
 const pick = ({ emoji, icon, name }: NameIconOptions): IconName | IconPath => {
   if (icon && (isIcon(icon) || FaceIcon.isDrawn(icon))) return icon;
   const hint = emoji || icon;

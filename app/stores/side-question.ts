@@ -12,7 +12,6 @@ export interface SideQuestionPlaceOptions {
   place: string;
 }
 
-// Memory only, like /btw, and a fetch outlives the card that started it, so an answer waits for you to come back.
 export const $sideQuestion = defineStore(() => {
   const threads = ref<SideThread[]>([]);
   const inFlight = new Map<string, AbortController>();
@@ -83,7 +82,6 @@ export const $sideQuestion = defineStore(() => {
     push(thread, failed.question);
   };
 
-  // The question goes back into the field, the way a cancelled Ask Claude does.
   const stop = (id: string): void => {
     const thread = find(id);
     const abort = inFlight.get(id);
@@ -125,7 +123,6 @@ export const $sideQuestion = defineStore(() => {
     }
   };
 
-  // Open threads survive leaving the place, so a slow answer is there when you come back; settled ones go.
   const leave = ({ key, surface, place }: SideQuestionPlaceOptions): void => {
     const settled = new Set(at({ key, surface, place }).filter((one) => one.status !== "open"));
     if (settled.size) threads.value = threads.value.filter((one) => !settled.has(one));

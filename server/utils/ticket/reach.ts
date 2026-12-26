@@ -19,7 +19,6 @@ const namedIn = (text: string, sessions: LiveSession[]): LiveSession[] => {
   return sessions.filter((one) => keys.includes(one.key));
 };
 
-// A quote is read as one only where it opens its line.
 const noteOf = ({ slug, title }: TaskFile, text: string): string =>
   ChannelNote.format({
     words: `${SidecarConfig.userAtStart()} on the ticket ![${title}] (${slug}):${QuoteNotes.parse(text).notes.length ? "\n\n" : " "}${text}`,
@@ -29,7 +28,6 @@ const noteOf = ({ slug, title }: TaskFile, text: string): string =>
     ],
   });
 
-/** Takes what the user said on a ticket to whoever they named, or else to its owner, with the reactions nobody has read yet, and hands back who did not hear it. */
 const tell = async (file: TaskFile, text: string): Promise<string[]> => {
   const key = TicketKey.keyOf(file.slug);
   const sessions = liveSessions({ scope: "seated" });
@@ -49,7 +47,6 @@ const tell = async (file: TaskFile, text: string): Promise<string[]> => {
   return told.flatMap(({ name, sent }) => (sent.delivered ? [] : [name]));
 };
 
-// It asks for no answer on the ticket, so it goes as a reaction in the owner's own chat does.
 const tellReactions = async (file: TaskFile): Promise<void> => {
   const key = TicketKey.keyOf(file.slug);
   const owner = TicketOwner.of(file.task, liveSessions({ scope: "seated" }));
@@ -64,7 +61,6 @@ const tellReactions = async (file: TaskFile): Promise<void> => {
   else Reactions.dropped(key, { ...owed, why: DELIVERY_WHY[sent.reason] });
 };
 
-/** The user's reaction reaches the ticket's owner by itself, and while the ticket is a draft its assistant reads it with their next words. */
 const reacted = (file: TaskFile): void => {
   if (file.task.state === "backlog") return;
   Reactions.settled(TicketKey.keyOf(file.slug), () => tellReactions(file));

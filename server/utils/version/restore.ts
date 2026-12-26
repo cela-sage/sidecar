@@ -9,7 +9,6 @@ import { VersionStore } from "./store.ts";
 
 type Standing = { turn: number; content: string } | { reason: string };
 
-// Every turn before a file's first version stands on its baseline, so "before turn 1" is restorable.
 const standing = ({ index, path, turn }: VersionAsk): Standing => {
   const entry = index.files[path];
   const first = entry?.versions[0];
@@ -49,7 +48,6 @@ const heldTurn = ({ index, path }: Omit<VersionAsk, "turn">): number | undefined
   }
 };
 
-/** Writes a file back as it stood after a turn, but never over work the conversation did not write, unless forced. */
 export const restoreVersion = ({ index, path, turn, force }: VersionAsk & { force: boolean }): RestoreResult => {
   const refuse = (reason: string, forceable = false): RestoreResult => ({
     path,

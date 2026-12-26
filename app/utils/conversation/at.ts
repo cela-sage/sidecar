@@ -1,12 +1,10 @@
 import type { ConversationBlock } from "./blocks.ts";
 
-/** When a block was said, where it carries a time. */
 export const atOf = (block: ConversationBlock): number | undefined => {
   if ("turn" in block) return block.turn.at;
   return "at" in block ? block.at : undefined;
 };
 
-/** Where what happened at a time goes. What a turn did stands on one line at its end, so it goes above that line. */
 export const placeOf = (blocks: ConversationBlock[], at: number): number => {
   const next = blocks.findIndex((block) => (atOf(block) ?? 0) > at);
   let place = next < 0 ? blocks.length : next;

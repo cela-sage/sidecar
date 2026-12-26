@@ -33,7 +33,6 @@ export const $proposal = defineStore(() => {
     editor.adoptFace(face);
   };
 
-  /** The project's own picture can be found after the chart is up. */
   const takePicture = ({ face }: ProjectProposal): void => {
     if (face?.image && face.image !== editor.draft.proposed.image) editor.adoptFace(face);
   };
@@ -56,7 +55,6 @@ export const $proposal = defineStore(() => {
     failure.value = failReason(error) ?? "Sidecar did not start reading.";
   };
 
-  /** Reads what is not read yet. A proposal the server no longer holds starts over. */
   const read = async (): Promise<void> => {
     const { folders, proposalId: id } = editor.draft;
     made.value = undefined;

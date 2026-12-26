@@ -17,7 +17,6 @@ export const MARK_LABEL: Record<Mark, string> = {
   archived: "Archived",
 };
 
-// An agent's state draws Ink's own mark. Not started, offline, archived and a finished receipt are not states.
 const STATE: Partial<Record<Mark, Agent.Mark>> = {
   raised: "needs",
   needs: "needs",

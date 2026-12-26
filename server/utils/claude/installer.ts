@@ -46,7 +46,6 @@ const failureOf = ({ code, killed, stderr, stdout }: z.output<typeof Failed>): s
   return clip(lines.slice(-KEPT_LINES).join(" "), KEPT_CHARS) || `Claude Code's installer stopped with ${code}`;
 };
 
-/** Runs Anthropic's own installer, and throws why it did not install. */
 const run = async (): Promise<void> => {
   read = undefined;
   const input = await script();
@@ -59,7 +58,6 @@ const run = async (): Promise<void> => {
   if (!Host.installed()) throw new Refusal("Claude Code's installer finished, but left nothing on this Mac");
 };
 
-/** What the installer that runs has downloaded so far. */
 const download = async (): Promise<Download | undefined> => read?.();
 
 export const ClaudeInstaller = { download, run };

@@ -71,7 +71,6 @@ const ensure = (key: string): void => {
   hold(key, drafting);
 };
 
-// With no personality and none in flight it starts one, which is how a failed or missing draft reaches the next session.
 const awaitOf = async (given: string, ms: number): Promise<string | undefined> => {
   const key = Moves.latest(given);
   if (!held.has(key) && !People.of(key)?.personality) ensure(key);

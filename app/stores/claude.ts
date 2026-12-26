@@ -30,7 +30,6 @@ export const $claude = defineStore(() => {
     return at ? When.day(at) : undefined;
   });
 
-  /** What a chat says while its agent runs an older version than is installed. */
   const lineOf = (key: string): string | undefined => {
     const version = sidecar.sessionOf(key)?.restartsOn;
     const hasFailed = !!state.value.failed?.includes(key);
@@ -42,7 +41,6 @@ export const $claude = defineStore(() => {
     refused.value = undefined;
   };
 
-  // Both hand their failure back, so it shows beside the button that was pressed.
   const check = (): Promise<string | undefined> =>
     failureOf(
       async () => heard(await lookForNewer()),
@@ -59,7 +57,6 @@ export const $claude = defineStore(() => {
         ),
     );
 
-  // One that went in by itself says nothing here, and Settings shows how it went beside its button.
   const updated = ({ isAsked, isOk, words }: ClaudeUpdated): void => {
     if (!isAsked || settings.isOpen) return;
     if (isOk) toasts.show(words, "success");
@@ -74,7 +71,6 @@ export const $claude = defineStore(() => {
     if (!refused.value) thank();
   };
 
-  // The store names what failed and its caller places it, so the restart's sentence comes back to the title.
   const restart = async (key: string): Promise<string | undefined> => {
     restarting.value = [...restarting.value, key];
     const failure = await failureOf(

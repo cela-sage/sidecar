@@ -17,17 +17,14 @@ const COLORS = [
   "clay",
 ] as const satisfies readonly LookColor[];
 
-/** A logo's own color. */
 const Logo = z.templateLiteral(["#", z.string().regex(/[0-9a-fA-F]{6}/)]);
 
-/** What a Project Lead wears: its project's logo color, or one of the twelve. */
 const Lead = z.union([z.enum(COLORS), Logo]);
 
 const Given = z.union([z.literal("auto"), Lead]);
 
 const wornBy = ({ color, picked }: Partial<ProjectLead>): LeadColor | undefined => picked ?? color;
 
-// As far from the ones before it as twelve allow, since the first few are all most projects use.
 const GIVEN: readonly LookColor[] = [
   "amber",
   "sky",

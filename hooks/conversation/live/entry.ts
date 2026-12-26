@@ -16,19 +16,14 @@ export interface HeardRow {
   effort?: string;
   mode?: string;
   parent?: string;
-  /** What the tool answered with, before it was put in words for the model. */
   result?: unknown;
   row: Row;
   sizes?: { before: number; after: number };
-  /** The words of a message that waited in the queue, which its delivery carries inside a reminder. */
   waited?: Waited;
-  /** The queue names a message that no longer waits. */
   isLeaving?: boolean;
-  /** The first row after a compaction, which holds the summary. */
   isSummary?: boolean;
 }
 
-// What a file holds and what an edit replaces reach the chat as the call's diff, so the call goes without them.
 const FILE_WORDS = new Set(["content", "new_string", "old_string", "new_source", "edits"]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -82,7 +77,6 @@ const attachmentOf = ({ row, waited }: HeardRow): Record<string, unknown> | unde
 const isOwnNote = ({ door, message, origin }: Row): boolean =>
   door === "note" && message.type === "user" && "name" in origin && origin.name === "sidecar";
 
-/** The row as the transcript has it, or nothing for a row no chat shows. */
 export const entryOf = (heard: HeardRow): LiveEntry | undefined => {
   const { row, at, effort, mode, parent, result, sizes, isLeaving, isSummary } = heard;
   const { message, door, origin, uuid, agentId } = row;

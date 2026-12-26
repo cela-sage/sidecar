@@ -45,7 +45,6 @@ const infer = (key: string, now: Busy): void => {
   settle(key);
 };
 
-// A kill or a wake changes no turn, so it republishes the turn the bus holds, closed when the process is gone.
 const republish = (key: string): void => {
   if (Presences.ofKey(key) === "offline") {
     inferred.delete(key);

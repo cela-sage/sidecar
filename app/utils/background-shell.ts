@@ -11,7 +11,6 @@ export interface ShellPin {
   newest: string;
 }
 
-/** The running shell of a command, else its latest one. */
 const latestOf = (rows: TaskRow[], command: string): TaskRow | undefined => {
   const runs = rows.filter((one) => one.command === command);
   return runs.findLast((one) => one.isRunning) ?? runs.at(-1);
@@ -23,7 +22,6 @@ export interface NextShellOptions {
   listed: TaskRow[];
 }
 
-/** What a tab shows once its conversation's shells are read again: the run it is pinned to until a newer one starts. */
 const nextOf = ({ task, pin, listed }: NextShellOptions): TaskRow => {
   const latest = latestOf(listed, task.command);
   if (!latest) return { ...task, isRunning: false };

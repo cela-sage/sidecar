@@ -16,11 +16,8 @@ const Label = z.string().trim().min(1).max(24);
 
 const Picked = z.object({
   name: Name.or(z.literal("own")),
-  /** What its lead texted in this voice, which shows how it sounds. */
   line: z.string().max(200).default(""),
-  /** How the user asked for it, in their own words. */
   told: z.string().trim().max(1200).optional(),
-  /** What Claude named a voice the user described, such as Flirty. */
   label: Label.optional(),
 });
 
@@ -32,7 +29,6 @@ const Line = z.discriminatedUnion("kind", [
 ]);
 
 export type VoiceName = z.infer<typeof Name>;
-/** How one lead texts: one of the five, or the user's own words for it. */
 export type VoicePick = z.infer<typeof Picked>;
 export type VoiceLine = z.infer<typeof Line>;
 

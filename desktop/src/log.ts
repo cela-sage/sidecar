@@ -7,7 +7,6 @@ const ENDED = "clean-exit";
 // Said on the console, as Electron does, which is where the log hears it.
 const rejected = (reason: unknown): void => console.error(reason);
 
-/** Keeps what only the app sees: its window or a helper process going away, a window that hangs, and the Mac asleep. */
 const start = (): void => {
   LogListen.start("app");
   Log.note({

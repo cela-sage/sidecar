@@ -23,12 +23,10 @@ export interface Settings {
   seats?: Partial<Record<Role | "raised", SeatSettings>>;
   teamSeats?: Record<string, Partial<Record<TeamSeat, SeatSettings>>>;
   allocationCeiling?: number;
-  /** Where the user said their Claude Code is, when Sidecar could not find it. */
   claudeBinary?: string;
   designCheckout?: string;
   keepMacAwake?: boolean;
   macNotices?: boolean;
-  /** Agents stopped by a limit or a lost connection go on by themselves. */
   resumesAgents?: boolean;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];

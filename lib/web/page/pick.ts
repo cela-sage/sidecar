@@ -59,7 +59,6 @@ const clearSelection = (): void => {
 };
 
 // A body's own margins are outside its scroll height, so a page that ends in them would be cut at its last line.
-// A body as tall as the frame is sized by it, and adding to that one would grow the frame without end.
 const heightOf = (): number => {
   const { body, documentElement } = document;
   if (!body?.scrollHeight) return documentElement.scrollHeight;
@@ -127,7 +126,6 @@ const hold = (hit: Held | undefined): void => {
   schedule();
 };
 
-// A drag that ended here selected words, and the chip asks about those rather than the block.
 const pickOn = (event: MouseEvent, doc: Document): void => {
   if (doc.getSelection()?.isCollapsed === false) return;
   const node = blockUnder({ clientX: event.clientX, clientY: event.clientY, doc, target: event.target }, event.altKey);

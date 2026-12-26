@@ -21,7 +21,6 @@ export type GitRead =
 interface Checkout {
   root: string;
   status: GitStatus;
-  /** The checkout this one was cut from, or itself. */
   base?: string;
   main?: string;
   remote?: string;
@@ -38,7 +37,6 @@ const RECENT = 5;
 const PATHS = ["FETCH_HEAD", "hooks/pre-push", "hooks/pre-commit"].flatMap((path) => ["--git-path", path]);
 const DIVERGED = "Diverged, so Update and Push are off. Rebase and merge are later parts, so nothing here moves it.";
 
-// The repo's own default wins, so a repo on master still gets a button.
 const mainOf = async (dir: string): Promise<string | undefined> => {
   const remote = await Git.answer({ args: ["-C", dir, "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"] });
   if (remote.isOk) return remote.stdout.trim().replace(/^origin\//, "");
@@ -109,7 +107,6 @@ const logScopeOf = async ({ remote, root, status }: Checkout, facts?: GitPlanFac
     : `No upstream, so none of these ${only} is on origin under this name`;
 };
 
-// A worktree stands against the branch it lands on, and any other checkout against its upstream.
 const standingOf = async (checkout: Checkout): Promise<Standing> => {
   const { base, main, root, status } = checkout;
   const heads = { rightName: status.branch ?? "HEAD", root, shortRight: shortSha(status.sha ?? "") };

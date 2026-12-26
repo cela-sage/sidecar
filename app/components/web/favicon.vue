@@ -8,7 +8,6 @@ type Shown =
 
 const { address, page } = defineProps<{
   address: string;
-  /** The page on screen, whose own icon wins for its site. */
   page?: WebPage;
 }>();
 

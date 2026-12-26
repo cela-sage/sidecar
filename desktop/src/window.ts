@@ -80,5 +80,4 @@ const menu = (): Menu =>
     { role: "windowMenu" },
   ]);
 
-/** Sidecar's own window, and the menu above it. */
 export const SidecarWindow = { create, menu, placeLights, show };

@@ -2,15 +2,12 @@ import { sumBy } from "es-toolkit";
 import { Json } from "~~/lib/json";
 import { ReviewSnapshot, type ReviewAsk, type ReviewRow } from "~~/shared/types/review";
 
-/** Where a press came from, so what it says stands beside it. */
 export type ReviewSpot = "list" | "page";
 
 export type ReviewNote =
   | { kind: "failure"; where: ReviewSpot; text: string }
-  /** A press that waits for a second one, which sends `again`. */
   | { kind: "committed" | "mixed"; where: ReviewSpot; paths: string[]; again: ReviewAsk };
 
-// Snapshots are held by conversation, so a chat you come back to shows its lines at once, and the file that takes the place of one just kept is the next to read.
 export const $review = defineStore(() => {
   const sidecar = $sidecar();
   const stage = $face();
@@ -67,7 +64,6 @@ export const $review = defineStore(() => {
   });
   watch([key, isShown], () => (note.value = undefined));
 
-  /** Named from the checkout the agent works in, so a row says only what tells files apart. */
   const folderOf = (path: string): string => {
     const at = path.slice(0, -basename(path).length - 1);
     const root = snapshot.value?.place?.path ?? sidecar.sessionOf(key.value)?.folder;
@@ -109,7 +105,6 @@ export const $review = defineStore(() => {
   const undo = (paths: string[], where: ReviewSpot): Promise<void> => act({ do: "undo", paths }, where);
   const putBack = (path: string): Promise<void> => act({ do: "put-back", path }, "list");
 
-  // One file read side by side can go with the other's lines, which takes a second press.
   const undoRead = async (): Promise<void> => {
     const { path, mixedWith } = row.value ?? {};
     if (!path) return;

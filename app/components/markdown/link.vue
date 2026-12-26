@@ -42,7 +42,6 @@ const lookUp = async (link: string): Promise<LinkPreview | undefined> => {
   return got;
 };
 
-// The Popover asks to open on hover, and the card shows only once its preview is back, so a link with none shows nothing.
 const isShown = computed(() => isAsked.value && !!card.value);
 
 const show = async (): Promise<void> => {

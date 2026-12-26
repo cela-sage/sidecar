@@ -73,7 +73,6 @@ export const $ticket = defineStore(() => {
     return typeof key === "string" && key ? key : undefined;
   };
 
-  // A ticket's document puts whoever runs it in front, so leaving the ticket gives the front back to the page's conversation.
   const settle = (): void => {
     sidecar.sessionKey = routed();
   };
@@ -94,7 +93,6 @@ export const $ticket = defineStore(() => {
     return !!slug.value;
   };
 
-  // Each action hands its failure back as a sentence, for the place that pressed it to show.
   const attempt = (what: string, run: () => Promise<unknown>): Promise<string | undefined> =>
     failureOf(run, (error) => failLine(error, what));
 
@@ -125,14 +123,12 @@ export const $ticket = defineStore(() => {
       }),
     );
 
-  /** Hands a ticket to its team's lead, as settled as it is. */
   const start = async ({ slug: at, task: one }: TaskMeta): Promise<string | undefined> => {
     if (!one.team) return "Pick its team first";
     const failure = Workstreams.isReady(one) ? undefined : await set(at, { label: "refined" });
     return failure ?? move({ slug: at, state: "todo", testing: saved.ticket.testers });
   };
 
-  // Its lead starts on the description right away, which is what the first label does.
   const file = async (title: string): Promise<string | undefined> => {
     const at = project.value;
     if (!at) return undefined;

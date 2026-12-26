@@ -9,7 +9,6 @@ export interface FrontRun {
   config: MaybeComputed<RunConfig>;
   isRunning: ComputedRef<boolean>;
   project: Ref<DockProject>;
-  /** The sentence of a start or a stop that was refused, until the next one. */
   refused: Maybe<string>;
   run: (one?: RunConfig) => Promise<void>;
   stop: () => Promise<void>;

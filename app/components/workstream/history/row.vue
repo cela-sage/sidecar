@@ -12,7 +12,6 @@ const channel = $channel();
 const sidecar = $sidecar();
 
 const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
-// A gone conversation keeps its role's name, since nothing live says who it was.
 const speaker = computed((): Speaker => {
   const key = row.who === "YOU" ? "YOU" : row.from;
   const known = key ? cast.value.get(key) : undefined;

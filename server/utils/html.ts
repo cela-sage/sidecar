@@ -13,13 +13,10 @@ export interface HtmlSpan {
 
 const { isElementNode, isTextNode } = defaultTreeAdapter;
 
-// What a page carries beside its prose. A <noscript> holds its markup as plain text, as in a browser that runs scripts.
+// A <noscript> holds its markup as plain text, as in a browser that runs scripts.
 const NOT_PROSE = new Set(["noscript", "script", "style", "svg"]);
 
-/**
- * Every element keeps where its tags stand in the source, so an edit can leave the rest of the file as written.
- * A byte order mark reads as a space, because left as text it would open the body before the doctype.
- */
+/** A byte order mark reads as a space, because left as text it would open the body before the doctype. */
 const read = (source: string): HtmlDocument => parse(source.replace(/^\uFEFF/, " "), { sourceCodeLocationInfo: true });
 
 // A loop and not a recursion, since nothing limits how deep a page from the web nests.
@@ -47,14 +44,12 @@ const attributeOf = (el: HtmlElement, name: string): string | undefined =>
 
 const bodyOf = (page: HtmlDocument): HtmlElement | undefined => elementsIn(page, "body")[0];
 
-/** The same text as the browser's `textContent`. */
 const textOf = (el: HtmlElement): string =>
   nodesIn(el)
     .filter(isTextNode)
     .map(({ value }) => value)
     .join("");
 
-/** The words a reader sees, on one line. */
 const proseOf = (el: HtmlElement): string =>
   oneLine(
     nodesIn(el, NOT_PROSE)
@@ -69,7 +64,7 @@ const titleOf = (page: HtmlDocument): string => {
   return title?.sourceCodeLocation?.endTag ? oneLine(textOf(title)) : "";
 };
 
-/** Where an element's content stands in the source. An element the browser adds by itself, such as a `<tbody>`, stands nowhere. */
+/** An element the browser adds by itself, such as a `<tbody>`, stands nowhere in the source. */
 const innerOf = ({ sourceCodeLocation: at }: HtmlElement): HtmlSpan | undefined =>
   at?.startTag && { from: at.startTag.endOffset, to: at.endTag?.startOffset ?? at.endOffset };
 

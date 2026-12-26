@@ -90,7 +90,6 @@ const isOld = ({ five_hour: hours, limits, seven_day: week }: Limits): boolean =
 const estimated = async (): Promise<PlanEstimate | undefined> =>
   (await Account.read()).isSignedIn ? Spent.count() : undefined;
 
-/** What the account has now, or nothing where the answer says nothing new about it. */
 const readingOf = async (answer: Answer): Promise<PlanReading | undefined> => {
   const { rate_limits: plan, rate_limits_available: hasLimits, subscription_type: subscription } = answer;
   if (hasLimits === false) return { limits: [], ...(subscription ? {} : filled({ estimate: await estimated() })) };
@@ -108,7 +107,6 @@ const tell = (told: PlanReading): void => {
   for (const hear of watchers) hear(reading);
 };
 
-/** A conversation says only how far its limits moved, so what else the account has stays as the account told it. */
 const moved = (rateLimits: RateLimit[]): void => {
   if (!rateLimits.length) return;
   const { limits, spend } = held();
@@ -149,7 +147,6 @@ const start = (): (() => void) => {
   };
 };
 
-/** Tells what the plan has now and as it moves, and keeps it fresh until the last one watching leaves. */
 const watch = (hear: Hear): (() => void) => {
   watchers.add(hear);
   hear(held());

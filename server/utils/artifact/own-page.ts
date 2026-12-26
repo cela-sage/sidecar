@@ -11,7 +11,7 @@ export interface OwnPageRequest {
 
 export type OwnPageVerdict = "page" | "stale" | "other";
 
-// The socket's from_plugin, which the mod reads at session.receive to tell the page's words from a relay or a server note with the same marker.
+// The mod reads it at session.receive to tell the page's words from a relay or a server note with the same marker.
 const ORIGIN = "sidecar-page";
 
 // The Origin tells Sidecar's page from a web artifact, and the token only the signed app holds tells the app from a curl that copied the Origin.

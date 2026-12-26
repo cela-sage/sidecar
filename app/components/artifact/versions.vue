@@ -22,7 +22,6 @@ const {
 
 const at = defineModel<number>();
 
-// Short labels for the strip only; the sentence and its tone come from the vocabulary History shares.
 const BASELINE_SHORT: Record<BaselineOrigin, string> = {
   absent: "",
   exact: "",
@@ -34,7 +33,6 @@ const note = computed(() => (baseline ? Diff.baselineNote(baseline) : undefined)
 const short = computed(() => (baseline ? BASELINE_SHORT[baseline] : ""));
 
 const onHead = computed(() => !at.value || at.value === head?.turn);
-// One version is the page itself, so the strip comes with the second one.
 const isBare = computed(() => list.length < 2 && !unreachable && !skipped && !short.value);
 
 const pick = (version: FileVersion): void => {
@@ -45,7 +43,6 @@ const ageOf = (version: FileVersion): string => {
   return version.at ? When.age(version.at) : "";
 };
 
-// The baseline belongs to the first version, so its sentence rides there rather than on every tab.
 const titleOf = (version: FileVersion, index: number): string => {
   const age = ageOf(version);
   const head = `${version.by} · t${version.turn}${age ? ` · ${age}` : ""} · +${version.added} −${version.removed}`;
@@ -108,7 +105,6 @@ const tellOf = (version: FileVersion, index: number): string => {
   @apply flex-none ink-text-meta whitespace-nowrap text-ink-tertiary;
 }
 
-/* Loud is a warning, never an error: an honest gap is not a failure. */
 .note[data-tone="loud"] {
   @apply text-ink;
 }

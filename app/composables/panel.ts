@@ -7,7 +7,6 @@ export interface PromptPanels {
   isShown: (name: PromptPanel) => WritableComputedRef<boolean>;
 }
 
-/** What opens inside a prompt, one at a time, since two of them push the prompt out of a small window. */
 export const usePromptPanels = (onOpen: () => void): PromptPanels => {
   const panel = ref<PromptPanel>();
 

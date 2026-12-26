@@ -9,7 +9,6 @@ import { WrapSeats } from "./seats.ts";
 
 const Body = z.object({
   session: z.string(),
-  /** By name or key, and everyone at work where nobody is named. */
   targets: z.array(z.string().trim().min(1)),
   project: z.string().optional(),
   isResumed: z.boolean().optional(),
@@ -21,7 +20,6 @@ export interface WrapAsked {
   said: string;
 }
 
-/** Has agents wrap up because the user wants it, however much of the plan is left. */
 const run = async ({ session, targets, project, isResumed = false }: WrapAsking): Promise<WrapAsked> => {
   const caller = TaskCaller.of(session);
   if (caller.who !== "YOU" && caller.who !== "EA" && caller.who !== "PL")

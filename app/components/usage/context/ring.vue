@@ -10,7 +10,6 @@ const isOpen = defineModel<boolean>("open", { default: false });
 const fill = useContextFill(() => conversation);
 
 const percent = computed(() => Math.min(fill.value?.percent ?? 0, 100));
-// Sidecar compacts at its own line, so near that line the words name it instead of a percent of the window.
 const warning = computed(() => {
   const line = fill.value?.line;
   if (line) return line.percent >= NEAR ? `Compacts at ${Count.whole(line.tokens)}` : undefined;

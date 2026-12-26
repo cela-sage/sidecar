@@ -16,7 +16,6 @@ const isPointed = useElementHover(list);
 watch(isPointed, (now) => (waiting.isPointed = now));
 onBeforeUnmount(() => (waiting.isPointed = false));
 
-// One more row takes no more room than the line that would say so.
 const shown = computed(() =>
   isWhole.value || waiting.rows.length <= SHOWN + 1 ? waiting.rows : waiting.rows.slice(0, SHOWN),
 );
@@ -84,12 +83,10 @@ const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) =>
   @apply relative z-1 mx-auto box-border flex max-h-3/5 min-h-0 w-full max-w-220 flex-none flex-col px-4 pt-3;
 }
 
-/* What is read to answer needs more room than the chat does for that moment. */
 .dock[data-reading="true"] {
   @apply max-h-4/5;
 }
 
-/* The chat runs under the list, so its lines fade there instead of being cut. */
 .dock::after {
   @apply pointer-events-none absolute inset-x-0 top-full h-6 bg-linear-to-b from-surface to-transparent content-[""];
 }

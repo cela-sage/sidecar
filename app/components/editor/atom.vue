@@ -26,7 +26,6 @@ const attrsOf = (nodes: TreeNode[]): ElementNodeAttributes | undefined => {
   return undefined;
 };
 
-// The registry's own check reads the props, so a wrong one draws as the text it was written as, the way the chat draws it.
 watch(
   source,
   async (text) => {

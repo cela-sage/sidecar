@@ -27,7 +27,6 @@ export interface LandingAsked {
 
 const STEP_NAME: Record<Tester, string> = { qa: "QA", you: "review", pr: "PR" };
 
-// A lead that finishes a ticket hands it to its first tester, so finished is reached only through the review or with no tester set.
 const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<ArtifactTask, "review" | "state">> => {
   const [first] = file.task.testing ?? [];
   const handsOff = state === "review" || (state === "finished" && caller.who !== "YOU");
@@ -43,7 +42,6 @@ const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<Arti
   return { state: "review", review: first };
 };
 
-// Until the user signs a finished ticket off, the sign-off is a review step of their own.
 const stepOf = ({ task, slug }: TaskFile, caller: Caller): Tester => {
   const was = task.state;
   const isSignOff = was === "finished" && Workstreams.isTicket(task);

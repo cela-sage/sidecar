@@ -20,7 +20,6 @@ export interface GitTreesOptions {
 
 export interface GitTreeRemoveOptions extends GitTreesOptions {
   path: string;
-  /** Its changes go with it, which only the user's own press says. */
   isDiscarded?: boolean;
   onChange: () => void;
 }

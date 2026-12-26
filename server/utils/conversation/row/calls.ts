@@ -123,7 +123,6 @@ const ARG_KEYS = [
   "description",
 ];
 
-// One argument per call, chosen rather than dumped, and AskUserQuestion's sits a level deeper than any other tool's.
 const argOf = (tool: string, input: unknown): string | undefined => {
   const rec = Json.record(input);
   if (!rec) return undefined;

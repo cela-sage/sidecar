@@ -10,7 +10,6 @@ export interface FoldOptions {
 
 export interface FoldedBlocks {
   blocks: ConversationBlock[];
-  /** What the running turn has done so far, under the name its line keeps once the turn is over. */
   doing: { key?: string; turns: ConversationTurn[] };
 }
 
@@ -28,25 +27,20 @@ const isAnswer = (block: ConversationBlock): boolean => isSaid(block) && block.t
 const isSpoken = (block: ConversationBlock): boolean =>
   isAnswer(block) || (isSaid(block) && block.turn.kind === "message");
 
-// Someone who writes into a running turn joins it, and a note from another agent waits for the answer it leads to.
 const isOpening = (block: ConversationBlock, hasSpoken: boolean): boolean => {
   if (block.kind === "you") return !block.turn.joined && !block.turn.queued;
   return block.kind === "aside" && hasSpoken && !block.isJoined;
 };
 
-// Work a Stop hook asked for once the turn had its answer stays with that turn.
 const isAfter = (block: ConversationBlock): boolean => turnsOf(block).some((turn) => turn.isAfter);
 
-// The user's reaction stands on the bubble they gave it to and asks for no answer, so its turn opens on nothing and owes no words.
 const isNod = (block?: ConversationBlock): boolean => block?.kind === "you" && !block.text && !block.images.length;
 
 const keyOf = (work: ConversationBlock[]): string | undefined => work[0] && `work-${work[0].key}`;
 
-// Beside a message, words with no step among them are a sign-off, which nobody opens a line for.
 const isWork = ({ turns, hasSpoken }: { turns: ConversationTurn[]; hasSpoken: boolean }): boolean =>
   turns.some(({ kind }) => kind === "acting" || (kind === "narration" && !hasSpoken));
 
-/** A chat as what was said in it, with everything an agent did for a turn behind one line at its end. */
 export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   const out: ConversationBlock[] = [];
   let work: ConversationBlock[] = [];
@@ -90,13 +84,10 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   return { blocks: out, doing: { turns: [] } };
 };
 
-// The emoji of a message that only reacts stands on the user's own words.
 const isReaction = (block?: ConversationBlock): boolean =>
   isNod(block) ||
   (!!block && isSaid(block) && block.turn.kind === "message" && !block.turn.text && !block.turn.attached?.length);
 
-// What a turn cost belongs to the last words it ended in, where no work of its own holds a line for it.
-// Asides of one talk in a row read as one line.
 export const join = (blocks: ConversationBlock[]): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
   for (const [at, block] of blocks.entries()) {

@@ -28,7 +28,6 @@ const lastWords = (isResumed: boolean): string => {
   return `${asks} you to wrap up. Finish the step you are on, start nothing new and save your work. End the turn with one line on where you stopped, so that you can go on from there. Sidecar puts you to sleep when this turn ends${after}.`;
 };
 
-/** Everyone at work, the leads first, but for Chief of Staff, whom the user talks to about it. */
 const working = (): LiveSession[] => {
   const busy = liveSessions({ scope: "live" }).flatMap((session) => {
     const role = session.seat?.role;
@@ -38,7 +37,6 @@ const working = (): LiveSession[] => {
   return sortBy(busy, ["place", ({ session }) => session.key]).map(({ session }) => session);
 };
 
-/** Who is at work while little is left, who was asked to wrap up since the limit last started, and whom it stopped halfway. */
 const view = (): WrapView => {
   const book = WrapBook.all();
   const asked = new Set(book.map(({ key }) => key));
@@ -58,7 +56,6 @@ const view = (): WrapView => {
   };
 };
 
-/** Asks agents that are at work to finish the step they are on, after which they go to sleep, and says what happens then. */
 const ask = async (sessions: LiveSession[], isWoken: boolean): Promise<string> => {
   const back = TightLimits.next() ?? (isWoken ? TightLimits.soonest() : undefined);
   const isResumed = isWoken && !!back;
@@ -77,7 +74,6 @@ const ask = async (sessions: LiveSession[], isWoken: boolean): Promise<string> =
   return `Sidecar asked ${namesOf(sessions)} to finish the step they are on. Each goes to sleep once done${after}.`;
 };
 
-// Nobody waits for a limit where it was not what they wrapped up for, so asleep they are like anyone else.
 const slept = (key: string, wrapping: Wrapping): void => {
   if (wrapping.back) WrapBook.put(key, { ...wrapping, isAsleep: true });
   else WrapBook.drop(key);
@@ -101,7 +97,6 @@ const settle = async (key: string, wrapping: Wrapping): Promise<void> => {
   if (presence === "offline") slept(key, wrapping);
 };
 
-/** Puts whoever wrapped up to sleep, and wakes whoever is to go on once the limit starts again. */
 const settleAll = async (): Promise<void> => {
   for (const { key, value } of WrapBook.all())
     await settle(key, value).catch((error: unknown) => console.error(`[wrap-up] could not settle ${key}`, error));

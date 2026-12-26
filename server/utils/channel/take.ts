@@ -19,7 +19,6 @@ interface Read {
   reactions: ReactionNote[];
 }
 
-/** The channel as the page shows it, which marks nothing as read. */
 export const read = (given: string): Channel => {
   const { file, folded, sessions } = ChannelSync.sync(given);
   return RoomView.of({
@@ -52,7 +51,6 @@ const memberRead = ({ file, folded }: Synced, { reader, upto, fresh }: TakeInput
   return { lines: folded.lines.slice(start, end + 1), reactions };
 };
 
-/** What an agent reads of a channel, which moves its mark up to there. */
 export const take = (input: TakeInput): Taken => {
   const synced = ChannelSync.sync(input.given);
   const { file, folded, sessions } = synced;

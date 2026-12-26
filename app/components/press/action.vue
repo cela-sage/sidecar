@@ -13,7 +13,6 @@ interface ActWords {
   label: string;
   kicker: string;
   title: string;
-  /** What the press does, under the title. */
   line?: string;
   go?: string;
   no?: string;
@@ -123,7 +122,6 @@ const returnedRow = computed(() => {
   return sortBy(returned, ["at"]).at(-1);
 });
 
-// A card of rows waits on its agent once no row is left to press and one of them is the agent's to fix.
 const rowsShown = computed((): PressShown => {
   const shown = shownOf(outcome.value);
   const isLeft = rows.value.some((row) => !row.sent && !row.returned);

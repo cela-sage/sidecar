@@ -29,7 +29,6 @@ const sweeping = Pace.shared();
 
 const nameOf = ({ key, agent }: LiveSession): string => agent?.name ?? Faces.nameOf(key);
 
-/** The agents that did nothing in two weeks. A little one is left out, since its files may be a result nobody has seen yet. */
 const sleepers = (): LiveSession[] =>
   liveSessions({ scope: "seated" }).filter(
     ({ presence, lastActive, seat }) =>
@@ -42,7 +41,6 @@ const sleepers = (): LiveSession[] =>
       Date.now() - lastActive > Env.sleeper.asleepMs,
   );
 
-// Its files stand still while it sleeps, so they are measured once for each sleep.
 const measure = async ({ key, lastActive = 0 }: LiveSession): Promise<void> => {
   if ((SleeperBook.of(key)?.at ?? 0) > lastActive) return;
   SleeperBook.put(key, { at: Date.now(), bytes: await SleeperFiles.bytesOf(key) });
@@ -90,7 +88,6 @@ const keepWords = (days: number, sleeper: LiveSession): string => {
   ].join("\n\n");
 };
 
-/** Offers once, before the first conversation of a sleeping agent is deleted, to keep them for a year. */
 const askKeep = async (asleep: LiveSession[]): Promise<void> => {
   const [sleeper] = asleep;
   if (!sleeper || Documents.get(KEEP)) return;
@@ -109,7 +106,6 @@ const askAll = async (): Promise<void> => {
     await askFiles(project, theirs);
 };
 
-/** Has the user asked about what sleeping agents hold: their files once they are many, by the Project Lead, and how long their conversations stay, by Chief of Staff. */
 const sweep = (): Promise<void> => sweeping("all", askAll);
 
 export const SleeperSweep = { sweep };

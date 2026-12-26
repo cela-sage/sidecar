@@ -18,7 +18,7 @@ export interface UsageReport {
   };
 }
 
-// A compaction counts only the messages it kept, so what stays outside them is added back, and the breakdown, taken before the swap, is left out.
+// A compaction counts only the messages it kept, so what stays outside them is added back.
 const fixedOf = ({ categories }: SessionContextBreakdown): number => {
   let sum = 0;
   for (const { kind, name, tokens } of categories) if (kind === "used" && name !== "Messages") sum += tokens;
@@ -45,7 +45,7 @@ export const Usage = {
     return `Auto-compact window: ${shown ? kilo(shown) : "auto"}${at}\nChange it with /autocompact auto or /autocompact <tokens>`;
   },
 
-  // No response yet means the size comes from the breakdown, which counts the compaction window, so shares are restated on the model's window.
+  // With no response yet the size comes from the breakdown, which counts the compaction window, so shares are restated on the model's window.
   describe: (
     { context, rateLimits }: SessionUsage,
     { compactedFrom, compactedTo, summary }: { compactedFrom?: number; compactedTo?: number; summary?: number } = {},

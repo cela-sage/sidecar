@@ -38,7 +38,6 @@ const react = (emoji: string): void => {
 onClickOutside(root, fold);
 </script>
 
-<!-- The emojis take the place of the other icons, so reacting needs no more room than the message already leaves. -->
 <template>
   <span ref="root" class="tools" :data-reacting="isReacting" @keydown.esc="onEscape" @mouseleave="fold">
     <ReactionQuick v-if="isReacting" :emojis="QUICK" :reactions="reactions" @pick="react" />

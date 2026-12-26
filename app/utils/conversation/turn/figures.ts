@@ -5,7 +5,6 @@ import { Count } from "../../../../shared/utils/count.ts";
 import { When } from "../../../../shared/utils/when.ts";
 
 export interface WorkedFor {
-  /** Its own figures are on their way, so its steps say no time in their place. */
   isCounting?: boolean;
   results: Map<string, ConversationTurn>;
   work: ConversationTurn[];
@@ -35,7 +34,6 @@ const workedLine = ({ ms, isStopped, own, agents, agentTokens }: WorkedTurn): st
   return `Worked ${span(ms)}${total ? ` · ↓ ${Count.fine(total)}` : ""}${withAgents(agents)}`;
 };
 
-/** How long a turn took, from its own figures or from the steps it left. */
 const workedFor = ({ isCounting = false, results, work, worked }: WorkedFor): string => {
   if (worked) return `${worked.isStopped ? "Stopped after" : "Worked for"} ${roughly(worked.ms)}`;
   if (isCounting) return "Worked";

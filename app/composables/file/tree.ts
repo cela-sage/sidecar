@@ -2,14 +2,12 @@ import type { MaybeRefOrGetter } from "vue";
 import type { MaybeComputed } from "~/composables/conversation/list";
 import type { TreeEntry } from "~~/shared/types/file";
 
-/** What `<FileTree>` reads, whichever way the files were found. */
 export interface TreeSource {
   root: MaybeComputed<string>;
   childrenOf: (dir: string) => TreeEntry[] | undefined;
   open: (dir: string) => void;
 }
 
-// An empty key or root means no conversation is picked yet.
 export interface FolderTreeOptions {
   key: MaybeRefOrGetter<string>;
   root: MaybeRefOrGetter<string>;
@@ -17,12 +15,9 @@ export interface FolderTreeOptions {
 }
 
 export interface FolderTree extends TreeSource {
-  /** Lists these again where they are open, or every open one. */
   refresh: (dirs?: string[]) => void;
 }
 
-// A whole folder, listed one directory at a time as it opens, so node_modules costs nothing until asked, and again when
-// a file comes or goes in it.
 export const useFolderTree = ({ key, root, showIgnored }: FolderTreeOptions): FolderTree => {
   const listed = shallowRef(new Map<string, TreeEntry[]>());
   const asked = new Set<string>();
@@ -76,7 +71,6 @@ export const useFolderTree = ({ key, root, showIgnored }: FolderTreeOptions): Fo
   };
 };
 
-// A fixed set of files, laid out as the folders they sit in.
 export const usePathsTree = (paths: MaybeRefOrGetter<readonly string[]>): TreeSource => {
   const tree = computed(() => Tree.fromPaths(toValue(paths)));
   return {

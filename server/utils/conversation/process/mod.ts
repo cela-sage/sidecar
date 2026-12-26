@@ -36,5 +36,4 @@ const refresh = async (): Promise<void> => {
   }
 };
 
-/** Which running conversations tell what they do as it happens. */
 export const LiveMods = { begin, refresh };

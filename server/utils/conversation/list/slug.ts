@@ -23,7 +23,6 @@ const walk = (base: string, tokens: string[]): string | undefined => {
   return undefined;
 };
 
-// Last resort only: a transcript record's own `cwd` and the session registry both beat this.
 export const cwdFromSlug = (slug: string): string => {
   const naive = expand(slug);
   if (isDir(naive)) return naive;

@@ -11,7 +11,6 @@ const { editor, flow } = $project();
 const words = useTemplateRef<HTMLInputElement>("words");
 const name = computed({ get: () => editor.draft.name, set: editor.setName });
 
-// A long name is set smaller, so all of it stays on the stage.
 const size = computed(() => {
   const width = Pen.width(name.value || "Name it", NAME_PX);
   return Math.round(Math.min(NAME_PX, (NAME_PX * (room.width - ASIDE)) / (width || 1)));

@@ -73,7 +73,6 @@ export interface LeadBrief {
   runs: string;
   count: number;
   told?: string;
-  /** The block it wears, which what the user says can be about. */
   now?: string;
   offered?: string[];
 }

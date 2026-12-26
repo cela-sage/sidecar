@@ -5,13 +5,10 @@ import type { MaybeComputed } from "~/composables/conversation/list";
 
 export interface ShownArtifact {
   format: MaybeComputed<ArtifactFormat>;
-  /** What was read of it, once the read answered. */
   held: MaybeComputed<ArtifactDetail>;
   media: MaybeComputed<NonNullable<ReturnType<typeof FileKind.of>>>;
-  /** What the list knows of it, which stands before the read answers. */
   meta: MaybeComputed<ArtifactMeta>;
   path: MaybeComputed<string>;
-  /** Without an escalation or a hire, which draws as its own card on the task. */
   threads: ComputedRef<ReviewThread[]>;
 }
 

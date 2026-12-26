@@ -10,7 +10,6 @@ export interface AttachedDraft {
   isPending: ComputedRef<boolean>;
   pieces: ComputedRef<ComposerPieceItem[]>;
   remove: (path: string) => void;
-  /** The words with the files under them, which leaves the box empty for the next. */
   take: (words: string) => string;
 }
 
@@ -23,7 +22,6 @@ export const useAttached = (): AttachedDraft => {
   const pieces = computed<ComposerPieceItem[]>(() => files.value.map(Attachments.pieceOf));
 
   const failure = ref<string>();
-  // A file that did not attach is handed back as its sentence, for the box it was dropped on to show.
   const upload = async (file: File): Promise<void> => {
     pending.value += 1;
     const got = await Attachments.upload(file).catch((error: unknown) => {

@@ -17,7 +17,6 @@ export interface DockTab {
   failing?: string[];
 }
 
-/** How big a terminal may be drawn. */
 export const DockSize = z.object({
   cols: z.number().int().min(2).max(500),
   rows: z.number().int().min(2).max(300),

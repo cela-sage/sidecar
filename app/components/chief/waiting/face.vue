@@ -3,7 +3,6 @@ import { type Agent, AgentAvatar, Icon } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { StackCard } from "~/utils/notice/card/kind";
 
-/** Who asks. A finished ticket is the Project Lead's to bring, and nobody's face stands for Claude Code. */
 export const askerFace = ({ kind, speaker }: StackCard): Agent | undefined => {
   if (speaker) return agentOf(speaker);
   return kind === "signOff" ? $project().lead.face : undefined;

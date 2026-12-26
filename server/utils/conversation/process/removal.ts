@@ -29,8 +29,7 @@ const CLI_TIMEOUT_MS = 15_000;
 const UNLISTED_DEADLINE_MS = 5000;
 const UNLISTED_POLL_MS = 250;
 
-/* A settled pid can be recycled onto an unrelated program, and the recorded start time is in a
-   different timezone than `ps` reports, so ownership is proven from the command line instead. */
+/* A settled pid can be recycled, and its recorded start time is in another timezone than `ps` reports, so the command line proves it is ours. */
 const ours = async (pid: number): Promise<boolean> => (await Processes.commandOf(pid)).toLowerCase().includes("claude");
 
 // A job's tmp can host a long-running server; removing the directory would kill it mid-flight.

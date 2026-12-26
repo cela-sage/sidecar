@@ -10,5 +10,4 @@ const renamed = (name: string): string => `done, it's ${name} now`;
 const merged = ({ lead }: DraftDomain): string => `done, ${lead} takes both`;
 const voiced = (voice: VoiceName, lead?: string): string => `done, ${lead ?? "everyone"}'s on ${Voices.LABELS[voice]}`;
 
-/** What Chief of Staff answers to a change it made at once. */
 export const ChartSaid = { BACK: "ok, it's back", alone, given, joined, kept, left, merged, renamed, voiced };

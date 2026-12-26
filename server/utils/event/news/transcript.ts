@@ -11,5 +11,4 @@ const written = (key: string): void => {
   if (LiveTurns.isWatched(key)) news.soon(key);
 };
 
-/** Tells that a transcript grew, for a conversation some window has open. */
 export const TranscriptNews = { left: news.drop, written };

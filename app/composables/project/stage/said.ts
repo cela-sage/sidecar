@@ -3,11 +3,9 @@ import type { StageLine } from "~/stores/project/talk/lines";
 
 export interface StageSaid {
   said: ComputedRef<StageLine[]>;
-  /** Changes with whoever the words are about, so the same words are a new text there. */
   scene: ComputedRef<string>;
 }
 
-/** What is said, one text after another. One that is there only later in a scene has waited already, so it is said at once. */
 export const useStageSaid = (): StageSaid => {
   const { ask, editor, flow, lines, rules, voices } = $project();
   const { status } = $setup();
@@ -20,7 +18,6 @@ export const useStageSaid = (): StageSaid => {
   const stop = (): void => {
     for (const timer of timers) clearTimeout(timer);
   };
-  /** One that shows while an answer is on its way stays out of the talk, where the answer comes next. */
   const say = (list: StageLine[]): void => {
     stop();
     const passed = performance.now() - since;

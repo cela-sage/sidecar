@@ -2,12 +2,9 @@ import type { ChartPoint } from "@cela/design";
 import { clamp } from "es-toolkit";
 import type { LimitMark } from "~~/shared/types/usage";
 
-/** How a limit fills up until it starts again, along its time and up to all of it. */
 export interface PlanChart {
   points: ChartPoint[];
-  /** Where it is heading at this pace. */
   ahead?: ChartPoint;
-  /** When it is used up, from which there is nothing left until it starts again. */
   empty?: number;
 }
 

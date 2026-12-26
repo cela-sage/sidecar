@@ -13,7 +13,6 @@ const bare = (text = ""): string =>
 
 const titled = (text = ""): string => capital(bare(text));
 
-// Words that point at something or count it say no name, so an ask with one is not a plain change.
 const VAGUE =
   /[,;:?]|\b(?:a few|all|and|another|any|because|both|domains|each|every|fewer|into|it|less|more|one|other|others|same|so|some|teams|that|them|these|this|those|which|who)\b/i;
 
@@ -38,7 +37,6 @@ const READS: [RegExp, (hit: string[]) => ChartChange][] = [
 const namesOf = (ask: ChartChange): string[] =>
   Object.entries(ask).flatMap(([key, text]) => (key === "kind" ? [] : [text]));
 
-/** Reads an ask that names one plain change, which runs at once. Any other one is for Chief of Staff to think about. */
 const of = (said: string): ChartChange | undefined => {
   const text = said
     .trim()

@@ -46,9 +46,7 @@ const versionSrc = computed(() =>
   turn.value ? `/artifact/${slug}?session=${encodeURIComponent(conversation)}&turn=${turn.value}` : undefined,
 );
 const mediaSrc = computed(() => `/api/artifacts/${encodeURIComponent(slug)}/raw?v=${edition.value}`);
-// A live .md is written in place, and a past version or one the editor cannot map keeps the read view.
 const isWriting = computed(() => isMarkdown.value && isLive.value && !isUnmapped.value);
-// A .md a turn created has nothing to diff against, so it keeps the full rendered view.
 const isDiff = computed(
   () => isMarkdown.value && !isLive.value && !versions.list.value.find((one) => one.turn === turn.value)?.created,
 );
@@ -112,7 +110,6 @@ watch(
   },
 );
 
-// Armed from the button, comment mode is sticky and global, so a new document disarms it.
 watch([() => sidecar.slug, turn], () => {
   marks.value = [];
   isMeasured.value = false;
@@ -244,7 +241,6 @@ onScopeDispose(() => (artifact.isWriting = false));
   @apply h-full min-h-0;
 }
 
-/* Only the artifact runs to the edges; its chrome insets itself. */
 .page > :deep([data-region="version-tabs"]) {
   @apply mx-auto w-full max-w-(--page-w) px-(--gutter);
 }

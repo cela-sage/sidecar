@@ -71,7 +71,6 @@ const webMeta = (record: WebRecord): ArtifactMeta => {
   };
 };
 
-// A file a link opened is listed as a file even when a conversation also wrote it.
 const outsidePaths = (): Map<string, string> => {
   return new Map([...Documents.paths(), ...Tracked.paths()].filter(([, path]) => Tracked.isTrackable(path)));
 };

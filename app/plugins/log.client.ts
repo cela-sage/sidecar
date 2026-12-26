@@ -14,7 +14,6 @@ const watchFreezes = (): void => {
   }).observe({ type: "long-animation-frame" });
 };
 
-// Vue, the app and its libraries all say what went wrong on the console, so that is the one place that hears them all.
 const watchConsole = (): void => {
   const say = console.error;
   console.error = (...args: unknown[]): void => {
@@ -23,7 +22,6 @@ const watchConsole = (): void => {
   };
 };
 
-/** Tells the log on this Mac what goes wrong or slow in the window. */
 export default defineNuxtPlugin(() => {
   const { run: tell } = useAction(api.log.tell);
   const events = useEvents();

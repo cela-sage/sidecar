@@ -19,7 +19,6 @@ const boxOf = (el: Element): Box => {
 
 const middleOf = ({ h, w, x, y }: Box): [x: number, y: number] => [x + w / 2, y + h / 2];
 
-/** Plays from the first frame given to the look the element has anyway, unless the last frame says otherwise. */
 const move = (el: Element, options: MoveOptions): Animation => {
   const { at = 0, ease = "in-out", frames, ms = Motion.duration("travel") } = options;
   return el.animate(frames, { delay: at, duration: ms, easing: Motion.ease(ease), fill: "both" });

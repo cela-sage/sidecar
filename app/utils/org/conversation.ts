@@ -43,10 +43,8 @@ const isTeamSeat = (role?: Role): boolean => role === "IC" || role === "AL";
 
 const isForYou = (mark?: Mark): boolean => !!mark && FOR_YOU.includes(mark);
 
-// Act now is what waits on you plus a lost connection: both raise their row, and neither ever hides.
 const isActNow = (mark?: Mark): boolean => isForYou(mark) || mark === "failed";
 
-/** What the sidebar turns white for: it waits on you, it broke, or you have not opened it. */
 const isNews = (mark?: Mark): mark is Mark => isActNow(mark) || mark === "unseen";
 
 const worst = (marks: Mark[]): Mark | undefined => {
@@ -72,11 +70,9 @@ const stateOf = (session: LiveSession, { asking, busy }: Heard): AgentState => {
   return session.agents?.some(isWorking) ? "working" : "idle";
 };
 
-// A turn with a tool open is Working and one without is Thinking, while a running specialist is always work.
 const liveOf = (session: LiveSession, { busy }: Heard): Mark =>
   busy[session.key]?.acting || session.agents?.some(isWorking) ? "working" : "thinking";
 
-// One live mark stands for the row's own turn, its specialists or both, so the tip says which.
 const doingOf = (session: LiveSession, heard: Heard): string | undefined => {
   const agents = session.agents ?? [];
   const working = agents.filter(isWorking).length;
@@ -100,8 +96,6 @@ export interface ConversationMarkOptions {
   marks: Record<AgentState, Mark>;
 }
 
-// A process that is gone has no turn to be working, whatever the bus last heard, but it can still wait on you or
-// have news you have not read. Presence is its own axis, so an asleep face can carry either.
 const markOf = ({ session, heard, marks }: ConversationMarkOptions): Mark => {
   if (session.presence === "offline") {
     if (heard.asking.has(session.name ?? "")) return marks["needs input"];

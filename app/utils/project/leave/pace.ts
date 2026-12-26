@@ -1,31 +1,24 @@
 import { FLIGHT } from "../film/jump";
 
 export interface LeaveStates {
-  /** Whether that conversation is removed, by its key. */
   isRemoved: (key: string) => boolean;
-  /** The project itself is gone, and everyone in it. */
   isGone: boolean;
-  /** The user pressed on. */
   isClosing: boolean;
 }
 
 export interface LeavePace {
   closingAt: () => number;
   hear: (now: number, states: LeaveStates) => void;
-  /** Everyone is back in the project's lead, who melts then. */
   meltingAt: () => number;
-  /** When someone starts to go. */
   startOf: (key: string) => number;
 }
 
 export interface LeavePaceOptions {
-  /** The keys of each column, its head first. */
   columns: string[][];
   onOver: () => void;
   onStand: () => void;
 }
 
-/** What each part of the film takes, in seconds. */
 export const LEAVE = { close: 1.2, run: { head: 0.55, team: 0.75 }, stand: 2.6 };
 
 const NEVER = Number.MAX_SAFE_INTEGER;
@@ -36,20 +29,13 @@ const APART = { longest: 1.6, most: 0.09 };
 const AFTER_TEAM = 0.35;
 const LAST = 0.35;
 
-/** When each of them jumps out of the sidebar, a step after the one before. */
 export const flyAt = (nth: number, count: number): number =>
   FLY.first + nth * Math.min(FLY.step, FLY.spread / Math.max(1, count));
 
-/** The last one is in its place in the chart. */
 export const seatedAt = (count: number): number => flyAt(count, count) + FLIGHT;
 
-/** The chart is drawn, and everyone in it has one last hop. */
 export const greetingAt = (count: number): number => seatedAt(count) + SETTLED;
 
-/**
- * An agent is removed when its process ends, which takes as long as it takes, so each one leaves the chart once it is
- * really gone, a moment apart, and a head only after its team.
- */
 export const leavePace = ({ columns, onOver, onStand }: LeavePaceOptions): LeavePace => {
   const starts = new Map<string, number>();
   const count = columns.flat().length;

@@ -11,7 +11,6 @@ const isIcon = (icon: string): boolean => NAMED.test(icon) || isDrawn(icon);
 
 const Shape = z.string().refine(isIcon);
 
-/** An icon as it is being drawn, with every line it has so far. */
 const Line = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("drawing"), icon: Shape }),
   z.object({ kind: z.literal("drawn"), icon: Shape }),
@@ -20,5 +19,4 @@ const Line = z.discriminatedUnion("kind", [
 
 export type IconLine = z.infer<typeof Line>;
 
-/** What a project or a domain keeps as its icon: the name of one of Ink's, or a drawing of its own. */
 export const FaceIcon = { Line, Shape, isDrawn, isIcon };

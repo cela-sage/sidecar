@@ -13,20 +13,17 @@ const EVERY_PROJECT = "*";
 const APART: Role[] = ["EA", "OA"];
 
 const Hold = z.object({
-  /** Who was still awake with nothing to do once everyone had wrapped up, so anyone else awake since was woken. */
   awake: z.array(z.string()).optional(),
 });
 type Hold = z.infer<typeof Hold>;
 
 const isWithin = (held: string, project?: string): boolean => held === EVERY_PROJECT || held === project;
 
-/** Has the tickets in todo wait once everyone was asked to wrap up, in one project or in all, and says so. */
 const start = (project = EVERY_PROJECT): string => {
   Documents.put({ kind: KIND, key: project, value: {} });
   return "Tickets in todo wait until someone is woken.";
 };
 
-/** Who is awake, but for Chief of Staff and the little ones, whose work says nothing about the teams. */
 const awakeIn = (held: string): LiveSession[] =>
   liveSessions({ scope: "seated" }).filter(
     ({ presence, seat }) =>
@@ -53,7 +50,6 @@ const settle = ({ key, value }: Kept<Hold>): void => {
   if (awake.every(isIdle)) Documents.put({ kind: KIND, key, value: { awake: awake.map((session) => session.key) } });
 };
 
-/** The projects whose tickets wait, until someone there is woken or a ticket gets to todo while everyone sleeps. */
 const look = (todo: TaskFile[]): ((project?: string) => boolean) => {
   const [over, held] = partition(Documents.all(KIND, Hold), (hold) => isOver(hold, todo));
   for (const { key } of over) Documents.drop(KIND, key);

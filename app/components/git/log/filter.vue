@@ -8,9 +8,7 @@ const {
   options = [],
   width = "w-56",
 } = defineProps<{
-  /** What the choice that filters nothing says. */
   any?: string;
-  /** What the chip says until something is picked. */
   idle?: string;
   name: string;
   options?: string[];

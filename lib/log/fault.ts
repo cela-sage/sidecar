@@ -19,7 +19,6 @@ const codeOf = (error: Error): string | undefined => {
   return code && CODE.test(code) ? code : undefined;
 };
 
-/** What macOS calls an error of its own: the part of the system it came from, and its number there. */
 const appleOf = (error: Error): Pick<Said, "code" | "name"> => {
   const { code, domain } = Json.record(error) ?? {};
   return typeof code === "number" && typeof domain === "string" && NAME.test(domain)
@@ -27,10 +26,8 @@ const appleOf = (error: Error): Pick<Said, "code" | "name"> => {
     : {};
 };
 
-/** The error under every one that wraps it, which is the one that says where it began. */
 const rootOf = (error: Error): Error => (error.cause instanceof Error ? rootOf(error.cause) : error);
 
-// Words with something filled in give only what names no one: a conversation's key and the system's own names for what failed.
 const inWords = (text: string): Said => {
   const key = KEY.exec(text)?.[0];
   const name = NAMED.exec(text)?.[0];
@@ -57,11 +54,9 @@ const of = (given: Error): LogPlace & Said => {
 
 export interface HeardLine {
   args: unknown[];
-  /** Made where the line was written, so its stack says who wrote it. */
   here: Error;
 }
 
-/** A line Sidecar wrote to its console. */
 const ofLine = ({ args, here }: HeardLine): Omit<ErrorFact, "kind"> => {
   const frames = LogPlaces.framesOf(here);
   const words = args.filter((one) => typeof one === "string").join(" ");

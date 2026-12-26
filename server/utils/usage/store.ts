@@ -18,7 +18,6 @@ const Breakdown = z.object({
   autoCompactPercent: z.number().min(0).optional(),
 });
 
-// A breakdown is asked for again whenever it is missing, so one in the parts an older mod names is left out, not refused.
 const Reading = z.object({
   context: z.object({
     window: z.number().positive(),
@@ -51,7 +50,6 @@ const held = (key: string): SessionUsage | undefined => {
   return own && { ...own.usage, ...(own.compactions?.length ? { compactions: own.compactions } : {}) };
 };
 
-// A quiet conversation repeats the limits of its last response, so only ones that moved say something new about the account.
 const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): void => {
   const before = held(key);
   const compactions = compaction
@@ -65,7 +63,6 @@ const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): vo
 
 const hasCompacted = (key: string, since: number): boolean => (held(key)?.compactions?.at(-1)?.at ?? 0) >= since;
 
-/** A compaction as the transcript measured it, which counts only the messages it kept, so what stays outside them is added. */
 const compacted = (key: string, { before, after }: { before: number; after: number }): void => {
   const usage = held(key);
   if (!usage) return;

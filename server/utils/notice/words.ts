@@ -32,7 +32,6 @@ const nameOf = (sessions: LiveSession[], from = ""): string => {
 
 const chatOf = (key: string): { place: Place } => ({ place: { kind: "conversation", key } });
 
-// What a project needs of the user comes from its lead, whoever in it asked.
 const leadOf = (sessions: LiveSession[], project = ProjectLeads.home()?.key): Omit<Said, "body"> => {
   const lead = ProjectLeads.lasting(project, sessions);
   const title = Projects.find(project)?.lead?.name ?? LEAD;
@@ -86,7 +85,6 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
 const saidOf = <K extends AskType>(ask: AskOf<K> & { kind: K }, sessions: LiveSession[]): Said | undefined =>
   SAID[ask.kind]?.(ask, sessions);
 
-/** An ask as its asker texts it, or nothing for one no card shows. */
 const ofAsk = (ask: Ask, sessions: LiveSession[]): MacNotice | undefined => {
   const said = saidOf(ask, sessions);
   return said && { id: ask.id, ...said };
@@ -100,7 +98,6 @@ const ofTicket = ({ slug, task: { project }, title }: TaskFile, sessions: LiveSe
 });
 
 export interface MacWordsOfChatOptions {
-  /** Whose words they are, or nothing for Chief of Staff before its first chat. */
   key?: string;
   sessions: LiveSession[];
   text: string;

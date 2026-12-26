@@ -69,5 +69,4 @@ const metaOf = (ref: TranscriptRef, id: string): AgentMeta => {
   return { agentType: Json.text(meta?.agentType), description: Json.text(meta?.description) };
 };
 
-/** The agents a conversation started, each with what it used, read from the transcripts beside its own. */
 export const WorkedAgents = { metaOf, of };

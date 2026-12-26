@@ -102,7 +102,6 @@ const perchOf = ({
   };
 };
 
-// Threads the rewrite left behind still have to be reachable, so they collect under one chip.
 const adrift = computed<Pin | undefined>(() => {
   const loose = placed.value.orphans.filter((thread) => thread.status !== "resolved");
   if (!loose.length) return undefined;
@@ -119,7 +118,6 @@ const adrift = computed<Pin | undefined>(() => {
 
 const away = computed(() => (side === "right" ? "left" : "right"));
 
-// The page sizes its notes column off this, so an empty one costs no width at all.
 watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (adrift.value ? 1 : 0)));
 </script>
 
@@ -172,7 +170,6 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
 </template>
 
 <style scoped>
-/* Laid over the page's inline end, whose content the frame pads clear, so between notes the page stays reachable. */
 .gutter {
   @apply pointer-events-none relative h-full overflow-visible;
 }
@@ -201,7 +198,6 @@ watchEffect(() => emit("notes", pageCards.value.length + asked.value.length + (a
   @apply z-5;
 }
 
-/* A saved note lands beside its line; perches are absolute, so a leaving one shifts nothing. */
 .note-enter-active {
   @apply transition duration-base ease-out;
 }

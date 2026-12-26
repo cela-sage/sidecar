@@ -15,13 +15,9 @@ const {
   isQuiet = false,
   talk,
 } = defineProps<{
-  /** The question that words typed here answer, while a command still goes to whoever the chat is with. */
   asked?: StackCard;
-  /** Chief of Staff's own, over the whole project or in Settings, while the one of the place under it stays as it was. */
   isChiefs?: boolean;
-  /** Leaves the caret alone until a press or ⌘K, where the screen has keys of its own. */
   isQuiet?: boolean;
-  /** The chat over this prompt, which has none where only Chief of Staff or the Project Lead hears it. */
   talk?: AgentTalk;
 }>();
 
@@ -38,7 +34,6 @@ const asker = useAskerDraft(() => asked);
 const root = useTemplateRef<HTMLElement>("root");
 const input = useTemplateRef<ComposerInput>("input");
 
-// The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
 const isOnScreen = useElementVisibility(root);
 const { hearer, key: hearerKey, said } = useHearer({ isChiefs: () => isChiefs, isOnScreen: () => isOnScreen.value });
 const at = computed(() => hearer.value?.talk ?? sidecar.sessionKey);
@@ -71,7 +66,6 @@ const isReviewOpen = isShown("review");
 const isStatusOpen = isShown("status");
 const isUsageOpen = isShown("usage");
 
-// The model is the chat's own, so the prompt that holds its list is too.
 const isToAsker = computed(() => !!asked && !asker.isCommand.value && !isModelOpen.value);
 const isFaceOfLead = computed(() => HelperJob.splits(talker.value.role) && !isToAsker.value);
 const hears = computed(() => (isToAsker.value ? { face: asker.face.value, name: asked?.name } : talker.value));
@@ -116,7 +110,6 @@ const remove = (id: string): void => (asked ? asker.remove(id) : draft.remove(id
 const signs = computed(() => input.value?.signs ?? []);
 const start = (sign: MentionSign): void => input.value?.start(sign);
 
-// Sending closes what was opened to look something up, and the files stay because they are still being reviewed.
 const send = (): void => {
   if (canSend.value && !isReviewOpen.value) closePanel();
   if (isToAsker.value) return asker.send();
@@ -127,7 +120,6 @@ const send = (): void => {
   void prompt.send(SpawnPlace.of(tree.value, key.value));
 };
 
-// One press closes one thing, so what the panel took goes no further.
 const onEscape = (event: KeyboardEvent): void => {
   if (isAnyOpen.value) {
     event.stopPropagation();

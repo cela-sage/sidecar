@@ -11,7 +11,6 @@ const nav = $nav();
 const { aim, carried, failure, hot, land, leave, lift, release, takes } = useTicketDrop();
 
 const isWriting = ref(false);
-/** The words of a ticket that was not filed, which come back to try again. */
 const unfiled = ref("");
 const isDoneOpen = ref(false);
 

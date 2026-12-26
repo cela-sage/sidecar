@@ -41,7 +41,6 @@ const pick = (to?: TicketPick): void => {
   picking.value = to;
 };
 
-// The menu has closed by the time a change fails, so its toast says where to set it again.
 const set = async (fields: TicketSet): Promise<void> => {
   emit("close");
   const failure = await ticket.set(meta.slug, fields);

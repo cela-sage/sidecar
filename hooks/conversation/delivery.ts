@@ -63,7 +63,6 @@ const tellConfig = async (
 const tellCommands = async ($: EngineInterface, api: string): Promise<void> =>
   tell($, { api, path: "commands", body: Commands.describe(await $.command.list()) });
 
-// A delivery from Sidecar lands as the user's own words, or runs here as Stop, a model or a Review button Claude never sees.
 export const registerDelivery = (on: On, api: string): void => {
   registerWords(on, api);
   on("session.receive", async ($, e, next) => {

@@ -32,7 +32,6 @@ const note = (line: string, since: number): void => {
   paid.set(said.id, { at, usd: Math.max(paid.get(said.id)?.usd ?? 0, said.use.usd) });
 };
 
-// The first count of a month reads every transcript of it, so the server gets to answer between one piece and the next.
 const readOn = async (path: string, since: number): Promise<void> => {
   for (;;) {
     const from = offsets.get(path) ?? 0;
@@ -54,5 +53,4 @@ const count = async (): Promise<PlanEstimate> => {
   return { month: since(month), today: since(today) };
 };
 
-/** What the conversations on this Mac cost today and this month, for an account that reports no limits. */
 export const Spent = { count: (): Promise<PlanEstimate> => counting("all", count) };

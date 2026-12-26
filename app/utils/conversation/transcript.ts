@@ -21,7 +21,6 @@ export const isRun = (turn: Sequenced): boolean => turn.kind === "narration" || 
 
 const NAMING = /\bsidecar title\b/;
 
-// What a Stop hook asks once the turn has its answer is between the hook and the agent, so only work the user may want to see is left of it.
 export const isHookTalk = ({ isAfter, kind, call }: ConversationTurn): boolean =>
   !!isAfter && (kind !== "acting" || (call?.kind === "run" && NAMING.test(call.command)));
 

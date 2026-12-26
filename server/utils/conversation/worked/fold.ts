@@ -61,7 +61,6 @@ const closedOf = (open: Opened, { isStopped, ms = open.until - open.at }: Closin
 
 const isFinished = (open: Opened): boolean => open.stop === "end_turn" || open.stop === "stop_sequence";
 
-/** What the turn still running has used so far, once it has written anything. */
 export const openRow = ({ open }: WorkFold): Closed | undefined =>
   open?.messages.size ? closedOf(open, { isStopped: !isFinished(open) }) : undefined;
 
@@ -140,7 +139,6 @@ const foldEntry = (fold: WorkFold, entry: Record<string, unknown>): void => {
   foldUse(fold, entry);
 };
 
-/** What a transcript says was worked, read on from where the last look stopped. */
 export const foldOf = ({ path, size }: TranscriptRef): WorkFold => {
   const held = folds.get(path);
   const fold = held && held.offset <= size ? held : { offset: 0, closed: [] };

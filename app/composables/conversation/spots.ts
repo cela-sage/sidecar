@@ -8,7 +8,6 @@ import { Plain } from "~~/shared/utils/plain";
 import { QuoteNotes, QuoteReactions } from "~~/shared/utils/quote";
 import type { Talk } from "./talk.ts";
 
-/** One bubble of a chat, as a reaction or a reply names it. */
 export interface ChatBubble {
   message: string;
   source: string;
@@ -16,7 +15,6 @@ export interface ChatBubble {
   text: string;
 }
 
-/** The reactions under the bubbles of a chat, and how one more gets there. */
 export interface SpotReactions {
   failureOf: (spot: string) => string | undefined;
   react: (bubble: ChatBubble, emoji: string) => void;
@@ -26,10 +24,8 @@ export interface SpotReactions {
 export interface ChatSpots extends SpotReactions {
   isMarked: (spot: string) => boolean;
   jump: (spot: string) => void;
-  /** The chat they stand in, whose draft a reply goes to. */
   key: string;
   reply: (bubble: ChatBubble) => void;
-  /** The bubble a quote was taken from, while the chat still holds it. */
   spotOf: (quote: string) => string | undefined;
 }
 
@@ -37,7 +33,6 @@ const KEY: InjectionKey<ChatSpots> = Symbol("chat-spots");
 const QUOTE_MAX = 200;
 const MARK_MS = 1600;
 
-// A message is known by how it opens, and one that answers another by its own words.
 const quoteOf = (text: string): string => {
   const words = QuoteNotes.parse(text).notes.length ? QuoteReactions.lineOf(text) : text;
   const [opening = ""] = words.trim().split(/\n{2,}/);
@@ -81,7 +76,6 @@ const useKeptReactions = (talk: Talk): SpotReactions => {
   return { failureOf: (spot) => reaction.failures[spot] ?? missedOf(spot), react, reactionsOf };
 };
 
-/** Gives every bubble of a chat its reactions, a reply and the way back from a quote. */
 export const provideChatSpots = (talk: Talk): void => {
   const { draft } = $composer();
   const marked = ref<string>();
@@ -112,5 +106,4 @@ export const provideChatSpots = (talk: Talk): void => {
   });
 };
 
-/** Nothing outside a chat, where a bubble is only drawn. */
 export const useChatSpots = (): ChatSpots | undefined => inject(KEY, undefined);

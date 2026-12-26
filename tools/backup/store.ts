@@ -20,7 +20,6 @@ const Note = z.object({
   projects: z.array(z.string()),
   agents: z.number(),
   keys: z.array(z.string()),
-  /** Set on the one a restore makes of what it replaces. */
   isBeforeRestore: z.boolean().optional(),
   pieces: Pieces,
 });
@@ -30,7 +29,6 @@ export interface Backup extends z.infer<typeof Note> {
 }
 
 interface MakeOptions {
-  /** Agents to hold besides those with a seat now, since a restore is about to put their files back. */
   also?: string[];
   isBeforeRestore?: boolean;
 }
@@ -39,7 +37,6 @@ interface CopyOptions {
   from: string;
   to: string;
   piece: string;
-  /** Leaves out what an install brings back. */
   isLean?: boolean;
 }
 
@@ -73,7 +70,7 @@ const copyAll = async ({ own, records, chats, unsaved }: Pieces, places: Omit<Co
   for (const piece of unsaved) await copy({ ...places, piece, isLean: true });
 };
 
-// Page by page in one step, because a VACUUM renumbers the rows the search index points at, and then with no log beside it, so it is one file.
+// A VACUUM renumbers the rows the search index points at, so it copies page by page in one step.
 const copyDatabase = async (to: string): Promise<void> => {
   const live = new DatabaseSync(join(configRoot(), DATABASE), { readOnly: true });
   mkdirSync(dirname(join(to, DATABASE)), { recursive: true });
@@ -88,7 +85,6 @@ const read = (name: string): Backup | undefined => {
   return note && { name, ...note };
 };
 
-/** Every finished backup, the newest first. */
 const all = (): Backup[] =>
   listDir(Sidecar.backups())
     .flatMap((name) => read(name) ?? [])
@@ -138,11 +134,9 @@ const make = async ({ also = [], isBeforeRestore }: MakeOptions = {}): Promise<B
   }
 };
 
-/** The agents that would be left without Sidecar, or lose their files, if a restore ran under them. */
 const awakeUnder = ({ keys }: Backup): number =>
   World.awakeOf([...keys, ...(isThere() ? World.agentsIn(join(configRoot(), DATABASE)).keys : [])]);
 
-/** Copies a backup beside the live files, so whatever is wrong with it shows before anything is replaced. */
 const stage = async ({ name, pieces }: Backup): Promise<void> => {
   const places = { from: folderOf(name), to: folderOf(NEXT) };
   await copyAll(pieces, places);
@@ -171,7 +165,6 @@ const swap = ({ pieces }: Backup, now?: Backup): void => {
   }
 };
 
-/** Puts a backup in the place of what is there now, once that is backed up itself, and gives the backup of it. */
 const putBack = async (chosen: Backup): Promise<Backup | undefined> => {
   clear(NEXT);
   try {

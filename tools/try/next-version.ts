@@ -6,7 +6,6 @@ import type { AppRelease } from "../../shared/types/update.ts";
 
 export interface OfferedVersion {
   version: string;
-  /** Where the copy finds it. */
   site: string;
   stop: () => void;
 }
@@ -31,7 +30,6 @@ const send = async (reply: ServerResponse): Promise<void> => {
   reply.end();
 };
 
-/** Offers a test copy a made-up version after its own, as big as a real one and slow enough to watch. */
 const offer = async (current: string): Promise<OfferedVersion> => {
   const version = after(current);
   const site = createServer((request, reply) => {

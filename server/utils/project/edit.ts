@@ -103,7 +103,6 @@ const domainsChecked = (key: string, domains: NewDomain[]): void => {
   if (taken) throw new Refusal(`#${taken} is taken already, so rename that domain`, 2);
 };
 
-// The chart says what a domain is and which others there are, so no rule on it can stop the project from being made.
 const scoped = (domains: NewDomain[]): NewDomain[] =>
   domains.map((one) => {
     const { name, note, rule } = one;

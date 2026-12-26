@@ -4,7 +4,6 @@ import { $flow } from "../flow.ts";
 
 const RECENT_MOST = 6;
 
-/** What was said while a project is set up: all of it in the draft, and the last of it for Chief of Staff to go on. */
 export const $kept = defineStore(() => {
   const editor = $editor();
   const flow = $flow();
@@ -19,7 +18,6 @@ export const $kept = defineStore(() => {
     editor.draft.talk = DraftTalk.said(editor.draft.talk, { isMine: false, step: flow.step, text });
   };
 
-  /** Keeps the user's words in the talk, under what a change made by hand had asked them. */
   const tell = (told: string, isOn = false): void => {
     if (question) say(question);
     question = undefined;
@@ -31,7 +29,6 @@ export const $kept = defineStore(() => {
     editor.draft.talk = DraftTalk.takenBack(editor.draft.talk, told);
   };
 
-  /** What a change made by hand asks joins the talk only once the user answers it. */
   const ask = (text: string): void => {
     remember({ said: text, told: "(a change made on the chart itself)" });
     question = text;

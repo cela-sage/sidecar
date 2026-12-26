@@ -10,12 +10,10 @@ const GIT_MS = 5_000;
 
 const partsOf = (path: string): string[] => path.split("/").filter((one) => one && one !== ".");
 
-/** How many folders deep it lies, itself counted. */
 const depthOf = (path: string): number => partsOf(path).length;
 
 const isSource = (name: string): boolean => !name.startsWith(".") && !MADE.has(name);
 
-/** An example or a test, which speaks for something else than the project. */
 const isSample = (path: string): boolean => partsOf(path).some((one) => SAMPLES.test(one));
 
 const walked = async (folder: string): Promise<string[]> => {
@@ -32,7 +30,6 @@ const walked = async (folder: string): Promise<string[]> => {
   return paths;
 };
 
-/** The files a person put in a folder, by their paths in it. Git leaves out what a build made, and gives only the names asked for. */
 const sources = async (folder: string, names: string[] = []): Promise<string[]> => {
   const only = names.map((name) => `:(icase)${name}`);
   const args = ["-C", folder, "ls-files", "-coz", "--exclude-standard", "--", ...only];

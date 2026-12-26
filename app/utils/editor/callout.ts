@@ -3,7 +3,6 @@ import { EditorMarkdown } from "./markdown.ts";
 
 const CALLOUT = /^::callout(?:\{tone="(error|warning|success|info|accent)"\})?[ \t]*\n([\s\S]*?)\n::[ \t]*(?:\n|$)/;
 
-// A callout is comark's ::callout with its optional tone, and any other prop leaves it a source block.
 export const Callout = Node.create({
   name: "callout",
   group: "block",

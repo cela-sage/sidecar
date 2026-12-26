@@ -7,12 +7,10 @@ import { flyAt, greetingAt, LEAVE, seatedAt, type LeavePace } from "./pace";
 
 export interface Landing {
   at: number;
-  /** Which side of the lead they come from, from -1 to 1. */
   side: number;
 }
 
 export interface LeavingPeople {
-  /** The ink of each one that has started to go, and when it is up. */
   landings: () => Landing[];
   render: (now: number) => Ink[];
 }
@@ -54,7 +52,6 @@ const wire = (parent: Element, { points, width }: { points: Point[]; width: numb
   };
 };
 
-/** Everyone jumps out of the sidebar into the chart, and runs up its lines into the project's lead once they are removed. */
 export const leavingPeople = (stage: Stage, { chart, columns, pace }: LeavingPeopleOptions): LeavingPeople => {
   const [middle] = chart.lead.at;
   const back = draw(stage.back, "g");
@@ -136,7 +133,6 @@ export const leavingPeople = (stage: Stage, { chart, columns, pace }: LeavingPeo
     return [];
   };
 
-  // A line is drawn once its two ends are there, and goes with the last one it holds.
   const drawLines = ({ label, people }: Row, now: number): void => {
     const [head, ...team] = people;
     if (!head) return;

@@ -9,7 +9,6 @@ const isOpen = ref(false);
 
 const title = computed(() => String(props.node.attrs.title ?? ""));
 
-// A toggle opens folded, the way a trace folds, and the caret reaching its body by any key unfolds it.
 const follow = (): void => {
   if (EditorCaret.isIn(props)) isOpen.value = true;
 };
@@ -61,7 +60,6 @@ onBeforeUnmount(() => props.editor.off("selectionUpdate", follow));
   @apply flex items-center gap-3;
 }
 
-/* Kept as the document's furniture, on Ink's fill, radius and focus ring. */
 .chevron {
   @apply grid size-3.5 flex-none cursor-pointer place-items-center rounded-xs border-0 bg-transparent p-0 text-ink-tertiary transition-[transform,background-color] duration-quick ease-out hover:bg-surface-raised hover:text-ink;
 }

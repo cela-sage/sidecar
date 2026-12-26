@@ -65,7 +65,6 @@ const agent = (session: LiveSession): Recipient => {
   return { key: session.key, name: Seated.nameOf(session), channel };
 };
 
-// The handover's @ wakes an offline lead, so a lead is any seated one, and a removed conversation leaves no session.
 const leadOf = (sessions: LiveSession[]): LiveSession | undefined =>
   Seated.latestFirst(sessions.filter((one) => one.presence === "online" || !one.archived))[0];
 
@@ -93,7 +92,6 @@ const recipientOf = (to: string): Recipient => {
   return found.kind === "team" ? team(found.file) : domain(found.file);
 };
 
-// A ticket lands in a domain's backlog, so one given to a team lands in its team's domain.
 const homeOf = (to: string): TicketHome => {
   const found = find(to);
   if (!found || found.kind === "agent")

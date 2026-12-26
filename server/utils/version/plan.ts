@@ -101,7 +101,6 @@ const baselineOf = (chain: FileTouch[]): { content?: string; source: BaselineOri
   return typeof derived === "string" ? { content: derived, source: "reconstructed" } : { source: "unknown" };
 };
 
-// Rare, not dead: 16 of 1,791 files were eligible, all 16 failed these checks.
 // Disk is never the anchor, so a restore cannot move a baseline.
 const deriveBackwards = (chain: FileTouch[]): string | undefined => {
   for (let i = chain.length - 1; i >= 0; i--) {

@@ -23,7 +23,6 @@ interface Held {
 }
 
 const HOLD_MS = 20_000;
-// The hook polls again the moment a hold ends, so an answer that lands between two polls waits this long for the next.
 const GRACE_MS = 2_000;
 
 const asked = new Map<string, AskedQuestion>();

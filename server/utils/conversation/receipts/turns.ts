@@ -37,7 +37,6 @@ const addOnce = (list: string[], value: string): void => {
   if (!list.includes(value)) list.push(value);
 };
 
-// A spawn is credited to the agent it started, not to whoever made the call.
 const creditOf = (event: TurnEvent): string => (event.kind === "spawn" ? event.agent : event.by);
 
 const add = ({ receipt, touches }: ParsedTurn, event: TurnEvent): void => {
@@ -68,7 +67,6 @@ const assemble = ({ boundaries, events, lastOwn }: Assembling): ParsedTurn[] => 
   return open.receipt.by ? [...turns, open] : turns;
 };
 
-// `toolUseId` names the exact Agent call that spawned this one, so its name needs no guessing.
 const agentName = ({ dir, file, spawns }: AgentFile): string => {
   const id = stemOf(file);
   const meta = readJsonRecord(join(dir, `${id}.meta.json`));
@@ -106,5 +104,4 @@ const of = ({ key, afterTurn = 0 }: ReceiptsQuery): ReceiptsSlice => {
   return { turns: turns.filter((one) => one.turn > afterTurn), offset: ref.size };
 };
 
-/** What each turn of a conversation read, wrote, deleted and ran. */
 export const Receipts = { of, turnsOf };
