@@ -10,7 +10,7 @@ sidecar task new "<title>" [--domain <project-domain>]  # a new task, printing i
 sidecar task <slug> [verb]  # a task's lane: state, assign, escalate, hire, judge, decide, done; bare prints where it stands
 sidecar domain new "<name>" --project <key> --scope <file|-> [--note "<line>"]  # open a domain and its channel, #<project>-<domain>, with its scope as its rule; rename, emoji, icon and draw too, yours or your project's lead's
 sidecar domain color <project>-<domain> <color>  # give everyone in a domain another of the twelve colors, and the domain that had it takes the old one
-sidecar domain wear <project>-<domain> "<what its lead wears>"  # have Claude draw it on the domain's lead, such as "a castle"
+sidecar domain wear <project>-<domain> "<plant>"  # have Claude draw the plant that the domain's lead is, such as "a cherry tree"
 sidecar domain list --project <key>  # each domain and team with its seats and the Owns line of its saved scope, or no scope yet while it has none
 sidecar domain dismiss <project-domain>... --reason "<why>" [--project <key>]  # ask you on one Touch ID to remove domains with their teams and everyone in them, and archive them and their channels; a team moved to another domain first stays; a Project Lead's on its own project, and yours at once with no reason
 sidecar team new "<name>" --domain <d> --scope <file|-> [--project <key>]  # rename and move too; a Domain Lead's in its own project and a Project Lead's in its own, each a yes or no raised in the domain's channel that lands on your ✅; new is refused without a scope that holds **Owns:** and **Leaves to others:**, shown under the question and written as the team's rule under "# <name>"
