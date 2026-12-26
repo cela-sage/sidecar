@@ -1,5 +1,5 @@
 import z from "zod";
-import { NewProject } from "~~/server/utils/project/new";
+import { ProjectAsk } from "~~/server/utils/project/ask";
 import { route } from "~~/server/utils/route";
 
 interface Reply {
@@ -7,6 +7,6 @@ interface Reply {
 }
 
 export default route({ body: z.object({ session: z.string() }) }, ({ body }): Reply => {
-  NewProject.open(body.session);
+  ProjectAsk.start(body.session);
   return { said: "New project is open in the user's window" };
 });

@@ -28,12 +28,16 @@ const Body = ProjectEdit.Whole.omit({ folders: true })
 
 type Body = z.infer<typeof Body>;
 
-const allowed = (session: string, key: string): void => {
+/** Chief of Staff changes any project, and a Project Lead its own. */
+const demand = (session: string, key: string): void => {
   const caller = TaskCaller.of(session);
-  if (caller.who === "YOU") return;
+  if (caller.who === "YOU" || caller.who === "EA") return;
   if (caller.who === "UNSEATED") throw TaskCaller.seatless("changing a project");
   if (caller.who !== "PL")
-    throw new Refusal(`a project is ${SidecarConfig.user()}'s, changed only by the Project Lead they ask`, 2);
+    throw new Refusal(
+      `a project is ${SidecarConfig.user()}'s, changed only by Chief of Staff or its Project Lead when they ask`,
+      2,
+    );
   const seated = TaskCaller.seatedOf(caller);
   if (seated === key) return;
   throw new Refusal(
@@ -69,7 +73,7 @@ const imageOf = ({ image }: Project, move?: FolderMove): string | undefined => {
 const change = async ({ session, project: given, added, removed, drawn, color, ...fields }: Body): Promise<Project> => {
   const now = Projects.named(given);
   if (!now) throw new Refusal(`no project '${given}'`, 2);
-  allowed(session, now.key);
+  demand(session, now.key);
   const { folder: _folder, key, ...row } = now;
   const { icon: held, name } = now;
   const icon = drawn ? await IconDrawing.draw({ asked: { name, now: held, told: drawn } }) : fields.icon;
@@ -88,4 +92,4 @@ const change = async ({ session, project: given, added, removed, drawn, color, .
   return project;
 };
 
-export const ProjectChange = { Body, change };
+export const ProjectChange = { Body, change, demand };

@@ -100,7 +100,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "projects.changed": () => ({}),
   "dismissal.changed": (data) => DismissalShape.safeParse(data).data,
-  "project.asked": () => ({}),
+  "project.asked": (data) => filled({ project: text(data.project) }),
   "settings.changed": (data) => WindowSettings.safeParse(data).data,
   "catalogue.changed": () => ({}),
   "session.changed": keysOf,

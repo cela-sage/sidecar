@@ -21,7 +21,7 @@ export interface Topics {
   "projects.changed": Record<string, never>;
   "dismissal.changed": DismissalChanged;
   /** Chief of Staff was asked for a new project, which the window opens. */
-  "project.asked": Record<string, never>;
+  "project.asked": { project?: string };
   /** A setting was changed, with what the window itself keeps of it. */
   "settings.changed": WindowSettings;
   "rule.changed": { project: string; domain?: string; team?: string };

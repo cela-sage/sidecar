@@ -15,14 +15,15 @@ const USAGE = `usage: sidecar project new
        sidecar project rename <key> "<name>" | tag <key> <tag> | icon <key> <ink-icon> | image <key> <path>
        sidecar project draw <key> "<what the icon shows>"
        sidecar project color <key> <#rrggbb | color>
-       sidecar project folder <key> --add <path> | --remove <path> | --remove <old> --add <new>
+       sidecar project folder <key> [--add <path> | --remove <path> | --remove <old> --add <new>]
 New opens New project in the user's window, where they pick its folders. Chief of Staff runs it when they ask.
 Onboard reads a project again: its folders, face, domains and teams are kept, Opus xhigh offers domains where it has none and a home for each team with none, and writes a scope for every level that has none. An agent runs it only with --told. This is how the user onboards a project again: they ask the Project Lead.
 Remove asks the user to remove a project, on one Touch ID: every conversation of the project stops, its teams and domains are archived, and its folders stay. Touch ID opens on their Mac right away, naming you, what goes and your reason, and the command waits up to a minute for the answer and says it. When they miss it, it waits for them as a notification with Try again and Dismiss, the command says so, and you hear the answer as a message. Unless they just asked for it, ask them in words first. After a no, the same ask from you is refused for 5 minutes with no prompt, or until they write to you. Only Chief of Staff or its Project Lead asks it. The user's own terminal removes it at once, with no reason.
 Draw has Claude draw the project an icon of its own in Ink's style, of what the words say, such as "a girl with long hair", or change the one it drew before.
 Color changes what the project's lead wears, which Claude took from the project's logo: six hex digits after a #, or one of ${Palette.COLORS.join(", ")}.
 Folder with both puts the new one in the old one's place, which is how a folder that was renamed or moved is followed: the project's image and the agents that worked there move along.
-Rename, tag, icon, draw, image, color and folder change the project at once: a Project Lead changes only its own project, when the user asks.`;
+Folder with no path opens the folder picker in the user's window, for when they name no folder.
+Rename, tag, icon, draw, image, color and folder change the project at once, when the user asks: Chief of Staff any project, a Project Lead only its own.`;
 
 const POLL_MS = 3000;
 
@@ -91,9 +92,9 @@ const change = async (project: string, fields: object): Promise<number> => {
   return 0;
 };
 
-const folderOf = ({ add, remove }: FolderChange): object => {
-  if (!add && !remove) throw new Refusal(USAGE, 2);
-  return { ...(add ? { added: resolve(add) } : {}), ...(remove ? { removed: resolve(remove) } : {}) };
+const folder = (project: string, { add, remove }: FolderChange): Promise<number> => {
+  if (!add && !remove) return ServerCall.say("project/folders", { project });
+  return change(project, { ...(add ? { added: resolve(add) } : {}), ...(remove ? { removed: resolve(remove) } : {}) });
 };
 
 const fieldOf = (verb: string, value?: string): object | undefined => {
@@ -141,7 +142,7 @@ const run = async (argv: string[]): Promise<number> => {
   if (!key) throw new Refusal(USAGE, 2);
   if (verb === "remove")
     return ServerCall.say("project/remove", { targets: [key], ...filled({ reason: values.reason }) });
-  if (verb === "folder") return change(key, folderOf(values));
+  if (verb === "folder") return folder(key, values);
   const field = fieldOf(verb, value);
   if (field) return change(key, field);
   if (verb !== "onboard") throw new Refusal(USAGE, 2);
