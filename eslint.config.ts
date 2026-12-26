@@ -42,6 +42,7 @@ export default withNuxt(
       "prefer-arrow-callback": "error",
       "no-inline-comments": ["error", { ignorePattern: "external contract|@vite-ignore|[#@]__PURE__" }],
       "sidecar/comment-in-body": "error",
+      "sidecar/terse-comment": "error",
       "max-lines": ["error", { max: 300 }],
       "sidecar/max-params": "error",
       "no-else-return": ["error", { allowElseIf: false }],

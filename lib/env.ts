@@ -2,7 +2,6 @@ import z from "zod";
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** What a user sets to keep Claude Code from updating by itself. */
 export const CLAUDE_HOLDS = [
   "DISABLE_AUTOUPDATER",
   "DISABLE_UPDATES",
@@ -24,7 +23,6 @@ type Passed = Partial<Record<string, string>>;
 
 const isSet = (pair: [string, string | undefined]): pair is [string, string] => typeof pair[1] === "string";
 
-/** This process's own environment for one it starts, with what is added to it and only the names that are kept. */
 const inherit = (added: Passed = {}, isKept: (name: string) => boolean = () => true): Record<string, string> =>
   Object.fromEntries(
     [...Object.entries(process.env).filter(([name]) => isKept(name)), ...Object.entries(added)].filter(isSet),
@@ -37,12 +35,10 @@ const DROPPED = ["CLAUDE", "DIRENV_"];
 const forShell = (added: Passed = {}): Record<string, string> =>
   inherit(added, (name) => KEPT.has(name) || !DROPPED.some((prefix) => name.startsWith(prefix)));
 
-/** Every variable Sidecar reads, by what it is about. */
 export const Env = {
   asks: { sweepMs: every("SIDECAR_ASKS_SWEEP_MS", 3000) },
   brief: { budgetMs: wait("SIDECAR_BRIEF_BUDGET_MS", 90_000) },
   build: {
-    /** What a build of a copy with no `.git` was made from. */
     commit: read("SIDECAR_COMMIT"),
     isDesignInstalled: !!read("SIDECAR_DESIGN_INSTALLED"),
     notaryProfile: read("SIDECAR_NOTARY_PROFILE") ?? "sidecar-notary",
@@ -74,7 +70,6 @@ export const Env = {
   },
   events: {
     keptMs: wait("SIDECAR_EVENTS_DAYS", 7) * DAY_MS,
-    /** How soon a consumer that failed hears its events again. */
     retryMs: wait("SIDECAR_EVENTS_RETRY_MS", 1000),
   },
   forShell,
@@ -86,14 +81,12 @@ export const Env = {
     longestMs: wait("SIDECAR_MESSAGE_LONGEST_MS", 3000),
     modMs: wait("SIDECAR_MOD_MS", 60_000),
     perCharacterMs: wait("SIDECAR_MESSAGE_CHARACTER_MS", 25),
-    /** Long enough to take a slip back before its agent reads it. */
     reactionMs: wait("SIDECAR_CHAT_REACTION_MS", 1200),
     sentMs: every("SIDECAR_SENT_MS", 120_000),
     trailMs: wait("SIDECAR_MESSAGE_TRAIL_MS", 7000),
     verdictMs: wait("SIDECAR_VERDICT_MS", 3000),
   },
   notebook: { python: read("SIDECAR_PYTHON") },
-  /** How long a Project Lead has to answer a team's question or bring it to the user before the Mac tells of it. */
   notice: { leadMs: wait("SIDECAR_LEAD_MS", 600_000) },
   owner: {
     check: read("SIDECAR_OWNER_CHECK"),
@@ -123,28 +116,21 @@ export const Env = {
     sweepMs: every("SIDECAR_SLEEPER_SWEEP_MS", 600_000),
   },
   news: {
-    /** The least time between two words on the folder a conversation works in. */
     folderMs: wait("SIDECAR_FOLDER_NEWS_MS", 3000),
-    /** How long a folder is still watched once no window has the conversation open. */
     graceMs: wait("SIDECAR_NEWS_GRACE_MS", 60_000),
     settleMs: wait("SIDECAR_NEWS_SETTLE_MS", 300),
-    /** The least time between two words on a transcript. */
     transcriptMs: wait("SIDECAR_TRANSCRIPT_NEWS_MS", 5000),
   },
   // The longest a tool call runs before Claude Code ends it, so an open turn silent past it is a loop that died.
   specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },
   sweep: {
-    /** How often work that waits on events looks by itself. */
     everyMs: every("SIDECAR_SWEEP_MS", 60_000),
     settleMs: wait("SIDECAR_SWEEP_SETTLE_MS", 500),
   },
   update: {
-    /** How soon a download whose connection broke goes on. */
     againMs: every("SIDECAR_UPDATE_AGAIN_MS", 5 * 60_000),
     everyMs: every("SIDECAR_UPDATE_MS", 4 * 60 * 60_000),
-    /** Whether the releases are read from another site than Sidecar's own. */
     isElsewhere: !!read("SIDECAR_UPDATE_SITE"),
-    /** Where the releases are. */
     site: read("SIDECAR_UPDATE_SITE") ?? "https://sidecar.madong.me",
   },
 };

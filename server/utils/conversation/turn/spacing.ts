@@ -3,9 +3,9 @@ import { Env } from "../../../../lib/env.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import type { ConversationTurn } from "./chat.ts";
 
+// The cursor is left out while more of the same rows still wait, so a reader that comes back gets those too.
 export interface SpacedTurns {
   turns: ConversationTurn[];
-  /** Left out while more of the same rows still wait, so a reader that comes back gets those too. */
   cursor?: string;
 }
 
