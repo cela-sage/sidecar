@@ -104,7 +104,7 @@ useResizeObserver(dockEl, ([entry]) => {
       <PaneResizer
         v-if="!isNarrow"
         v-model="saved.org.width"
-        :inert="isBehind"
+        :inert="isBehind || flow.phase !== 'idle'"
         :initial="Pane.tree.initial"
         label="Resize the sidebar"
         :max="480"
