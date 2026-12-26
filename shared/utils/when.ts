@@ -10,6 +10,7 @@ const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const FULL = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeStyle: "short" });
 const ISO_DAY = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short" });
+const ISO_SECOND = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "medium" });
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -67,6 +68,9 @@ const full = (at: Moment = Date.now()): string => `${FULL.format(new Date(at))} 
 /** The day here as a document's header holds it, 2026-12-25. */
 const isoDay = (at: Moment = Date.now()): string => ISO_DAY.format(new Date(at));
 
+/** The day and time here as a file's name holds them, 2026-12-25-09-41-07. */
+const file = (at: Moment = Date.now()): string => ISO_SECOND.format(new Date(at)).replace(/[ :]/g, "-");
+
 // How long work has run, with no seconds past the first minute, so a running line does not tick.
 const elapsed = (ms: number): string => {
   if (ms < MINUTE) return `${Math.max(1, Math.floor(ms / 1000))} s`;
@@ -83,4 +87,4 @@ const span = (ms: number): string => {
   return plural(count, unit);
 };
 
-export const When = { age, brief, clock, day, elapsed, full, isToday, isoDay, named, span, stamp };
+export const When = { age, brief, clock, day, elapsed, file, full, isToday, isoDay, named, span, stamp };

@@ -236,6 +236,20 @@ const oneAtATime = (run: () => Promise<number>): Promise<number> =>
     return 1;
   });
 
+// launchd starts the build it ran before, and one the app started is the app's to start again.
+const wakeUp = async (): Promise<void> => {
+  LaunchAgent.release();
+  if (LaunchAgent.start()) await waitUntilUp();
+};
+
+/** Does it while the server is down, or not at all when something else holds its port. */
+const whileDown = (run: () => Promise<void>): Promise<number> =>
+  oneAtATime(async () => {
+    const stopped = await stop();
+    if (!stopped) await run().finally(wakeUp);
+    return stopped;
+  });
+
 const VERBS = {
   restart: () => oneAtATime(restart),
   start: () => oneAtATime(start),
@@ -245,7 +259,7 @@ const VERBS = {
 
 const isVerb = (verb: string): verb is keyof typeof VERBS => Object.hasOwn(VERBS, verb);
 
-export const Server = { oneAtATime, start: VERBS.start, stop: VERBS.stop };
+export const Server = { oneAtATime, start: VERBS.start, stop: VERBS.stop, whileDown };
 
 if (import.meta.main) {
   const verb = process.argv[2] ?? "";

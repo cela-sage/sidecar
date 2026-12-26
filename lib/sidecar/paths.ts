@@ -42,11 +42,14 @@ export const realOf = (path: string): string => {
 export const Sidecar = {
   artifacts: (): string =>
     Env.sidecar.artifacts ? expandHome(Env.sidecar.artifacts) : join(configRoot(), "sidecar", "artifacts"),
+  /** Beside its home, so whoever deletes that to start over still has them. */
+  backups: (): string => join(configRoot(), "sidecar-backups"),
   home: (): string => join(configRoot(), "sidecar"),
   // Its pages and their uploads are what Sidecar serves, and everything else in its home, the CLI's secret first, is its own.
   isPrivate: (path: string): boolean => {
     const real = realOf(resolve(path));
     const isUnder = (folder: string): boolean => isInside(realOf(folder), real);
+    if (isUnder(Sidecar.backups())) return true;
     return isUnder(Sidecar.home()) && !isUnder(Sidecar.artifacts()) && !isUnder(Sidecar.uploads());
   },
   python: (): string => join(Sidecar.home(), "python"),

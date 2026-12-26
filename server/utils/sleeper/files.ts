@@ -53,6 +53,7 @@ const workIn = async (checkout: string): Promise<string> => {
   ].join(" and ");
 };
 
+/** The work in a folder's checkouts that is saved nowhere else. */
 const unsavedIn = async (dir: string): Promise<UnsavedWork[]> => {
   const found: UnsavedWork[] = [];
   for (const path of await Disk.checkoutsIn(dir)) {
@@ -106,4 +107,4 @@ const remove = async (key: string): Promise<string[]> => {
   return failed;
 };
 
-export const SleeperFiles = { bytesOf, remove, scratchOf, unsaved };
+export const SleeperFiles = { bytesOf, remove, scratchOf, unsaved, unsavedIn };

@@ -24,6 +24,8 @@
     "check:structure": "node tools/structure.ts",
     "evals": "node --disable-warning=ExperimentalWarning tools/evals/run.ts",
     "try": "SIDECAR_URL=http://sidecar.localhost:4848 node --disable-warning=ExperimentalWarning tools/try/run.ts",
+    "backup": "node --disable-warning=ExperimentalWarning tools/backup/make.ts",
+    "restore": "node --disable-warning=ExperimentalWarning tools/backup/restore.ts",
     "app:install": "node tools/desktop.ts",
     "app:dmg": "cd desktop && node build.ts --dmg",
     "release": "node tools/release/ship.ts",
