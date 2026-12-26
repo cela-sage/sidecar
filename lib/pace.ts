@@ -20,6 +20,20 @@ export interface Tries {
   run: (id: string, act: () => Promise<void>) => Promise<void>;
 }
 
+export interface SpacedOptions {
+  /** How long a burst has to end, since all of it is one run. */
+  settleMs: number;
+  /** The least time from one run of an id to its next. */
+  apartMs: number;
+}
+
+export interface Spaced {
+  /** Runs `id` in a moment, or as soon as its last run is long enough ago. */
+  soon: (id: string) => void;
+  /** Forgets `id`, with the run it still waits for. */
+  drop: (id: string) => void;
+}
+
 export type SharedRuns<T> = (key: string, start: () => Promise<T>) => Promise<T>;
 
 /** Asks again and again whether it is done, and says whether it was in time. */
@@ -78,5 +92,27 @@ const shared = <T = void>(): SharedRuns<T> => {
   };
 };
 
-/** When something is done again: `until` it is so, `kept` for a while, in `tries` apart from each other, or in one `shared` run. */
-export const Pace = { kept, shared, tries, until };
+/** Runs what is asked for again and again at most once every `apartMs`, and always once after the last ask. */
+const spaced = ({ apartMs, settleMs }: SpacedOptions, run: (id: string) => void): Spaced => {
+  const ranAt = new Map<string, number>();
+  const waiting = new Map<string, NodeJS.Timeout>();
+  return {
+    drop: (id) => {
+      clearTimeout(waiting.get(id));
+      waiting.delete(id);
+      ranAt.delete(id);
+    },
+    soon: (id) => {
+      if (waiting.has(id)) return;
+      const now = (): void => {
+        waiting.delete(id);
+        ranAt.set(id, Date.now());
+        run(id);
+      };
+      waiting.set(id, setTimeout(now, Math.max(settleMs, (ranAt.get(id) ?? 0) + apartMs - Date.now())));
+    },
+  };
+};
+
+/** When something is done again: `until` it is so, `kept` for a while, in `tries` or `spaced` apart from each other, or in one `shared` run. */
+export const Pace = { kept, shared, spaced, tries, until };
