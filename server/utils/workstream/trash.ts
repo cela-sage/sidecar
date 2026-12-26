@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { StoredComments } from "../comment/store.ts";
 import { TaskHistory } from "./history.ts";
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
@@ -11,7 +12,7 @@ const home = (): string => join(Sidecar.home(), "trash");
 const move = (from: string, to: string): void => {
   if (!existsSync(from)) return;
   mkdirSync(dirname(to), { recursive: true });
-  renameSync(from, to);
+  StoredComments.move(from, to);
 };
 
 const holds = (file: TaskFile): boolean => dirname(file.path) === Sidecar.artifacts();

@@ -4,7 +4,7 @@ import type { ArtifactFormat, ArtifactKind, ArtifactMeta } from "../../../shared
 import { stemOf } from "../../../lib/file.ts";
 import { Stamp } from "../../../lib/artifact/stamp.ts";
 import { Sidecar, plansHome } from "../../../lib/sidecar/paths.ts";
-import { MD_SEED_START, parseThreads, threadsOf } from "../comment/seed.ts";
+import { threadsOf } from "../comment/change.ts";
 import { StoredComments } from "../comment/store.ts";
 import { Html } from "../html.ts";
 import { Markdown } from "../markdown/index.ts";
@@ -91,7 +91,6 @@ const DESCRIBE: Record<ArtifactFormat, (input: DescribeInput) => ArtifactMeta> =
   }),
 };
 
-const TAIL_BYTES = 96 * 1024;
 // Inline pack CSS puts <body> at a measured p50 of 33 KB, max 45 KB, well past the meta window.
 const BODY_BYTES = 64 * 1024;
 const PREVIEW_CHARS = 220;
@@ -102,54 +101,35 @@ const previewOf = (head: string): string | undefined => {
   return (body && Html.innerOf(body) && Html.proseOf(body).slice(0, PREVIEW_CHARS)) || undefined;
 };
 
-const readTail = async (path: string, size: number): Promise<string> => {
-  const length = Math.min(TAIL_BYTES, size);
-  const handle = await open(path, "r");
-  try {
-    const buf = Buffer.alloc(length);
-    const { bytesRead } = await handle.read(buf, 0, length, size - length);
-    return buf.subarray(0, bytesRead).toString("utf8");
-  } finally {
-    await handle.close();
-  }
-};
-
-// Undefined rather than 0 when the window missed the threads: none and unread ones differ.
-const countThreads = (tail: string, isWhole: boolean): number | undefined => {
-  if (tail.includes(MD_SEED_START)) return parseThreads(tail).length;
-  return isWhole ? 0 : undefined;
-};
-
-// Each row costs 160 KB of reads, so a list that has not changed on disk is answered from here.
+// Each row costs 64 KB of reads, so a list that has not changed on disk is answered from here.
 const listed = new Map<string, { size: number; mtimeMs: number; storedAt?: number; meta: ArtifactMeta }>();
 
 export interface MetaOfInput {
   file: ArtifactFile;
   path: string;
   stats: { size: number; mtimeMs: number };
-  stored: boolean;
 }
 
-// A stored document's threads change without touching the document, so its store is part of the cache key.
-const metaOf = async ({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> => {
-  const storedAt = stored ? StoredComments.at(path) : undefined;
+// A comment never touches its document, so when it was last written is part of the cache key.
+const metaOf = async ({ file, path, stats }: MetaOfInput): Promise<ArtifactMeta> => {
+  const storedAt = StoredComments.at(path);
   const hit = listed.get(path);
   if (hit && hit.size === stats.size && hit.mtimeMs === stats.mtimeMs && hit.storedAt === storedAt) return hit.meta;
-  const meta = await READ_META[file.format]({ file, path, stats, stored });
+  const meta = await READ_META[file.format]({ file, path, stats });
   listed.set(path, { size: stats.size, mtimeMs: stats.mtimeMs, storedAt, meta });
   return meta;
 };
 
-const pageMeta = async ({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> => {
-  const [head, tail] = await Promise.all([readHead(path, BODY_BYTES), readTail(path, stats.size)]);
+const pageMeta = async ({ file, path }: MetaOfInput): Promise<ArtifactMeta> => {
+  const head = await readHead(path, BODY_BYTES);
   return {
     ...describe({ file, path, text: head }),
-    threadCount: stored ? storedCount(path, tail) : countThreads(tail, stats.size <= TAIL_BYTES),
+    threadCount: storedCount(path),
     preview: previewOf(file.format === "md" ? `<body>${await Markdown.body(head)}` : head),
   };
 };
 
-const storedCount = (path: string, text = ""): number => threadsOf(StoredComments.read(path, text)?.threads).length;
+const storedCount = (path: string): number => threadsOf(StoredComments.read(path)).length;
 
 const READ_META: Record<ArtifactFormat, (input: MetaOfInput) => Promise<ArtifactMeta>> = {
   html: pageMeta,

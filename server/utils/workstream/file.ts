@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { listDir, readHead } from "../../../lib/file.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Resolve } from "../artifact/slug.ts";
+import { StoredComments } from "../comment/store.ts";
 import { TicketIds } from "../tasks/ids.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Stamp, type StampFields } from "../../../lib/artifact/stamp.ts";
@@ -97,7 +98,7 @@ const all = (): TaskFile[] => {
     .flatMap((name) => describe({ path: join(dir, name), text: readHead(join(dir, name)), pages }) ?? []);
 };
 
-// Read again at the write, since a thread may have landed in the same file a moment before.
+// Read again at the write, since an edit may have landed in the same file a moment before.
 const restamp = (file: TaskFile, task: ArtifactTask): TaskFile => {
   const text = readFileSync(file.path, "utf8");
   const patch = {
@@ -128,7 +129,7 @@ const retitle = (file: TaskFile, title: string): TaskFile => {
 const reslug = (file: TaskFile, slug: string): TaskFile => {
   const path = pathOf(slug);
   const was = [...(file.task.was ?? []), file.slug];
-  renameSync(file.path, path);
+  StoredComments.move(file.path, path);
   writeFileSync(path, Stamp.write(readFileSync(path, "utf8"), { slug, was: was.join(", ") }));
   return { ...file, path, slug, task: { ...file.task, was } };
 };

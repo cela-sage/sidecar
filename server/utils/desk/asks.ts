@@ -19,7 +19,7 @@ const askOf = ({ slug, task, title }: TaskFile, thread: AskThread): DeskAsk => (
 
 const asks = (files: TaskFile[]): DeskAsk[] =>
   files.flatMap((file) =>
-    Ask.of(Threads.read(file.path).threads)
+    Ask.of(Threads.read(file.path))
       .filter((one) => one.status !== "resolved")
       .map((one) => askOf(file, one)),
   );

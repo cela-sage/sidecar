@@ -42,7 +42,7 @@ const raisesOf = ({ slug, title }: TaskFile): BriefWaiting[] => {
 };
 
 const asksOf = ({ path, slug, title }: TaskFile): BriefWaiting[] =>
-  Ask.of(Threads.read(path).threads)
+  Ask.of(Threads.read(path))
     .filter((one) => one.status !== "resolved" && !one.ask.decision)
     .map(({ ask, n, body }) => ({
       kind: ask.kind,

@@ -1,23 +1,27 @@
+import { renameSync } from "node:fs";
 import z from "zod";
-import { documentSlug, MD_SEED, realPath } from "../../../lib/comment.ts";
-import { Json } from "../../../lib/json.ts";
+import { documentSlug } from "../../../lib/comment.ts";
 import { Documents } from "../../db/documents.ts";
 
 const KIND = "comments";
 
-const CommentsDoc = z.looseObject({ threads: z.array(z.unknown()) });
-export type CommentsDoc = z.infer<typeof CommentsDoc>;
+const Comments = z.object({ threads: z.array(z.unknown()) });
 
-const fromSeed = (text: string): CommentsDoc | undefined => Json.parse(CommentsDoc, MD_SEED.exec(text)?.[2]);
+const read = (path: string): unknown[] =>
+  Documents.get({ kind: KIND, key: documentSlug(path), schema: Comments })?.threads ?? [];
 
-// What a document held before comments left it: the store wins, the old block is read until the first write moves it.
-const read = (path: string, text: string): CommentsDoc | undefined =>
-  Documents.get({ kind: KIND, key: documentSlug(path), schema: CommentsDoc }) ?? fromSeed(text);
-
-const write = (path: string, doc: CommentsDoc): void => {
-  Documents.put({ kind: KIND, key: documentSlug(path), value: { ...doc, v: 1, path: realPath(path) } });
-};
+const write = (path: string, threads: unknown[]): void =>
+  Documents.put({ kind: KIND, key: documentSlug(path), value: { threads } });
 
 const at = (path: string): number | undefined => Documents.at(KIND, documentSlug(path));
 
-export const StoredComments = { KIND, at, read, write };
+/** Moves a file with its comments, which are kept under its path. */
+const move = (from: string, to: string): void => {
+  const was = documentSlug(from);
+  renameSync(from, to);
+  const now = documentSlug(to);
+  Documents.drop(KIND, now);
+  Documents.rekey({ kind: KIND, from: was, to: now });
+};
+
+export const StoredComments = { KIND, at, move, read, write };

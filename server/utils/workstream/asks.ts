@@ -15,7 +15,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { OwnPage } from "../artifact/own-page.ts";
-import { Threads, type Doc } from "../comment/thread.ts";
+import { Threads } from "../comment/thread.ts";
 import { deliver, type DeliverOptions } from "../conversation/reach/inbox.ts";
 import { Hires } from "../tasks/hires.ts";
 import { TaskRecord } from "../tasks/record.ts";
@@ -75,7 +75,7 @@ interface Moved {
 
 interface Pending {
   opened: TaskFile;
-  doc: Doc;
+  threads: Thread[];
   thread: AskThread;
 }
 
@@ -121,7 +121,7 @@ const decisionsOf = (slug: string): HistoryEntry[] =>
 
 const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput): Asked => {
   const opened = TaskFiles.open(given);
-  const doc = Threads.read(opened.path);
+  const threads = Threads.read(opened.path);
   const at = now();
   const label = quote ? sectionOf(readFileSync(opened.path, "utf8"), quote) : undefined;
   const ask: TaskAsk = {
@@ -131,7 +131,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
   };
   const thread: AskThread = {
     id: mintId(8),
-    n: Math.max(0, ...doc.threads.map((one) => Number(one.n) || 0)) + 1,
+    n: Math.max(0, ...threads.map((one) => Number(one.n) || 0)) + 1,
     by: "claude",
     at,
     updated: at,
@@ -141,7 +141,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
     replies: [],
     ask,
   };
-  Threads.write(opened.path, { ...doc, updated: at, threads: [...doc.threads, thread] });
+  Threads.write(opened.path, [...threads, thread]);
   const blocks = kind === "escalation" && !!opened.task.project && !Workstreams.isArchived(opened.task.state);
   const { file, move: moved } = blocks ? move(opened, "blocked") : { file: opened };
   TaskHistory.append(file.slug, {
@@ -162,26 +162,26 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
 
 const pendingOn = (given: string, n?: string): Pending => {
   const opened = TaskFiles.open(given);
-  const doc = Threads.read(opened.path);
-  return { opened, doc, thread: Ask.pending(doc.threads, n) };
+  const threads = Threads.read(opened.path);
+  return { opened, threads, thread: Ask.pending(threads, n) };
 };
 
-const save = ({ opened, doc, thread }: Pending): Thread[] => {
-  const threads = doc.threads.map((one) => (one.id === thread.id ? thread : one));
-  Threads.write(opened.path, { ...doc, updated: thread.updated, threads });
-  return threads;
+const save = ({ opened, threads, thread }: Pending): Thread[] => {
+  const saved = threads.map((one) => (one.id === thread.id ? thread : one));
+  Threads.write(opened.path, saved);
+  return saved;
 };
 
 // The last escalation settled lets the workstream run again.
-const settle = ({ opened, doc, thread }: Pending, { answer, said, recordedBy, resolvedBy }: Settling): Settled => {
+const settle = ({ opened, threads, thread }: Pending, { answer, said, recordedBy, resolvedBy }: Settling): Settled => {
   const decision = { ...said, ...answer, ...filled({ recordedBy }) };
   const ask = { ...thread.ask, decision };
-  const threads = save({
+  const saved = save({
     opened,
-    doc,
+    threads,
     thread: { ...thread, ask, status: "resolved", resolvedBy, updated: said.at },
   });
-  const isStillBlocked = Ask.of(threads).some((one) => one.status !== "resolved" && one.ask.kind === "escalation");
+  const isStillBlocked = Ask.of(saved).some((one) => one.status !== "resolved" && one.ask.kind === "escalation");
   const unblocks = ask.kind === "escalation" && opened.task.state === "blocked" && !isStillBlocked;
   const moved = unblocks ? move(opened, "running") : { file: opened };
   return { ...moved, decided: { file: moved.file, question: Ask.questionOf(thread), ask, text: answer.text } };
