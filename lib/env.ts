@@ -130,5 +130,6 @@ export const Env = {
     everyMs: every("SIDECAR_UPDATE_MS", 4 * 60 * 60_000),
     isElsewhere: !!read("SIDECAR_UPDATE_SITE"),
     site: read("SIDECAR_UPDATE_SITE") ?? "https://sidecar.madong.me",
+    wakeMs: wait("SIDECAR_UPDATE_WAKE_MS", 30_000),
   },
 };

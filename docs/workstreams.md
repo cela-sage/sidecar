@@ -122,7 +122,7 @@ sessions stay. The server stays up, and an @ or Wake up brings a conversation ba
 
 Settings shows the Claude Code version the server runs, read from `claude --version`, with the day its link
 was last repointed. Claude Code and Sidecar each update on their own, and neither waits for the other. The server asks the registry for
-`@anthropic-ai/claude-code` once an hour and on `POST /api/claude/check`, on the channel that `autoUpdatesChannel` names in Claude Code's own
+`@anthropic-ai/claude-code` once an hour, when the Mac wakes and on `POST /api/claude/check`, on the channel that `autoUpdatesChannel` names in Claude Code's own
 settings, `latest` by default. A newer version goes in by itself through `claude update`, one run at a time. A Claude Code that
 lies in Homebrew's `Caskroom` is one that `claude update` leaves alone, so there the server runs `brew upgrade --cask` for that cask
 alone, without Homebrew's cleanup of every package (`HOMEBREW_NO_INSTALL_CLEANUP`), then clears its download out of Homebrew's cache. The cask names the channel, `claude-code` for stable and

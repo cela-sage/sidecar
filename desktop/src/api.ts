@@ -2,6 +2,7 @@ import { Desktop } from "../../lib/desktop.ts";
 import { Log, LogFault } from "../../lib/log/index.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { agent } from "../../shared/api/agent.ts";
+import { claude } from "../../shared/api/claude.ts";
 import { follow } from "../../shared/api/follow.ts";
 import { connect } from "../../shared/api/request.ts";
 import { Hello } from "./hello.ts";
@@ -21,4 +22,4 @@ connect({
   },
 });
 
-export const api = { agent, follow };
+export const api = { agent, claude, follow };

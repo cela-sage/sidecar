@@ -1,5 +1,6 @@
 import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as rest } from "node:timers/promises";
 import { app, BrowserWindow, type DownloadItem, ipcMain, session } from "electron";
 import { Env } from "../../lib/env.ts";
 import { Log } from "../../lib/log/index.ts";
@@ -9,6 +10,7 @@ import { failureText } from "../../lib/text.ts";
 import { Releases } from "../../lib/update.ts";
 import { UpdatePress, type AppRelease, type AppUpdate, type UpdateEvent } from "../../shared/types/update.ts";
 import { Update } from "../../shared/utils/update.ts";
+import { api } from "./api.ts";
 import { swap } from "./swap.ts";
 import { WebPages } from "./web.ts";
 
@@ -103,6 +105,15 @@ const lookQuietly = async (): Promise<void> => {
   lookIn(step.kind === "broken" ? Env.update.againMs : Env.update.everyMs);
 };
 
+/** The network takes a moment to come back once the Mac wakes. */
+const woke = async (): Promise<void> => {
+  await rest(Env.update.wakeMs);
+  if (step.kind !== "off") void lookQuietly();
+  await api.claude
+    .check()
+    .catch((error: unknown) => console.warn("[update] could not look for a newer Claude Code", error));
+};
+
 // What macOS says of a refusal names requirements and paths, so the user reads what to do instead.
 const refused = (error: unknown): void => {
   console.error("[update] it was not put in place", error);
@@ -139,4 +150,4 @@ const start = ({ isInstalled }: { isInstalled: boolean }): void => {
   void lookQuietly();
 };
 
-export const Updates = { start };
+export const Updates = { start, woke };
