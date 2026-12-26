@@ -4,15 +4,17 @@ import { parseArgs } from "node:util";
 import { uniq } from "es-toolkit";
 import z from "zod";
 import { ShootArgs } from "./args.ts";
-import { Areas, isArea, storageOf, type Area } from "./area.ts";
 import { Manifest, type Entry } from "./manifest.ts";
 import { launchShooter, type Shooter } from "./page.ts";
-import { SeedName, type ShotState } from "./state.ts";
+import { readme } from "./readme/shots.ts";
+import type { ShotState } from "./state.ts";
 import { describeStep } from "./step.ts";
 
 const USAGE =
-  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--area frame,board,chat,readme] [--only <id>,...] [--width 1000,1512] [--height 949] [--theme light,dark] [--seed first|two|write|readme]";
+  "usage: node tools/shoot/run.ts <loopback url> --out <folder outside the checkout> [--only <id>,...] [--width 1280] [--height 800] [--theme light,dark]";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+const ids = readme.map((one) => one.id);
 
 const Args = z.object({
   url: z.url().refine((url) => LOOPBACK.has(new URL(url).hostname), "only a page served on this Mac"),
@@ -20,26 +22,20 @@ const Args = z.object({
     .string()
     .refine(isAbsolute, "an absolute folder")
     .refine(ShootArgs.isOutside, "a folder outside the checkout, so no shot reaches git"),
-  area: ShootArgs.list(
-    z.custom<Area>((name) => typeof name === "string" && isArea(name), "frame, board, chat or readme"),
-  ).default(["frame", "board", "chat"]),
-  only: ShootArgs.list(z.string()).optional(),
-  width: ShootArgs.list(z.coerce.number().int().positive()).default([1000, 1512]),
-  height: z.coerce.number().int().positive().default(949),
+  only: ShootArgs.list(z.enum(ids)).default(ids),
+  width: ShootArgs.list(z.coerce.number().int().positive()).default([1280]),
+  height: z.coerce.number().int().positive().default(800),
   theme: ShootArgs.list(z.enum(["light", "dark"])).default(["light", "dark"]),
-  seed: SeedName.default("first"),
 });
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     out: { type: "string" },
-    area: { type: "string" },
     only: { type: "string" },
     width: { type: "string" },
     height: { type: "string" },
     theme: { type: "string" },
-    seed: { type: "string" },
   },
 });
 const args = Args.safeParse({ url: positionals[0], ...values });
@@ -47,67 +43,27 @@ if (!args.success) {
   console.error(`${z.prettifyError(args.error)}\n${USAGE}`);
   process.exit(2);
 }
-const { url, out, area: areas, only, width: widths, height, theme: themes, seed } = args.data;
-
-for (const [name, states] of Object.entries(Areas)) {
-  const ids = states.map((one) => one.id);
-  const twice = ids.find((id, index) => ids.indexOf(id) !== index);
-  if (twice) throw new Error(`${name} has two states named ${twice}`);
-}
-
-// A run shoots the states of the seed its server holds, so a pass on the first seed never misses the second's.
-const picked = areas.flatMap((area) =>
-  Areas[area]
-    .filter((one) => (one.seed ?? "first") === seed && (!only || only.includes(one.id)))
-    .map((state) => ({ area, state })),
-);
-if (!picked.length) {
-  console.error(`no state of ${areas.join(", ")} on the ${seed} seed is named ${only?.join(", ")}`);
-  process.exit(2);
-}
+const { url, out, only, width: widths, height, theme: themes } = args.data;
 
 const manifestPath = join(out, "index.json");
 const kept: Manifest = existsSync(manifestPath)
   ? Manifest.parse(JSON.parse(readFileSync(manifestPath, "utf8")))
   : { url, height, entries: [] };
 
+mkdirSync(out, { recursive: true });
 const viewport = { width: Math.max(...widths), height };
 let shooter: Shooter = await launchShooter(viewport);
 
 // A miss can leave Chrome stuck, which would miss every shot after it, so the shot after a miss starts on a fresh Chrome.
-const shoot = async ({ area, state }: { area: Area; state: ShotState }): Promise<Entry[]> => {
-  mkdirSync(join(out, area), { recursive: true });
+const shoot = async ({ id, state, path, steps = [], storage }: ShotState): Promise<Entry[]> => {
   const taken: Entry[] = [];
   for (const theme of themes) {
     for (const width of widths) {
-      const file = `${area}/${state.id}--${width}-${theme}.png`;
-      const entry = {
-        area,
-        id: state.id,
-        screen: state.screen,
-        state: state.state,
-        path: state.path,
-        steps: (state.steps ?? []).map(describeStep),
-        width,
-        theme,
-        file,
-      };
-      if (state.widths && !state.widths.includes(width)) {
-        taken.push({ ...entry, absent: true });
-        continue;
-      }
+      const file = `${id}--${width}-${theme}.png`;
+      const entry = { id, state, path, steps: steps.map(describeStep), width, theme, file };
       const started = Date.now();
       const taking = await shooter
-        .shoot({
-          url: new URL(state.path, url).href,
-          theme,
-          width,
-          height,
-          steps: state.steps,
-          storage: storageOf(state),
-          fullScreen: state.fullScreen,
-          moving: state.moving,
-        })
+        .shoot({ url: new URL(path, url).href, theme, width, height, steps, storage })
         .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
       const seconds = ((Date.now() - started) / 1000).toFixed(1);
       if (taking instanceof Error) {
@@ -127,52 +83,37 @@ const shoot = async ({ area, state }: { area: Area; state: ShotState }): Promise
   return taken;
 };
 
-const stands = (entry: Entry): boolean => isArea(entry.area) && Areas[entry.area].some((one) => one.id === entry.id);
+const stands = (entry: Entry): boolean => ids.includes(entry.id);
 // A state taken out of the run keeps its row while its shots are on disk, since a finding may still compare against them.
-const keeps = (entry: Entry): boolean =>
-  stands(entry) || (!entry.missed && !entry.absent && existsSync(join(out, entry.file)));
+const keeps = (entry: Entry): boolean => stands(entry) || (!entry.missed && existsSync(join(out, entry.file)));
 
 const indexOf = ({ url, height, entries }: Manifest): string => {
   const sizes = uniq(entries.map((entry) => entry.width)).toSorted((a, b) => a - b);
   const columns = sizes.flatMap((width) => (["light", "dark"] as const).map((theme) => ({ width, theme })));
   const cell = (found: Entry | undefined): string => {
     if (!found) return "";
-    if (found.absent) return "not at this width";
     if (found.missed) return `missed: ${found.missed.replaceAll("|", "\\|")}`;
-    const said = [found.refused && `refused ${found.refused.join(", ")}`, found.note].filter(Boolean);
-    return [`[shot](${found.file})`, ...said].join(", ");
+    const shot = `[shot](${found.file})`;
+    return found.refused ? `${shot}, refused ${found.refused.join(", ")}` : shot;
   };
   const lines = [
     "# Capture run",
     "",
-    `Shot from ${url}, ${entries.filter((entry) => !entry.missed && !entry.absent).length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps, and a shot only reads, so a request that would write is refused and named in its cell.`,
+    `Shot from ${url}, ${entries.filter((entry) => !entry.missed).length} shots in a window ${height} pt high at twice its size, with reduced motion so every transition has ended. Each row is one state, opened fresh with its steps, and a shot only reads, so a request that would write is refused and named in its cell.`,
     "",
+    `| State | Steps | ${columns.map(({ width, theme }) => `${width} ${theme}`).join(" | ")} |`,
+    `| --- | --- | ${columns.map(() => "---").join(" | ")} |`,
   ];
-  for (const area of Object.keys(Areas)) {
-    const ofArea = entries.filter((entry) => entry.area === area);
-    if (!ofArea.length) continue;
-    lines.push(`## ${area}`, "");
-    for (const screen of uniq(ofArea.map((entry) => entry.screen))) {
-      lines.push(`### ${screen}`, "");
-      lines.push(`| State | Steps | ${columns.map(({ width, theme }) => `${width} ${theme}`).join(" | ")} |`);
-      lines.push(`| --- | --- | ${columns.map(() => "---").join(" | ")} |`);
-      const ofScreen = ofArea.filter((entry) => entry.screen === screen);
-      for (const id of uniq(ofScreen.map((entry) => entry.id))) {
-        const rows = ofScreen.filter((entry) => entry.id === id);
-        const [first] = rows;
-        if (!first) continue;
-        const cells = columns.map(({ width, theme }) =>
-          cell(rows.find((entry) => entry.width === width && entry.theme === theme)),
-        );
-        const gone = stands(first) ? "" : ", no longer in the run";
-        lines.push(
-          `| ${first.state} \`${id}\`${gone} | ${first.steps.join(", ") || first.path} | ${cells.join(" | ")} |`,
-        );
-      }
-      lines.push("");
-    }
+  for (const [id, rows] of Map.groupBy(entries, (entry) => entry.id)) {
+    const [first] = rows;
+    if (!first) continue;
+    const cells = columns.map(({ width, theme }) =>
+      cell(rows.find((entry) => entry.width === width && entry.theme === theme)),
+    );
+    const gone = stands(first) ? "" : ", no longer in the run";
+    lines.push(`| ${first.state} \`${id}\`${gone} | ${first.steps.join(", ") || first.path} | ${cells.join(" | ")} |`);
   }
-  return lines.join("\n");
+  return `${lines.join("\n")}\n`;
 };
 
 const write = (fresh: Entry[]): void => {
@@ -186,7 +127,7 @@ const write = (fresh: Entry[]): void => {
 // The index is written after each state, so a run stopped midway keeps the rows and masks of what it took.
 const fresh: Entry[] = [];
 try {
-  for (const one of picked) {
+  for (const one of readme.filter(({ id }) => only.includes(id))) {
     fresh.push(...(await shoot(one)));
     write(fresh);
   }
@@ -194,5 +135,5 @@ try {
   shooter.stop();
 }
 const missed = fresh.filter((entry) => entry.missed).length;
-const saved = fresh.filter((entry) => !entry.missed && !entry.absent).length;
-console.log(`${saved} shots saved and ${missed} missed on the ${seed} seed, listed in ${join(out, "index.md")}`);
+const saved = fresh.length - missed;
+console.log(`${saved} shots saved and ${missed} missed, listed in ${join(out, "index.md")}`);

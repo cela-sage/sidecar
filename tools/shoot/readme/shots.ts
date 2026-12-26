@@ -7,10 +7,8 @@ const storage = {
   "sc:org-folds": JSON.stringify({ "domain:fernway-engineering": true, "domain:fernway-marketing": true }),
 };
 
-const state = (shot: Omit<ShotState, "screen" | "seed">): ShotState => ({
+const state = (shot: Omit<ShotState, "storage"> & Partial<Pick<ShotState, "storage">>): ShotState => ({
   ...shot,
-  screen: "README",
-  seed: "readme",
   storage: { ...storage, ...shot.storage },
 });
 

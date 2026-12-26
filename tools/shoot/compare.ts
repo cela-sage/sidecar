@@ -46,7 +46,7 @@ const shotsOf = (folder: string): Map<string, Entry> => {
   const path = join(folder, "index.json");
   if (!existsSync(path)) throw new Error(`compare: ${folder} holds no index.json, so it is not a run's folder`);
   const { entries } = Manifest.parse(JSON.parse(readFileSync(path, "utf8")));
-  return new Map(entries.filter((one) => !one.missed && !one.absent).map((one) => [one.file, one]));
+  return new Map(entries.filter((one) => !one.missed).map((one) => [one.file, one]));
 };
 
 const masked = ({
@@ -111,7 +111,7 @@ const differenceOf = (one: Entry, other: Entry): Difference => {
 const boxText = ({ x, y, width, height }: Box): string => `${x},${y} ${width}×${height}`;
 const masksText = (masks: MaskBox[]): string =>
   masks.map((mask) => `${mask.why} ${boxText(mask)}`).join("; ") || "none";
-const stateOf = ({ area, id, width, theme }: Entry): string => `${area}/${id} at ${width} ${theme}`;
+const stateOf = ({ id, width, theme }: Entry): string => `${id} at ${width} ${theme}`;
 
 const olds = shotsOf(before);
 const news = shotsOf(after);

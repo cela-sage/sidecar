@@ -9,4 +9,4 @@ const list = <T extends z.ZodType>(item: T): z.ZodPreprocess<z.ZodArray<T>> =>
 
 const isOutside = (folder: string): boolean => relative(checkout, folder).startsWith("..");
 
-export const ShootArgs = { checkout, isOutside, list };
+export const ShootArgs = { isOutside, list };

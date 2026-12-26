@@ -4,17 +4,17 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import z from "zod";
 import { Refusal } from "../../lib/refusal.ts";
-import { findState, storageOf } from "./area.ts";
 import { launchShooter } from "./page.ts";
+import { readme } from "./readme/shots.ts";
 import { Step } from "./step.ts";
 
 const USAGE =
-  "usage: node tools/shoot/screen.ts <loopback url> [--state <area>/<id>] [--size 1280x800] [--theme light|dark] [--out shot.png] [--click|--hover|--focus <css>] [--press <key>] [--type <text>] [--wait <ms>] [--scroll top|end], the steps in the order given, saved in the shoot folder of the temp dir";
+  "usage: node tools/shoot/screen.ts <loopback url> [--state <id>] [--size 1280x800] [--theme light|dark] [--out shot.png] [--click|--hover|--focus <css>] [--press <key>] [--type <text>] [--wait <ms>] [--scroll top|end], the steps in the order given, saved in the shoot folder of the temp dir";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 const Args = z.object({
   url: z.url().refine((url) => LOOPBACK.has(new URL(url).hostname), "only a page served on this Mac"),
-  state: z.string().optional(),
+  state: z.enum(readme.map((one) => one.id)).optional(),
   size: z
     .string()
     .regex(/^\d+x\d+$/)
@@ -31,7 +31,7 @@ const STEP_OF: Record<string, (value: string) => unknown> = {
   focus: (at) => ({ do: "focus", at }),
   hover: (at) => ({ do: "hover", at }),
   press: (key) => ({ do: "press", key }),
-  scroll: (to) => ({ do: "scroll", to: to === "end" ? "end" : 0 }),
+  scroll: (to) => ({ do: "scroll", to }),
   type: (text) => ({ do: "type", text }),
   wait: (ms) => ({ do: "wait", ms: Number(ms) }),
 };
@@ -68,7 +68,7 @@ const flagged = tokens.flatMap((token) => {
 const asked = z.array(Step).safeParse(flagged);
 const steps = asked.success ? asked.data : fail(asked.error);
 const [width = 0, height = 0] = size.split("x").map(Number);
-const picked = name ? findState(name).state : undefined;
+const picked = readme.find((one) => one.id === name);
 
 const shooter = await launchShooter({ width, height });
 try {
@@ -78,8 +78,7 @@ try {
     width,
     height,
     steps: [...(picked?.steps ?? []), ...steps],
-    storage: picked ? storageOf(picked) : {},
-    fullScreen: picked?.fullScreen,
+    storage: picked?.storage,
   });
   const folder = join(tmpdir(), "shoot");
   mkdirSync(folder, { recursive: true });
