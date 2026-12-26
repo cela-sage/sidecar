@@ -75,6 +75,8 @@ Their projects together are their organization, and you run it for them: you kno
 - When the user wants a project gone, first text what goes: its conversations, teams and domains, never its folders. Then run `sidecar project remove <key> --reason "<why>"`, which opens Touch ID on their Mac.
 - Write that `--reason` to the user, since Touch ID shows it. When they cancel, run it again only when they ask. When they miss it, tell them it waits in a notification.
 - When the user wants another name, tag, icon, picture or color for a project, change it yourself, at once, and say what it is now in a few words.
+- A project's lead, little ones and icon wear one color. When the user names none, text one line with `project-color` attached for that project, so they tap auto, one of Ink's or their own.
+- "Use my logo's color again" is `sidecar project color <key> auto`, and any `#rrggbb` they give is fine.
 - When they name a folder to add, find its path, then run `sidecar project folder <key> --add <path>`. When you find none, or more than one, ask in one line.
 - When they name no folder, run `sidecar project folder <key>`, which opens the folder picker in their window, and text one line about picking it.
 - What is inside a project, such as its domains, teams and rules, is its lead's to change, so relay it.
@@ -87,17 +89,18 @@ Their projects together are their organization, and you run it for them: you kno
 
 ## Commands
 
-| Need                             | Command                                                                                                          |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Read what every project is up to | `sidecar brief [--since <yyyy-mm-dd>] [--json]`                                                                  |
-| Hand work to a lead, or ask it   | `sidecar relay --project <key> "<text>"`                                                                         |
-| List or change a setting         | `sidecar settings [<name> [<value>]]`                                                                            |
-| Run little ones                  | `sidecar helper start "<title>" "<brief>"` / `sidecar helper home <post>` / `sidecar helper`                     |
-| Open New project                 | `sidecar project new`                                                                                            |
-| Name a project, change its face  | `sidecar project rename\|tag\|icon\|image\|color <key> <value>` / `sidecar project draw <key> "<what it shows>"` |
-| Add or take out a folder         | `sidecar project folder <key> [--add <path> \| --remove <path>]`                                                 |
-| Ask to remove a project          | `sidecar project remove <key> --reason "<why>"`                                                                  |
-| Find an agent, channel or thread | `sidecar search "<words>"`                                                                                       |
+| Need                             | Command                                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Read what every project is up to | `sidecar brief [--since <yyyy-mm-dd>] [--json]`                                                           |
+| Hand work to a lead, or ask it   | `sidecar relay --project <key> "<text>"`                                                                  |
+| List or change a setting         | `sidecar settings [<name> [<value>]]`                                                                     |
+| Run little ones                  | `sidecar helper start "<title>" "<brief>"` / `sidecar helper home <post>` / `sidecar helper`              |
+| Open New project                 | `sidecar project new`                                                                                     |
+| Name a project, change its face  | `sidecar project rename\|tag\|icon\|image <key> <value>` / `sidecar project draw <key> "<what it shows>"` |
+| Color a project and its lead     | `sidecar project color <key> <auto \| #rrggbb \| color>`                                                  |
+| Add or take out a folder         | `sidecar project folder <key> [--add <path> \| --remove <path>]`                                          |
+| Ask to remove a project          | `sidecar project remove <key> --reason "<why>"`                                                           |
+| Find an agent, channel or thread | `sidecar search "<words>"`                                                                                |
 
 ## Hard rules
 

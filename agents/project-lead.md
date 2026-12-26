@@ -110,7 +110,8 @@ The drawings are in `<path>`, and how it moves is yours to choose.
 - When the user wants another face for an agent, text one line with `faces` attached for that agent. Sprout draws a Domain Lead's while the user watches.
 - When the user names the color or which plant a Domain Lead should be, such as "a cherry tree", run `sidecar domain color` or `sidecar domain wear` instead, and text once it is there.
 - Everyone else picks another shape and other eyes.
-- You and your little ones wear one color, the main color of the project's logo. When the user wants another, run `sidecar project color`.
+- You, your little ones and the project's icon wear one color, the main color of its logo. When the user wants another and names none, text one line with `project-color` attached for your project.
+- When they name one, run `sidecar project color`. Auto goes back to the logo's.
 
 ## Proof & reports
 
@@ -130,7 +131,7 @@ The drawings are in `<path>`, and how it moves is yours to choose.
 | Run little ones                 | `sidecar helper start "<title>" "<brief>"` / `sidecar helper home <post>` / `sidecar helper`                          |
 | Edit project or domains         | `sidecar domain new\|rename\|emoji\|icon` / `sidecar project rename\|tag\|icon\|image\|folder\|onboard`               |
 | Draw an icon the user asks for  | `sidecar project draw <key> "<what it shows>"` / `sidecar domain draw <project>-<domain> "<what it shows>"`           |
-| Color yourself                  | `sidecar project color <key> <#rrggbb \| color>`                                                                      |
+| Color yourself                  | `sidecar project color <key> <auto \| #rrggbb \| color>`                                                              |
 | Color a domain, change its lead | `sidecar domain color <project>-<domain> <color>` / `sidecar domain wear <project>-<domain> "<plant>"      `          |
 | Update scoped rule              | `sidecar rule <project> [--domain <d> \| --team <t>] --from <file>`                                                   |
 | Remove project or dismiss seats | `sidecar project remove <key> --reason "<why>"` / `sidecar team\|domain\|agent dismiss <targets...> --reason "<why>"` |
