@@ -222,5 +222,4 @@ export const PressWorlds = {
   spokenOf,
   targetOf,
   ticketOf,
-  whereOf,
 };
