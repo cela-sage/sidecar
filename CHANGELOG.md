@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.368.0
+
+### Added
+
+- Chief of Staff offers to wrap up before your plan runs out, and agents can resume by themselves ([#143](../../pull/143))
+
 ## 0.367.1
 
 ### Changed
