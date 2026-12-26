@@ -40,7 +40,7 @@ const Frame = z.discriminatedUnion("type", [
 ]);
 const Control = z.object({ do: z.string() });
 const Settings = z.object({ projects: z.array(z.object({ folders: z.array(z.string()) })) });
-const Rules = z.object({ texts: z.array(z.string()) });
+const Rules = z.object({ output: z.string().default("") });
 
 const foldersIn = (config: string): string[] =>
   Json.parse(Settings, readTextSafe(join(config, "sidecar", "config.json")))?.projects.flatMap(
@@ -63,19 +63,19 @@ const open = ({ code, config, effort, prompt, session }: ChiefStart): (() => voi
     const { stdout } = await Command.run([process.execPath, join(code, "cli", "main.ts"), "brief"], { env });
     return stdout.trim();
   };
-  const rules = async (): Promise<string[]> => {
+  const rules = async (): Promise<string> => {
     const { cwd, id } = session;
-    const reply = await fetch(`${SidecarServer.loopback}/api/cli/start`, {
-      body: JSON.stringify({ cwd, session: id, source: "startup" }),
+    const reply = await fetch(`${SidecarServer.loopback}/api/cli/hook/start`, {
+      body: JSON.stringify({ input: { cwd, session_id: id, source: "startup" }, page: 1, pages: 1 }),
       headers: { "content-type": "application/json", [CliSecret.HEADER]: CliSecret.read(join(config, "sidecar")) },
       method: "POST",
     });
-    return Rules.parse(await reply.json()).texts;
+    return Rules.parse(await reply.json()).output;
   };
   const told = rules();
   const system = async (): Promise<string> => {
     const role = readFileSync(join(code, "agents", `${ROLE}.md`), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
-    return [role, ...(await told), TEST_COPY, await brief()].filter(Boolean).join("\n\n");
+    return [role, await told, TEST_COPY, await brief()].filter(Boolean).join("\n\n");
   };
 
   const answer = async (signal: AbortSignal): Promise<void> => {

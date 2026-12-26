@@ -1,16 +1,16 @@
 import { createHash } from "node:crypto";
+import { Pace } from "../../../lib/pace.ts";
 import { type Layer, Layers } from "../../../lib/rule/layers.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
-import type { CompactionRule } from "../../../shared/types/usage.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Roles } from "../conversation/process/role.ts";
-import { CompactionRules } from "../team/compaction-rule.ts";
 import { PersonLayer } from "../person/layer.ts";
 import { Profile } from "../person/profile.ts";
 import { Personality } from "../personality/index.ts";
 import { Seating } from "../team/seating.ts";
-import { Copies, type CopySeen } from "./copy.ts";
+import { Copies, CopyKind, type CopySeen } from "./copy.ts";
 import { HouseRule } from "./house.ts";
+import { type RulePage, RulePages, type RuleText } from "./page.ts";
 
 export interface StartAsk {
   key: string;
@@ -18,18 +18,17 @@ export interface StartAsk {
   source: string;
 }
 
-export interface StartRules extends CompactionRule {
-  texts: string[];
-  seen: CopySeen[];
+export interface StartPageAsk extends StartAsk {
+  page: number;
+  pages: number;
 }
 
-interface Rule extends CopySeen {
-  text: string;
-}
-
-// The mod gives up at 30 s, so a spawn's first session waits at most 20 s of it for the draft.
+// The CLI gives up at 25 s, so a spawn's first session waits at most 20 s of it for the draft.
 const DRAFT_MS = 20_000;
 const REPLAYS = new Set(["resume", "fork"]);
+const TOLD: CopyKind[] = CopyKind.filter((kind) => kind !== "seat-file");
+// Claude Code runs the hook of every page at once, and the first one marked as read would change what the others hold.
+const starts = Pace.kept<Promise<RulePage[]>>(10_000);
 
 const seatOf = async (key: string): Promise<Seat | undefined> => {
   const known = Seating.of(key);
@@ -46,24 +45,31 @@ const layers = async ({ key, cwd, source }: StartAsk): Promise<Layer[]> => {
   );
 };
 
-const ruleOf = (layer: Layer): Rule => {
+const ruleOf = (layer: Layer): RuleText => {
   const text = Layers.blockOf(layer);
   return { kind: `layer-${layer.level}`, hash: createHash("sha256").update(text).digest("hex"), text };
 };
 
 // A resume and a fork replay the copies the conversation holds, so they take only what it lacks or what changed since.
-const isHeld = (key: string, { kind, hash }: Rule): boolean =>
+const isHeld = (key: string, { kind, hash }: CopySeen): boolean =>
   Moves.before(key).some((one) => (kind === HouseRule.KIND ? HouseRule.isHeld(one) : Copies.held(kind, one) === hash));
 
-const of = async (ask: StartAsk): Promise<StartRules> => {
+const of = async (ask: StartAsk): Promise<RuleText[]> => {
   const rules = [HouseRule.current(), ...(await layers(ask)).map(ruleOf)];
-  const given = REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
-  return {
-    texts: given.map(({ text }) => text),
-    seen: given.map(({ kind, hash }) => ({ kind, hash })),
-    ...CompactionRules.of(ask.key),
-  };
+  return REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
+};
+
+/** One page of what a conversation is told as it starts, or nothing where fewer pages hold it all. */
+const page = async ({ page: at, pages, ...ask }: StartPageAsk): Promise<RulePage | undefined> => {
+  const all = await starts.of(`${ask.key} ${ask.source}`, async () => RulePages.pack(await of(ask), pages));
+  return all[at - 1];
+};
+
+/** The same for a conversation that Sidecar never answered as it started, because it was down. */
+const late = async (ask: Omit<StartAsk, "source">): Promise<RuleText[]> => {
+  if (TOLD.some((kind) => Copies.held(kind, ask.key))) return [];
+  return of({ ...ask, source: HouseRule.isHeld(ask.key) ? "resume" : "clear" });
 };
 
 /** What a conversation is told as it starts: Sidecar's own rule, then the rules on its path, its agent and the profile. */
-export const StartRules = { of };
+export const StartRules = { late, page };

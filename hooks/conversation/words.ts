@@ -20,6 +20,7 @@ const underWay = new Set<string>();
 const waiting: (() => void)[] = [];
 
 export interface Words {
+  api: string;
   text: string;
   isNote: boolean;
 }
@@ -60,32 +61,37 @@ export const beginCall = (id: string): void => {
 
 export const endCall = (id: string): void => void underWay.delete(id);
 
+interface Entering {
+  api: string;
+  text: string;
+}
+
 async function keep($: EngineInterface, text: string): Promise<void> {
   await update($, queued, (list) => [...list, text]);
   if (!(await isTurnRunning($))) await settleWords($);
 }
 
-async function enter($: EngineInterface, text: string): Promise<void> {
+async function enter($: EngineInterface, { api, text }: Entering): Promise<void> {
   const sent = await $.prompt.submit({ text, asUser: true, wait: false }).catch(() => undefined);
   if (!sent || sent.drop) return keep($, text);
   const isNote = (await read($, notes)).includes(text);
   if (isNote) await update($, notes, spent(text));
-  await owe($, { text, isNote });
+  await owe($, { api, text, isNote });
 }
 
 // Claude Code lets words that enter a running turn approve nothing, so near its end they wait and start their own.
 // It also takes none from a hook on the tool call itself, so the hook that received them waits for one.
-async function joinWords($: EngineInterface): Promise<void> {
+async function joinWords($: EngineInterface, api: string): Promise<void> {
   await nextCall();
-  await Promise.all((await takeQueued($)).map((text) => enter($, text)));
+  await Promise.all((await takeQueued($)).map((text) => enter($, { api, text })));
 }
 
 /** The user's words start a turn, or wait for the running one to reach its next step. */
-export async function submitWords($: EngineInterface, { text, isNote }: Words): Promise<boolean> {
+export async function submitWords($: EngineInterface, { api, text, isNote }: Words): Promise<boolean> {
   if (isNote) await update($, notes, (list) => [...list, text]);
   if (!(await isTurnRunning($))) return submitted($, text);
   await keep($, text);
-  void joinWords($).catch(() => undefined);
+  void joinWords($, api).catch(() => undefined);
   return true;
 }
 
@@ -105,7 +111,7 @@ export const registerWords = (on: On, api: string): void => {
       const said = block?.type === "text" && !rest.length ? block.text : undefined;
       const text = typeof said === "string" ? said : undefined;
       const blocks = text && (await read($, notes)).includes(text) ? ChannelNote.blocksOf(text) : undefined;
-      await owe($, { text: text ?? "", isNote: !!blocks }).catch(() => undefined);
+      await owe($, { api, text: text ?? "", isNote: !!blocks }).catch(() => undefined);
       if (!text || !blocks) return next(e);
       await update($, notes, spent(text));
       const content = blocks.map((one) => ({ type: "text" as const, text: one }));

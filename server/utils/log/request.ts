@@ -9,7 +9,7 @@ import { isKey } from "../conversation/list/paths.ts";
 
 const SLOW_MS = 1000;
 // Asks that stay open until something happens, so how long they take says nothing.
-const WAITING = new Set(["/api/questions/:ref/answer"]);
+const WAITING = new Set(["/api/cli/hook/permission", "/api/questions/:ref/answer"]);
 const STREAM = /event-stream|ndjson/;
 
 const faults = new WeakMap<H3Event, Pick<RefusedFact, "place" | "says" | "trail">>();

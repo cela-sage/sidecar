@@ -1,11 +1,17 @@
+import { statSync } from "node:fs";
+import z from "zod";
 import { SidecarConfig } from "../../../../lib/config.ts";
-import type { OwedAnswer, OwedWords } from "../../../../shared/types/conversation/sent.ts";
+import { Json } from "../../../../lib/json.ts";
+import type { OwedWords } from "../../../../shared/types/conversation/sent.ts";
 import { ChannelNote, type NotePlace } from "../../../../shared/utils/channel/note.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
+import { MessageTool } from "../../../../shared/utils/conversation/message/tool.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
+import { Documents } from "../../../db/documents.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { TicketComments } from "../../ticket/comments.ts";
+import { readBack, transcriptOf } from "../list/transcripts.ts";
 import { Reactions } from "../turn/reactions.ts";
 
 interface Place extends NotePlace {
@@ -17,6 +23,15 @@ interface Spoke {
   key: string;
   slug: string;
 }
+
+const KIND = "owed";
+const Words = z.object({ at: z.number(), text: z.string(), isNote: z.boolean() }) satisfies z.ZodType<OwedWords>;
+const Held = z.object({ words: z.array(Words), asks: z.number() });
+// An agent that still says nothing after this many asks is stuck, and its last words stand as the answer.
+const ASKS_MAX = 3;
+const TEXTED = Buffer.from(`"name":"${MessageTool.ID}"`);
+const TEXTED_BYTES = 4 * 1024 * 1024;
+const STARTED_AT = Date.now();
 
 const isSince = (said: string, at: number): boolean => Date.parse(said) >= at;
 
@@ -65,10 +80,45 @@ const askOf = (key: string, { at, isNote, text }: OwedWords): string | undefined
   return hasReacted(key, at) ? undefined : askHere();
 };
 
-/** What an agent still owes the user of all they wrote it, apart from the messages its own mod saw go out. */
-const of = (key: string, words: OwedWords[]): OwedAnswer => {
-  const asks = new Set(words.flatMap((one) => askOf(key, one) ?? []));
-  return asks.size ? { ask: [...asks].join("\n\n") } : {};
+// A message sent while this server was down settled nothing here, so for words older than it the transcript says.
+const hasTexted = (key: string, since: number): boolean => {
+  const path = since < STARTED_AT ? transcriptOf(key)?.path : undefined;
+  const size = path && statSync(path, { throwIfNoEntry: false })?.size;
+  if (!path || !size) return false;
+  let at = 0;
+  const visit = (line: Buffer): boolean => {
+    at = Json.at(Json.recordOf(line.toString("utf8"))?.timestamp) ?? 0;
+    return true;
+  };
+  readBack({ path, from: Math.max(0, size - TEXTED_BYTES), to: size, mark: TEXTED, visit });
+  return at >= since;
 };
 
-export const Owed = { of };
+const heldOf = (key: string): z.infer<typeof Held> =>
+  Documents.get({ kind: KIND, key, schema: Held }) ?? { words: [], asks: 0 };
+
+/** Something the user wrote reached the agent's turn. */
+const owe = (key: string, said: OwedWords): void =>
+  Documents.put({ kind: KIND, key, value: { words: [...heldOf(key).words, said], asks: 0 } });
+
+/** They have heard back in this chat, wherever they wrote. */
+const settle = (key: string): void => void Documents.drop(KIND, key);
+
+/** The turn is over, and what reached the next one since is still owed. */
+const ended = (key: string, at: number): void => {
+  const words = heldOf(key).words.filter((one) => one.at > at);
+  if (words.length) Documents.put({ kind: KIND, key, value: { words, asks: 0 } });
+  else settle(key);
+};
+
+/** What to ask an agent before its turn may end, or nothing once the user has heard back. */
+const ask = (key: string): string | undefined => {
+  const { words, asks } = heldOf(key);
+  if (!words[0] || asks >= ASKS_MAX || hasTexted(key, words[0].at)) return undefined;
+  const all = new Set(words.flatMap((one) => askOf(key, one) ?? []));
+  if (!all.size) return undefined;
+  Documents.put({ kind: KIND, key, value: { words, asks: asks + 1 } });
+  return [...all].join("\n\n");
+};
+
+export const Owed = { Words, ask, ended, owe, settle };

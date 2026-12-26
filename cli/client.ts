@@ -18,6 +18,13 @@ export interface ServerAsk<T> {
   isOnce?: boolean;
 }
 
+export interface HookAsk<T> extends Omit<ServerAsk<T>, "isOnce"> {
+  /** How long a server that is down may take to come back. */
+  waitMs: number;
+  /** How long one that is there may take to answer. */
+  answerMs: number;
+}
+
 export interface TaskAsk<T> extends Omit<ServerAsk<T>, "body"> {
   slug: string;
   fields?: object;
@@ -68,13 +75,13 @@ const answered = async <T>({ path, reply: schema }: ServerAsk<T>, reply: Respons
 };
 
 // An older build answers a path it does not know with its page and a 200, so only JSON counts as an answer.
-const attempt = async <T>(ask: ServerAsk<T>, end: number): Promise<Outcome<T>> => {
+const attempt = async <T>(ask: ServerAsk<T>, timeoutMs: number): Promise<Outcome<T>> => {
   const { path, body = {}, isOnce } = ask;
   const reply = await fetch(`${address}${path}`, {
     method: "POST",
     headers: { ...HEADERS, [CliSecret.HEADER]: CliSecret.read() },
     body: JSON.stringify(body),
-    ...(isOnce ? {} : { signal: AbortSignal.timeout(Math.max(end - Date.now(), 1)) }),
+    ...(isOnce ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
   }).catch((error: unknown) => {
     if (isOnce && !neverSent(error))
       throw new Refusal(
@@ -97,7 +104,7 @@ const post = async <T>(ask: ServerAsk<T>): Promise<T> => {
   const end = Date.now() + Env.server.waitMs;
   let told = false;
   for (;;) {
-    const outcome = await attempt(ask, end);
+    const outcome = await attempt(ask, Math.max(end - Date.now(), 1));
     if (outcome.kind === "answer") return outcome.value;
     if (Date.now() >= end) throw new Refusal(GAVE_UP[outcome.kind](address, seconds));
     if (!told) console.error(WAITS[outcome.kind](address, seconds));
@@ -121,7 +128,16 @@ const say = async (path: string, body: object): Promise<number> => {
   return 0;
 };
 
+/** Asks for a hook of Claude Code, which goes on without Sidecar, so nobody is told of a server that stays down. */
+const hook = async <T>({ path, waitMs, answerMs, ...rest }: HookAsk<T>): Promise<T | undefined> => {
+  for (const end = Date.now() + waitMs; ; await sleep(POLL_MS)) {
+    const outcome = await attempt({ ...rest, path: `/api/cli/hook/${path}` }, answerMs);
+    if (outcome.kind === "answer") return outcome.value;
+    if (Date.now() + POLL_MS > end) return undefined;
+  }
+};
+
 const onTask = <T>({ slug, fields, ...rest }: TaskAsk<T>): Promise<T> =>
   ask({ ...rest, body: { given: givenOf(slug), ...fields } });
 
-export const ServerCall = { address: SidecarServer.url, ask, loopback: address, onTask, post, say };
+export const ServerCall = { address: SidecarServer.url, ask, hook, loopback: address, onTask, post, say };

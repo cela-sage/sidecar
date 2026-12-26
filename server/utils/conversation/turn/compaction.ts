@@ -58,9 +58,6 @@ const compact = async (key: string): Promise<boolean> => {
 
 const hasSettled = ({ at }: { at: number }): boolean => Date.now() - at >= Env.context.settleMs;
 
-const hasCompacted = (key: string, since: number): boolean =>
-  (UsageStore.held(key)?.compactions?.at(-1)?.at ?? 0) >= since;
-
 /** Leaves a conversation whose work is over with a summary of it, and waits for that. A short one keeps every word. */
 const shorten = async (key: string): Promise<void> => {
   const tokens = tokensOf(key);
@@ -68,7 +65,7 @@ const shorten = async (key: string): Promise<void> => {
   const asked = Date.now();
   console.info(`[context] compacting ${key} at ${tokens}, its work is over`);
   if (!(await compact(key))) return;
-  if (!(await Pace.until(() => hasCompacted(key, asked), { every: POLL_MS, within: Env.context.compactMs })))
+  if (!(await Pace.until(() => UsageStore.hasCompacted(key, asked), { every: POLL_MS, within: Env.context.compactMs })))
     console.error(`[context] ${key} said nothing of its compaction, so it keeps what it holds`);
 };
 

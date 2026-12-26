@@ -75,6 +75,8 @@ const USAGE = `usage: sidecar <command>
               change a project, or ask to remove it; a Chief of Staff changes only its own
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
+  hook <event>
+              answer a hook of Claude Code, which runs this from the plugin's hooks/hooks.json
 
 It asks Sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;
 
@@ -93,6 +95,7 @@ const COMMANDS = {
   brief: async () => (await import("./verbs/brief.ts")).BriefCommand.run(args),
   seat: async () => (await import("./verbs/conversation/seat.ts")).SeatCommand.run(args),
   title: async () => (await import("./verbs/conversation/title.ts")).TitleCommand.run(args),
+  hook: async () => (await import("./verbs/conversation/hook.ts")).HookCommand.run(args),
   run: async () => (await import("./verbs/run.ts")).RunCommand.run(args),
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),

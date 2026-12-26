@@ -6,7 +6,6 @@ import * as Events from "../../db/events.ts";
 import { BlockedState, type BlockedRow } from "../../../shared/types/permission.ts";
 import type { Delivery } from "../../../shared/types/conversation/status.ts";
 import { BlockedWords } from "../../../shared/utils/permission.ts";
-import { filled } from "../../../shared/utils/filled.ts";
 import { cwdOf } from "../file/tree.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -14,15 +13,24 @@ import { liveEntries } from "../conversation/list/registry.ts";
 
 export interface BlockedHeard {
   key: string;
-  tool?: string;
-  what: string;
-  command: string;
+  tool: string;
+  input: unknown;
   reason: string;
+}
+
+interface Blocks {
+  inRow: number;
+  total: number;
 }
 
 const KIND = "blocked";
 const KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 const RETRY = "sidecar-blocked-retry";
+const IN_A_ROW = 3;
+const IN_ALL = 20;
+const FALLS_BACK = "so now it asks you. Allow once runs this with no classifier.";
+
+const blocks = new Map<string, Blocks>();
 
 const Row = z.object({
   id: z.string(),
@@ -64,15 +72,29 @@ const list = (): BlockedRow[] => {
   return orderBy(rows, ["at"], ["desc"]);
 };
 
+const blocksOf = (key: string): Blocks => blocks.get(key) ?? { inRow: 0, total: 0 };
+
+// The block that trips the fallback fires no PermissionDenied of its own, and the prompt carries no count.
+const fallbackLine = (key: string): string | undefined => {
+  const { inRow, total } = blocksOf(key);
+  if (inRow + 1 >= IN_A_ROW) return `Auto mode blocked ${inRow + 1} in a row, ${FALLS_BACK}`;
+  return total + 1 >= IN_ALL ? `Auto mode blocked ${total + 1} in this session, ${FALLS_BACK}` : undefined;
+};
+
 // An approval or a retry that auto mode refuses comes back here as the same row, which stays and says so.
-const heard = ({ key, tool, what, command, reason }: BlockedHeard): void => {
+const heard = ({ key, tool, input, reason }: BlockedHeard): void => {
+  const command = BlockedWords.callOf(tool, input);
+  const what = BlockedWords.aimOf(input) ?? command;
+  const { inRow, total } = blocksOf(key);
+  blocks.set(key, { inRow: inRow + 1, total: total + 1 });
   const id = idOf(key, command);
   const before = Documents.get({ kind: KIND, key: id, schema: Row });
   const state = before && before.state !== "blocked" ? "refused" : "blocked";
-  save({ id, key, ...filled({ tool }), what, command, reason, at: Date.now(), state });
+  save({ id, key, tool, what, command, reason, at: Date.now(), state });
 };
 
 const ran = (key: string, command: string): void => {
+  if (blocks.has(key)) blocks.set(key, { ...blocksOf(key), inRow: 0 });
   if (Documents.drop(KIND, idOf(key, command))) changed();
 };
 
@@ -114,4 +136,4 @@ const settled = (key: string): void => {
     save({ ...row, state: "letgo" });
 };
 
-export const Blocked = { approve, dismiss, follow, heard, list, ran, settled };
+export const Blocked = { approve, dismiss, fallbackLine, follow, heard, list, ran, settled };

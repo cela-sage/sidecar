@@ -8,6 +8,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const sidecar = $sidecar();
 const usage = $usage();
+const { busy } = $conversation();
 const fill = useContextFill(() => conversation);
 const field = useTemplateRef<HTMLTextAreaElement>("field");
 const focus = ref("");
@@ -17,7 +18,7 @@ const pointed = ref<ContextPartKind>();
 
 const isAsleep = computed(() => isOffline(sidecar.sessions, conversation));
 const own = computed(() => usage.of(conversation));
-const isCompacting = computed(() => !!own.value?.isCompacting);
+const isCompacting = computed(() => !!busy.keys[conversation]?.compacting);
 const breakdown = computed(() => own.value?.breakdown);
 const shareOf = (tokens: number): string => `${Math.min((tokens / (fill.value?.window ?? 1)) * 100, 100)}%`;
 const parts = computed(() =>

@@ -102,12 +102,15 @@ const take = (key: string, entries: LivePost["entries"]): ConversationTurn[] => 
   return turns;
 };
 
+/** Rows went by that nobody told, so every reader goes to the transcript for them. */
+const miss = (key: string, path: string): void => {
+  lives.delete(key);
+  heard.emit("missed", { key, path });
+};
+
 const hear = (key: string, { path, entries, draft, hasGap }: LivePost): void => {
   noteTranscript(path);
-  if (hasGap) {
-    lives.delete(key);
-    heard.emit("missed", { key, path });
-  }
+  if (hasGap) miss(key, path);
   const turns = take(key, entries);
   const live = liveOf(key);
   if (turns.length) heard.emit("turned", { key, path, turns, cursor: cursor() });
@@ -155,6 +158,7 @@ export const LiveTurns = {
   hear,
   heard,
   isWatched: (key: string): boolean => watchers.has(key),
+  miss,
   recent: (key: string): ConversationTurn[] => {
     const live = lives.get(key);
     return live ? [...live.rows.flatMap(({ turns }) => turns), ...live.written] : [];

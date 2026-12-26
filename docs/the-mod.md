@@ -1,5 +1,13 @@
 # The mod
 
+What Sidecar hears from a Claude Code session comes two ways. The mod, `hooks/register.tsx`, runs inside the session and
+hears its turns, tool calls and rows. The plain hooks in `hooks/hooks.json` run the CLI, `sidecar hook <event>`, which hands
+what Claude Code says to `POST /api/cli/hook/<event>` and prints what the server answers. On a Team or Enterprise login, or
+a Mac with managed settings, Claude Code passes over a mod's `classic.*` events, its prompt sections, its compaction and its
+settings, so whatever needs one of those is a plain hook: the rules at the start, a permission, a call auto mode blocked, what
+a compaction keeps, a model switch and the end of a turn. With Sidecar down a plain hook says nothing, and Claude Code goes on
+as if it were not there.
+
 Typing in a session's prompt points Sidecar there, at most once every two seconds, and never
 holds up a keystroke, and the page ignores that point, as the follow section below says. Each turn also leaves an empty `~/.claude/sidecar/conversations/<session key>`, which
 is how Sidecar still lists a conversation after it has ended. A turn that ends on the main loop with an
@@ -22,15 +30,15 @@ the question again, so it is back in the list within five seconds of the server 
 server answers a body it cannot read with a 400, and the hook's rest between retries is a `sleep` process, because a
 hook's ten second budget counts a clock wait and no other call.
 
-A tool use that needs your permission runs the same race. The mod's `classic.PermissionRequest` hook, which the engine
-runs beside the terminal's dialog, opens a question headed with the tool and asking what it runs, a command, a path or
+A tool use that needs your permission runs the same race. The plain `PermissionRequest` hook, which the engine
+runs beside the terminal's dialog, asks the server, which opens a question headed with the tool and asking what it runs, a command, a path or
 a URL, under a `permission-<uuid>` ref, with Allow once, Allow always and No. Allow always shows only when the engine
 suggests rules, and says where they land, as `Allows Bash(git push:*) in your local settings`. A pick comes back as
-the hook's `decision`: Allow once allows the call, Allow always allows it with the suggested rules as
+the hook's `decision` (`server/utils/permission/dialog.ts`): Allow once allows the call, Allow always allows it with the suggested rules as
 `updatedPermissions`, and No, or any answer it does not know, denies it. The chat draws the question under the newest
-row. The engine leaves the hook running when the terminal's dialog is answered Yes, so the hook ends its wait
-when the tool's `PostToolUse` or `PostToolUseFailure` arrives with the same tool and input, or at the turn's `Stop`,
-and a No or Esc in the terminal aborts it. AskUserQuestion and ExitPlanMode keep their own flows, because the engine
+row. The engine leaves the hook running when the terminal's dialog is answered Yes, so the server ends its wait
+when the mod says the same call ran, or that the turn is over, and a No or Esc in the terminal ends the hook, whose dropped
+connection closes the card. A hook asks again under the same ref, so a card outlasts a restart of the server. AskUserQuestion and ExitPlanMode keep their own flows, because the engine
 ignores an allow for a tool that needs the person.
 
 Neither ask needs a terminal. In a `claude --bg` conversation with nothing attached the dialog sits on Claude Code's
@@ -47,8 +55,8 @@ The mod gives every conversation that is open to you a tool named `message`, `ho
 it: words, a question with the answers you press, what stands under them, and emojis for your newest message. Its
 description says that you read these messages and nothing else, and what each part takes. A call runs without asking,
 checks its question, attachments and emojis at `POST /api/sessions/<key>/said`, and comes back with what to put right when
-one does not hold, while with Sidecar down it only skips that check. A turn your words started can't end before you got a message or a reaction for them: at its stop the
-mod asks `POST /api/sessions/<key>/owed`, and an agent that said nothing is told so and goes on, up to three times, after
+one does not hold, while with Sidecar down it only skips that check. A turn your words started can't end before you got a message or a reaction for them: the mod
+posts what reached the turn to `POST /api/sessions/<key>/owed`, and at the plain `Stop` hook an agent that said nothing is told so and goes on, up to three times, after
 which its last words stand as the answer. A turn only your reaction started owes nothing, so the agent answers it, reacts back
 or does nothing. What you write in a channel or on a ticket is answered there.
 A subagent's call is refused, since only the conversation you read texts you. A prompt you type in
@@ -130,7 +138,7 @@ Sidecar's URL is the `url` option in `/config`, `http://sidecar.localhost:4747` 
 and port, so it never shares an origin or a port with another app on `localhost:3000`. The name needs no
 setup, because Chrome, curl and Node resolve any `*.localhost` to this machine and the dev server accepts
 those names; the port is `devServer.port` in `nuxt.config.ts`. Typing's point goes to `localhost` on the
-same port, and the CLI gets the option as `SIDECAR_URL`.
+same port, and the CLI gets the option as `SIDECAR_URL`, or as `CLAUDE_PLUGIN_OPTION_URL` in a plain hook.
 
 ```
 POST /api/follow  {"key":"<8-hex session key>"} | {"place":{…}}  ->  {"listeners": <open pages>}

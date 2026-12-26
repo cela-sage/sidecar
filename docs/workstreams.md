@@ -477,7 +477,7 @@ has the turn open, before its first block lands, and only while a model turn run
 Sidecar appended never shows them, and a `/compact` shows Compacting in that line's place, with no Stop, since a compaction is no turn for Stop to end. The model picker shows the session's model, read from its newest turn, and
 lists the newest model of each family Claude Code offers, with the rest as Older models by family. The server asks the installed Claude Code for that list through `GET /api/models`, with the `initialize` request of a headless `claude --safe-mode -p` over stream-json, which sends no message, runs none of your hooks and keeps no session. The names, the line under each model and the cut-off for old models are the ones Claude Code gives that login, and Sidecar keeps no list of models, so a login that Claude Code offers Mythos sees it here and one that is not offered it does not. The list is read again when the binary changes and every 5 minutes, so a `claude update` or a new login shows with no restart or release here. The pill and the switch prompt name a model as Claude Code does when it is in the list, and read the name from its id otherwise. A pick that has not landed after 6 seconds, with no `Set model to` row and no turn since, turns the pill to `<model> · waiting`, and a press on a level while a pick stands in for the pill sends that level again, since the pill's value is then no turn's. A pick runs `/model` in the
 session through `POST /api/sessions/:key/model` once its turn ends. A pick made while a turn runs is held in the page, so it never reaches Claude Code's queue, where a Stop would drop it: the pill reads `<model> · after this turn`, a second pick replaces the first, and the pick is sent the moment the turn ends. A pick that still has not landed once the conversation is idle is sent once more, and the pill's tip says so. With history to re-read, the list warns about
-the cost first, and Switch sends it. Claude Code's own confirm stays shut, because the mod answers `allow` to the
+the cost first, and Switch sends it. Claude Code's own confirm stays shut, because the server answers `allow` to the
 `PreModelSwitch` hook while a run Sidecar asked for is going, a typed `/model <name>` in the prompt included. A
 `/model` typed in the terminal still gets the confirm, and a settings hook that asks or blocks still wins. `/model`
 always saves the model as the default for new sessions, and Claude Code has no way to run it for one session, so a pick
@@ -643,8 +643,8 @@ Compact opens a field for what the summary should keep and runs `/compact` with 
 and on each `session.measure`, the server keeps the last reading per conversation in
 `~/.claude/sidecar/usage/<key>.json` and announces a change as `usage.changed`, and a window no response has measured
 yet takes its figure from the breakdown's own estimate. The engine measures nothing again after a compaction until the
-next response, so the mod's `session.compact` hook posts `isCompacting` as one starts, whoever starts it, and the size
-it ended at as it finishes, which the compaction counts for the messages it kept alone, so the tools, memory files and
+next response, so the mod's `session.compact` hook posts the size one ended at as it finishes, which the compaction counts
+for the messages it kept alone, so the tools, memory files and
 system prompt are added back. The hook also posts the size the meter read when it started and the one it read when it
 ended, which the server keeps with the reading, 50 at most, and the Compacted note reads those. Every share is against
 the model's window, as the status line reads it, though the breakdown counts the smaller compaction window. The
@@ -791,7 +791,7 @@ Nothing continues on its own.
 ## Recently blocked
 
 The first tab of the rules panel, and a row above Rules in the Mode pick, lists what auto mode refused in every session, newest
-first. The mod reports each `PermissionDenied` block and the server keeps the list in `blocked.json` in Sidecar's home, so it
+first. The `PermissionDenied` hook reports each block and the server keeps the list in `blocked.json` in Sidecar's home, so it
 outlasts a resume and a restart, which the terminal's own list does not. A row is the model's description, the whole command, the
 reason as the terminal writes it, the conversation and the time. Approve writes the terminal's words into that conversation and
 starts the turn that retries the command. When the conversation is working the mod holds the retry until that turn ends, and the
@@ -805,7 +805,7 @@ older mod keeps the old retry, which starts a turn at once and never reads `Appr
 A block also rises as a card with Approve, so you need not open the panel. After a press the card stays and says where the retry
 stands, with no button. It counts down like every card, its X leaves the row in the list, and a block older than an hour stays in
 the list only. At the third block in a row, or the 20th in all, Claude Code
-stops blocking and prompts, and the mod counts the blocks because the prompt carries no count, so that card says it and that Allow
+stops blocking and prompts, and the server counts the blocks because the prompt carries no count, so that card says it and that Allow
 once runs with no classifier, and no button leads.
 
 ## The command sheets
@@ -947,7 +947,7 @@ Effort follows the work within a seat. `sidecar agent tier <@name|key> --effort 
 
 A conversation compacts at its seat's line in three ways, each with the seat's own words on what the summary keeps (`CompactionRules` in `server/utils/team/compaction-rule.ts`):
 
-- **In the middle of a turn.** The server answers the mod's `POST /api/cli/start` and `POST /api/sessions/:key/usage` with `line` and `focus`. `hooks/compaction-rule.ts` sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in that process to 33k above the line, which is where Claude Code compacts under its window, and a smaller window of your own wins. An allocation or a raise asks the conversation for its figures at once, so the new line holds from its next step.
+- **In the middle of a turn.** The server answers the mod's `POST /api/sessions/:key/usage` with `line`, and the `PreCompact` hook with the words on what to keep. `hooks/compaction-rule.ts` sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in that process to 33k above the line, which is where Claude Code compacts under its window, and a smaller window of your own wins. An allocation or a raise asks the conversation for its figures at once, so the new line holds from its next step.
 - **When a turn ends past the line.** The server sends `/compact` through the mod, so the next prompt starts on the small context.
 - **Before the cache goes cold.** A seated conversation past 200k that sits idle for 50 minutes is compacted while its prompt cache, which lasts an hour, still holds it. Past 58 minutes it is left as it is, since the whole conversation would be read at full price.
 
@@ -955,7 +955,7 @@ The server never sends one while a turn runs, while a question or a permission w
 
 On a team, the Accountable Lead's board drives the rest. A tick compacts the task's Individual Contributor and takes it offline, so a ticket QA sends back is fixed by an agent that remembers building it. One under 100k keeps every word instead. Its allocation holds across its tasks until `allocate` or a raise changes it. The next task given to it keeps that memory where it names the same ticket or none, and clears it first where it names another, while a send to it waits for the clear. The ticket is the one its subject opens with, kept as `last-ticket` in the database, and a task a builder claims itself never clears it. A `confirm` compacts and stops an agent the same way.
 
-Every send wakes a sleeping conversation before delivering: a relay to a key, an @, a reply, a decision on its escalation. `claude respawn` measured keeping the agent file it started with, so at each prompt the mod posts `POST /api/sessions/:key/seat-file`, and when the role file's hash differs from the last one this key got, the new text travels beside that prompt, with no turn of its own. A subagent in a seated conversation runs on `model: "haiku"`, `effort: "medium"` or the mod refuses it and says why. A conversation with no seat is left alone, and so is everything when the server does not answer. An approved `hire` lands in the history of the team's domain.
+Every send wakes a sleeping conversation before delivering: a relay to a key, an @, a reply, a decision on its escalation. `claude respawn` measured keeping the agent file it started with, so as each prompt enters the mod posts `POST /api/sessions/:key/seat-file`, and when the role file's hash differs from the last one this key got, the new text goes in ahead of it, in the first request of its turn. A subagent in a seated conversation runs on `model: "haiku"`, `effort: "medium"` or the mod refuses it and says why. A conversation with no seat is left alone, and so is everything when the server does not answer. An approved `hire` lands in the history of the team's domain.
 
 A tick, a task given after it and QA's verdict also stop the scripts the agent left running, such as a dev server, since `claude stop` keeps them on purpose. A restart keeps them too. Claude Code calls an agent busy while such a script runs, so `isResting` in `server/utils/conversation/turn/idle.ts` counts one with nothing else running as idle, or a server left up would keep it from ever compacting or going offline.
 

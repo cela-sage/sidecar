@@ -4,7 +4,7 @@ import { configFolder } from "./config-folder";
 
 interface Asked {
   api: string;
-  path: "channel/post" | "channel/react" | "channel/read" | "lane/heard" | "review" | "start";
+  path: "channel/post" | "channel/react" | "channel/read" | "lane/heard" | "review";
   body: Record<string, unknown>;
 }
 

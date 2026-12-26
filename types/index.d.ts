@@ -29,11 +29,9 @@ declare module "claude-code" {
       queued: string[];
       notes: string[];
       running: RunningTurn;
-      owed: { words: { at: number; text: string; isNote: boolean }[]; asks: number };
       shells: ShellQueue;
       retrying: boolean;
       approved: string[];
-      blocks: { inRow: number; total: number };
     };
   }
 }

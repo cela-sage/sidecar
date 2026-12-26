@@ -6,9 +6,9 @@ import { build } from "esbuild";
 import z from "zod";
 import { Json } from "../../lib/json.ts";
 
-const Manifest = z.object({ modules: z.array(z.string()) });
+const Manifest = z.object({ hooks: z.unknown(), modules: z.array(z.string()) });
 
-// Hashed as a minified bundle, so a file in shared/ counts, and a comment or a move of a file does not.
+// Hashed as a minified bundle, so a file in shared/ counts, and a comment or a move of a file does not. The plain hooks load with the mod.
 const fingerprintOf = async (root: string): Promise<string> => {
   const hooks = join(root, "hooks");
   const manifest = Json.parse(Manifest, readFileSync(join(hooks, "hooks.json"), "utf8"));
@@ -23,7 +23,7 @@ const fingerprintOf = async (root: string): Promise<string> => {
     packages: "external",
     write: false,
   });
-  const hash = createHash("sha256");
+  const hash = createHash("sha256").update(JSON.stringify(manifest.hooks ?? {}));
   for (const { contents } of out.outputFiles) hash.update(contents);
   return hash.digest("hex");
 };

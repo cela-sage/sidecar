@@ -28,6 +28,7 @@ export async function whilePicking<T>(
   { api, run }: { api: string; run: () => Promise<T> },
 ): Promise<T> {
   picking += 1;
+  if (picking === 1) await tell($, { api, path: "picking", body: { isPicking: true } });
   heldDefaults ??= await defaultsOf($, api).catch(() => undefined);
   const user = heldDefaults;
   owesRow = !!user;
@@ -36,16 +37,12 @@ export async function whilePicking<T>(
   } finally {
     picking -= 1;
     if (!picking) heldDefaults = undefined;
+    if (!picking) void tell($, { api, path: "picking", body: { isPicking: false } }).catch(() => undefined);
     if (user) await tell($, { api, path: "defaults", body: user });
   }
 }
 
-// Sidecar's popover already warned about the re-read, and Claude Code's own confirm would wait in a terminal nobody has open.
 export const registerPick = (on: On, api: string): void => {
-  on("classic.PreModelSwitch", async ($, e, next) => {
-    const answer = await next(e);
-    return picking && !answer.block && !answer.permissionDecision ? { ...answer, permissionDecision: "allow" } : answer;
-  }).catch(($, _e, next) => tellBroken($, { api, hook: "classic.PreModelSwitch", next }));
   on("session.append", { door: "command" }, async ($, e, next) => {
     const said = e.message.content.some(
       (block) => typeof block.text === "string" && Commands.forThisSession(block.text) !== block.text,

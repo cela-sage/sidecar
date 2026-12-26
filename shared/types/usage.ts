@@ -56,7 +56,6 @@ export interface CompactionRule {
 export interface SessionUsage {
   context: ContextFigures;
   rateLimits: RateLimit[];
-  isCompacting?: true;
   breakdown?: ContextBreakdown;
   compactions?: MeasuredCompaction[];
   line?: number;

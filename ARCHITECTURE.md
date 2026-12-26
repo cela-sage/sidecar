@@ -23,8 +23,9 @@ flowchart LR
   APP -- "$fetch /api, SSE /api/events/stream" --> SRV
   APP -- "webview send and ipc-message" --> PAGE
   cc -- "an agent runs sidecar in Bash" --> CLI
+  cc -- "hooks/hooks.json runs sidecar hook" --> CLI
   CLI -- "POST /api/cli/*" --> SRV
-  MOD -- "POST /api/sessions/key/*, /api/follow, /api/cli/start, /review and /lane/heard" --> SRV
+  MOD -- "POST /api/sessions/key/*, /api/follow, /api/cli/review and /lane/heard" --> SRV
   SRV -- "unix socket inbox, deliver()" --> cc
   SRV --> DB
   cc -- "transcripts, registry, jobs" --> FS
@@ -35,7 +36,8 @@ flowchart LR
 - **The server**, `server/`, is the Nitro half of the Nuxt app and the only process that opens the database. Routes are `server/api`, logic is `server/utils`, and what runs for as long as it does starts in `server/plugins`. `server/middleware` lets only Sidecar's own hosts in, and `server/plugins/loopbacks.ts` holds the port on both loopbacks.
 - **The app**, `app/`, is the Vue SPA, with one layout, `app/layouts/default.vue`, and one page, `app/pages/c/[key]/`, which is Chief of Staff's chat until an address names a conversation. Shared state is Pinia stores in `app/stores`, defined through `modules/store`.
 - **The CLI**, `bin/sidecar`, runs `cli/main.ts`, which maps each verb to a module in `cli/verbs`. Every verb goes through `ServerCall` in `cli/client.ts` with the secret in `~/.claude/sidecar/cli-secret`, which `server/middleware/cli.ts` demands on every `/api/cli` route.
-- **The mod**, `hooks/register.tsx`, runs inside each Claude Code session, with the repo root as the plugin. It tells the server what the session does, takes what the server delivers, races questions and permission dialogs against the app, and allows a seated conversation's own `sidecar` commands. `tools/mod/module.ts` puts a hash of the code it loads into the server's build, which is how a server that starts knows the agents that still run other code.
+- **The mod**, `hooks/register.tsx`, runs inside each Claude Code session, with the repo root as the plugin. It tells the server what the session does, takes what the server delivers, races questions against the app, and allows a seated conversation's own `sidecar` commands. `tools/mod/module.ts` puts a hash of the code it loads into the server's build, which is how a server that starts knows the agents that still run other code.
+- **The plain hooks**, `hooks/hooks.json`, run `sidecar hook <event>` where a Team or Enterprise login passes over the mod's own events: the rules at the start, permission dialogs, blocked calls, what a compaction keeps, a model switch and the end of a turn. `cli/verbs/conversation/hook.ts` hands Claude Code's words to `POST /api/cli/hook/<event>` and prints the answer.
 - **The page agent**, `lib/web/page/agent.ts`, runs in the page of a Web artifact and tells the app its blocks, selections and links. `lib/web/page/framed.ts` does the same in a page Sidecar frames sandboxed (`server/utils/frame.ts`). `lib/web/page/protocol.ts` holds what both sides say.
 
 Every process tells one log, `lib/log`, where `Log.note` takes facts and never sentences. The server and the shell write it themselves, and hear their own console and commands through Node's diagnostics channels (`lib/log/listen.ts`). The app posts to `/api/log` and a broken hook of the mod to `/api/sessions/key/broken`. `tools/log/module.ts` cuts the build's source maps down to Sidecar's own lines, which is how an error gets its place.
@@ -213,7 +215,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 1. `hooks/message.ts` registers the tool `message`, whose description tells the agent that the user reads these messages and nothing else.
 2. A call posts to `POST /api/sessions/<key>/said`, where `SentMessages.take` in `server/utils/conversation/turn/message.ts` refuses what does not hold in words the agent can act on. The message itself comes with its row, as in walk 6, and `server/utils/conversation/row/said.ts` reads it.
-3. Nothing the user writes goes unanswered, and only a reaction may: when the agent would stop, `hooks/question/register.ts` asks the server whether they heard back (`server/utils/conversation/reach/owed.ts`), and without an answer the turn goes on, up to three times.
+3. Nothing the user writes goes unanswered, and only a reaction may: when the agent would stop, the plain `Stop` hook asks the server whether they heard back (`server/utils/conversation/reach/stop.ts`), and without an answer the turn goes on, up to three times.
 4. An agent that sent no message is heard through the last words of its turn, which `shared/utils/conversation/closing.ts` tells apart.
 
 **8. A little one doing one long job.**
