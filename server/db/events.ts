@@ -213,7 +213,9 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "claude.changed": (data) => ClaudeShapes.state.safeParse(data).data,
   "claude.updated": (data) => {
     const words = text(data.words);
-    return typeof data.isOk === "boolean" && words ? { isOk: data.isOk, words } : undefined;
+    return typeof data.isOk === "boolean" && words
+      ? { isAsked: data.isAsked === true, isOk: data.isOk, words }
+      : undefined;
   },
   "setup.changed": (data) => ClaudeShapes.setup.safeParse(data).data,
   "session.spawned": (data) => {

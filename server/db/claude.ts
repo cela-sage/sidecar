@@ -1,17 +1,22 @@
 import z, { type ZodType } from "zod";
 import { LoginMethod } from "../../shared/types/account.ts";
-import type { ClaudeDownload, ClaudeSetup, ClaudeState } from "../../shared/types/claude.ts";
+import type { ClaudeSetup, ClaudeState } from "../../shared/types/claude.ts";
+import type { Download } from "../../shared/types/download.ts";
 
 const state: ZodType<ClaudeState> = z.object({
   installed: z.object({ version: z.string(), installedAt: z.number().optional() }).optional(),
   latest: z.string().optional(),
   checkedAt: z.number().optional(),
   isUpdating: z.boolean(),
-  output: z.array(z.string()),
+  failure: z.string().optional(),
   isNew: z.boolean(),
+  isAutomatic: z.boolean(),
+  behind: z.number().optional(),
+  agreed: z.string().optional(),
+  restarting: z.number().optional(),
 });
 
-const download: ZodType<ClaudeDownload> = z.object({
+const download: ZodType<Download> = z.object({
   from: z.string(),
   loaded: z.number(),
   total: z.number().optional(),

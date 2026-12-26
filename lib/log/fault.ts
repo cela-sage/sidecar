@@ -19,6 +19,14 @@ const codeOf = (error: Error): string | undefined => {
   return code && CODE.test(code) ? code : undefined;
 };
 
+/** What macOS calls an error of its own: the part of the system it came from, and its number there. */
+const appleOf = (error: Error): Pick<Said, "code" | "name"> => {
+  const { code, domain } = Json.record(error) ?? {};
+  return typeof code === "number" && typeof domain === "string" && NAME.test(domain)
+    ? { code: String(code), name: domain }
+    : {};
+};
+
 /** The error under every one that wraps it, which is the one that says where it began. */
 const rootOf = (error: Error): Error => (error.cause instanceof Error ? rootOf(error.cause) : error);
 
@@ -41,6 +49,7 @@ const of = (given: Error): LogPlace & Said => {
   const name = [error.name, error.constructor.name].find((one) => one !== "Error" && NAME.test(one));
   return {
     ...filled({ name, code }),
+    ...appleOf(error),
     ...saysIn(error.message, frames),
     ...LogPlaces.of(frames),
   };

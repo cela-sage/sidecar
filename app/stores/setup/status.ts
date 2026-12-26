@@ -1,6 +1,7 @@
 import { useEventListener, useIntervalFn } from "@vueuse/core";
 import type { LoginMethod } from "~~/shared/types/account";
-import type { ClaudeDownload, ClaudeSetup } from "~~/shared/types/claude";
+import type { ClaudeSetup } from "~~/shared/types/claude";
+import type { Download } from "~~/shared/types/download";
 
 const READ_MS = 500;
 
@@ -16,7 +17,7 @@ export const $status = defineStore(() => {
   const asking = ref<SetupAsking>();
   const refusal = ref<string>();
   const isNew = ref(false);
-  const download = ref<ClaudeDownload>();
+  const download = ref<Download>();
 
   const isNeeded = computed(() => !!state.value && state.value.kind !== "ready");
   const isGone = computed(() => ["failed", "installing", "missing"].includes(state.value?.kind ?? ""));

@@ -35,7 +35,9 @@ const face = computed(() => talker.value.face && { ...talker.value.face, state: 
     <ConversationHeadName :face="face" :is-asleep="talker.isAsleep" :name="talker.name" :seat="seat" />
     <span v-if="restartsOn" class="restarts">
       <ErrorLine v-if="restartFailure" :text="restartFailure" />
-      <template v-else>Restarts on {{ restartsOn }}</template>
+      <template v-else>
+        {{ claude.isAgreed ? `Restarts on ${restartsOn}` : `Claude Code ${restartsOn} is ready` }}
+      </template>
       <Tooltip label="Restarts it now on the new Claude Code, and stops a turn that is running">
         <Button :disabled="claude.isRestarting(session.key)" size="sm" @click="restart">Restart</Button>
       </Tooltip>

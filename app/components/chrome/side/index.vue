@@ -17,6 +17,7 @@ watch(() => nav.here, cover.close);
       <kbd class="ink-kbd">⌘⇧F</kbd>
     </button>
     <OrgTree />
+    <UpdateRow />
   </div>
 </template>
 

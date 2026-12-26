@@ -1,11 +1,21 @@
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { pickBy } from "es-toolkit";
 import z from "zod";
 import { writeAtomic } from "../../../../lib/file.ts";
+import { configRoot } from "../../../../lib/sidecar/paths.ts";
 
 const Settings = z.record(z.string(), z.unknown());
 
 export type SettingsObject = z.infer<typeof Settings>;
+
+/** What an organization sets for this machine, which wins over the user's own. */
+const managed =
+  process.platform === "darwin"
+    ? "/Library/Application Support/ClaudeCode/managed-settings.json"
+    : "/etc/claude-code/managed-settings.json";
+
+const user = (): string => join(configRoot(), "settings.json");
 
 const read = (path: string): SettingsObject =>
   existsSync(path) ? Settings.parse(JSON.parse(readFileSync(path, "utf8"))) : {};
@@ -26,4 +36,4 @@ const update = (path: string, change: (settings: SettingsObject) => SettingsObje
 const merged = (settings: SettingsObject, changes: SettingsObject): SettingsObject =>
   pickBy({ ...settings, ...changes }, (value, key) => !Object.hasOwn(changes, key) || !!value);
 
-export const SettingsFile = { merged, read, update };
+export const SettingsFile = { managed, merged, read, update, user };

@@ -36,7 +36,7 @@ You need an Apple silicon Mac and a Pro, Max or Ultra plan for Claude Code, whic
 3. **Open Anyway** in System Settings, Privacy & Security, which lets it through once. The first launch does the install and opens the New project flow.
 4. **Run `claude` once** in each of your project's folders and accept its trust prompt, because Claude Code starts no agent in a folder it does not trust.
 
-Every later launch checks the install and repairs what moved, so dragging a newer Sidecar over the old one is the update. The full steps, and how to run it from a checkout, are in [docs/install.md](docs/install.md).
+Every later launch checks the install and repairs what moved, and a newer version downloads by itself and asks before it restarts Sidecar. The full steps, and how to run it from a checkout, are in [docs/install.md](docs/install.md).
 
 ## Why
 

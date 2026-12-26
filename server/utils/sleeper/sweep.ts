@@ -1,10 +1,8 @@
-import { join } from "node:path";
 import { sumBy } from "es-toolkit";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Env } from "../../../lib/env.ts";
 import { Pace } from "../../../lib/pace.ts";
-import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import { Count } from "../../../shared/utils/count.ts";
 import { andList, plural } from "../../../shared/utils/text.ts";
@@ -91,7 +89,7 @@ const keepWords = (days: number, sleeper: LiveSession): string => {
   const user = SidecarConfig.user();
   return [
     `Claude Code deletes a conversation ${plural(days, "day")} after its last message, and ${nameOf(sleeper)} has slept for two weeks. An agent whose conversation is gone still wakes, but knows only its memory.`,
-    `Ask ${user} once, in a line or two, whether to keep conversations for a year instead. After a yes, set \`"cleanupPeriodDays": ${YEAR_DAYS}\` in ${join(configRoot(), "settings.json")} and change nothing else there. After a no, leave it: Sidecar does not ask again.`,
+    `Ask ${user} once, in a line or two, whether to keep conversations for a year instead. After a yes, set \`"cleanupPeriodDays": ${YEAR_DAYS}\` in ${SettingsFile.user()} and change nothing else there. After a no, leave it: Sidecar does not ask again.`,
   ].join("\n\n");
 };
 
@@ -99,7 +97,7 @@ const keepWords = (days: number, sleeper: LiveSession): string => {
 const askKeep = async (asleep: LiveSession[]): Promise<void> => {
   const [sleeper] = asleep;
   if (!sleeper || Documents.get(KEEP)) return;
-  const days = Days.parse(SettingsFile.read(join(configRoot(), "settings.json")).cleanupPeriodDays);
+  const days = Days.parse(SettingsFile.read(SettingsFile.user()).cleanupPeriodDays);
   const chief = days < YEAR_DAYS ? ChiefOfStaff.lasting(sleeper.seat?.project) : undefined;
   if (!chief) return;
   const sent = await deliver({ key: chief.key, text: keepWords(days, sleeper) });

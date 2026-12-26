@@ -15,19 +15,21 @@ const binary = (): string => {
   if (Env.claude.binary) return Env.claude.binary;
   const { claudeBinary } = SidecarConfig.read();
   if (claudeBinary && existsSync(claudeBinary)) return claudeBinary;
-  const link = join(homedir(), ".local", "bin", "claude");
-  return existsSync(link) ? link : "claude";
+  const own = join(homedir(), ".local", "bin", "claude");
+  return existsSync(own) ? own : "claude";
 };
 
-const installed = (): string | undefined => {
+/** Where it is found, which is a link for most installs. */
+const link = (): string | undefined => {
   const set = binary();
-  const found = isAbsolute(set)
-    ? set
-    : Env.machine.path
-        .split(delimiter)
-        .map((dir) => join(dir, set))
-        .find((path) => existsSync(path));
-  return found && existsSync(found) ? realpathSync(found) : undefined;
+  const paths = isAbsolute(set) ? [set] : Env.machine.path.split(delimiter).map((dir) => join(dir, set));
+  return paths.find((path) => existsSync(path));
+};
+
+/** The program behind that link, which lies where whoever installed it keeps theirs. */
+const installed = (): string | undefined => {
+  const found = link();
+  return found && realpathSync(found);
 };
 
 // Inherited CLAUDE* variables would make a session started from here a child of this one, except the config dir, the server's own root.
@@ -43,4 +45,13 @@ const session = (): string => Env.claude.session;
 const printedKey = (stdout: string): string | undefined =>
   stdout.replace(/\x1b\[[0-9;]*m/g, "").match(/\b[0-9a-f]{8}\b/)?.[0];
 
-export const Host = { binary, env, installed, key: (): string => session().slice(0, 8), printedKey, run, session };
+export const Host = {
+  binary,
+  env,
+  installed,
+  key: (): string => session().slice(0, 8),
+  link,
+  printedKey,
+  run,
+  session,
+};

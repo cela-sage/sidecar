@@ -31,7 +31,7 @@ flowchart LR
   SRV -- "reads" --> FS
 ```
 
-- **The Electron shell**, `desktop/src/main.ts`, is the only way the app runs. It starts the server through launchd or as a child on the Node it ships, again when it stops answering (`desktop/src/server.ts`), opens one window on `http://sidecar.localhost:4747/` and gives the app `window.sidecarShell` (`desktop/src/preload/ui.ts`). It shows the notifications the server decides on (`desktop/src/notices.ts`) and puts the page agent into every `<webview>` (`desktop/src/preload/webview.ts`).
+- **The Electron shell**, `desktop/src/main.ts`, is the only way the app runs. It starts the server through launchd or as a child on the Node it ships, again when it stops answering (`desktop/src/server.ts`), opens one window on `http://sidecar.localhost:4747/` and gives the app `window.sidecarShell` (`desktop/src/preload/ui.ts`). It shows the notifications the server decides on (`desktop/src/notices.ts`), replaces itself with the next version (`desktop/src/update.ts`) and puts the page agent into every `<webview>` (`desktop/src/preload/webview.ts`).
 - **The server**, `server/`, is the Nitro half of the Nuxt app and the only process that opens the database. Routes are `server/api`, logic is `server/utils`, and what runs for as long as it does starts in `server/plugins`. `server/middleware` lets only Sidecar's own hosts in, and `server/plugins/loopbacks.ts` holds the port on both loopbacks.
 - **The app**, `app/`, is the Vue SPA, with one layout, `app/layouts/default.vue`, and one page, `app/pages/c/[key]/`, which is Chief of Staff's chat until an address names a conversation. Shared state is Pinia stores in `app/stores`, defined through `modules/store`.
 - **The CLI**, `bin/sidecar`, runs `cli/main.ts`, which maps each verb to a module in `cli/verbs`. Every verb goes through `ServerCall` in `cli/client.ts` with the secret in `~/.claude/sidecar/cli-secret`, which `server/middleware/cli.ts` demands on every `/api/cli` route.
@@ -158,6 +158,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `text`: words and numbers formatted for the reader
 - `ticket`: a temporary workstream on a project as its board shows it: label, testers, review, chat, subtasks and blocks
 - `title`: the conversation title grammar the tree and the channels read
+- `update`: Sidecar's own next version: looking for it, its download, and putting it in place
 - `usage`: a conversation's context and cost, and the plan's limits
 - `version`: each version of a file a conversation wrote, and restoring one
 - `web`: a Web artifact, a real page in a `<webview>`

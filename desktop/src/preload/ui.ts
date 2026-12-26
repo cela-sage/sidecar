@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { isObject } from "../../../lib/text.ts";
+import type { AppUpdate, UpdatePress } from "../../../shared/types/update.ts";
 
 interface ShellInfo {
   fullScreen: boolean;
@@ -48,4 +49,10 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   placeLights: (rect: Rect): void => ipcRenderer.send("lights:place", rect),
   placePopup: (id: number, rect: Rect): void => ipcRenderer.send("popup:place", { id, rect }),
   startServer: (isAsked: boolean): Promise<boolean> => ipcRenderer.invoke("shell:start-server", isAsked),
+  update: {
+    look: (): Promise<void> => ipcRenderer.invoke("update:look"),
+    onTold: (cb: (update: AppUpdate) => void): (() => void) => subscribe("update:told", cb),
+    press: (press: UpdatePress): void => ipcRenderer.send("update:press", press),
+    tell: (): Promise<AppUpdate> => ipcRenderer.invoke("update:tell"),
+  },
 });

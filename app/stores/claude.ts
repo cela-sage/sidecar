@@ -1,8 +1,11 @@
+import { useTimeoutFn } from "@vueuse/core";
 import type { ClaudeState, ClaudeUpdated } from "~~/shared/types/claude";
 
-const EMPTY: ClaudeState = { isUpdating: false, output: [], isNew: false };
+const EMPTY: ClaudeState = { isAutomatic: false, isNew: false, isUpdating: false };
+const THANKS_MS = 4000;
 
 export const $claude = defineStore(() => {
+  const cover = $cover();
   const sidecar = $sidecar();
   const toasts = $toasts();
   const { presence } = $conversation();
@@ -10,9 +13,17 @@ export const $claude = defineStore(() => {
   const { run: lookForNewer } = useAction(api.claude.check);
   const { run: startUpdate } = useAction(api.claude.update);
   const { run: startAgain } = useAction(api.conversation.restart);
+  const { run: startAllAgain } = useAction(api.claude.restart);
   const restarting = ref<string[]>([]);
+  const refused = ref<string>();
+  const { isPending: isAnswered, start: thank } = useTimeoutFn(() => undefined, THANKS_MS, { immediate: false });
 
-  const pending = computed(() => ClaudeVersion.pending(state.value));
+  const asked = computed(() => ClaudeVersion.asked(state.value));
+  const isAgreed = computed(() => !!state.value.agreed && state.value.agreed === state.value.installed?.version);
+  const offer = computed((): ClaudeOffer | undefined => {
+    const said = ClaudeWords.offerOf(state.value) ?? (isAnswered.value ? ClaudeWords.AGREED : undefined);
+    return said && refused.value ? { ...said, ask: refused.value } : said;
+  });
   const installedOn = computed(() => {
     const at = state.value.installed?.installedAt;
     return at ? When.day(at) : undefined;
@@ -22,6 +33,7 @@ export const $claude = defineStore(() => {
 
   const heard = (next: ClaudeState): void => {
     state.value = next;
+    refused.value = undefined;
   };
 
   // Both hand their failure back, so it shows beside the button that was pressed.
@@ -41,10 +53,20 @@ export const $claude = defineStore(() => {
         ),
     );
 
-  const updated = ({ isOk, words }: ClaudeUpdated): void =>
-    isOk
-      ? toasts.show(words, "success")
-      : toasts.show(withNextStep(words, "Run claude update in a terminal to read the whole error."), "destructive");
+  // One that went in by itself says nothing here, and Settings shows how it went beside its button.
+  const updated = ({ isAsked, isOk, words }: ClaudeUpdated): void => {
+    if (!isAsked || cover.isSettings) return;
+    if (isOk) toasts.show(words, "success");
+    else toasts.show(withNextStep(words, "Run claude update in a terminal to read the whole error."), "destructive");
+  };
+
+  const restartAll = async (): Promise<void> => {
+    refused.value = await failureOf(
+      async () => heard(await startAllAgain()),
+      (error) => withNextStep(failLine(error, "Could not restart them"), "Press it again in a moment."),
+    );
+    if (!refused.value) thank();
+  };
 
   // The store names what failed and its caller places it, so the restart's sentence comes back to the title.
   const restart = async (key: string): Promise<string | undefined> => {
@@ -59,5 +81,20 @@ export const $claude = defineStore(() => {
 
   const isRestarting = (key: string): boolean => restarting.value.includes(key);
 
-  return { check, heard, installedOn, isRestarting, load, pending, restart, restartsOn, state, update, updated };
+  return {
+    asked,
+    check,
+    heard,
+    installedOn,
+    isAgreed,
+    isRestarting,
+    load,
+    offer,
+    restart,
+    restartAll,
+    restartsOn,
+    state,
+    update,
+    updated,
+  };
 });

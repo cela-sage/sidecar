@@ -35,7 +35,7 @@ const peerOf = async (event: H3Event): Promise<number | undefined> => {
 
 // An ad hoc signature has no Apple anchor, so it fails here as another team's does.
 const isApp = async (pid: number): Promise<boolean> => {
-  const failed = await Command.run([TOOLS.codesign, "-v", "-R", Desktop.signature.requirement, String(pid)], {
+  const failed = await Command.run([TOOLS.codesign, "-v", "-R", `=${Desktop.signature.requirement}`, String(pid)], {
     timeoutMs: TOOL_MS,
   }).catch(() => true);
   return failed !== true;
@@ -57,7 +57,8 @@ const isTried = async (pid: number): Promise<boolean> => {
 
 const flawOf = async (pid: number): Promise<string | undefined> => {
   if (await isTried(pid)) return undefined;
-  if (!(await isApp(pid))) return `process ${pid} is not ${Desktop.bundleId} signed by team ${Desktop.signature.team}`;
+  if (!(await isApp(pid)))
+    return `process ${pid} is not ${Desktop.bundleId} signed by ${Desktop.signature.teams.join(" or ")}`;
   return (await isHardened(pid)) ? undefined : `process ${pid} runs without the hardened runtime`;
 };
 

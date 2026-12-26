@@ -2,6 +2,13 @@ import z from "zod";
 
 const DAY_MS = 24 * 60 * 60_000;
 
+/** What a user sets to keep Claude Code from updating by itself. */
+export const CLAUDE_HOLDS = [
+  "DISABLE_AUTOUPDATER",
+  "DISABLE_UPDATES",
+  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+] as const;
+
 const read = (...names: string[]): string | undefined => names.map((name) => process.env[name]).find(Boolean);
 
 const wait = (name: string, fallback: number): number =>
@@ -39,12 +46,16 @@ export const Env = {
   channel: { reactionMs: wait("SIDECAR_REACTION_DEBOUNCE_MS", 3000) },
   claude: {
     binary: read("CLAUDE_BIN"),
+    casks: read("SIDECAR_CLAUDE_CASKS") ?? "https://formulae.brew.sh/api/cask",
     checkMs: every("SIDECAR_CLAUDE_CHECK_MS", 60 * 60_000),
     configDir: read("CLAUDE_CONFIG_DIR"),
     installer: read("SIDECAR_CLAUDE_INSTALLER"),
+    isHeld: !!read(...CLAUDE_HOLDS),
     lookMs: every("SIDECAR_CLAUDE_LOOK_MS", 2000),
-    registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code/latest",
+    registry: read("SIDECAR_CLAUDE_REGISTRY") ?? "https://registry.npmjs.org/@anthropic-ai/claude-code",
+    releases: read("SIDECAR_CLAUDE_RELEASES") ?? "https://downloads.claude.ai/claude-code-releases",
     session: read("CLAUDE_CODE_SESSION_ID") ?? "",
+    settleMs: wait("SIDECAR_CLAUDE_SETTLE_MS", 2 * 60_000),
     sweepMs: every("SIDECAR_CLAUDE_SWEEP_MS", 5000),
     tmpDir: read("CLAUDE_CODE_TMPDIR") ?? "/tmp",
   },
@@ -94,4 +105,13 @@ export const Env = {
   },
   // The longest a tool call runs before Claude Code ends it, so an open turn silent past it is a loop that died.
   specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },
+  update: {
+    /** How soon a download whose connection broke goes on. */
+    againMs: every("SIDECAR_UPDATE_AGAIN_MS", 5 * 60_000),
+    everyMs: every("SIDECAR_UPDATE_MS", 4 * 60 * 60_000),
+    /** Whether the releases are read from another site than Sidecar's own. */
+    isElsewhere: !!read("SIDECAR_UPDATE_SITE"),
+    /** Where the releases are. */
+    site: read("SIDECAR_UPDATE_SITE") ?? "https://sidecar.madong.me",
+  },
 };

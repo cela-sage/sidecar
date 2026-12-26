@@ -30,7 +30,8 @@ roles your agents ran on, and how many messages you sent, with none of the words
 Message text, prompts, code, file contents, cookies, keys, and the names of your projects and folders.
 
 - An error is kept as its kind and its place in Sidecar's code. Its sentence is kept only when Sidecar's code holds that
-  very sentence, because anything filled into it could be yours.
+  very sentence, because anything filled into it could be yours. One from macOS is kept as the part of the system it
+  came from and its number.
 - A project or a folder shows as a code of eight characters. It is the same one each time on your Mac and says nothing on
   any other.
 - A conversation shows as its key, the eight characters Sidecar's own commands take.
@@ -57,5 +58,6 @@ the mod in Claude Code.
 | `slow`       | The window froze for 0.3 seconds or more, the server for 0.5, a request took over 1 second, or a command over 5                                |
 | `connection` | The server, the window's link to it, the mod, your sign-in, the Mac app or the Mac itself went up or down                                      |
 | `leftover`   | A script, a worktree or a conversation still there after its agent is gone                                                                     |
+| `update`     | How far the Mac app got on the way to its next version, and which one                                                                          |
 
 The same error, refusal or slow moment again within a minute is counted, and told once more with `times`.

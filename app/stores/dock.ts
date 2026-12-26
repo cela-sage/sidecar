@@ -16,6 +16,7 @@ export interface DockProject {
 }
 
 const NO_PROJECT = "none";
+const PROMPTS = /^-?(bash|fish|sh|zsh)$/;
 
 // A tab another window follows with stays that window's, so this one mounts no screen that would answer or resize it, unless both show that conversation.
 export const $dock = defineStore(() => {
@@ -204,6 +205,11 @@ export const $dock = defineStore(() => {
     return undefined;
   };
 
+  // A shell is named after what runs in it, so one named after itself only shows its prompt.
+  const isBusy = ({ kind, status, title }: DockTab): boolean =>
+    kind === "run" ? status === "running" : kind === "shell" && !PROMPTS.test(title);
+  const busy = computed(() => all.value.filter(isBusy).length);
+
   const holds = (key: string): boolean => tabs.value.some((one) => one.key === key);
 
   const toggle = (): void => {
@@ -213,6 +219,7 @@ export const $dock = defineStore(() => {
   return {
     added,
     attach,
+    busy,
     close,
     follow,
     front,
