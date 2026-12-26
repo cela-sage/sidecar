@@ -73,10 +73,10 @@ const look = async (project: Project): Promise<void> => {
   if (asked.length && isMore) await Issues.over({ ...spot, line: "Asked again below, since another one is gone" });
   if (!isMore) return;
   const words = (card: string): string => [factsOf(project, gone), cardOf(card, gone)].join("\n\n");
-  await Issues.raise({ ...spot, project: key, facts: { gone }, words });
+  await Issues.raise({ ...spot, facts: { gone }, words });
 };
 
-/** Has the Project Lead ask the user, once, where the folders went that are not there any more. */
+/** Has Chief of Staff ask the user, once, where the folders went that are not there any more. */
 const sweep = EventSweep.of({
   topics: ["projects.changed"],
   run: async () => {

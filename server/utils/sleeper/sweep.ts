@@ -5,7 +5,6 @@ import { Env } from "../../../lib/env.ts";
 import { Pace } from "../../../lib/pace.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import { Count } from "../../../shared/utils/count.ts";
-import { filled } from "../../../shared/utils/filled.ts";
 import { andList, plural } from "../../../shared/utils/text.ts";
 import { Documents } from "../../db/documents.ts";
 import { SettingsFile } from "../conversation/config/settings-file.ts";
@@ -98,11 +97,7 @@ const askKeep = async (asleep: LiveSession[]): Promise<void> => {
   const days = Days.parse(SettingsFile.read(SettingsFile.user()).cleanupPeriodDays);
   if (days >= YEAR_DAYS) return;
   const text = keepWords(days, sleeper);
-  const chat = await Issues.tell({
-    about: "keeping conversations",
-    ...filled({ project: sleeper.seat?.project }),
-    text,
-  });
+  const chat = await Issues.tell({ about: "keeping conversations", text });
   if (chat) Documents.put({ ...KEEP, value: { askedAt: Date.now() } });
 };
 
@@ -114,7 +109,7 @@ const askAll = async (): Promise<void> => {
     await askFiles(project, theirs);
 };
 
-/** Has the Project Lead ask about what sleeping agents hold: their files once they are many, and how long their conversations stay. */
+/** Has the user asked about what sleeping agents hold: their files once they are many, by the Project Lead, and how long their conversations stay, by Chief of Staff. */
 const sweep = (): Promise<void> => sweeping("all", askAll);
 
 export const SleeperSweep = { sweep };
