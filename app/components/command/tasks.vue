@@ -12,8 +12,8 @@ const {
   data: tasks,
   isLoaded,
   refresh: load,
-} = useApi(() => api.background.tasks(conversation), { default: () => [] });
-const { failed, stop, stopping, tried } = useBackgroundStop(() => conversation, load);
+} = useApi(() => api.background.tasks(conversation), { default: () => [], immediate: false });
+const { failed, sinceRead, stop, stopping, tried } = useBackgroundStop(() => conversation, load);
 
 const isLive = ({ isRunning, isStopped }: TaskRow): boolean => isRunning && !isStopped && !presence.isOffline;
 
@@ -21,6 +21,8 @@ const statusOf = (task: TaskRow): string => {
   if (task.isStopped) return "Stopped";
   return isLive(task) ? "Running" : "Ended";
 };
+
+const msOf = (task: TaskRow): number => task.ms + (isLive(task) ? sinceRead.value : 0);
 
 const open = async ({ id }: TaskRow): Promise<void> => {
   tried(id);
@@ -52,7 +54,7 @@ const open = async ({ id }: TaskRow): Promise<void> => {
         role="button"
         :status="statusOf(task)"
         :sub="task.description ? task.command : undefined"
-        :tag="task.description ? When.elapsed(task.ms) : undefined"
+        :tag="task.description ? When.elapsed(msOf(task)) : undefined"
         tabindex="0"
         @click="open(task)"
         @keydown.enter.self.prevent="open(task)"

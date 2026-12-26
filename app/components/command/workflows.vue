@@ -16,16 +16,19 @@ const {
   data: list,
   isLoaded,
   refresh: load,
-} = useApi(() => api.background.workflows(conversation), { default: () => ({ earlier: [], live: [] }) });
-const { failed, stop, stopping } = useBackgroundStop(() => conversation, load);
+} = useApi(() => api.background.workflows(conversation), {
+  default: () => ({ earlier: [], live: [] }),
+  immediate: false,
+});
+const { failed, sinceRead, stop, stopping } = useBackgroundStop(() => conversation, load);
 const opened = ref<string>();
 
 const isNone = computed(() => !list.value.live.length && !list.value.earlier.length);
 
 const liveLook = ({ isStopped }: LiveWorkflow): (typeof LOOK)[RunLook] => LOOK[isStopped ? "killed" : "running"];
 
-const liveTag = ({ agents, ms }: LiveWorkflow): string | undefined =>
-  agents ? `${agents} agents so far · ${When.elapsed(ms)}` : undefined;
+const liveTag = ({ agents, isStopped, ms }: LiveWorkflow): string | undefined =>
+  agents ? `${agents} agents so far · ${When.elapsed(ms + (isStopped ? 0 : sinceRead.value))}` : undefined;
 
 const earlierTag = ({ at, agents, ms }: WorkflowRun): string =>
   `${When.day(at)} · ${agents} agents · ${When.elapsed(ms)}`;
@@ -65,7 +68,12 @@ const earlierTag = ({ at, agents, ms }: WorkflowRun): string =>
           </template>
           <ErrorLine v-if="flow.taskId && failed[flow.taskId]" class="failed" :text="failed[flow.taskId] ?? ''" />
           <span v-else-if="!flow.taskId" class="said" role="status">Its name and Stop come when this turn ends.</span>
-          <CommandSheetPhases v-if="flow.phases.length" is-live :phases="flow.phases" />
+          <CommandSheetPhases
+            v-if="flow.phases.length"
+            is-live
+            :phases="flow.phases"
+            :since-read="flow.isStopped ? 0 : sinceRead"
+          />
         </CommandSheetRow>
       </template>
       <template v-if="list.earlier.length">
