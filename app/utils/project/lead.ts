@@ -59,9 +59,9 @@ const wardrobeOf = (domain: DraftDomain, all: DraftDomain[]): Partial<Outfit> =>
 };
 
 const lookOf = (domain: DraftDomain, all: DraftDomain[]): AgentLook => {
-  const { color, id, lead } = domain;
+  const { color, id } = domain;
   const wear = wardrobeOf(domain, all).worn?.wear;
-  return { color, shape: headOf(id, all), ...filled({ eyes: ReadyLeads.eyesOf(lead), wear }) };
+  return { color, eyes: ReadyLeads.eyesOn(wear), shape: headOf(id, all), ...filled({ wear }) };
 };
 
 const whoOf = (domain: DraftDomain, all: DraftDomain[]): Who => ({
@@ -72,11 +72,11 @@ const whoOf = (domain: DraftDomain, all: DraftDomain[]): Who => ({
 
 const sample = (name: string, members: string[]): Lead => {
   const lead = ReadyLeads.demand(name);
-  const { color, eyes, wear } = lead;
+  const { color, wear } = lead;
   return {
     members: members.map((one) => ({ color, name: one })),
     name,
-    who: { color, eyes, name: lead.name, rank: "lead", wear },
+    who: { color, eyes: ReadyLeads.eyesOn(wear), name: lead.name, rank: "lead", wear },
   };
 };
 
