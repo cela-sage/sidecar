@@ -6,6 +6,7 @@ import { filled } from "../../shared/utils/filled.ts";
 import * as Events from "../db/events.ts";
 import { Mac } from "./notice/mac.ts";
 import { Power } from "./power.ts";
+import { Resuming } from "./wrap/resume.ts";
 import { TaskCaller } from "./workstream/caller.ts";
 
 const Body = z.object({
@@ -57,6 +58,15 @@ const SETTINGS: Record<string, Setting> = {
     now: () => (Power.awake().isOn ? "on" : "off"),
     takes: SWITCH,
     set: (value) => kept({ keepMacAwake: value === "on" }),
+  },
+  resume: {
+    about: "has agents go on by themselves after a limit or a lost connection",
+    now: () => (Resuming.isOn() ? "on" : "off"),
+    takes: SWITCH,
+    set: (value) => {
+      Resuming.set(value === "on");
+      return {};
+    },
   },
   work: {
     about: "the agents' work in a chat",

@@ -1,6 +1,11 @@
 import { statSync } from "node:fs";
 import type { Presence } from "../../../../shared/types/conversation/status.ts";
-import type { NotSent, StoppedResult, StoppedRow } from "../../../../shared/types/conversation/stopped.ts";
+import type {
+  NotSent,
+  StoppedCause,
+  StoppedResult,
+  StoppedRow,
+} from "../../../../shared/types/conversation/stopped.ts";
 import type { Busy } from "../../../../shared/utils/conversation/busy.ts";
 import { TurnBus } from "./bus.ts";
 import { conversationOf, type ConversationTurn } from "./chat.ts";
@@ -24,20 +29,22 @@ const lastSaved = (key: string): ConversationTurn | undefined => {
   return lastIn(conversationOf({ key, path: ref.path, since: Math.max(0, size - TAIL_BYTES) }).turns);
 };
 
-const lastFault = (key: string): StoppedRow | undefined => {
+const lastFault = (key: string, cause: StoppedCause): StoppedRow | undefined => {
   const last = lastIn(LiveTurns.recent(key)) ?? lastSaved(key);
-  return last?.kind === "fault" && last.fault?.cause === "connection"
+  return last?.kind === "fault" && last.fault?.cause === cause
     ? { key, at: last.at, words: last.fault.words }
     : undefined;
 };
 
 interface Seen {
+  cause: StoppedCause;
   presenceOf: (key: string) => Presence;
   turns: Record<string, Busy>;
   jobsByKey: Map<string, JobEntry>;
 }
 
-const seen = (): Seen => ({
+const seen = (cause: StoppedCause): Seen => ({
+  cause,
   presenceOf: Presences.snapshot(),
   turns: TurnBus.snapshot(),
   jobsByKey: new Map(
@@ -47,15 +54,16 @@ const seen = (): Seen => ({
   ),
 });
 
-const check = (key: string, { presenceOf, turns, jobsByKey }: Seen): StoppedRow | Exclude<NotSent, "failed"> => {
+const check = (key: string, { cause, presenceOf, turns, jobsByKey }: Seen): StoppedRow | Exclude<NotSent, "failed"> => {
   if (presenceOf(key) !== "online") return "offline";
   if (turns[key]?.doing) return "working";
   const job = jobsByKey.get(key);
-  return (job && jobStateOf(job.job)?.state === "blocked" ? lastFault(key) : undefined) ?? "moved";
+  return (job && jobStateOf(job.job)?.state === "blocked" ? lastFault(key, cause) : undefined) ?? "moved";
 };
 
-const list = (): StoppedRow[] => {
-  const now = seen();
+/** Who stopped halfway over one cause and still waits to go on, the latest first. */
+const list = (cause: StoppedCause): StoppedRow[] => {
+  const now = seen(cause);
   return jobs()
     .map(({ key }) => check(key, now))
     .filter((one): one is StoppedRow => typeof one !== "string")
@@ -63,7 +71,7 @@ const list = (): StoppedRow[] => {
 };
 
 const press = (keys: string[], sending: Pick<DeliverOptions, "fromPlugin" | "isMarked">): Promise<StoppedResult[]> => {
-  const now = seen();
+  const now = seen("connection");
   return Promise.all(
     keys.map(async (key): Promise<StoppedResult> => {
       const found = check(key, now);

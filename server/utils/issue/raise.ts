@@ -11,7 +11,7 @@ import { IssueScript, type Scripting } from "./script.ts";
 import { PressClose } from "../press/close.ts";
 import { ProjectLeads } from "../project/lead.ts";
 
-export const IssueKind = ["claude", "folder", "worktree"] as const;
+export const IssueKind = ["claude", "folder", "limit", "worktree"] as const;
 export type IssueKind = (typeof IssueKind)[number];
 
 export interface IssueSpot {
@@ -54,6 +54,7 @@ export interface IssueOver extends IssueSpot {
 
 const KIND = "issue";
 const RETRY_MS = 10 * 60_000;
+const WRITES_MS = 2 * 60_000;
 const OWN_WORDS = "Tell it as something you noticed yourself, and leave this note out of it.";
 
 const Raised = z.object({
@@ -133,14 +134,25 @@ const renew = <Facts>({ facts, ...spot }: IssueSpot & Pick<Issue<Facts>, "facts"
   if (issue) put({ ...issue, facts });
 };
 
+/** Where its card is now, since what was raised in a chat that had not begun goes on in its first conversation. */
+const chatOf = ({ chat }: Issue<unknown>): string =>
+  Unsaid.is(chat) ? ProjectLeads.chatOf(Unsaid.projectOf(chat)) : chat;
+
+/** Whether the user still has to answer, on a card that is there or on its way. */
+const isWaiting = async (spot: IssueSpot): Promise<boolean> => {
+  const issue = read(spot);
+  if (!issue) return false;
+  const isOpen = await PressClose.isOpen({ conversation: chatOf(issue), id: issue.card });
+  return isOpen ?? Date.now() - issue.at < WRITES_MS;
+};
+
 /** Nothing is wrong with it any more, so its card closes by itself and the next issue with it is raised anew. */
 const over = async ({ line, ...spot }: IssueOver): Promise<void> => {
+  tries.clear(keyOf(spot));
   const issue = read(spot);
   if (!issue) return;
   Documents.drop(KIND, keyOf(spot));
-  tries.clear(keyOf(spot));
-  const conversation = Unsaid.is(issue.chat) ? ProjectLeads.chatOf(Unsaid.projectOf(issue.chat)) : issue.chat;
-  await PressClose.close({ conversation, id: issue.card, line });
+  await PressClose.close({ conversation: chatOf(issue), id: issue.card, line });
 };
 
-export const Issues = { byCard, of, over, raise, reached, renew, say: IssueScript.say, tell };
+export const Issues = { byCard, isWaiting, of, over, raise, reached, renew, say: IssueScript.say, tell };

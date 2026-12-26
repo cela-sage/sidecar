@@ -1,3 +1,4 @@
+import { WrapOffer } from "../wrap/offer.ts";
 import { ClaudeIssues } from "./claude.ts";
 import { WorktreeAsk } from "../worktree/ask.ts";
 import { Issues, type IssueKind } from "./raise.ts";
@@ -17,6 +18,7 @@ export interface IssueAnswered {
 const ANSWERS: Record<IssueKind, (answer: IssueAnswer) => Promise<IssueAnswered | undefined>> = {
   claude: ClaudeIssues.answer,
   folder: async () => undefined,
+  limit: WrapOffer.answer,
   worktree: WorktreeAsk.answer,
 };
 

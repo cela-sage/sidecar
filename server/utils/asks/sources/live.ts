@@ -83,7 +83,7 @@ export const BlockSource: AskSource = {
 export const StoppedSource: AskSource = {
   kinds: ["stopped"],
   read: () => ({
-    open: Stopped.list().map(({ key, at, words }): AskSeedOf<"stopped"> => ({
+    open: Stopped.list("connection").map(({ key, at, words }): AskSeedOf<"stopped"> => ({
       id: Notices.stoppedId(key, at),
       kind: "stopped",
       from: key,
