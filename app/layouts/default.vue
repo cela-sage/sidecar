@@ -10,6 +10,7 @@ const channel = $channel();
 const ticket = $ticket();
 const layout = $layout();
 const cover = $cover();
+const settings = $settings();
 const stage = $face();
 const { flow } = $project();
 
@@ -22,6 +23,7 @@ const dockEl = useTemplateRef<HTMLElement>("dockEl");
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sidecar.failure);
+const isCovered = computed(() => flow.covers || settings.isOpen);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 // With little room the sidebar keeps only its faces, and opens over the chat while the pointer or the keyboard is in it.
 const isHalved = computed(
@@ -41,6 +43,7 @@ onMounted(() => {
 });
 
 useFocusReturn(() => isDown.value);
+useFocusReturn(() => settings.isOpen);
 
 let queued = 0;
 
@@ -84,7 +87,7 @@ useResizeObserver(dockEl, ([entry]) => {
       class="side"
       aria-label="Every team and conversation"
       data-region="workspace-tree"
-      :inert="isDown || flow.covers"
+      :inert="isDown || isCovered"
     >
       <ChromeSide />
     </aside>
@@ -92,16 +95,16 @@ useResizeObserver(dockEl, ([entry]) => {
     <PaneResizer
       v-if="!isNarrow"
       v-model="saved.org.width"
-      :inert="flow.covers"
+      :inert="isCovered"
       :initial="Pane.tree.initial"
       label="Resize the sidebar"
       :max="480"
       :min="Pane.tree.min"
     />
 
-    <ChromeLimits class="limits" :inert="flow.covers" />
+    <ChromeLimits class="limits" :inert="isCovered" />
 
-    <div class="panes" :inert="flow.covers">
+    <div class="panes" :inert="isCovered">
       <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
         <div class="body">
           <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
@@ -130,9 +133,8 @@ useResizeObserver(dockEl, ([entry]) => {
       </div>
 
       <Transition name="cover">
-        <div v-if="cover.isOpen" class="cover">
-          <SettingsScreen v-if="cover.isSettings" :inert="isDown" />
-          <RuleScreen v-else-if="cover.rules" :address="cover.rules.address" :from="cover.rules.from" :inert="isDown" />
+        <div v-if="cover.rules" class="cover">
+          <RuleScreen :address="cover.rules.address" :from="cover.rules.from" :inert="isDown" />
         </div>
       </Transition>
 
@@ -140,6 +142,7 @@ useResizeObserver(dockEl, ([entry]) => {
       <DockPanel />
     </div>
 
+    <SettingsOver />
     <ProjectOver />
 
     <ChromeReconnecting v-if="isDown" class="down" />
@@ -256,7 +259,7 @@ useResizeObserver(dockEl, ([entry]) => {
 }
 
 .down {
-  @apply z-25 bg-canvas;
+  @apply z-37 bg-canvas;
 }
 
 :root[data-pane-dragging] :is(.shell, .side, .foot-dock) {

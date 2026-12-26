@@ -61,6 +61,7 @@ export const $chief = defineStore(() => {
   const isHearing = computed(() => isCalled.value || isAlone.value);
 
   const call = (): void => {
+    $settings().close();
     if (!isHearing.value && !isInFront.value) {
       since.value = Date.now();
       isCalled.value = true;

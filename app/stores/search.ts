@@ -70,6 +70,7 @@ export const $search = defineStore(() => {
   });
 
   const open = async (): Promise<void> => {
+    $settings().close();
     isOpen.value = true;
     await nextTick();
     inputEl.value?.focus();

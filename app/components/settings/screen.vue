@@ -17,7 +17,7 @@ const WORK = [
   { id: "verbose", label: "All of it" },
 ] satisfies (Tab & { id: ChatDetail })[];
 
-const cover = $cover();
+const settings = $settings();
 const saved = $saved();
 const usage = $usage();
 const look = useTheme();
@@ -33,15 +33,15 @@ const pickWork = (id?: string): void => {
   saved.chat.detail = WORK.find((one) => one.id === id)?.id ?? saved.chat.detail;
 };
 
-useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
+useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
 </script>
 
 <template>
   <section class="settings" aria-label="Settings" data-region="settings">
     <header class="head window-head">
       <h1 class="title">Settings</h1>
-      <Tooltip kbd="esc" label="Close">
-        <IconButton icon="minimize" label="Close settings" @click="cover.close()" />
+      <Tooltip class="close" kbd="esc" label="Close">
+        <IconButton icon="minimize" label="Close settings" @click="settings.close()" />
       </Tooltip>
     </header>
     <div class="scroll">
@@ -68,21 +68,24 @@ useShortcuts({}, { dismiss: cover.close, layer: Layer.Surface });
         <SettingsRest />
       </div>
     </div>
-    <ConversationPrompt is-quiet />
   </section>
 </template>
 
 <style scoped>
 .settings {
-  @apply absolute inset-0 z-23 flex flex-col bg-surface;
+  @apply flex h-full flex-col;
 }
 
 .head {
-  @apply flex h-16 flex-none items-center justify-between gap-3 border-b border-b-line pr-3 pl-5;
+  @apply relative flex h-11 flex-none items-center justify-center;
 }
 
 .title {
   @apply m-0 ink-text-subheading;
+}
+
+.close {
+  @apply absolute top-1.5 right-3;
 }
 
 .scroll {

@@ -2,8 +2,8 @@
 
 Chief of Staff has a chat like every agent, the first row of the sidebar, and it is where Sidecar opens until you have
 been somewhere else. ⌘K turns the one prompt at the foot to it from any screen, and esc gives the prompt back. The words you say
-there and its answers stand above the prompt while you stay, and in its chat from then on. On the board and in Settings
-the prompt is Chief of Staff's already.
+there and its answers stand above the prompt while you stay, and in its chat from then on. On the board the prompt is
+Chief of Staff's already, and ⌘K in Settings goes back to where you were.
 
 Each project has its own Chief of Staff, a conversation seated EA on that project. A message goes to it through
 `POST /api/sessions/:key/message`, which wakes it when it is offline, so it lands in the same conversation with its whole

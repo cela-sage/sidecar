@@ -4,8 +4,15 @@ import { Icon } from "@cela/design";
 const nav = $nav();
 const search = $search();
 const cover = $cover();
+const settings = $settings();
 
-watch(() => nav.here, cover.close);
+watch(
+  () => nav.here,
+  () => {
+    cover.close();
+    settings.close();
+  },
+);
 </script>
 
 <template>
