@@ -9,8 +9,7 @@ only exists once it has a parser in `server/db/events.ts`, which refuses a paylo
 
 The database is SQLite through `node:sqlite`, with Drizzle's schema in `server/db/schema.ts` and the
 migrations `pnpm exec drizzle-kit generate` writes into `server/db/migrations`, which the server runs the
-first time it opens the database. The first boot that finds the old `events.jsonl` or one of the old JSON
-stores, such as `web/`, `comments/` or `tracked.json`, imports it and moves it into `~/.claude/sidecar/imported/`.
+first time it opens the database.
 `config.json` stays a file, because you edit it by hand and the CLI and the app read it without the server.
 
 | Topic                  | Payload                                       | Published by                                                                                                                                                        | What Sidecar does                                                                 |

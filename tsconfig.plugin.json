@@ -26,7 +26,6 @@
     "tools/evals/**/*.ts",
     "tools/lint/*.ts",
     "tools/log/*.ts",
-    "tools/migrations/*.ts",
     "tools/mod/module.ts",
     "tools/mod/recheck.ts",
     "tools/release/*.ts",

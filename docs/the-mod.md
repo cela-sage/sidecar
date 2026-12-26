@@ -153,7 +153,7 @@ about 100 awake hours WindowServer ran out of ports and macOS logged the user ou
 Typing in a terminal never switches Sidecar to that conversation: a page follows a key only while it already shows it.
 
 What Sidecar sends a session, notes and Stop alike, opens on a `[[sidecar]]` line
-(`[[cc-sidecar]]` and `[[mode-relay v1]]` before it, still read) and reaches Claude Code as a peer message.
+(`[[cc-sidecar]]` and `[[mode-relay v1]]` in transcripts from before October 2026) and reaches Claude Code as a peer message.
 The line carries `slug=<slug>` when the message is about a workstream and `from=<key>` when another conversation sent it.
 The sender is an explicit `from` on `sendToInbox` and `deliver`: the CLI passes its own conversation, read from
 `CLAUDE_CODE_SESSION_ID` at its edge, the server passes an agent's key for an agent's post, and what you send from the

@@ -37,7 +37,6 @@ const create = (): void => {
   win.on("move", Popups.reglue);
   win.on("resize", Popups.reglue);
   Zoom.allowPinch(win.webContents);
-  Zoom.keepActualSize(win.webContents);
   AppLog.watch(win);
   Hello.prove(win);
   void win.loadURL(`${SidecarServer.url}/`);
