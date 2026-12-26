@@ -1,7 +1,6 @@
 import z from "zod";
-import { MaskBox } from "./masks.ts";
 
-// What a run writes as index.json beside its shots, read again by the next run and by the compare.
+// What a run writes as index.json beside its shots, read again by the next run.
 export const Entry = z.object({
   id: z.string(),
   state: z.string(),
@@ -12,7 +11,6 @@ export const Entry = z.object({
   file: z.string(),
   missed: z.string().optional(),
   refused: z.array(z.string()).optional(),
-  masks: z.array(MaskBox).optional(),
 });
 export type Entry = z.infer<typeof Entry>;
 export const Manifest = z.object({ url: z.string(), height: z.number(), entries: z.array(Entry) });

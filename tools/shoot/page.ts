@@ -3,7 +3,6 @@ import z from "zod";
 import { Cdp } from "../../lib/browser/cdp.ts";
 import { launchChrome } from "../../lib/browser/chrome.ts";
 import type { Theme, Viewport } from "./state.ts";
-import { Masks, type MaskBox } from "./masks.ts";
 import { actorOf, type Send } from "./actor.ts";
 import type { Step } from "./step.ts";
 
@@ -17,7 +16,6 @@ export interface Shot extends Viewport {
 export interface Taken {
   png: Buffer;
   refused: string[];
-  masks: MaskBox[];
 }
 
 export interface Shooter {
@@ -133,10 +131,9 @@ export const launchShooter = async ({ width, height }: Viewport): Promise<Shoote
         await sleep(SETTLE_MS_OF[step.do] ?? STEP_MS);
         if (step.do === "click") await quiet(send, { quietMs: STEP_MS, maxMs: CLICK_QUIET_MAX_MS });
       }
-      const masks = Masks.of(await send("Runtime.evaluate", { expression: Masks.expression, returnByValue: true }));
       const clip = { x: 0, y: 0, width, height, scale: 1 };
       const { data } = Captured.parse(await send("Page.captureScreenshot", { format: "png", clip }));
-      return { png: Buffer.from(data, "base64"), refused, masks };
+      return { png: Buffer.from(data, "base64"), refused };
     } finally {
       await cdp
         .send({ method: "Target.disposeBrowserContext", params: { browserContextId } })

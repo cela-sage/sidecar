@@ -20,7 +20,7 @@
         "tools/evals/{run,server}.ts",
         "tools/icons/*.ts",
         "tools/mod/*.ts",
-        "tools/shoot/{run,screen,compare}.ts"
+        "tools/shoot/{run,screen}.ts"
       ],
       // Server templates that tools/framed-agent/module.ts, tools/log/module.ts and tools/mod/module.ts write at build time.
       "ignoreUnresolved": ["#framed-agent", "#mod-fingerprint", "#sidecar-build"],

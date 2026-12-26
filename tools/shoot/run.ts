@@ -73,19 +73,15 @@ const shoot = async ({ id, state, path, steps = [], storage }: ShotState): Promi
         shooter = await launchShooter(viewport);
         continue;
       }
-      const { png, refused, masks } = taking;
+      const { png, refused } = taking;
       writeFileSync(join(out, file), png);
       const wrote = refused.length ? `, refused ${refused.join(", ")}` : "";
       console.log(`${file} in ${seconds} s${wrote}`);
-      taken.push({ ...entry, masks, ...(refused.length ? { refused } : {}) });
+      taken.push({ ...entry, ...(refused.length ? { refused } : {}) });
     }
   }
   return taken;
 };
-
-const stands = (entry: Entry): boolean => ids.includes(entry.id);
-// A state taken out of the run keeps its row while its shots are on disk, since a finding may still compare against them.
-const keeps = (entry: Entry): boolean => stands(entry) || (!entry.missed && existsSync(join(out, entry.file)));
 
 const indexOf = ({ url, height, entries }: Manifest): string => {
   const sizes = uniq(entries.map((entry) => entry.width)).toSorted((a, b) => a - b);
@@ -110,21 +106,20 @@ const indexOf = ({ url, height, entries }: Manifest): string => {
     const cells = columns.map(({ width, theme }) =>
       cell(rows.find((entry) => entry.width === width && entry.theme === theme)),
     );
-    const gone = stands(first) ? "" : ", no longer in the run";
-    lines.push(`| ${first.state} \`${id}\`${gone} | ${first.steps.join(", ") || first.path} | ${cells.join(" | ")} |`);
+    lines.push(`| ${first.state} \`${id}\` | ${first.steps.join(", ") || first.path} | ${cells.join(" | ")} |`);
   }
   return `${lines.join("\n")}\n`;
 };
 
 const write = (fresh: Entry[]): void => {
-  const byFile = new Map(kept.entries.filter(keeps).map((entry) => [entry.file, entry]));
+  const byFile = new Map(kept.entries.filter((entry) => ids.includes(entry.id)).map((entry) => [entry.file, entry]));
   for (const entry of fresh) byFile.set(entry.file, entry);
   const manifest: Manifest = { url, height, entries: [...byFile.values()] };
   writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
   writeFileSync(join(out, "index.md"), indexOf(manifest));
 };
 
-// The index is written after each state, so a run stopped midway keeps the rows and masks of what it took.
+// The index is written after each state, so a run stopped midway keeps the rows of what it took.
 const fresh: Entry[] = [];
 try {
   for (const one of readme.filter(({ id }) => only.includes(id))) {
