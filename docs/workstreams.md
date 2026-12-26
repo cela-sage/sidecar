@@ -1461,9 +1461,10 @@ it was opened. Reduced motion keeps the fade and drops the scale.
 An `@user` reaches you in the Project Lead's chat and in its count, and its own channel says Needs you.
 
 With another app in front, the Mac notifies you of what is done or needs you: a card that joins the Project Lead's chat, a
-ticket that comes up for your sign-off, the end of a turn you asked for in Sidecar, and what the lead writes first. Its title is who speaks and its body
-is what they say, and a click opens that thread, ticket or chat. An agent that asks as it stops is told once, by its card.
-Any other message waits in the sidebar with its dot, and Mac notifications in Settings turns them off.
+ticket that comes up for your sign-off, the end of a turn you asked for in Sidecar, and what Chief of Staff or a Project Lead
+writes to you first. Its title is who speaks and its body is what they say, and a click opens that thread, ticket or chat. What a
+project needs comes from its Project Lead, and what Sidecar itself needs from Chief of Staff. An agent that asks as it stops is
+told once, by its card. Any other message waits in the sidebar with its dot, and Mac notifications in Settings turns them off.
 
 Sidecar's server decides all of it, in `server/utils/notice/ring.ts`, so it rings with the window closed. The Mac app holds
 `/api/desktop/notices` open for as long as it runs, shows each one unless a Sidecar window is in front, and hands a click's
