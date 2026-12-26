@@ -30,7 +30,7 @@ events.on("channel.changed", ({ data }) => {
 </script>
 
 <template>
-  <HelperCard v-if="helper" :at="at" :helper="helper" :room="name" @open="channel.land({ slug, thread: helper.id })" />
+  <HelperCard v-if="helper" :at="at" :helper="helper" @open="channel.land({ slug, thread: helper.id })" />
   <button
     v-else-if="item"
     class="thread plain-button focusable"

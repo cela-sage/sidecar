@@ -41,7 +41,8 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     if (role === "OA") {
       const name = ROLE_NAME.OA;
       const isAsleep = helpers.isGone(key) || isOffline(sidecar.sessions, key);
-      return { face: faceOf({ name, role, color: projectLead.look.color }), isAsleep, name, role };
+      const color = session?.seat?.project ? projectLead.look.color : undefined;
+      return { face: faceOf({ name, role, ...filled({ color }) }), isAsleep, name, role };
     }
     const row = Org.placeOf(tree.value, key)?.row;
     const agent = row?.agent ?? session?.agent;

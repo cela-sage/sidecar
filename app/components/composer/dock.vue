@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { AgentAvatar, Composer, Tooltip } from "@cela/design";
+import { HelperSays } from "~/utils/helper/says";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +13,10 @@ const { calls = false, leaves } = defineProps<{
 const emit = defineEmits<{ leave: [] }>();
 
 const chief = $chief();
-const ask = computed(() => (chief.isUnseen ? `${ROLE_NAME.EA} answered` : `Ask ${ROLE_NAME.EA}`));
+const ask = computed(() => {
+  if (chief.isUnseen) return `${ROLE_NAME.EA} answered`;
+  return chief.isWaitedFor ? HelperSays.WAITS : `Ask ${ROLE_NAME.EA}`;
+});
 const shelf = useTemplateRef<HTMLElement>("shelf");
 </script>
 
@@ -32,9 +36,10 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
             <kbd class="ink-kbd">esc</kbd>
           </button>
         </Tooltip>
-        <Tooltip v-else-if="calls" :kbd="chief.isUnseen ? '⌘K' : undefined" :label="ask">
+        <Tooltip v-else-if="calls" :kbd="chief.isUnseen || chief.isWaitedFor ? '⌘K' : undefined" :label="ask">
           <button class="call plain-button focusable" :aria-label="ask" type="button" @click="chief.call">
             <AgentAvatar v-if="chief.isUnseen" class="news" :size="22" v-bind="chief.face" />
+            <HelperFace v-else-if="chief.isWaitedFor" class="news" is-of-chief :size="22" state="needs" />
             <kbd v-else class="ink-kbd">⌘K</kbd>
           </button>
         </Tooltip>

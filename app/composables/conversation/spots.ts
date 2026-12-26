@@ -16,14 +16,18 @@ export interface ChatBubble {
   text: string;
 }
 
-export interface ChatSpots {
+/** The reactions under the bubbles of a chat, and how one more gets there. */
+export interface SpotReactions {
   failureOf: (spot: string) => string | undefined;
+  react: (bubble: ChatBubble, emoji: string) => void;
+  reactionsOf: (spot: string) => ReactionItem[];
+}
+
+export interface ChatSpots extends SpotReactions {
   isMarked: (spot: string) => boolean;
   jump: (spot: string) => void;
   /** The chat they stand in, whose draft a reply goes to. */
   key: string;
-  react: (bubble: ChatBubble, emoji: string) => void;
-  reactionsOf: (spot: string) => ReactionItem[];
   reply: (bubble: ChatBubble) => void;
   /** The bubble a quote was taken from, while the chat still holds it. */
   spotOf: (quote: string) => string | undefined;
@@ -46,13 +50,9 @@ const bubblesOf = (block: ConversationBlock): { spot: string; text: string }[] =
   return Bubbles.ofTurn(block.turn).map(({ text }, at) => ({ spot: ChatSpot.of(block.turn, at), text }));
 };
 
-/** Gives every bubble of a chat its reactions, a reply and the way back from a quote. */
-export const provideChatSpots = (talk: Talk): void => {
-  const { draft } = $composer();
+const useKeptReactions = (talk: Talk): SpotReactions => {
   const reaction = $reaction();
   const talker = useTalker(() => talk.key.value);
-  const marked = ref<string>();
-  const settle = useTimeoutFn(() => (marked.value = undefined), MARK_MS, { immediate: false });
 
   watch(talk.key, (key) => key && !Unsaid.is(key) && reaction.load(key), { immediate: true });
 
@@ -78,6 +78,15 @@ export const provideChatSpots = (talk: Talk): void => {
     });
   };
 
+  return { failureOf: (spot) => reaction.failures[spot] ?? missedOf(spot), react, reactionsOf };
+};
+
+/** Gives every bubble of a chat its reactions, a reply and the way back from a quote. */
+export const provideChatSpots = (talk: Talk): void => {
+  const { draft } = $composer();
+  const marked = ref<string>();
+  const settle = useTimeoutFn(() => (marked.value = undefined), MARK_MS, { immediate: false });
+
   const jump = (spot: string): void => {
     document
       .querySelector(`[data-spot="${CSS.escape(spot)}"]`)
@@ -87,14 +96,12 @@ export const provideChatSpots = (talk: Talk): void => {
   };
 
   provide(KEY, {
-    failureOf: (spot) => reaction.failures[spot] ?? missedOf(spot),
+    ...(talk.reactions ?? useKeptReactions(talk)),
     isMarked: (spot) => marked.value === spot,
     jump,
     get key() {
       return talk.key.value;
     },
-    react,
-    reactionsOf,
     reply: ({ message, source, text }) => draft.reply({ key: talk.key.value, message, quote: quoteOf(text), source }),
     spotOf: (quote) => {
       const all = talk.blocks.value.flatMap(bubblesOf);

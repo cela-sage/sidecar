@@ -3,25 +3,23 @@ import { Icon } from "@cela/design";
 import type { Helper } from "~~/shared/types/helper";
 import { HelperSays } from "~/utils/helper/says";
 
-const { at, helper, room } = defineProps<{
+const { at, helper } = defineProps<{
   /** When the message that carries it was sent. */
   at?: number;
   helper: Helper;
-  room: string;
 }>();
 const emit = defineEmits<{ open: [] }>();
 
 const helpers = $helper();
+const sidecar = $sidecar();
 const card = useTemplateRef<HTMLElement>("card");
 const face = useTemplateRef<HTMLElement>("face");
 const { end, film, hasFace, isOpen } = useHelperParting({ at: () => at, card, face, helper: () => helper });
 
+// Chief of Staff has no channel to open, so the card names none.
+const room = computed(() => helper.project && Tasks.saidOf(sidecar.catalogue, helper.room));
 const isHome = computed(() => HelperJob.isHome(helper));
 const isWaiting = computed(() => helpers.isWaiting(helper));
-const state = computed(() => {
-  if (isWaiting.value) return "needs";
-  return HelperJob.isOpen(helper) ? "working" : "idle";
-});
 const ended = computed(() => {
   const { doneAt, startedAt } = helper;
   if (isHome.value || !doneAt) return HelperSays.homeOf(helper);
@@ -33,7 +31,13 @@ const ended = computed(() => {
   <div ref="card" class="card" :data-open="isOpen">
     <button class="open plain-button focusable" type="button" @click="emit('open')">
       <span ref="face" class="face" :data-away="!hasFace" :data-helper="helper.id">
-        <HelperFace :key="String(isHome)" :is-asleep="isHome" :size="22" :state="state" />
+        <HelperFace
+          :key="String(isHome)"
+          :is-asleep="isHome"
+          :is-of-chief="!helper.project"
+          :size="22"
+          :state="helpers.stateOf(helper)"
+        />
       </span>
       <span class="about">
         <span class="words">
@@ -45,12 +49,12 @@ const ended = computed(() => {
           </span>
           <span v-else class="line">{{ ended }}</span>
         </span>
-        <span v-if="!isWaiting" class="room">{{ room }}</span>
+        <span v-if="room && !isWaiting" class="room">{{ room }}</span>
       </span>
       <Icon v-if="!isWaiting" class="turn" name="chevronRight" />
     </button>
     <HelperSendHome v-if="isWaiting" class="home" :helper="helper" />
-    <HelperParting v-if="film" v-bind="film" @end="end" />
+    <HelperParting v-if="film" v-bind="film" :is-of-chief="!helper.project" @end="end" />
   </div>
 </template>
 

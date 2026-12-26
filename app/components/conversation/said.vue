@@ -7,7 +7,11 @@ const { color, talk } = defineProps<{
   talk: Talk;
 }>();
 
-const hasWords = computed(() => !!talk.blocks.value.length || !!talk.pending.value.length || talk.isTyping.value);
+const slots = defineSlots<{ default?: () => unknown }>();
+
+const hasWords = computed(
+  () => !!slots.default || !!talk.blocks.value.length || !!talk.pending.value.length || talk.isTyping.value,
+);
 </script>
 
 <template>
@@ -18,14 +22,17 @@ const hasWords = computed(() => !!talk.blocks.value.length || !!talk.pending.val
     data-region="prompt-said"
     :style="{ '--ink-who': color ?? 'initial' }"
   >
-    <div class="log"><ConversationStream :talk="talk" /></div>
+    <div class="log">
+      <ConversationStream :talk="talk" />
+      <slot />
+    </div>
   </div>
 </template>
 
 <style scoped>
 /* Reversed for the same reason as the chat: the newest words stay in view as they come. */
 .said {
-  @apply @container/conversation flex max-h-85 scrollbar-none flex-col-reverse overflow-y-auto [--surface-raised:var(--surface)];
+  @apply @container/conversation flex max-h-85 scrollbar-none flex-col-reverse overflow-y-auto [--ink-fill:var(--surface)] [--surface-raised:var(--surface)];
   mask: linear-gradient(transparent, #000 --spacing(4.5));
   transition: max-height var(--duration-quick) var(--ease-out);
 }

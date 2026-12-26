@@ -6,6 +6,7 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { FoldedBlocks } from "~/utils/conversation/fold";
 import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
 import { QuoteReactions } from "~~/shared/utils/quote";
+import type { SpotReactions } from "./spots.ts";
 import type { Conversation } from "./view.ts";
 
 export interface TalkOptions {
@@ -39,6 +40,8 @@ export interface Talk {
   /** What the agent is doing, in words. */
   line: Readonly<Ref<string>>;
   pending: ComputedRef<PromptSent[]>;
+  /** Given where they are not kept with a conversation. */
+  reactions?: SpotReactions;
   results: Readonly<Ref<Map<string, ConversationTurn>>>;
   tip: ComputedRef<string>;
 }
@@ -135,10 +138,10 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     };
     const all = ConversationBlocks.of({ ...said, detail: "default" });
     const { blocks, doing } = ConversationBlocks.fold({ blocks: all, isLive: isBusy.value });
-    const started = helpers.startedBy(key.value).filter(({ startedAt }) => Date.parse(startedAt) >= from);
+    const started = helpers.startedBy(key.value);
     const joined = (list: ConversationBlock[]): ConversationBlock[] => {
       const told = list.filter((block) => block.kind !== "aside" || !isUntold(block.aside));
-      return ConversationBlocks.withHelpers(ConversationBlocks.join(told), started);
+      return ConversationBlocks.withHelpers({ blocks: ConversationBlocks.join(told), helpers: started, since: from });
     };
     if (saved.chat.detail === "default") return { blocks: joined(blocks), doing, work: doing.turns };
     const shown = ConversationBlocks.of({ ...said, detail: saved.chat.detail });

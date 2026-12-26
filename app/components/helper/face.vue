@@ -3,12 +3,20 @@ import { AgentAvatar, type Agent } from "@cela/design";
 
 const {
   isAsleep = false,
+  isOfChief = false,
   size,
   state = "idle",
-} = defineProps<{ isAsleep?: boolean; size: number; state?: Agent.State }>();
+} = defineProps<{
+  isAsleep?: boolean;
+  /** Chief of Staff split it off, so it is pale like them. */
+  isOfChief?: boolean;
+  size: number;
+  state?: Agent.State;
+}>();
 
 const { lead: projectLead } = $project();
-const face = computed(() => faceOf({ color: projectLead.look.color, name: ROLE_NAME.OA, role: "OA", state }));
+const color = computed(() => (isOfChief ? undefined : projectLead.look.color));
+const face = computed(() => faceOf({ name: ROLE_NAME.OA, role: "OA", state, ...filled({ color: color.value }) }));
 </script>
 
 <template>

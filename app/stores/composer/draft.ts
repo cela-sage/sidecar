@@ -97,7 +97,7 @@ export const $draft = defineStore(() => {
   const attach = ({ id = crypto.randomUUID(), key: at, ...piece }: DraftAttach): void => put({ id, ...piece }, at);
 
   const reply = ({ key: at, message, quote, source }: DraftReply): void => {
-    if (key.value !== at) chief.dismiss();
+    if (key.value !== at && chief.job?.id !== at) chief.dismiss();
     const draft = of(at);
     const remark: PromptRemark = { message, note: "", quote, source };
     const block: PromptBlock = { id: crypto.randomUUID(), isReply: true, label: quote, remark, text: quote };

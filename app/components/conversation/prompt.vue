@@ -40,6 +40,7 @@ const talker = useTalker(() => draft.key);
 const isAsked = computed(() => talker.value.role === "EA" || talker.value.role === "PL");
 // The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
 const isOnScreen = useElementVisibility(root);
+const job = computed(() => (isOnScreen.value ? chief.job : undefined));
 const hearerKey = computed(() => (isOnScreen.value ? (draft.hearer?.key ?? "") : ""));
 const hearerTalk = useTalk({ key: hearerKey, since: () => draft.hearer?.since ?? 0 });
 const heard = computed(() => {
@@ -68,7 +69,7 @@ const isUsageOpen = isShown("usage");
 
 // The model is the chat's own, so the prompt that holds its list is too.
 const isToAsker = computed(() => !!asked && !asker.isCommand.value && !isModelOpen.value);
-const isFaceOfLead = computed(() => talker.value.role === "PL" && !isToAsker.value);
+const isFaceOfLead = computed(() => HelperJob.splits(talker.value.role) && !isToAsker.value);
 const hears = computed(() => (isToAsker.value ? { face: asker.face.value, name: asked?.name } : talker.value));
 const placeholder = computed(() =>
   isToAsker.value ? asker.placeholder.value : `${isAsked.value ? "Ask" : "Message"} ${talker.value.name}`,
@@ -137,7 +138,7 @@ const onEscape = (event: KeyboardEvent): void => {
   else if (canStop.value) void delivery.stop();
 };
 
-useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => chief.isCalled });
+useShortcuts({}, { dismiss: leave, layer: Layer.Surface, when: () => chief.isCalled && !job.value });
 
 watch(
   () => chief.focusAsked,
@@ -162,7 +163,9 @@ onMounted(settle);
 
 <template>
   <div ref="root" data-region="conversation-prompt" :data-called="chief.isCalled">
+    <HelperPrompt v-if="job" :key="job.id" :helper="job" @back="chief.call" />
     <ComposerDock
+      v-else
       :busy="!asked && canStop && draft.isEmpty"
       :calls="!!asked || talker.role !== 'EA'"
       :can-send="canSend"

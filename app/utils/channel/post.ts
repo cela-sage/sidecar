@@ -153,4 +153,4 @@ const mine = ({ text, thread }: { text: string; thread?: string }): ChannelPost 
   };
 };
 
-export const ChannelPosted = { mine, of };
+export const ChannelPosted = { mine, of, reactionsOf };

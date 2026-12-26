@@ -168,7 +168,16 @@ export const $channel = defineStore(() => {
     void settle();
   };
 
+  // Chief of Staff has no channel on screen, so what stands in the room of its long jobs opens in the prompt.
+  const landAtChief = ({ post, thread: root }: Landing): void => {
+    const chief = $chief();
+    const id = root ?? post;
+    if (id && $helper().of(id)) chief.openJob(id);
+    else chief.call();
+  };
+
   const land = (to: Landing): void => {
+    if (ChannelKind.isOfChief(sidecar.catalogue, to.slug)) return landAtChief(to);
     if (ticket.isTicket(to.slug)) {
       ticket.open(to.slug);
       return;
