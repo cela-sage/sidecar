@@ -27,6 +27,7 @@ const DismissalShape: ZodType<DismissalChanged> = z.object({
   kind: z.enum(["agent", "domain", "project", "team"]),
   target: z.string().min(1),
   goes: z.array(z.string()),
+  teams: z.array(z.string()),
   state: z.enum(["started", "stopped"]),
   why: z.string().optional(),
 });

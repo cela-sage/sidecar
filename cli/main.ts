@@ -22,10 +22,10 @@ const USAGE = `usage: sidecar <command>
               and a new team's scope, what it owns and what it leaves to others, shown in it and written as its rule
   team dismiss <slug>... | domain dismiss <project-domain>... | agent dismiss <@name|key>...,
   each --reason "<why>" [--project <key>]
-              ask you to remove teams' Accountable Leads and Individual Contributors and archive them, empty domains'
-              leads and archive them, or agents: a Chief of Staff, a Domain Lead or an Accountable Lead within its reach
-              opens one Touch ID and waits for it, one you miss stays as a notification, and from your own terminal it
-              lands at once
+              ask you to remove teams with their Accountable Leads and Individual Contributors, domains with their teams
+              and leads, or agents, and archive the teams and domains: a Chief of Staff, a Domain Lead or an Accountable
+              Lead within its reach opens one Touch ID and waits for it, one you miss stays as a notification, and from
+              your own terminal it lands at once
   agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]
   agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]
   agent tier <@name|key> [--model <m>] [--effort <e>] [--reason "<why>"] [--project <key>]

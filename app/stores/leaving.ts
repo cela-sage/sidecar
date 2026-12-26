@@ -34,13 +34,13 @@ export const $leaving = defineStore(() => {
     else if (project.value) show.value = { phase, project: project.value };
   };
 
-  const start = ({ goes, kind, target }: DismissalChanged): void => {
+  const start = ({ goes, kind, target, teams }: DismissalChanged): void => {
     const inFront = front.project;
     if (kind === "project") {
       if (inFront?.key !== target || flow.isOpen || sidecar.failure) return;
       $settings().close();
       show.value = { phase: "leaving", project: inFront };
-    } else if (kind !== "agent") places.value = new Set([...places.value, target]);
+    } else if (kind !== "agent") places.value = new Set([...places.value, target, ...teams]);
     const leaving = goes.map((key): [string, LeavingAgent] => {
       const name = Org.cardOf(tree.value, key)?.name ?? key;
       return [key, { name, ...filled({ above: Org.aboveOf({ key, leaving: goes, tree: tree.value }) }) }];
@@ -48,8 +48,8 @@ export const $leaving = defineStore(() => {
     agents.value = new Map([...agents.value, ...leaving]);
   };
 
-  const stop = ({ target, why = "" }: DismissalChanged): void => {
-    places.value = new Set([...places.value].filter((slug) => slug !== target));
+  const stop = ({ target, teams, why = "" }: DismissalChanged): void => {
+    places.value = new Set([...places.value].filter((slug) => slug !== target && !teams.includes(slug)));
     if (show.value.phase !== "leaving" || !isOf(target)) return;
     next("idle");
     toasts.show(`${capital(why)}.`, "destructive");

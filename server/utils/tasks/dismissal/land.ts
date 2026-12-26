@@ -28,12 +28,6 @@ export interface DismissLanded {
 }
 
 const OWNER: Caller = { who: "YOU" };
-const NOUNS: Record<DismissKind, string> = {
-  team: "conversation",
-  domain: "lead",
-  agent: "conversation",
-  project: "conversation",
-};
 
 const archive = async (slug: string): Promise<void> => {
   await TaskLane.dismiss({ given: slug, caller: OWNER });
@@ -51,31 +45,35 @@ const endProject = async (key: string): Promise<void> => {
   Events.publish({ topic: "projects.changed", key: "", data: {} });
 };
 
-const LAND: Record<DismissKind, (slug: string) => Promise<void>> = {
-  team: archive,
-  domain: async (slug) => {
-    await TaskLane.dismissDomain({ given: slug, caller: OWNER });
+const LAND: Record<DismissKind, (row: DismissRow) => Promise<void>> = {
+  team: ({ key }) => archive(key),
+  domain: async ({ key, teams = [] }) => {
+    for (const team of teams) await archive(team.key);
+    await TaskLane.dismissDomain({ given: key, caller: OWNER });
   },
   agent: async () => undefined,
-  project: endProject,
+  project: ({ key }) => endProject(key),
 };
 
 const saidOf = (kind: DismissKind, { rows, names }: Pick<DismissLanded, "rows" | "names">): string => {
   const gone = names.length ? `${andList(names)} ${does(names.length, "is")} removed` : "";
   if (kind === "agent") return gone || "nothing was removed";
-  const labels = rows.filter((one) => one.isDone).map((one) => one.name);
+  const labels = rows
+    .filter((one) => one.isDone)
+    .flatMap(({ name, teams = [] }) => [name, ...teams.map((one) => one.name)]);
   const done = `${andList(labels)} ${does(labels.length, "is")} dismissed and archived`;
   return gone ? `${done}, and ${gone}` : done;
 };
 
 const doneSub = (kind: DismissKind, { goes }: DismissRow): string => {
   if (kind === "agent") return "removed";
-  return goes.length ? `archived, its ${plural(goes.length, NOUNS[kind])} removed` : "archived";
+  return goes.length ? `archived, its ${plural(goes.length, "conversation")} removed` : "archived";
 };
 
-const tell = ({ kind, row: { goes, key }, why }: { kind: DismissKind; row: DismissRow; why?: string }): void => {
-  const state = why ? "stopped" : "started";
-  Events.publish({ topic: "dismissal.changed", key, data: { kind, target: key, goes, state, ...filled({ why }) } });
+const tell = ({ kind, row, why }: { kind: DismissKind; row: DismissRow; why?: string }): void => {
+  const { goes, key, teams = [] } = row;
+  const data = { kind, target: key, goes, teams: teams.map((one) => one.key), ...filled({ why }) };
+  Events.publish({ topic: "dismissal.changed", key, data: { ...data, state: why ? "stopped" : "started" } });
 };
 
 const removeRows = async ({ kind, rows, removed: before, onStep }: DismissLanding): Promise<DismissLanded> => {
@@ -90,7 +88,7 @@ const removeRows = async ({ kind, rows, removed: before, onStep }: DismissLandin
       const outcome = await removeSession(key);
       if (outcome.refused) {
         const left = row.goes.filter((one) => !removed.includes(one)).length;
-        now = swap({ ...row, sub: `${left} of its ${plural(row.goes.length, NOUNS[kind])} left` });
+        now = swap({ ...row, sub: `${left} of its ${plural(row.goes.length, "conversation")} left` });
         const failed = `${name} did not stop: ${outcome.refused}, so ${row.name} stays until the rest go`;
         tell({ kind, row, why: failed });
         return { rows: now, removed, names, failed };
@@ -99,7 +97,7 @@ const removeRows = async ({ kind, rows, removed: before, onStep }: DismissLandin
       names.push(name);
       onStep?.(now, removed);
     }
-    await LAND[kind](row.key).catch((error: unknown) => {
+    await LAND[kind](row).catch((error: unknown) => {
       tell({ kind, row, why: errorText(error) });
       throw error;
     });

@@ -157,7 +157,7 @@ const demandEmpty = (file: TaskFile): void => {
   const teams = teamsOf(file);
   if (!teams.length) return;
   throw new Refusal(
-    `${file.slug} still holds ${teams.map((one) => one.title).join(", ")}, so it stays. Move or dismiss each first: sidecar team move <slug> --domain <d>, or sidecar team dismiss <slug>`,
+    `${file.slug} still holds ${teams.map((one) => one.title).join(", ")}, so it stays. Ask again, and they go with it`,
     2,
   );
 };

@@ -1,3 +1,4 @@
+import { isEqual } from "es-toolkit";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { DismissDetail, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
@@ -41,6 +42,9 @@ const keyOf = (target: Dismissable): string => {
   return target.kind === "agent" ? target.session.key : target.file.slug;
 };
 
+/** Every conversation and team that goes with a row, in one order, so two looks at the same compare. */
+const placesOf = ({ goes, teams = [] }: DismissRow): string[] => [...goes, ...teams.map(({ key }) => key)].toSorted();
+
 const unlessRefused = <T>(make: () => T): T | Refusal => {
   try {
     return make();
@@ -80,10 +84,10 @@ const freshRow = ({ kind, row, seat, removed }: FreshOptions): Fresh => {
   if (seat?.key && kind !== "project" && next.goes.includes(seat.key))
     return { row: { ...row, gone: "it would remove the asker" }, change: "self" };
   const expected = row.goes.filter((one) => !removed.includes(one));
-  const isSame = expected.length === next.goes.length && next.goes.every((one) => expected.includes(one));
+  const isSame = isEqual(placesOf({ ...row, goes: expected }), placesOf(next));
   if (isSame) return { row };
   const goes = [...row.goes.filter((one) => removed.includes(one)), ...next.goes];
-  return { row: { ...row, goes, sub: next.sub }, change: "goes" };
+  return { row: { ...row, goes, sub: next.sub, ...filled({ teams: next.teams }) }, change: "goes" };
 };
 
 const lineOf = (fresh: Fresh[], asker: string): string | undefined => {
@@ -107,4 +111,4 @@ const again = (detail: DismissDetail): DismissAgain => {
   return { rows: fresh.map((one) => one.row), ...filled({ line }) };
 };
 
-export const DismissCheck = { again, rowsOf };
+export const DismissCheck = { again, placesOf, rowsOf };

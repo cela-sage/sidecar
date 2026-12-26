@@ -60,7 +60,6 @@ const fileAsk = (detail: DismissDetail): void => {
   Asks.put(ask);
 };
 
-const goesOf = (rows: DismissRow[]): string[] => rows.flatMap(({ goes }) => goes).toSorted();
 const leftOf = (rows: DismissRow[]): string[] =>
   rows
     .filter((one) => !one.gone)
@@ -85,7 +84,8 @@ const reasonOf = ({ asker, reason: why, removed, rows, target: kind }: DismissDe
     actor: DismissTargets.actorOf(asker),
     kind,
     names: pending.map((one) => one.name),
-    count: goesOf(pending).filter((one) => !removed.includes(one)).length,
+    teams: pending.flatMap(({ teams = [] }) => teams.map((one) => one.name)),
+    people: DismissTargets.namesOf(pending.flatMap(({ goes }) => goes).filter((one) => !removed.includes(one))),
     why,
   });
 };
@@ -142,7 +142,7 @@ const run = async (
     if (refusal.kind === "no") close("no", Owner.told(refusal));
     throw new Refusal(Owner.told(refusal), 2);
   }
-  if (!isEqual(goesOf(await look()), goesOf(rows)))
+  if (!isEqual((await look()).map(DismissCheck.placesOf), rows.map(DismissCheck.placesOf)))
     throw new Refusal(`${user} approved it on Touch ID, but meanwhile ${labels} changed, so ask again`, 2);
   const said = await land();
   close("approved", said);

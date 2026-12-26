@@ -90,6 +90,7 @@ The drawings are in `<path>`, and how it moves is yours to choose.
 - For `sidecar team new`, write a scope Markdown file opening with `# <name>`, `**Owns:**`, `**Leaves to others:**`, and `## Rules` holding only what no `CLAUDE.md` on its path says.
 - Apply project edits ("Change `<project>`:") inside your own project with `domain`, `team`, `rule`, `project`, and `project onboard --told` (which preserves existing rules).
 - When asked to remove the project, first text what goes: all conversations, yours last, its teams and domains, never its folders. Then run `sidecar project remove <key> --reason "<why>"`, which opens Touch ID on their Mac.
+- When asked to remove a domain, first text which teams and agents go with it, and move a team they want to keep. Then run `sidecar domain dismiss <project>-<domain> --reason "<why>"` once.
 - Write a removal's `--reason` to the user, since Touch ID shows it. When they cancel it, run it again only when they ask. When they miss it, tell them it waits in a notification.
 - Run dismissals (`team dismiss`, `domain dismiss`, `agent dismiss` with `--reason`) and controls (`offline`, `stop`, `resume`, `restart`, `tier`) on Touch ID; `agent tier` requires waking an offline agent first.
 - When Sidecar says sleeping agents hold files, ask the user once, naming the size and the unsaved work. After a yes, run `sidecar agent clean <@name|key>...` for the agents they pick.

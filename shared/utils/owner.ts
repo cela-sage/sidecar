@@ -5,7 +5,7 @@ import type { AgentAct } from "../types/conversation/status.ts";
 import { AgentActs } from "./agent-acts.ts";
 import { Count } from "./count.ts";
 import { ALWAYS_ALLOW } from "./permission.ts";
-import { andList } from "./text.ts";
+import { andList, plural } from "./text.ts";
 
 export interface CardAnswer {
   questions: Question[];
@@ -43,7 +43,9 @@ export interface DismissChoice {
   actor: string;
   kind: DismissKind;
   names: string[];
-  count: number;
+  /** The teams that go with a domain. */
+  teams: string[];
+  people: string[];
   why: string;
 }
 
@@ -60,6 +62,7 @@ const PLURALS: Record<DismissKind, string> = {
   agent: "conversations",
   project: "projects",
 };
+const PEOPLE_MAX = 6;
 const LIST_NAMES: Record<RuleChange["list"], string> = { allow: "Allow", ask: "Ask", deny: "Deny" };
 
 const PLACE_WORDS: Record<RuleChange["place"], string> = {
@@ -118,20 +121,24 @@ const saying = (lead: string, why: string): string | undefined =>
 const namesOf = (kind: DismissKind, names: string[]): string =>
   names.length > 3 ? `${names.length} ${PLURALS[kind]}` : andList(names);
 
-const goes = ({ names, count, kind }: Omit<DismissChoice, "actor" | "why">): string => {
-  const noun = kind === "domain" ? "lead" : "conversation";
+const goes = ({ names, people, teams }: Pick<DismissChoice, "names" | "people" | "teams">): string => {
   const isMany = names.length > 1;
-  if (!count) return `, which ${isMany ? "have" : "has"} no ${noun}s`;
-  const what = count === 1 ? `one ${noun}` : `${count} ${noun}s`;
-  return isMany ? `, and remove their ${what}` : ` and remove its ${what}`;
+  const its = isMany ? "their" : "its";
+  const listed =
+    teams.length > 3 ? plural(teams.length, "team") : `team${teams.length > 1 ? "s" : ""} ${andList(teams)}`;
+  const held = teams.length ? ` with ${its} ${listed}` : "";
+  if (!people.length) return held || `, which ${isMany ? "have" : "has"} no conversations`;
+  const who = people.length > PEOPLE_MAX ? `${its} ${plural(people.length, "conversation")}` : andList(people);
+  return `${held}${held || isMany ? "," : ""} and remove ${who}`;
 };
 
-const dismissed = ({ actor, kind, names, count, why }: DismissChoice): string => {
+const dismissed = ({ actor, kind, names, people, teams, why }: DismissChoice): string => {
   const listed = namesOf(kind, names);
   if (kind === "agent") return `let ${actor} remove ${listed}: ${why}`;
-  if (kind === "project") return `let ${actor} remove the project ${listed}${goes({ kind, names, count })}: ${why}`;
+  const gone = goes({ names, people, teams });
+  if (kind === "project") return `let ${actor} remove the project ${listed}${gone}: ${why}`;
   const what = kind === "domain" && names.length <= 3 ? `the domain${names.length > 1 ? "s" : ""} ${listed}` : listed;
-  return `let ${actor} dismiss ${what}${goes({ kind, names, count })}: ${why}`;
+  return `let ${actor} dismiss ${what}${gone}: ${why}`;
 };
 
 const cleaned = ({ actor, names, bytes, why }: CleanChoice): string => {
