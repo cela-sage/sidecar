@@ -23,6 +23,7 @@ const claude = $claude();
 const { status } = $setup();
 const { flow, proposal } = $project();
 const comment = $comment();
+const leaving = $leaving();
 
 // The installed app's title bar takes the canvas, so it follows the theme toggle rather than the OS.
 const titleBar = ref<string>();
@@ -153,6 +154,7 @@ events.on("helper.changed", () => void helpers.load());
 events.on("notices.changed", () => void bell.load());
 events.on("runs.changed", ({ data }) => void runs.load(data.project));
 events.on("projects.changed", () => void task.reloadProjects());
+events.on("dismissal.changed", ({ data }) => leaving.heard(data));
 events.on("proposal.changed", ({ data }) => proposal.heard(data));
 events.on("shell.changed", ({ data }) => shell.heard(data));
 events.on("blocked.changed", () => void blocked.load());
@@ -188,6 +190,7 @@ events.onReady(() => {
   void logins.load();
   void claude.load();
   void status.load();
+  void leaving.check();
 });
 
 onMounted(() => {

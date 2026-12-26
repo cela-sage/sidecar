@@ -106,7 +106,7 @@ export const $nav = defineStore(() => {
 
   // Its agents and channels can be listed a moment longer than the project itself.
   const leave = ({ key, name }: Project): void => {
-    toasts.show(`${name} is gone. Your files stay where they are.`, "success");
+    if (!$leaving().isOf(key)) toasts.show(`${name} is gone. Your files stay where they are.`, "success");
     const before = recent.value.find((place) => projectAs(place.kind, place) !== key);
     if (before) go(before);
     else $chief().open();

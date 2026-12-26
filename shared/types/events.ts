@@ -3,6 +3,7 @@ import type { ClaudeSetup, ClaudeState, ClaudeUpdated } from "./claude.ts";
 import type { DockTab } from "./dock.ts";
 import type { Question } from "./question.ts";
 import type { Presence, Moved, SessionAgentChange } from "./conversation/status.ts";
+import type { DismissKind } from "./asks.ts";
 import type { AskKind, TaskState, Who } from "./workstream/state.ts";
 import type { Busy } from "../utils/conversation/busy.ts";
 
@@ -17,6 +18,7 @@ export interface Topics {
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
   "projects.changed": Record<string, never>;
+  "dismissal.changed": DismissalChanged;
   "rule.changed": { project: string; domain?: string; team?: string };
   "proposal.changed": { id: string };
   "shell.changed": { key: string; id: string };
@@ -86,6 +88,16 @@ export interface RelaySent {
   to: string;
   text: string;
   slug?: string;
+}
+
+/** What the user agreed to remove starts to go, or stops halfway and stays. */
+export interface DismissalChanged {
+  kind: DismissKind;
+  target: string;
+  /** Every conversation that goes with it. */
+  goes: string[];
+  state: "started" | "stopped";
+  why?: string;
 }
 
 /** Unseen since the turn that ended at `endedAt`, seen once a frame comes without it. */

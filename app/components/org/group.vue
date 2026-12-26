@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ObjectDirective } from "vue";
 import type { ProjectMenuTarget } from "~/components/project/menu.vue";
 import type { OrgConversation, OrgDomain, OrgProject, OrgTask } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
@@ -43,6 +44,11 @@ const menuFor = (event: MouseEvent, row: OrgConversation): void =>
 const { flow } = $project();
 const placeMenu = useTemplateRef<{ openFor: (event: MouseEvent, target: ProjectMenuTarget) => void }>("placeMenu");
 
+const leaving = useOrgLeaving();
+const vLeaves: ObjectDirective<HTMLElement, string> = {
+  beforeUnmount: (el, { value }) => leaving.place(el, value),
+};
+
 // A rename that fails says so under the domain's row, until the next rename starts.
 const renameFailure = ref<{ slug: string; text: string }>();
 
@@ -83,6 +89,7 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
       <div
         v-for="domain in group.domains"
         :key="domain.meta.slug"
+        v-leaves="domain.meta.slug"
         class="domain"
         role="none"
         :data-id="domain.meta.slug"

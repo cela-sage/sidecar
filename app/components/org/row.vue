@@ -41,6 +41,8 @@ const slots = defineSlots<{ default?: () => unknown; lead?: () => unknown }>();
 
 const { menu } = $conversation();
 const saved = $saved();
+const leaving = useOrgLeaving();
+const root = useTemplateRef<HTMLElement>("root");
 
 const isLit = computed(() => !!conversation && menu.lit === conversation);
 const away = computed(() => Org.presenceOf({ mark, presence }));
@@ -48,10 +50,16 @@ const isNews = computed(() => Org.isNews(mark));
 const said = computed(() => (saved.org.hasLatest ? latest : undefined));
 const words = computed(() => (said.value?.by === "you" ? `You: ${said.value.text}` : said.value?.text));
 const called = computed(() => (role === "EA" ? ROLE_NAME.EA : (agent?.name ?? name)));
+
+onBeforeUnmount(() => {
+  if (root.value && conversation && agent)
+    leaving.agent({ key: conversation, row: root.value, who: faceOf({ ...agent, role }) });
+});
 </script>
 
 <template>
   <div
+    ref="root"
     class="row"
     role="treeitem"
     :aria-expanded="foldTip ? isOpen : undefined"

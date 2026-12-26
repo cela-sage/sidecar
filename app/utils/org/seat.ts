@@ -62,6 +62,27 @@ const domainOf = ({ domains }: OrgProject, key: string): string | undefined => {
   return held.map((one) => one.meta.title).join(", ") || undefined;
 };
 
+export interface AboveOptions {
+  key: string;
+  /** Who leaves with it. */
+  leaving: string[];
+  tree: OrgTree;
+}
+
+/** Who an agent answers to of those who stay: the lead of its team, then of its domain, then the project's Chief of Staff. */
+const aboveOf = ({ key, leaving, tree }: AboveOptions): string | undefined => {
+  const group = placeOf(tree, key)?.group;
+  const isIn = (rows: OrgConversation[]): boolean => rows.some((row) => row.key === key);
+  const domain = group?.domains.find((one) => isIn(one.leads) || one.teams.some((team) => isIn(team.leads)));
+  const team = domain?.teams.find((one) => isIn(one.leads));
+  const leads = [
+    ...(team?.leads.filter(({ role }) => role === "AL") ?? []),
+    ...(domain?.leads.filter(({ role }) => role === "DL") ?? []),
+    ...tree.assistants.filter(({ project }) => project === group?.project.key),
+  ];
+  return leads.find((row) => row.key !== key && !leaving.includes(row.key))?.key;
+};
+
 const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
   const place = placeOf(tree, key);
   if (!place) return undefined;
@@ -117,6 +138,7 @@ const titles = (tree: OrgTree): Map<string, string> => {
 };
 
 export const Org = {
+  aboveOf,
   cardNamed,
   cardOf,
   everyone,

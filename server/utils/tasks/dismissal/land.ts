@@ -1,5 +1,7 @@
 import { RuleStore } from "../../../../lib/rule/store.ts";
 import type { DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
+import { errorText } from "../../../../lib/text.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { andList, does, plural } from "../../../../shared/utils/text.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import * as Events from "../../../db/events.ts";
@@ -71,12 +73,18 @@ const doneSub = (kind: DismissKind, { goes }: DismissRow): string => {
   return goes.length ? `archived, its ${plural(goes.length, NOUNS[kind])} removed` : "archived";
 };
 
+const tell = ({ kind, row: { goes, key }, why }: { kind: DismissKind; row: DismissRow; why?: string }): void => {
+  const state = why ? "stopped" : "started";
+  Events.publish({ topic: "dismissal.changed", key, data: { kind, target: key, goes, state, ...filled({ why }) } });
+};
+
 const removeRows = async ({ kind, rows, removed: before, onStep }: DismissLanding): Promise<DismissLanded> => {
   let removed = [...before];
   let now = rows;
   const names: string[] = [];
   const swap = (row: DismissRow): DismissRow[] => now.map((one) => (one.key === row.key ? row : one));
   for (const row of rows.filter((one) => !one.gone)) {
+    tell({ kind, row });
     for (const key of row.goes.filter((one) => !removed.includes(one))) {
       const [name = key] = DismissTargets.namesOf([key]);
       const outcome = await removeSession(key);
@@ -84,13 +92,17 @@ const removeRows = async ({ kind, rows, removed: before, onStep }: DismissLandin
         const left = row.goes.filter((one) => !removed.includes(one)).length;
         now = swap({ ...row, sub: `${left} of its ${plural(row.goes.length, NOUNS[kind])} left` });
         const failed = `${name} did not stop: ${outcome.refused}, so ${row.name} stays until the rest go`;
+        tell({ kind, row, why: failed });
         return { rows: now, removed, names, failed };
       }
       removed = [...removed, key];
       names.push(name);
       onStep?.(now, removed);
     }
-    await LAND[kind](row.key);
+    await LAND[kind](row.key).catch((error: unknown) => {
+      tell({ kind, row, why: errorText(error) });
+      throw error;
+    });
     now = swap({ ...row, gone: doneSub(kind, row), isDone: true });
     onStep?.(now, removed);
   }

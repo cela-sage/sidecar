@@ -8,6 +8,8 @@ const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();
 const desk = $desk();
 const nav = $nav();
 const carried = useCarriedRow();
+const leaving = useOrgLeaving();
+const root = useTemplateRef<HTMLElement>("root");
 const isHot = ref(false);
 const failure = ref<string>();
 
@@ -31,10 +33,14 @@ const drop = async (event: DragEvent): Promise<void> => {
   failure.value = undefined;
   failure.value = await desk.lead(row, one.meta);
 };
+
+onBeforeUnmount(() => {
+  if (root.value) leaving.place(root.value, one.meta.slug);
+});
 </script>
 
 <template>
-  <div class="stream" role="none" :data-id="one.meta.slug" data-list="streams">
+  <div ref="root" class="stream" role="none" :data-id="one.meta.slug" data-list="streams">
     <OrgWorkstreamRow
       :depth="depth"
       :failure="failure"
