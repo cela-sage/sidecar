@@ -74,7 +74,7 @@ const box = computed(() => {
     "--hint": 1 - hint,
     "--keys": keys,
     "--last": last,
-    "--line": line,
+    "--row": line,
     "--lit": `${LIT * Math.sin(Math.PI * down) * (1 - tall)}%`,
     "--lift": Math.max(down, told * TEXTS.lift),
     "--round": `${mix([pill / 2, TEXTS.radius], texting)}px`,
@@ -220,7 +220,7 @@ const veil = computed(() => ({
 
 .panel[data-landed="false"] :deep(.composer-input) {
   opacity: var(--words);
-  translate: calc((var(--line) - 1) * --spacing(5.25)) 0;
+  translate: calc((var(--row) - 1) * --spacing(5.25)) 0;
 }
 
 .panel[data-landed="false"] :deep(.ink-composer > :not(.ink-composer__tray, .ink-composer__start, .composer-input)) {
