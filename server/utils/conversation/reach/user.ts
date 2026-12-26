@@ -4,6 +4,7 @@ import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import { HelperWork } from "../../helper/work.ts";
 import { ChatAsked } from "../../notice/asked.ts";
+import { Owner } from "../../owner.ts";
 import { Seating } from "../../team/seating.ts";
 import { TicketMentions } from "../../ticket/mentions.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
@@ -28,6 +29,7 @@ const hand = async ({ key, owed: { notes, to }, text, slug }: Going): Promise<De
   if (!sent.delivered) return sent;
   if (notes.length) Reactions.heard(key, to);
   ChatAsked.put(key);
+  Owner.release(key);
   const from = TaskCaller.titleByKey(key);
   const seat = Seating.of(key);
   if (from) TaskNotes.heard({ caller: { who: "YOU", from, ...filled({ seat }) }, kind: "message", ...said });

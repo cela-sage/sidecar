@@ -78,7 +78,7 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
     return pick === "install" ? ClaudeSetups.install() : Promise.resolve(needs("install or where it is"));
   },
   update: onlyDone,
-  dismiss: (ask, { body: { pick } }) => Dismissal.answer(ask, pick === DONE ? "No" : (pick ?? needs("Approve or No"))),
+  dismiss: (ask, { body: { pick } }) => Dismissal.answer(ask, pick),
   soul: onlyDone,
 };
 

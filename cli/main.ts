@@ -24,7 +24,8 @@ const USAGE = `usage: sidecar <command>
   each --reason "<why>" [--project <key>]
               ask you to remove teams' Accountable Leads and Individual Contributors and archive them, empty domains'
               leads and archive them, or agents: a Chief of Staff, a Domain Lead or an Accountable Lead within its reach
-              files one ask you approve with one Touch ID, and from your own terminal it lands at once
+              opens one Touch ID and waits for it, one you miss stays as a notification, and from your own terminal it
+              lands at once
   agent offline|stop|resume|restart <@name|key> [--reason "<why>"] [--project <key>]
   agent respawn <@name|key> --reason "<why>" [--model <m>] [--effort <e>] [--project <key>]
   agent tier <@name|key> [--model <m>] [--effort <e>] [--reason "<why>"] [--project <key>]

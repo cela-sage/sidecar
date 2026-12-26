@@ -91,13 +91,13 @@ const lineOf = (fresh: Fresh[], asker: string): string | undefined => {
   const [first] = changed;
   if (!first?.change) return undefined;
   const left = fresh.filter((one) => !one.row.gone).length;
-  if (first.change === "goes") return `${SAID.goes(first.row.name, asker)}. Approve again for what goes now.`;
-  if (left) return `${SAID[first.change](first.row.name, asker)}. Approve again for the other ${left}.`;
+  if (first.change === "goes") return `${SAID.goes(first.row.name, asker)}. Try again for what goes now.`;
+  if (left) return `${SAID[first.change](first.row.name, asker)}. Try again for the other ${left}.`;
   const isAllRemoved = changed.length > 1 && changed.every((one) => one.change === "removed");
   const what = isAllRemoved
     ? `All ${changed.length} were removed since ${asker} asked`
     : SAID[first.change](first.row.name, asker);
-  return `${what}, so nothing is left to approve.`;
+  return `${what}, so nothing is left to remove.`;
 };
 
 const again = (detail: DismissDetail): DismissAgain => {

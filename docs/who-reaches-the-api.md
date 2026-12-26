@@ -53,9 +53,8 @@ A change that loosens what can run without asking takes your hand as well: addin
 workflows, changing `sidecar.url`, Install and Enable on `/plugin`, and Allow always on a permission card when it writes a lasting rule. Anything that tightens stays one press,
 so Undo follows the same test, and so does a card's Allow always when all it writes stays in the session, which the server marks
 with `isSessionOnly`. A prompt always names what the touch approves, so Allow always on a card the server no longer holds
-refuses rather than asking blind. A dismissal takes it too, because it removes conversations: Approve on a dismissal's card
-asks once for the whole list after every target is checked again, and only your own terminal, a call with no session, lands
-at once. A card's Allow always and a dismissal's Approve are options of an ask, so `POST /api/asks/:id/answer` asks for them,
+refuses rather than asking blind. A card's Allow always and Try again on a removal you missed are
+options of an ask, so `POST /api/asks/:id/answer` asks for them,
 and your own changes on the settings page ask directly. An agent's `sidecar agent offline`, `stop`, `resume`, `restart`,
 `respawn` or `tier` asks directly too, through `POST /api/cli/agent/control`, which knows the caller from its session. The prompt
 names the agent, its seat, the act, the conversation, a respawn's or a tier's model and effort and the agent's reason, and on your
@@ -70,7 +69,7 @@ refused the other acts. A Chief of Staff's `sidecar agent clean` takes one touch
 `POST /api/cli/agent/clean`, on a prompt that names them and the size of what goes, and your own terminal cleans at once. The routes
 that speak or decide as you, an answer, a permission, a decision, a verdict, a reaction, a post as you and a removal, stay
 the page's with no prompt. After a no, the same act on the same conversation from the same agent is refused for 5 minutes
-with no prompt, whatever reason it gives, a span `SIDECAR_OWNER_HELD_MS` sets. These go through `server/utils/owner.ts`, after the
+with no prompt, whatever reason it gives, a span `SIDECAR_OWNER_HELD_MS` sets, and a message from you to that agent ends it. These go through `server/utils/owner.ts`, after the
 page check and after the body validates, so a plain request or a broken rule never raises a prompt. It runs `native/owner-check.swift`, built into `.output/native/Sidecar` by `nuxt build`,
 so the build needs `swiftc`, which asks with `LAContext`: Touch ID where the Mac has it and the login password where it
 doesn't or the touch fails. Only exit 0 writes. Exit 1 is refused, 2 is cancelled, 3 is no login session, 5 is macOS closing
