@@ -20,7 +20,10 @@ const joined = (tokens: Token[]): string => oneLine(tokens.map(wordsOf).join(" "
 // The line that opens or closes a card, whose words read on their own.
 const CARD_MARK = /^[ \t]*:{2,}[\w-]*(?:\{[^\n]*\})?[ \t]*$/gm;
 
-const of = (text: string): string => joined(markdown.parse(text.replace(CARD_MARK, ""), {}));
+// An agent written with its key, which a chat draws as a tag, and a plain line says by name.
+const AGENT = /(?<![\w@])@([^@()\n]{1,120}?) \([0-9a-f]{8}\)/g;
+
+const of = (text: string): string => joined(markdown.parse(text.replace(CARD_MARK, "").replace(AGENT, "$1"), {}));
 
 /** The words without the blocks of code between them. */
 const prose = (text: string): string => joined(markdown.parse(text, {}).filter((one) => !isCode(one)));

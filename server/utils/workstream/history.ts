@@ -125,6 +125,10 @@ const append = (slug: string, entry: HistoryEntry): void =>
 
 const read = (slug: string): HistoryEntry[] => Streams.read({ stream: streamOf(slug), schema: Entry });
 
+/** When it last got to a state, as an ISO time. */
+const movedAt = (slug: string, state: TaskState): string | undefined =>
+  read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === state)?.at;
+
 const signature = (slug: string): string | undefined => Streams.signature(streamOf(slug));
 
 const trash = (slug: string): void => Streams.rename(streamOf(slug), trashedOf(slug));
@@ -133,4 +137,4 @@ const restore = (slug: string): void => Streams.rename(trashedOf(slug), streamOf
 
 const carry = ({ from, to }: Renamed): void => Streams.rename(streamOf(from), streamOf(to));
 
-export const TaskHistory = { append, carry, read, restore, signature, trash };
+export const TaskHistory = { append, carry, movedAt, read, restore, signature, trash };

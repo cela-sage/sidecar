@@ -28,6 +28,8 @@ export interface Settings {
   designCheckout?: string;
   keepMacAwake?: boolean;
   macNotices?: boolean;
+  /** Agents stopped by a limit or a lost connection go on by themselves. */
+  resumesAgents?: boolean;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];
   searchModel?: SearchModelSetting;

@@ -37,6 +37,10 @@ const USAGE = `usage: sidecar <command>
   agent clean <@name|key>... [--reason "<why>"] [--project <key>]
               a Project Lead asks to delete what sleeping agents left in their scratch folders and worktrees, on one
               Touch ID, and at once from your own terminal; the agents, their chats and unsaved work stay
+  agent wrap [<@name|key>...] [--resume] [--project <key>]
+              ask agents at work, or everyone, to finish the step they are on and save it, then put them to sleep;
+              --resume wakes them when the plan's limit starts again; Chief of Staff's, and a Project Lead's in its own
+              project, when you want it
   relay [<key|name> "<text>" | --project <key> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
               list the live conversations, message one, land an ask on a project's lead or a domain's Domain Lead,
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both

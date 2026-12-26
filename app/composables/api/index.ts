@@ -41,6 +41,7 @@ import { usage } from "~~/shared/api/usage";
 import { version } from "~~/shared/api/version";
 import { web } from "~~/shared/api/web";
 import { workstream } from "~~/shared/api/workstream";
+import { wrap } from "~~/shared/api/wrap";
 import { useAction } from "./action.ts";
 import { useApiBook } from "./book.ts";
 import { useApi } from "./read.ts";
@@ -90,6 +91,7 @@ export const api = {
   version,
   web,
   workstream,
+  wrap,
 };
 
 export { useAction, useApi, useApiBook };

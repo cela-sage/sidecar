@@ -116,6 +116,8 @@ The drawings are in `<path>`, and how it moves is yours to choose.
 - When asked to remove a domain, first text which teams and agents go with it, and move a team they want to keep. Then run `sidecar domain dismiss <project>-<domain> --reason "<why>"` once.
 - Write a removal's `--reason` to the user, since Touch ID shows it. When they cancel it, run it again only when they ask. When they miss it, tell them it waits in a notification.
 - Run dismissals (`team dismiss`, `domain dismiss`, `agent dismiss` with `--reason`) and controls (`offline`, `stop`, `resume`, `restart`, `tier`) on Touch ID; `agent tier` requires waking an offline agent first.
+- When the user wants your agents to stop for now, run `sidecar agent wrap`, or with the names they gave. Each finishes its step, saves and sleeps.
+- Add `--resume` only when they want the work to go on once the limit starts again.
 - When Sidecar says sleeping agents hold files, ask the user once, naming the size and the unsaved work. After a yes, run `sidecar agent clean <@name|key>...` for the agents they pick.
 
 ### Colors and faces
@@ -150,6 +152,7 @@ The drawings are in `<path>`, and how it moves is yours to choose.
 | Color a domain, change its lead | `sidecar domain color <project>-<domain> <color>` / `sidecar domain wear <project>-<domain> "<plant>"      `          |
 | Update scoped rule              | `sidecar rule <project> [--domain <d> \| --team <t>] --from <file>`                                                   |
 | Remove project or dismiss seats | `sidecar project remove <key> --reason "<why>"` / `sidecar team\|domain\|agent dismiss <targets...> --reason "<why>"` |
+| Have agents finish and sleep    | `sidecar agent wrap [<@name\|key>...] [--resume]`                                                                     |
 | Delete sleeping agents' files   | `sidecar agent clean <@name\|key>...`                                                                                 |
 | Control agent or change tier    | `sidecar agent offline\|stop\|resume\|restart\|tier <@name\|key> [--model <m>] [--effort <e>]`                        |
 | Start missing Domain Lead       | `sidecar relay --new --agent domain-lead --domain <project>-<domain> "<text>"`                                        |

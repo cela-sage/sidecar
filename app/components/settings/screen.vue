@@ -63,6 +63,12 @@ useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
           :read="api.power.awake"
           :save="api.power.setAwake"
         />
+        <SettingsSwitch
+          detail="After a limit or a lost connection"
+          name="Resume agents by themselves"
+          :read="api.wrap.resuming"
+          :save="api.wrap.setResuming"
+        />
         <SettingsRow name="Agents' work in the chat">
           <Tabs label="Agents' work" :model-value="saved.chat.detail" :tabs="WORK" @update:model-value="pickWork" />
         </SettingsRow>

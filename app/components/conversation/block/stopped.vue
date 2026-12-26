@@ -21,12 +21,17 @@ const HELP: Partial<Record<StoppedCause, string>> = {
   toolong: "Continue would fail the same way. /compact makes room.",
   model: "Continue would fail the same way. /model picks another.",
 };
+const RESUMES: Partial<Record<StoppedCause, string>> = {
+  connection: "It goes on by itself once you're back online.",
+  limit: "It goes on by itself once the limit starts again.",
+};
 const MOVED_ON = "It moved on before your press, so nothing was sent";
 
 const { conversation, isLast, turn } = defineProps<{ conversation: string; isLast: boolean; turn: ConversationTurn }>();
 const { stopped } = $conversation();
 
 const cause = computed(() => turn.fault?.cause ?? "other");
+const { data: resuming } = useApi(api.wrap.resuming, { immediate: isLast && !!RESUMES[cause.value] });
 const row = computed(() => stopped.rows.find((one) => one.key === conversation && one.at === turn.at));
 const isPressable = computed(() => isLast && cause.value === "connection" && !!row.value);
 const isSending = computed(
@@ -43,7 +48,7 @@ const note = computed(() => {
   if (!isLast || failure.value) return undefined;
   if (answer.value && !answer.value.isSent && answer.value.why)
     return answer.value.why === "moved" ? MOVED_ON : Faults.NOT_SENT[answer.value.why];
-  return HELP[cause.value];
+  return (resuming.value?.isOn ? RESUMES[cause.value] : undefined) ?? HELP[cause.value];
 });
 
 const press = (): void => {

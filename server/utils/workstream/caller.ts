@@ -112,7 +112,7 @@ const outsideOf = ({ who, seated, asked }: Outside): string =>
 
 const projectOf = ({ caller, asked }: CallerProjectOptions): string | undefined => {
   const named = asked ? projectNamed(asked) : undefined;
-  if (caller.who === "YOU" || caller.who === "UNSEATED") return named;
+  if (caller.who === "YOU" || caller.who === "EA" || caller.who === "UNSEATED") return named;
   const seated = seatedOf(caller);
   if (asked && named && seated && named !== seated) throw new Refusal(outsideOf({ who: caller.who, seated, asked }), 2);
   return seated;

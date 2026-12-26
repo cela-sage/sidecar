@@ -3,6 +3,7 @@ import { LineChart, MenuList } from "@cela/design";
 import type { PlanView } from "~/utils/plan";
 
 const { plan } = defineProps<{ plan: PlanView }>();
+const emit = defineEmits<{ leave: [] }>();
 
 const account = $account();
 const rows = computed(() => Plan.rows(plan));
@@ -41,6 +42,7 @@ void account.load();
     </div>
     <p v-if="plan.advice" class="note" :data-loud="true">{{ plan.advice }}</p>
     <p v-if="plan.isEstimate" class="note">Sidecar's estimate at list prices, from the chats on this Mac.</p>
+    <UsageWrap @leave="emit('leave')" />
   </MenuList>
 </template>
 

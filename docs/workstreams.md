@@ -812,7 +812,26 @@ each conversation and carry **Continue all N**, which answers each one's ask thr
 `{ pick: "Continue" }`, checks it again, and sends only to the ones that still qualify, answering a row per conversation:
 sent, or `working`, `offline`, `moved` or `failed`. The card then
 reads `Sent continue to 2 of 4`, goes after 3 seconds, and when one didn't arrive it stays with only that one and `Continue 1`.
-Nothing continues on its own.
+
+An agent goes on by itself only where you want that, with **Resume agents by themselves** in Settings, which is off at first. Then
+whoever a lost connection or the plan's limit stopped halfway is told to go on once Anthropic answers again or the limit has started
+again, at most once every 10 minutes each, and the row in its chat says so.
+
+## Wrapping up before a limit
+
+From 90% of the 5 hours or the week, while someone is working, Chief of Staff says so and offers three answers: **Wrap up, then resume
+at 20:16**, which is when the limit starts again, **Only wrap up**, or **No, let them work**. They offer it once for each time a limit
+gets there. Whoever wraps up finishes the step they are on, saves their work and ends their turn with a line on where they stopped, and
+Sidecar puts them to sleep once that turn is over.
+
+The menu of the plan's limits has the same thing as one line, **Wrap up all 7** with their names, which opens Chief of Staff's chat
+where the offer waits. The line then says how far they are: how many are wrapping up, and how many are asleep and when they resume.
+
+You can also ask Chief of Staff at any time, however much is left, for everyone, a project or the ones you name, and a Project Lead for
+its own project. They run `sidecar agent wrap`, with `--resume` where you want the agents back once the limit starts again.
+
+Once everyone was asked, tickets in todo wait, so that no team starts on one while the others go to sleep. They start again when someone
+is woken, by you or by Sidecar, or when a ticket is moved to todo after everyone fell asleep.
 
 ## Recently blocked
 

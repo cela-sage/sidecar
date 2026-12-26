@@ -59,6 +59,11 @@ watch(
   @apply max-h-150;
 }
 
+/* A bubble here has the colour that its buttons take in the chat, so inside it they step up. */
+.said :deep(.ink-bubble) {
+  --ink-fill: var(--line);
+}
+
 /* What opens under the words takes their room, so the prompt never outgrows a small window. */
 .said:has(+ :not(:empty)) {
   @apply max-h-20;

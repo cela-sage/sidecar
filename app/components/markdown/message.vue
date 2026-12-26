@@ -143,8 +143,9 @@ watch(
     const gated = reply.value ? PressGates.gate(parsed.nodes, PressWorlds.seatsOf(world, seat.value)) : parsed.nodes;
     const checked = MarkdownTree.check(gated, reply.value ? { gate: true, writer: writer.value } : {});
     const carded = PressCards.withCards(checked, { isSeated: sidecar.ready });
-    const marked = MentionRefs.withMentions(carded, { hidden, withHandles: !!cast });
-    const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
+    const named = ConversationRefs.withRefs(carded, titles.value);
+    const marked = MentionRefs.withMentions(named, { hidden, withHandles: !!cast });
+    const paged = ProseTree.withPages(marked, pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;
     const nodes = conversation ? FileRefs.withRefs(media) : media;
     const lined = linesOf?.value ? SideQuestion.withLineRefs(nodes, linesOf.value) : nodes;

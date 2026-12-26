@@ -19,6 +19,7 @@ import { Seats } from "../team/seats.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { TaskLane } from "../workstream/lane.ts";
+import { WrapHold } from "../wrap/hold.ts";
 import { ParentSweep } from "./parents.ts";
 import { Reviews } from "./review.ts";
 import { TicketWorktrees } from "./worktree.ts";
@@ -27,14 +28,15 @@ const RETRY_MS = 60_000;
 
 const tries = Pace.tries(RETRY_MS);
 
-const sinceOf = ({ slug }: TaskFile): string =>
-  TaskHistory.read(slug).findLast((entry) => entry.kind === "state" && entry.move.now === "todo")?.at ?? "";
-
 const queueOf = (tickets: TaskFile[]): TaskFile[] =>
   sortBy(
     tickets
       .filter(({ task }) => task.state === "todo")
-      .map((file) => ({ file, rank: Workstreams.rankOf(file.task), since: sinceOf(file) })),
+      .map((file) => ({
+        file,
+        rank: Workstreams.rankOf(file.task),
+        since: TaskHistory.movedAt(file.slug, "todo") ?? "",
+      })),
     ["rank", "since"],
   ).map(({ file }) => file);
 
@@ -116,7 +118,10 @@ const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
 const handAll = async (): Promise<void> => {
   const files = TaskFiles.all();
   const sessions = liveSessions({ scope: "seated" });
-  const teams = files.filter((one) => Workstreams.isTeam(one.task) && Workstreams.isLive(one));
+  const isHeld = WrapHold.look(files.filter(({ task }) => task.state === "todo"));
+  const teams = files.filter(
+    (one) => Workstreams.isTeam(one.task) && Workstreams.isLive(one) && !isHeld(one.task.project),
+  );
   for (const team of teams)
     await hand({ team, files, sessions }).catch((error: unknown) =>
       console.error(`[dispatch] ${team.slug} could not take its next ticket`, error),

@@ -5,6 +5,8 @@ import type { PressShown } from "~/composables/press";
 
 defineOptions({ inheritAttrs: false });
 
+const FEW = 2;
+
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
@@ -32,7 +34,14 @@ const pick = (option: string): void => {
       <span v-if="look.when" class="ink-ask__when">{{ look.when }}</span>
     </div>
     <template v-else>
-      <div class="answers">
+      <PressChoice
+        v-if="card.options.length > FEW"
+        :label="card.question ?? 'Your answer'"
+        :options="card.options"
+        :picked="picked"
+        @pick="pick"
+      />
+      <div v-else class="answers">
         <Button
           v-for="option in card.options"
           :key="option"

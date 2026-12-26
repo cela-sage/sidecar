@@ -1,6 +1,6 @@
 import { maxBy } from "es-toolkit";
 import type { PlanEstimate, PlanReading, PlanSpend, RateLimit } from "~~/shared/types/usage";
-import { isLimitKind, LIMIT_MS, type LimitKind } from "~~/shared/utils/plan";
+import { isLimitKind, LIMIT_MS, LIMIT_TIGHT, type LimitKind } from "~~/shared/utils/plan";
 import { PlanCharts, type PlanChart } from "./chart.ts";
 
 interface LimitName {
@@ -19,7 +19,7 @@ const LIMITS: Record<LimitKind, LimitName> = {
 const PARTS = { fable: 0.5 };
 
 const USES = [
-  { from: 0.9, use: "careful", advice: "Almost out, go easy." },
+  { from: LIMIT_TIGHT / 100, use: "careful", advice: "Almost out, go easy." },
   { from: 0.75, use: "slow", advice: "Slow down to make it last." },
 ] as const;
 export type PlanUse = "calm" | (typeof USES)[number]["use"];
@@ -245,4 +245,4 @@ const view = (reading: PlanReading, now: number): PlanView => {
 const longest = ({ lines }: PlanView): PlanLine | undefined =>
   lines.find(({ id }) => id === "seven_day" || id === "month");
 
-export const Plan = { longest, rows, usedOf, useOf, view };
+export const Plan = { longest, momentOf, rows, usedOf, useOf, view };
