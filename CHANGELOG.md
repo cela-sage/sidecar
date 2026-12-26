@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.360.0
+
+### Added
+
+- Keep the Mac awake, a switch in Settings that stops your Mac from sleeping while Sidecar is open ([#133](../../pull/133))
+
 ## 0.359.2
 
 ### Fixed
