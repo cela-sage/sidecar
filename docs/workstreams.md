@@ -692,8 +692,10 @@ channel as well, and moving to another project shows that project's tabs while t
 
 With no shell open the strip offers Terminal, and with the picked run configuration not running it offers that one by name.
 The plus after the tabs opens a menu with New terminal (⌘T while the panel is open) and everything the project can run. A
-shell is your login shell in the project's folder, named after what runs in it. A tab shows what ends it while you hover it
-and while it is selected: × closes a shell, a run that ended or a conversation's tab, which detaches like Ctrl+Z and leaves the
+shell is your login shell in the project's folder. It is Terminal at its prompt, then Terminal 2 and so on, and named after what
+runs in it while something does, with its number where two run the same. Tabs that don't fit wait behind a count at the end of
+the row, "4 more", which lists them and carries a red dot while a failed run is among them, and the tab you open scrolls into
+view. A tab shows what ends it while you hover it and while it is selected: × closes a shell, a run that ended or a conversation's tab, which detaches like Ctrl+Z and leaves the
 agent running, and Stop ends what still runs. Once the last tab goes the panel hides. Drag a tab to reorder the row, which the
 browser keeps per project as `sc:dock-order`.
 

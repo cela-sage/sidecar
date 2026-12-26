@@ -173,5 +173,13 @@ const holding = (key: string): Live | undefined => staying().find((one) => one.t
 const runOf = (project: string, config: string): Live | undefined =>
   [...live.values()].find((one) => one.tab.project === project && one.tab.config === config);
 
+const freeNumber = (project: string): number => {
+  const mine = staying().filter(({ tab }) => tab.project === project && tab.kind === "shell");
+  const taken = new Set(mine.map(({ tab }) => tab.number));
+  let number = 1;
+  while (taken.has(number)) number += 1;
+  return number;
+};
+
 /** Every terminal Sidecar holds open, what it printed and who watches it. */
-export const Terminals = { close, end, holding, join, keep, leave, list, resize, runOf, stop, write };
+export const Terminals = { close, end, freeNumber, holding, join, keep, leave, list, resize, runOf, stop, write };

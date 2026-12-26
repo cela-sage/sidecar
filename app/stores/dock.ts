@@ -100,8 +100,19 @@ export const $dock = defineStore(() => {
   const sessionOf = (tab: DockTab): OrgConversation | undefined =>
     tab.key ? Org.placeOf(tree.value, tab.key)?.row : undefined;
 
-  const labelOf = (tab: DockTab): string =>
-    tab.kind === "session" ? (sessionOf(tab)?.name ?? tab.key ?? tab.title) : tab.title;
+  // A shell keeps its number while others close, so its name never moves to another one.
+  const shellNameOf = (tab: DockTab): string => {
+    const { id, number = 1, project, title } = tab;
+    const isIdle = PROMPTS.test(title);
+    const isTwin = tabs.value.some((one) => one.id !== id && one.project === project && one.title === title);
+    const name = isIdle ? "Terminal" : title;
+    return number > 1 && (isIdle || isTwin) ? `${name} ${number}` : name;
+  };
+
+  const labelOf = (tab: DockTab): string => {
+    if (tab.kind === "session") return sessionOf(tab)?.name ?? tab.key ?? tab.title;
+    return tab.kind === "shell" ? shellNameOf(tab) : tab.title;
+  };
 
   const { refresh } = useApi(api.dock.list, { immediate: false });
   const { run: closeTab } = useAction(api.dock.close);
@@ -146,7 +157,7 @@ export const $dock = defineStore(() => {
   const closeServed = (tab: DockTab): Promise<string | undefined> =>
     failureOf(
       () => closeTab(tab.id),
-      (error) => failLine(error, `${tab.title} didn't close.`),
+      (error) => failLine(error, `${labelOf(tab)} didn't close.`),
     );
 
   const close = async (tab: DockTab): Promise<string | undefined> => {

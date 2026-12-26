@@ -65,7 +65,8 @@ const typeIn = (pty: IPty, { key, typed }: { key: string; typed: string }): void
 const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
   const file = Env.machine.shell;
   const pty = Pty.spawn({ file, args: ["-l"], cwd: folderOr(folder), cols, rows });
-  return Terminals.keep({ tab: { project, kind: "shell", title: basename(file) }, pty });
+  const number = Terminals.freeNumber(project);
+  return Terminals.keep({ tab: { project, kind: "shell", title: basename(file), number }, pty });
 };
 
 const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab => {
