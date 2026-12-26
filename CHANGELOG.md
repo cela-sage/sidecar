@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.341.0
+
+### Added
+
+- Sidecar asks before it copies your Chrome cookies, on the first page that wants a sign-in or from Settings ([#107](../../pull/107))
+
 ## 0.340.0
 
 ### Added
