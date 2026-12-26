@@ -4,12 +4,6 @@ import { Plain } from "../../../../shared/utils/plain.ts";
 import { basename, capital, cutAtWord } from "../../text/label.ts";
 import { ToolName } from "../tool/name.ts";
 
-interface ActivityOf {
-  /** The step an agent's own plan is on, in the words it gave that step. */
-  planned?: string;
-  turns: ConversationTurn[];
-}
-
 const WRITING = "Writing to you";
 const LINE_MAX = 72;
 // Past this many calls a remark describes work that is over.
@@ -115,7 +109,7 @@ const ofCall = ({ arg = "", call, tool = "" }: ConversationTurn): string | undef
 };
 
 /** What an agent is doing now in one line, its own words before any Sidecar has for the call. */
-const lineOf = ({ planned, turns }: ActivityOf): string | undefined => {
+const lineOf = (turns: ConversationTurn[]): string | undefined => {
   const calls = turns.filter(({ kind }) => kind === "acting");
   const newest = calls.at(-1);
   const newestAt = turns.findLastIndex(({ kind }) => kind === "acting");
@@ -127,7 +121,7 @@ const lineOf = ({ planned, turns }: ActivityOf): string | undefined => {
     const said = turn.kind === "narration" ? ofRemark(turn) : turn === newest && ofCommand(turn);
     if (said) return changing && LOOKS.test(said) && turns.indexOf(turn) < newestAt ? changing : said;
   }
-  return planned ?? calls.map(ofCall).findLast(Boolean);
+  return calls.map(ofCall).findLast(Boolean);
 };
 
 export const Activity = { WRITING, lineOf, ofOrder };

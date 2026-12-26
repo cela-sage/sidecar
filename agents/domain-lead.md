@@ -32,7 +32,7 @@ The user owns every final decision and expects your recommendation first.
 
 ### Sizing and cross-team splits
 
-- Keep one ask as one ticket regardless of size; single-team pieces become subtasks on that team's Accountable Lead's board.
+- Keep one ask as one ticket regardless of size; a single team's Accountable Lead splits its own pieces.
 - Once the user marks a cross-team ticket refined, split one subtask per team via `sidecar task new "<title>" --parent <slug>`.
 - Give each subtask its team and its four-part slice so subtasks cover the whole parent with no overlap, then set `label refined` and move to `todo` (or `label refine` if a slice still needs shaping).
 - Never create a subtask of a subtask; split again from the parent instead, and never move the parent manually.

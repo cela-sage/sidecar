@@ -158,10 +158,9 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
       if (asked?.via === "channel") return "Reading a note";
       return asked && QuoteReactions.isAlone(asked.text) ? "Reading your reaction" : "Reading your message";
     }
-    const planned = isFront.value ? turn.board.find((one) => one.status === "in_progress")?.doing : undefined;
     const calling = live.writing.value.filter(({ kind }) => kind === "acting");
     const turns = [...work.value, ...calling].filter(isUnderWay);
-    return Activity.lineOf({ turns, ...filled({ planned }) }) ?? "Thinking";
+    return Activity.lineOf(turns) ?? "Thinking";
   });
 
   const line = refThrottled(saying, LINE_MS, true);

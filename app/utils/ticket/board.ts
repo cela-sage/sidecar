@@ -1,7 +1,5 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
-import type { TeamBoard, TeamTask } from "~~/shared/types/board";
 import type { ArtifactTask, TaskState } from "~~/shared/types/workstream/state";
-import { Subtasks } from "../../../shared/utils/subtasks.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import type { TaskMeta } from "../workstream/look";
 
@@ -85,9 +83,6 @@ const childrenOf = (catalogue: ArtifactMeta[], slug: string): TaskMeta[] =>
     .filter((one) => one.task.parent === slug)
     .sort(byPriority);
 
-const subtasksOf = (boards: Record<string, TeamBoard>, { slug, task }: TaskMeta): TeamTask[] =>
-  Subtasks.of(task.team ? (boards[task.team]?.tasks ?? []) : [], slug);
-
 export const TicketBoard = {
   childrenOf,
   columnOf,
@@ -95,6 +90,5 @@ export const TicketBoard = {
   isTicket,
   named,
   standingOf,
-  subtasksOf,
   ticketsOf,
 };

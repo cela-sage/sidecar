@@ -1,25 +1,17 @@
 import { useIntervalFn, useTimeoutFn } from "@vueuse/core";
-import { omit } from "es-toolkit";
-import type { BoardItem, BoardStatus, TeamBoard, TurnState } from "~~/shared/types/board";
+import type { TurnState } from "~~/shared/types/conversation/turn/state";
 import { $busy } from "./busy.ts";
 import { $presence } from "./presence.ts";
 
 const TICK_MS = 1000;
 const SETTLE_MS = 1500;
-const EMPTY: TurnState = { board: [], running: [], usd: 0 };
-
-export interface TurnMarkOptions {
-  id: string;
-  status: BoardStatus;
-  on?: string;
-}
+const EMPTY: TurnState = { running: [], usd: 0 };
 
 // The bus rests after a quiet moment in a turn, so a model still writing is told apart by the registry.
 export const $turn = defineStore(() => {
   const sidecar = $sidecar();
   const busy = $busy();
   const presence = $presence();
-  const { list } = $board();
 
   const key = computed(() => sidecar.sessionKey ?? "");
   const { book: states, keep, read: readTurn } = useApiBook(api.conversation.turn);
@@ -33,28 +25,9 @@ export const $turn = defineStore(() => {
     immediate: false,
   });
   const { run: stopTask } = useAction(api.background.stop);
-  const { run: saveMark } = useAction(api.board.mark);
-  const marking = ref<Record<string, BoardStatus>>({});
-  const isWhole = ref(false);
   const now = ref(Date.now());
 
   const session = computed(() => sidecar.sessionOf(key.value));
-  const marked = <T extends BoardItem>(item: T, on: string): T => ({
-    ...item,
-    status: marking.value[`${on}:${item.id}`] ?? item.status,
-  });
-  const board = computed<BoardItem[]>(() => state.value.board.map((item) => marked(item, key.value)));
-  const teamSlug = computed(() => {
-    const seat = session.value?.seat;
-    if (!Seated.isTeamRole(seat) || !seat?.team) return undefined;
-    const meta = Tasks.of(sidecar.catalogue).find((one) => one.slug.toLowerCase() === seat.team);
-    return meta && Workstreams.isTeam(meta.task) ? meta.slug : undefined;
-  });
-  const team = computed<TeamBoard | undefined>(() => {
-    if (!teamSlug.value) return undefined;
-    const held = list.all[teamSlug.value] ?? { slug: teamSlug.value, tasks: [] };
-    return { ...held, tasks: held.tasks.map((item) => marked(item, held.lead ?? "")) };
-  });
   const running = computed(() => (presence.isOffline ? [] : state.value.running));
   const live = computed(() => (presence.isOffline ? undefined : state.value.live));
   const isRunning = computed(
@@ -91,8 +64,6 @@ export const $turn = defineStore(() => {
     key,
     () => {
       clearWorked();
-      marking.value = {};
-      isWhole.value = false;
       void read();
       void readWorked();
     },
@@ -123,34 +94,15 @@ export const $turn = defineStore(() => {
     return deny;
   };
 
-  // A read already on its way when the press came would put the row back, so the press holds it until its own read.
-  const mark = async ({ id, status, on = key.value }: TurnMarkOptions): Promise<string | undefined> => {
-    const held = `${on}:${id}`;
-    marking.value = { ...marking.value, [held]: status };
-    try {
-      await saveMark({ id, key: on, status });
-      return undefined;
-    } catch (error) {
-      return failReason(error) ?? "The mark did not save";
-    } finally {
-      await Promise.all([read(), list.read()]);
-      if (marking.value[held] === status) marking.value = omit(marking.value, [held]);
-    }
-  };
-
   return {
-    board,
     hear: keep,
     isCounting,
     isRunning,
-    isWhole,
     live,
-    mark,
     now,
     running,
     shownWorked,
     state,
     stop,
-    team,
   };
 });

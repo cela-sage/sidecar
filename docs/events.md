@@ -85,7 +85,7 @@ The chat stream lets the messages of a burst in 0.9 seconds apart (`SIDECAR_MESS
 none shows more than 2.5 seconds after it was sent (`SIDECAR_MESSAGE_TRAIL_MS`). What came after a waiting message waits
 behind it, the reply being written included, and the stream says so with `behind`. The agent waits for none of it.
 
-The same stream carries `state`, which is the turn's board, what runs in the background, its cost and its tokens, whole each time.
+The same stream carries `state`, which is what runs in the background, its cost and its tokens, whole each time.
 `TurnStates.follow` sends it when the chat opens and again whenever one of them moved, so none of it is an event in the
 database.
 

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Icon, Tooltip } from "@cela/design";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
-import type { WorkedTurn } from "~~/shared/types/board";
+import type { WorkedTurn } from "~~/shared/types/conversation/turn/state";
 
 const {
   conversation,

@@ -8,32 +8,24 @@ import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { ClaudeBook } from "../../claude/book.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { CompactionRules } from "../../team/compaction-rule.ts";
-import { Holds } from "../reach/hold.ts";
 import { isResting } from "./idle.ts";
 import { deliver } from "../reach/inbox.ts";
-import { liveSessions, sessionOf } from "../list/index.ts";
-import { Background } from "../process/background.ts";
-import { Lifecycle } from "../process/lifecycle.ts";
+import { liveSessions } from "../list/index.ts";
 import { Moves } from "../list/move.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import { UsageStore } from "../../usage/store.ts";
 import { Env } from "../../../../lib/env.ts";
 
-export type After = (key: string) => Promise<void>;
+interface Plan {
+  kind: "line" | "cold";
+  at: number;
+}
 
-type Plan =
-  | { kind: "line"; at: number }
-  | { kind: "cold"; at: number }
-  | { kind: "retire"; at: number; summary?: "asked" | "ready"; afterwards: After }
-  | { kind: "next"; at: number; release?: () => void };
-
-type Kind = Plan["kind"];
-
-interface Step<K extends Kind> {
+interface Step {
   key: string;
   session: LiveSession;
-  plan: Extract<Plan, { kind: K }>;
+  plan: Plan;
 }
 
 const LINE_WINDOW_MS = 30_000;
@@ -57,8 +49,6 @@ const compact = async (key: string): Promise<boolean> => {
   return sent.delivered;
 };
 
-const hasSettled = ({ at }: { at: number }): boolean => Date.now() - at >= Env.context.settleMs;
-
 /** Leaves a conversation whose work is over with a summary of it, and waits for that. A short one keeps every word. */
 const shorten = async (key: string): Promise<void> => {
   const tokens = tokensOf(key);
@@ -70,10 +60,11 @@ const shorten = async (key: string): Promise<void> => {
     console.error(`[context] ${key} said nothing of its compaction, so it keeps what it holds`);
 };
 
-const STEPS: { [K in Kind]: (step: Step<K>) => Promise<boolean> } = {
+const STEPS: Record<Plan["kind"], (step: Step) => Promise<boolean>> = {
   line: async ({ key, session, plan }) => {
-    if (!hasSettled(plan)) return false;
-    if (!isResting(session)) return Date.now() - plan.at > LINE_WINDOW_MS;
+    const waited = Date.now() - plan.at;
+    if (waited < Env.context.settleMs) return false;
+    if (!isResting(session)) return waited > LINE_WINDOW_MS;
     const line = Seats.lineOf(key);
     const tokens = tokensOf(key);
     if (!line || tokens <= line) return true;
@@ -88,33 +79,6 @@ const STEPS: { [K in Kind]: (step: Step<K>) => Promise<boolean> } = {
     await compact(key);
     return true;
   },
-  retire: async ({ key, session, plan }) => {
-    if (session.presence === "offline") return true;
-    if (!hasSettled(plan) || !isResting(session) || plan.summary === "asked") return false;
-    await Background.stopScripts(key);
-    if (!plan.summary) {
-      plan.summary = "asked";
-      void shorten(key).finally(() => (plan.summary = "ready"));
-      return false;
-    }
-    console.info(`[context] ${key} finished its task, going offline`);
-    await plan.afterwards(key);
-    return true;
-  },
-  next: async ({ key, session }) => {
-    if (session.presence === "offline" || !isResting(session)) return false;
-    await Background.stopScripts(key);
-    const { to } = await Lifecycle.clear(key);
-    console.info(`[context] cleared ${key} before another ticket, now ${to}`);
-    return true;
-  },
-};
-
-const stepOf = <K extends Kind>(kind: K, step: Step<K>): Promise<boolean> => STEPS[kind](step);
-
-const finish = (key: string, plan: Plan): void => {
-  if (plans.get(key) === plan) plans.delete(key);
-  if (plan.kind === "next") plan.release?.();
 };
 
 // A server that just started heard no turn end, so each conversation counts as quiet since it last wrote.
@@ -147,24 +111,18 @@ const sweep = async (): Promise<void> => {
       if (ClaudeBook.isAway(key)) continue;
       const session = sessions.get(key);
       if (!session || Date.now() - plan.at > EXPIRE_MS) {
-        finish(key, plan);
+        plans.delete(key);
         continue;
       }
-      const isDone = await stepOf(plan.kind, { key, session, plan }).catch((error: unknown) => {
+      const isDone = await STEPS[plan.kind]({ key, session, plan }).catch((error: unknown) => {
         console.error(`[context] could not carry ${plan.kind} on ${key}`, error);
         return true;
       });
-      if (isDone) finish(key, plan);
+      if (isDone && plans.get(key) === plan) plans.delete(key);
     }
   } finally {
     isSweeping = false;
   }
-};
-
-const set = (key: string, plan: Plan): void => {
-  const was = plans.get(key);
-  if (was?.kind === "next") was.release?.();
-  plans.set(key, plan);
 };
 
 const turnEnded = (given: string): void => {
@@ -173,28 +131,7 @@ const turnEnded = (given: string): void => {
   if (!plans.has(key)) plans.set(key, { kind: "line", at: Date.now() });
 };
 
-const retire = (given: string, afterwards: After): void =>
-  set(Moves.latest(given), { kind: "retire", at: Date.now(), afterwards });
-
-/** Keeps a conversation online that its last task was about to take offline. */
-const stay = (given: string): void => {
-  const key = Moves.latest(given);
-  if (plans.get(key)?.kind === "retire") plans.delete(key);
-};
-
-// Words that land before the clear would start the task on the old ticket, so they wait for it. A turn that no tick is
-// behind already works on what it was given, so clearing after it would throw that away.
-const next = (given: string): void => {
-  const key = Moves.latest(given);
-  const session = sessionOf(key, "live");
-  const isRetiring = plans.get(key)?.kind === "retire";
-  if (!session || (session.presence === "online" && !isResting(session) && !isRetiring)) return;
-  let release = (): void => undefined;
-  Holds.hold(key, new Promise<void>((done) => (release = done)));
-  set(key, { kind: "next", at: Date.now(), release });
-};
-
-export const Compaction = { next, retire, shorten, stay, sweep, turnEnded };
+export const Compaction = { shorten, sweep, turnEnded };
 
 const Row = z.object({
   isCompactSummary: z.literal(true),

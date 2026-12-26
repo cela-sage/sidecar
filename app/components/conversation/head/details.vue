@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, ListRow, MenuLabel, MenuSeparator, Tooltip } from "@cela/design";
-import type { RunningRow } from "~~/shared/types/board";
+import type { RunningRow } from "~~/shared/types/conversation/turn/state";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 
 const { session } = defineProps<{ session: LiveSession }>();

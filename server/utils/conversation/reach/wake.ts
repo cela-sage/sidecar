@@ -1,11 +1,10 @@
 import { existsSync } from "node:fs";
 import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
-import { Board } from "../../board/file.ts";
 import { TurnBus } from "../turn/bus.ts";
 import { Follows } from "../list/follow.ts";
 import { sessionOf } from "../list/index.ts";
-import { heldJobOf, jobSessionIdOf, jobStateOf, refreshJobs } from "../list/jobs.ts";
+import { heldJobOf, jobStateOf, refreshJobs } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
 import { entryOf, keyFileOf } from "../list/registry.ts";
 import { Job } from "../../claude/job.ts";
@@ -77,8 +76,6 @@ const start = async (session: LiveSession): Promise<string> => {
   if ("failed" in ran) throw new Error(ran.failed);
   const to = isHome ? undefined : ran.key;
   if (!to || to === session.key) return session.key;
-  const id = jobSessionIdOf(to);
-  if (id) Board.carry({ from: session.id, to: id });
   Follows.moved({ from: session.key, to, kind: "move" });
   console.info(`[wake] ${session.name ?? session.key} woke in ${cwd} as ${to}, since ${session.cwd} is gone`);
   return to;

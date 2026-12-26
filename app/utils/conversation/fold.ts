@@ -1,4 +1,4 @@
-import type { WorkedTurn } from "~~/shared/types/board";
+import type { WorkedTurn } from "~~/shared/types/conversation/turn/state";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { Asides } from "./aside.ts";
 import type { ConversationBlock, SaidBlock } from "./blocks.ts";

@@ -218,9 +218,6 @@ export const jobOf = (key: string): string => heldJobOf(key)?.job ?? key;
 
 export const keyOfJob = (job: string): string => jobs().find((one) => one.job === job)?.key ?? job;
 
-// A clear moves a conversation's key to its new session while the job's folder keeps the first id.
-export const jobSessionIdOf = (key: string): string | undefined => Json.text(jobStateOf(key)?.sessionId);
-
 export const jobStateOfKey = (key: string): Record<string, unknown> | undefined => jobStateOf(jobOf(key));
 
 /** Whether it runs as a background job, asleep or not, which a conversation in the user's terminal never does. */

@@ -12,7 +12,7 @@ const BY_ROLE: Record<Role, string> = {
   OA: "Keep the job it was given, what the user added to it, the messages and files sent so far, and open questions; drop raw file dumps.",
   DL: "Keep active ticket slugs, team ownership, open escalations, and user decisions; drop closed tickets and raw CLI output.",
   SL: "Keep the active ticket slug, touched screens and flows, open design decisions, and project conventions; drop raw file dumps.",
-  AL: "Keep the active ticket slug, open board tasks and owners, worktree branches, and blockers; drop raw command output and finished tasks.",
+  AL: "Keep the active ticket slug, what each Individual Contributor is building, worktree branches, and blockers; drop raw command output and finished work.",
   IC: "Keep the active task, edited files, decisions made, and open blockers; drop raw build logs and exploratory file reads.",
 };
 

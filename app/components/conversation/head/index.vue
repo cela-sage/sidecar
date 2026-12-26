@@ -16,7 +16,6 @@ const { presence } = $conversation();
       </Button>
     </Tooltip>
     <span class="ends">
-      <ConversationHeadPlan :conversation="session.key" />
       <ConversationHeadMade />
       <ConversationHeadMore :session="session" />
     </span>

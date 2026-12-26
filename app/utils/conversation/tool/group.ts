@@ -2,7 +2,7 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { capital } from "../../text/label.ts";
 import { plural } from "../../../../shared/utils/text.ts";
 
-type Kind = "read" | "run" | "edit" | "task" | "other";
+type Kind = "read" | "run" | "edit" | "other";
 
 export type GroupItem =
   | { kind: "note" | "said"; key: string; turn: ConversationTurn }
@@ -12,16 +12,10 @@ const WORDS: Record<Kind, { did: string; what: string }> = {
   read: { did: "read", what: "file" },
   run: { did: "ran", what: "shell command" },
   edit: { did: "edited", what: "file" },
-  task: { did: "updated", what: "task" },
   other: { did: "used", what: "other tool" },
 };
 
-const TASK_TOOLS = ["TaskCreate", "TaskUpdate"];
-
-const kindOf = ({ call, tool }: ConversationTurn): Kind => {
-  if (call) return call.kind;
-  return tool && TASK_TOOLS.includes(tool) ? "task" : "other";
-};
+const kindOf = ({ call }: ConversationTurn): Kind => call?.kind ?? "other";
 
 const summaryOf = (turns: ConversationTurn[]): string => {
   const calls = turns.filter((turn) => turn.kind === "acting").map(kindOf);

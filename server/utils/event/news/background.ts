@@ -1,6 +1,6 @@
 import { isEqual, omit } from "es-toolkit";
 import type { LiveWorkflow, RunAgent, TaskRow } from "../../../../shared/types/conversation/background.ts";
-import type { RunningRow } from "../../../../shared/types/board.ts";
+import type { RunningRow } from "../../../../shared/types/conversation/turn/state.ts";
 import { Env } from "../../../../lib/env.ts";
 import { Pace } from "../../../../lib/pace.ts";
 import * as Events from "../../../db/events.ts";

@@ -32,7 +32,7 @@ A chat with one agent is made of bubbles. The agent's take a light tint of the a
 
 Pointing at an agent's bubble shows React, Reply, Copy and the time beside it, and at yours the time, Reply, Edit and Copy. Every bubble leaves that room at its side, so the icons never stand on words, and in a narrow chat they stack there in two columns. React turns the row into five emojis, 👍 ❤️ 😂 🔥 👀, and a press puts your reaction on the bubble's corner and a second press takes it back. The agent hears it 1.2 seconds later, time enough to take a slip back and `SIDECAR_CHAT_REACTION_MS` in the server, as a quote of the message with the emoji under it. It wakes an agent that sleeps, reaches one that works between two steps, and goes along with your text when you send one first. What comes back is up to the agent, a message, a reaction or nothing, and a turn it does nothing in leaves no line in the chat and no dot in the sidebar. A reaction that did not get there says why under the message and goes with your next text, and one taken back after that tells the agent nothing. An agent puts its own on your newest message, or beside the reaction you just gave, one or several, with the tool it texts you with. Reply lays the message over the prompt as a piece with a cross, and the sent bubble carries it as a quote above your words, whose press scrolls to the message and rings it. A bubble is named by its turn and its place in it, `ChatSpot.of` in `shared/utils/conversation/spot.ts`, and the reactions of a conversation are one document of kind `chat-reactions`, written by `Reactions` in `server/utils/conversation/turn/reactions.ts`, sent by `UserWords` in `server/utils/conversation/reach/user.ts` and dropped when the conversation is removed. Sending from further up brings the chat down to your message.
 
-What an agent made opens beside the chat, from the button in the chat's head or a press on a page in a message, as one page under its own name. The name is a menu: every page the agent made, newest first, then Changes, Files, History and Git, and a link or a file to open. Beside it sit what the page can do, fullscreen on F and the cross that closes it. The pane is one width for everything in it, 760 by default and 320 at least, remembered as `sc:sidebar` beside the open one as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 470. The plan of a turn, a team or a domain opens from the chat's head too, headed by the team's or the domain's name with how much is done, and a task someone has now reads as a sentence, `Iris is labelling the steep valleys`. The list of a place, the turns or the file tree, docks on the right once the pane is 840px wide, resized from its edge as `sc:pane`, and under that the place is its list until you pick from it, with a chevron before the name to go back. `?face=review` picks a place and `?task=<slug>` opens a workstream.
+What an agent made opens beside the chat, from the button in the chat's head or a press on a page in a message, as one page under its own name. The name is a menu: every page the agent made, newest first, then Changes, Files, History and Git, and a link or a file to open. Beside it sit what the page can do, fullscreen on F and the cross that closes it. The pane is one width for everything in it, 760 by default and 320 at least, remembered as `sc:sidebar` beside the open one as `sc:sidebar-face`, and the handle between it and the chat resizes both while the chat keeps 470. The list of a place, the turns or the file tree, docks on the right once the pane is 840px wide, resized from its edge as `sc:pane`, and under that the place is its list until you pick from it, with a chevron before the name to go back. `?face=review` picks a place and `?task=<slug>` opens a workstream.
 
 The window reads its own width, down to 760 by 560: under 820px, or under 1700px with a page open beside the chat, the sidebar keeps only the faces and opens over the chat while the pointer or the keyboard is in it, so the page takes its room from the sidebar and the chat keeps its own.
 
@@ -292,10 +292,7 @@ in its `state.json`, or the seat's terms where a flag is missing, with a model a
 with a note naming who respawned it and saying its context is fresh and its memory holds what it kept as its first message, so the new process reads the role file and seat file as
 they are now. Claude Code ties a job to its first session id, so the fresh process is a new job, and the move to its key
 is carried at once the way a followed clear's is: name, icon, lists, channels, `moves.jsonl` and `session.moved`, where
-each channel it sits in gets one respawn line naming who asked, you or the Domain Lead you approved. The
-board Claude Code keeps in `tasks/session-<key>` is copied to the folder of the session id the new job's `state.json` holds, which
-`claude --bg` writes before it prints the key, since it picks that id itself whatever `--session-id` says,
-`.highwatermark` included so new tasks number on, which keeps an Accountable Lead's team board. The old
+each channel it sits in gets one respawn line naming who asked, you or the Domain Lead you approved. The old
 job stays stopped with its folder, scratch and transcript, and since a key a move left shows only while a process holds
 it, the tree keeps one row and a wake or an @name reaches the new job. A start that fails leaves the agent stopped on its
 old job, and a job in worktree isolation or a conversation in a terminal is refused.
@@ -675,7 +672,7 @@ sent. A report under the key the process started on counts after a move, and the
 seconds while the server is down. It never uses `--resume` on a job's own conversation while the job's folder is there,
 because that starts a new conversation under a new key. `claude respawn` restarts a job in the folder it last ran in and
 refuses one that is gone, so that job resumes in the repo a removed worktree was cut from, or else where its seat opens, and the new
-key claude prints is recorded as a move with its board, so its seat, its channels and an `@` follow it. The woken session keeps its key, its title and its role, since Claude Code restores the
+key claude prints is recorded as a move, so its seat, its channels and an `@` follow it. The woken session keeps its key, its title and its role, since Claude Code restores the
 saved name, agent, model and effort, and messages sent while it wakes share one resume. A job wakes whatever its session
 holds, so an agent cleared and left offline overnight comes back on its key when an `@` reaches it. Claude Code deletes a transcript `cleanupPeriodDays` after its last message, and `claude respawn` on a job without one runs the job's first prompt again, so an agent that answered before and has none left starts fresh instead (`server/utils/conversation/reach/fresh.ts`), in a new conversation that keeps its name, seat, channels and memory. Only a key no job holds,
 whose transcript has no turn in it, is never woken, and neither is a key its job moved away from, which would fork. The chat says Waking in place of the refusal, the notes'
@@ -746,7 +743,7 @@ and closing it leaves the shell running.
 ## Putting an agent to sleep
 
 An Individual Contributor or Solution Lead that is done reports it with its `post` tool and `finished`,
-which marks that post as its report, and waits. Its Domain Lead, a Chief of Staff or you read it and confirm with
+which marks that post as its report, and waits. Its Accountable Lead, its Domain Lead, a Chief of Staff or you read it and confirm with
 `sidecar task <slug> confirm <@name|key>`, or you with `POST /api/tasks/:slug/offline` from the page. The server reads who asks
 from the caller's session, so an agent can't confirm itself or a peer, and a Domain Lead only confirms agents of its own project.
 It refuses, and stops nothing, unless the agent's last post in the channel is a finished report and nothing is open on it: a turn
@@ -864,16 +861,13 @@ Every write takes only Sidecar's own page, and no sheet needs a restart.
 
 ## What a conversation is doing
 
-The board Claude keeps sits above the prompt and reads as the terminal's list does: what Claude is on with its
-time and output tokens, up to five open items, then what is left and done, which opens every item. Its first line folds it and
-the fold is remembered for every conversation. It goes when everything is done. A team's channel shows its Accountable Lead's board, and a domain's channel its Domain Lead's list with one line per team. With no board the working line carries the time
-and tokens. Your message says when you sent it, and a quiet line under a reply says what the turn took,
+The working line says what Claude is on, with its time and tokens. Your message says when you sent it, and a quiet line under a reply says what the turn took,
 `Worked 7 min 14 s · ↓ 67k with 3 agents · 01:07`, ending on the time the answer landed, with its date when that was another day, and whose tooltip splits the agents and gives new input, cache reads and cost. A turn you
 stopped reads `Stopped after 1 min 12 s · about ↓ 3k · 01:07`. The right of the faces row holds the folder, the branch and any merge request this
-conversation opened, then its cost, the board's count, and what runs in the background with its time, its tokens and Stop. A workflow's agents
+conversation opened, then its cost, and what runs in the background with its time, its tokens and Stop. A workflow's agents
 are listed there and stop from `/workflows`, because they have no id `TaskStop` takes.
 
-The board is read from `tasks/session-<key>/*.json`, the folder Claude Code writes, or from `tasks/<session id>` for a session started on the versions from about 2.1.329 to 2.1.341, which named it by the full id. What a turn took comes from the transcript and its agents' files, so it reads
+What a turn took comes from the transcript and its agents' files, so it reads
 the same after a reload and past turns have it too, and an agent's tokens belong to the turn that started it even when it ends
 later. A stopped message wrote only the figure its stream opened with, so what it had said by then, at about 4 characters a
 token, stands in for it. The cost is the one figure the transcript does not hold: the mod takes it at each turn's end and it is
@@ -887,13 +881,6 @@ usage at the list price of its model with its sub agents, so an old turn, an off
 have one. It matched Claude Code's own ledger to the cent on real turns. A model in no family of the list in
 `server/utils/usage/price.ts` costs nothing, and a newer model of a known family costs what that family's newest does until
 the list learns it, so a new model means one line there. The Worked line's tip says so with `priced as Fable 5.2` for such a turn.
-A press on a board item's mark offers Todo, In progress and Done. It changes the status field of the real task in
-`~/.claude/tasks/<session id>/<id>.json`, atomically and under Claude Code's own lock on that task, through a route only the page
-can call. Claude Code reads that file on every `TaskList` and `TaskUpdate`, so it holds no copy that could undo the mark, and no
-hook fires on the write. No turn starts: Claude hears the mark as a note at its next request, which is the next step of a turn
-that is running and the next turn otherwise. An offline conversation keeps the note in `~/.claude/sidecar/board-marks/<key>.json`
-until it wakes. Claude Code deletes every task about 5 seconds after the last one is done, so Undo on the last item puts the whole
-board back.
 
 ## Running a command from the chat
 
@@ -945,7 +932,7 @@ A launch takes its model and effort from its seat's role and team, and a running
 
 An Individual Contributor whose task is research or an investigation runs on the raised seat, Opus high with a line at the allocation ceiling, and never lower than its team already starts on. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there, sets its allocation to the ceiling, adds a line to the handover saying its seat is raised and writes a raise in the team's history. It takes the callers `allocate` takes, refuses another `--agent`, `--model` or `--effort`, and prints the raised terms after the key. `sidecar task <team-slug> raise <@name|key>` moves a running one there: the server sends it the model switch the page's picker sends and the effort, through the lane's caller check rather than the page's model route, sets its allocation to the ceiling, tells it in one line and writes the raise in the team's history. It refuses a seat that is no Individual Contributor, and a second raise changes nothing and says so. `seats.raised` overrides the model and effort, and `allocationCeiling` the line.
 
-Effort follows the work within a seat. `sidecar agent tier <@name|key> --effort low|medium|high` lets an Accountable Lead turn its own team's Individual Contributor up or down, and a Domain Lead one of its domain, with no Touch ID (`server/utils/team/efforts.ts`). It holds from the next turn, since Claude Code keeps one effort through the steps of a turn, and the tick takes it back to what the seat runs on, or once the agent is next awake. The mod keeps it beside the level you pick, which wins, and Extra high and Max stay yours.
+Effort follows the work within a seat. `sidecar agent tier <@name|key> --effort low|medium|high` lets an Accountable Lead turn its own team's Individual Contributor up or down, and a Domain Lead one of its domain, with no Touch ID (`server/utils/team/efforts.ts`). It holds from the next turn, since Claude Code keeps one effort through the steps of a turn, and once its report is confirmed the agent is back on what the seat runs on when it is next awake. The mod keeps it beside the level you pick, which wins, and Extra high and Max stay yours.
 
 A conversation compacts at its seat's line in three ways, each with the seat's own words on what the summary keeps (`CompactionRules` in `server/utils/team/compaction-rule.ts`):
 
@@ -955,11 +942,11 @@ A conversation compacts at its seat's line in three ways, each with the seat's o
 
 The server never sends one while a turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. `SIDECAR_CONTEXT_SWEEP_MS`, `SIDECAR_CONTEXT_SETTLE_MS`, `SIDECAR_CONTEXT_COLD_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it.
 
-On a team, the Accountable Lead's board drives the rest. A tick compacts the task's Individual Contributor and takes it offline, so a ticket QA sends back is fixed by an agent that remembers building it. One under 100k keeps every word instead. Its allocation holds across its tasks until `allocate` or a raise changes it. The next task given to it keeps that memory where it names the same ticket or none, and clears it first where it names another, while a send to it waits for the clear. The ticket is the one its subject opens with, kept as `last-ticket` in the database, and a task a builder claims itself never clears it. A `confirm` compacts and stops an agent the same way.
+On a team, a `confirm` of an Individual Contributor's report compacts it and takes it offline, so a ticket QA sends back is fixed by an agent that remembers building it. One under 100k keeps every word instead. Its allocation holds across its tasks until `allocate` or a raise changes it.
 
 Every send wakes a sleeping conversation before delivering: a relay to a key, an @, a reply, a decision on its escalation. `claude respawn` measured keeping the agent file it started with, so as each prompt enters the mod posts `POST /api/sessions/:key/seat-file`, and when the role file's hash differs from the last one this key got, the new text goes in ahead of it, in the first request of its turn. A subagent in a seated conversation runs on `model: "haiku"`, `effort: "medium"` or the mod refuses it and says why. A conversation with no seat is left alone, and so is everything when the server does not answer. An approved `hire` lands in the history of the team's domain.
 
-A tick, a task given after it and QA's verdict also stop the scripts the agent left running, such as a dev server, since `claude stop` keeps them on purpose. A restart keeps them too. Claude Code calls an agent busy while such a script runs, so `isResting` in `server/utils/conversation/turn/idle.ts` counts one with nothing else running as idle, or a server left up would keep it from ever compacting or going offline.
+QA's verdict also stops the scripts the agent left running, such as a dev server, since `claude stop` keeps them on purpose. A restart keeps them too. Claude Code calls an agent busy while such a script runs, so `isResting` in `server/utils/conversation/turn/idle.ts` counts one with nothing else running as idle, or a server left up would keep it from ever compacting or going offline.
 
 ## Run configurations
 
@@ -1100,13 +1087,11 @@ move to todo, its Domain Lead's included and a bug's too, is refused with what i
 no visual: a mermaid, svg or html fence, an image, or a link to a page of the design, a `claude.ai` artifact or
 design link. Your own move never is. A free
 Accountable Lead takes the next todo ticket of its team, by priority and then by how long it waited, and the ticket
-moves to In progress. The tasks on the lead's board whose subject starts with `<slug>: `, after any `#<id>` and
-`[AI]` the board stamps in front, are the ticket's subtasks, listed under the line at the end of its thread.
-A ticket that spans teams is split by its Domain Lead once you mark it refined, with `sidecar task new "<title>" --parent
+moves to In progress. A ticket that spans teams is split by its Domain Lead once you mark it refined, with `sidecar task new "<title>" --parent
 <slug>`, one ticket per team with a `parent:` line, filed in the parent's domain backlog as a draft. The Domain Lead gives
 each its team and writes its four parts from its slice of the parent, then marks it refined, since the parent's
 refinement already shaped the work, or sends it to refine when the slice needs its own solution. Each one goes through
-todo, review and QA on its own, and a lead plans it like any ticket. The parent's thread lists them first, each with its team, and the subtask's
+todo, review and QA on its own, and a lead plans it like any ticket. The line at the end of the parent's thread opens to them, each with its team, and the subtask's
 More menu opens its parent. A subtask has no subtask of its own, so a piece that still spans teams is split from
 the parent again.
 The parent follows its subtasks. It moves from Backlog or Todo to In progress once any subtask runs, and to Done once
@@ -1122,7 +1107,7 @@ Accountable Lead: <reason>`, and tries again after 60 seconds.
 
 A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
 first tester. `done` also checks every worktree the ticket was built in: those of the conversation that runs it and of
-each owner of its subtasks, read from where their transcripts worked since the ticket moved to running, so a lead in
+everyone on its team who was at work since the ticket moved to running, read from where their transcripts worked, so a lead in
 its project folder still answers for its builders' worktrees. It refuses while one has uncommitted changes or commits
 on no remote, naming the git command that clears it, and Sidecar removes each one once its conversation goes
 offline, never forced, so only its branch stays. One that holds changes nobody committed stays, and once its ticket is

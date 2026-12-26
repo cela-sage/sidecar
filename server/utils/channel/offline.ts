@@ -21,6 +21,7 @@ import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { ShellRuns } from "../shell/runs.ts";
 import { NoticeFeeds } from "../notice/index.ts";
+import { Efforts } from "../team/efforts.ts";
 import { TaskHistory } from "../workstream/history.ts";
 import { RoomView } from "./view.ts";
 import type { Author } from "./reach.ts";
@@ -124,6 +125,7 @@ const stopped = async ({ given, author, key }: ConfirmInput): Promise<void> => {
     },
   });
   if (done.length) {
+    Efforts.end(key);
     const raised = RoomView.raisedOf(ChannelSync.refold(file.slug)).flatMap((post) => {
       const one = ChannelSync.refold(file.slug).posts.get(post);
       return one?.by === key && one.finished ? [Notices.raiseId(post)] : [];

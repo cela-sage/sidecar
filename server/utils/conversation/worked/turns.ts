@@ -1,5 +1,5 @@
 import { sumBy } from "es-toolkit";
-import type { TurnRequest, WorkedTurn } from "../../../../shared/types/board.ts";
+import type { TurnRequest, WorkedTurn } from "../../../../shared/types/conversation/turn/state.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { WorkedAgents } from "./agents.ts";
 import { foldOf, openRow, type Closed } from "./fold.ts";

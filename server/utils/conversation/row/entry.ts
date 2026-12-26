@@ -1,6 +1,5 @@
 import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
-import { BoardNote } from "../../../../shared/utils/board.ts";
 import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
 import { ShellRow, type ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
@@ -111,10 +110,6 @@ const ranIn = (content: unknown, at: number): ConversationTurn[] => {
 const isContext = (entry: Record<string, unknown>): boolean =>
   entry.isMeta === true && (entry.turnCompanion === true || !!entry.sourceToolUseID);
 
-// A mark is on the board already, and a row here would read as your words and split the turn it landed in.
-const isBoardMark = (entry: Record<string, unknown>, text: string): boolean =>
-  entry.isMeta === true && BoardNote.isNote(text) && Json.record(entry.origin)?.kind === "plugin";
-
 // Claude Code asks an agent whose turn ends on a tool call to say it again, after a message too, as if the user had.
 const isAskedAgain = (text: string): boolean => text.startsWith("[Your previous response had no visible output");
 
@@ -184,7 +179,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
   const said = saidOf(content);
   if (!said) return [];
   if (entry.type === "user") {
-    if (isContext(entry) || isBoardMark(entry, said.text) || isAskedAgain(said.text)) return [];
+    if (isContext(entry) || isAskedAgain(said.text)) return [];
     const note = noteOf(entry);
     return spoke({
       text: note ?? said.text,

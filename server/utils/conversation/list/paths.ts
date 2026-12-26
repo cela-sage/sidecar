@@ -21,11 +21,6 @@ export const tasksHome = (): string => {
   return join(Env.claude.tmpDir, `claude-${process.getuid?.()}`);
 };
 
-// Claude Code's own tasks of each session, one folder per board.
-export const boardsHome = (): string => {
-  return join(configRoot(), "tasks");
-};
-
 export const jobsHome = (): string => {
   return join(configRoot(), "jobs");
 };

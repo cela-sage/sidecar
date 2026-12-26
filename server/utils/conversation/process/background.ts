@@ -9,7 +9,7 @@ import type {
   WorkflowList,
   WorkflowRun,
 } from "../../../../shared/types/conversation/background.ts";
-import type { RunningKind, RunningRow } from "../../../../shared/types/board.ts";
+import type { RunningKind, RunningRow } from "../../../../shared/types/conversation/turn/state.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Asked } from "../../question/record.ts";
 import { EndedShells } from "./ended-shell.ts";
