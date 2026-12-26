@@ -84,10 +84,6 @@ onMounted(() => (isSettled.value = true));
   @apply flex;
 }
 
-.list > :deep(.ink-tip) > * {
-  @apply flex-1;
-}
-
 .add {
   @apply box-border flex h-14 w-full items-center gap-3 rounded-xl border border-line bg-transparent px-4.5 ink-text-heading text-ink-secondary transition-colors duration-quick ease-out hover:bg-surface-raised hover:text-ink;
 }

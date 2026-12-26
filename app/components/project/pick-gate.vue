@@ -23,7 +23,7 @@ const shownTip = computed(() => {
 
 <style scoped>
 .gate {
-  @apply block flex-none;
+  @apply block min-w-0 flex-auto;
 }
 
 .gate[data-off="true"] {
