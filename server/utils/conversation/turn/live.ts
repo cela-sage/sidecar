@@ -56,9 +56,15 @@ const ROWS_MAX = 400;
 // A place in line means nothing to the server that starts after this one.
 const BOOT = Date.now().toString(36);
 
-const heard = new EventEmitter<{ turned: [LiveTurned]; written: [LiveWritten]; missed: [LivePlace] }>().setMaxListeners(
-  0,
-);
+interface Told {
+  turned: [LiveTurned];
+  written: [LiveWritten];
+  missed: [LivePlace];
+  /** The last window with the chat open closed it. */
+  left: [string];
+}
+
+const heard = new EventEmitter<Told>().setMaxListeners(0);
 const lives = new Map<string, Live>();
 const watchers = new Map<string, number>();
 let seq = 0;
@@ -144,8 +150,9 @@ const watch = (key: string): (() => void) => {
   watchers.set(key, (watchers.get(key) ?? 0) + 1);
   return () => {
     const left = (watchers.get(key) ?? 1) - 1;
-    if (left) watchers.set(key, left);
-    else watchers.delete(key);
+    if (left) return void watchers.set(key, left);
+    watchers.delete(key);
+    heard.emit("left", key);
   };
 };
 

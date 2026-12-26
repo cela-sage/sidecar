@@ -109,6 +109,15 @@ export const Env = {
     enoughBytes: wait("SIDECAR_SLEEPER_GB", 1) * 1024 ** 3,
     sweepMs: every("SIDECAR_SLEEPER_SWEEP_MS", 600_000),
   },
+  news: {
+    /** The least time between two words on the folder a conversation works in. */
+    folderMs: wait("SIDECAR_FOLDER_NEWS_MS", 3000),
+    /** How long a folder is still watched once no window has the conversation open. */
+    graceMs: wait("SIDECAR_NEWS_GRACE_MS", 60_000),
+    settleMs: wait("SIDECAR_NEWS_SETTLE_MS", 300),
+    /** The least time between two words on a transcript. */
+    transcriptMs: wait("SIDECAR_TRANSCRIPT_NEWS_MS", 5000),
+  },
   // The longest a tool call runs before Claude Code ends it, so an open turn silent past it is a loop that died.
   specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },
   sweep: {

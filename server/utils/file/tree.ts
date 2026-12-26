@@ -31,7 +31,7 @@ export const shownFolderOf = (key: string): string | undefined => {
 };
 
 // Git decides what is ignored, so nested .gitignore files, excludes and tracked exceptions all hold.
-const ignoredOf = async (root: string, candidates: string[]): Promise<Set<string>> => {
+export const ignoredOf = async (root: string, candidates: string[]): Promise<Set<string>> => {
   if (!candidates.length) return new Set();
   const { isOk, stdout } = await Git.answer({
     args: ["-C", root, "check-ignore", "--stdin", "-z"],
