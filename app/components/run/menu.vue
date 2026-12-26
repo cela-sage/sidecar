@@ -4,7 +4,8 @@ import type { RunConfig, RunGroup } from "~~/shared/types/run";
 
 const ROWS = 9;
 
-const emit = defineEmits<{ close: []; shell: [] }>();
+const { flat = false } = defineProps<{ flat?: boolean }>();
+const emit = defineEmits<{ close: [] }>();
 
 const runs = $runs();
 const { prompt } = $composer();
@@ -34,8 +35,7 @@ const run = (one: RunConfig): void => {
 
 const runFirst = (): void => {
   const one = shown.value[0]?.configs[0];
-  if (!words.value) emit("shell");
-  else if (one) run(one);
+  if (words.value && one) run(one);
 };
 
 const ask = (): void => {
@@ -46,7 +46,7 @@ const ask = (): void => {
 
 <template>
   <div data-region="run-menu">
-    <MenuList label="New" :rows="ROWS">
+    <MenuList :flat="flat" label="What it can run" :rows="flat ? undefined : ROWS">
       <MenuHead v-if="isLong">
         <MenuField
           v-model="filter"
@@ -55,7 +55,6 @@ const ask = (): void => {
           @enter="runFirst"
         />
       </MenuHead>
-      <MenuItem v-if="!words" icon="terminal" kbd="⌘T" @click="emit('shell')">New terminal</MenuItem>
       <template v-for="group in shown" :key="`${group.repo}:${group.source}`">
         <MenuLabel>{{ labelOf(group) }}</MenuLabel>
         <MenuItem v-for="one in group.configs" :key="one.id" :current="one.id === config?.id" @click="run(one)">

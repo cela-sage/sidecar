@@ -12,7 +12,7 @@ const agents = $agentShells();
 const agent = computed(() => (tab.task ? agents.shellOf(tab) : undefined));
 const config = computed(() => runs.configOf(tab));
 const name = computed(() => dock.labelOf(tab));
-const isShown = computed(() => dock.isShowing(tab));
+const isShown = computed(() => dock.shown?.id === tab.id);
 
 const stop = async (): Promise<void> => {
   if (agent.value) await agents.stop(agent.value);

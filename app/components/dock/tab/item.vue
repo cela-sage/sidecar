@@ -10,6 +10,7 @@ const emit = defineEmits<{ cut: [isCut: boolean]; told: [work: Promise<string | 
 
 const dock = $dock();
 const root = useTemplateRef<HTMLElement>("root");
+const isShown = computed(() => dock.shown?.id === tab.id);
 const shell = computed(() => (tab.task ? $agentShells().shellOf(tab) : undefined));
 
 useIntersectionObserver(
@@ -23,15 +24,15 @@ useIntersectionObserver(
 </script>
 
 <template>
-  <div ref="root" class="tab" role="presentation" :data-agent="!!tab.task" :data-selected="dock.isShowing(tab)">
+  <div ref="root" class="tab" role="presentation" :data-agent="!!tab.task" :data-selected="isShown">
     <button
       class="label focusable"
       draggable="true"
       role="tab"
       type="button"
       aria-controls="dock"
-      :aria-selected="dock.isShowing(tab)"
-      @click="dock.press(tab)"
+      :aria-selected="isShown"
+      @click="dock.open(tab)"
     >
       <DockTabMark :tab="tab" />
       <Tooltip v-if="shell" :label="`${shell.agent}'s shell, ${shell.task.command}`">

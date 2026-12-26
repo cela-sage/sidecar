@@ -1,11 +1,12 @@
 <script lang="ts" setup>
-const HEIGHT = 224;
+const HEIGHT = 260;
 
 const dock = $dock();
 const agents = $agentShells();
 
-const shown = computed(() => dock.shownOf(dock.front.key));
-const isShown = computed(() => dock.isOpen && dock.isReady && !!shown.value);
+const shown = computed(() => dock.shown);
+const isEmptyRun = computed(() => dock.tool === "run" && !shown.value);
+const isShown = computed(() => dock.isOpen && dock.isReady && (!!shown.value || isEmptyRun.value));
 const agent = computed(() => (shown.value?.task ? agents.shellOf(shown.value) : undefined));
 const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.failing ?? []) : []));
 </script>
@@ -18,7 +19,7 @@ const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.
         axis="y"
         edge="end"
         :initial="HEIGHT"
-        label="Resize the terminal"
+        label="Resize the panel"
         :max="1200"
         :min="140"
       />
@@ -26,14 +27,15 @@ const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.
         id="dock"
         class="dock"
         data-region="dock"
-        :aria-label="shown && dock.labelOf(shown)"
-        role="tabpanel"
+        :aria-label="dock.tool === 'run' ? 'Run' : 'Terminal'"
         :style="{ height: `${dock.height}px` }"
       >
+        <DockHead v-if="shown" />
         <RunFailure v-if="shown && failing.length" :lines="failing" :tab="shown" />
         <div class="screens">
-          <DockScreen v-for="tab in dock.tabs" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
+          <DockScreen v-for="tab in dock.held" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
           <DockAgentScreen v-if="agent" :key="`${agent.id}:${agent.task.id}`" :shell="agent" />
+          <div v-if="isEmptyRun" class="start"><RunMenu flat /></div>
         </div>
       </section>
     </div>
@@ -46,10 +48,18 @@ const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.
 }
 
 .dock {
-  @apply box-border flex flex-none flex-col overflow-hidden rounded-bl-(--corner) border-t border-t-line bg-surface pt-1 text-ink;
+  @apply box-border flex flex-none flex-col overflow-hidden rounded-bl-(--corner) border-t border-t-line bg-surface text-ink;
 }
 
 .screens {
   @apply relative min-h-0 flex-1;
+}
+
+.start {
+  @apply absolute inset-0 overflow-y-auto p-2;
+}
+
+.start > * {
+  @apply max-w-120;
 }
 </style>

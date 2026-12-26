@@ -14,7 +14,6 @@ const hover = ref<{ id: string; side: Side }>();
 const cut = ref(new Set<string>());
 const row = useTemplateRef<HTMLElement>("row");
 const { end, start } = useScrollEdge(row, "x");
-const shown = computed(() => tabs.find((one) => dock.isShowing(one))?.id);
 const hidden = computed(() => tabs.filter((one) => cut.value.has(one.id)));
 
 const onCut = ({ id }: DockTab, isCut: boolean): void => {
@@ -56,7 +55,7 @@ const reach = (): void => {
   row.value?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
 };
 
-watch(shown, reach, { flush: "post" });
+watch(() => dock.shown?.id, reach, { flush: "post" });
 useResizeObserver(row, reach);
 </script>
 

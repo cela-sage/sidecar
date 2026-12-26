@@ -1,57 +1,77 @@
 <script lang="ts" setup>
 import { ErrorLine, Icon, Tooltip } from "@cela/design";
 import { useShortcuts } from "~/composables/chrome/shortcut";
+import type { DockTool } from "~/stores/dock";
+import type { RunStatus } from "~~/shared/types/run";
 
 const dock = $dock();
-const front = useFrontRun();
 const shell = useDockShell();
 
-const { config, refused, tab: run } = front;
-const failure = ref<string>();
-const tabs = computed(() => dock.tabsOf(dock.front.key));
-const hasShell = computed(() => tabs.value.some((one) => one.kind === "shell"));
-const refusal = computed(() => failure.value ?? refused.value);
+const isIn = (tool: DockTool): boolean => dock.isOpen && dock.tool === tool;
 
-const tell = async (work: Promise<string | undefined>): Promise<void> => {
-  failure.value = undefined;
-  failure.value = await work;
-};
-
-const openShell = (): void => void tell(shell.open());
+const status = computed((): RunStatus | undefined => {
+  const mine = dock.runs.filter((one) => !one.task).map((one) => one.status);
+  return (["failed", "running"] as const).find((one) => mine.includes(one));
+});
 
 useShortcuts({
-  "Alt+F12": () => dock.toggle(),
-  "Mod+T": { run: openShell, when: () => dock.isOpen },
+  "Alt+F12": () => dock.press("terminal"),
+  "Mod+T": { run: shell.open, when: () => dock.isOpen },
 });
 </script>
 
 <template>
   <div v-if="dock.isReady" class="strip" data-region="dock-strip">
-    <DockTabs v-if="tabs.length" :label="`${dock.front.name}'s terminals and runs`" :tabs="tabs" @told="tell" />
-    <Tooltip v-if="!hasShell" kbd="⌥F12" :label="`Opens a terminal in ${dock.front.name}`">
-      <button class="strip-button plain-button focusable" type="button" @click="openShell">
+    <Tooltip kbd="⌥F12" :label="`${dock.front.name}'s terminals`">
+      <button
+        class="tool plain-button focusable"
+        type="button"
+        aria-controls="dock"
+        :aria-expanded="isIn('terminal')"
+        @click="dock.press('terminal')"
+      >
         <Icon name="terminal" :size="14" />
         Terminal
       </button>
     </Tooltip>
-    <Tooltip v-if="config && !run" kbd="⌃R" :label="config.shown">
+    <Tooltip v-if="dock.canRun" :label="`What runs in ${dock.front.name}`">
       <button
-        class="strip-button plain-button focusable"
+        class="tool plain-button focusable"
         type="button"
-        :aria-label="`Run ${config.name}`"
-        @click="front.run()"
+        aria-controls="dock"
+        :aria-expanded="isIn('run')"
+        @click="dock.press('run')"
       >
-        <Icon name="play" :size="14" />
-        {{ config.name }}
+        <span class="mark">
+          <RunStatusMark v-if="status" dot :status="status" />
+          <Icon v-else name="play" :size="14" />
+        </span>
+        Run
       </button>
     </Tooltip>
-    <DockNew :is-opening="shell.isOpening.value" @shell="openShell" />
-    <ErrorLine v-if="refusal" :text="refusal" />
+    <ErrorLine v-if="shell.refused.value && !dock.isOpen" :text="shell.refused.value" />
   </div>
 </template>
 
 <style scoped>
 .strip {
   @apply flex min-w-0 flex-1 items-center gap-1 pl-2;
+}
+
+.tool {
+  @apply inline-flex h-7 flex-none items-center gap-1.75 rounded-lg px-2.5 ink-text-meta text-ink-secondary transition-colors duration-instant ease-out;
+}
+
+.tool:hover {
+  @apply bg-ink/5 text-ink;
+}
+
+.tool[aria-expanded="true"] {
+  @apply bg-ink/10 text-ink;
+}
+
+/* The dot stands where the icon does, so the word keeps its place as a run starts and ends. */
+.mark {
+  @apply inline-flex size-3.5 flex-none items-center justify-center;
 }
 </style>

@@ -1,39 +1,34 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip } from "@cela/design";
 
-const { isOpening } = defineProps<{ isOpening: boolean }>();
-const emit = defineEmits<{ shell: [] }>();
-
+const dock = $dock();
 const runs = $runs();
-const { project } = useFrontRun();
+const { isOpening, open } = useDockShell();
 
 const opening = (isOpen: boolean): void => {
-  if (!isOpen && project.value.project) void runs.load(project.value.key);
-};
-
-const openShell = (close: () => void): void => {
-  close();
-  emit("shell");
+  if (!isOpen && dock.front.project) void runs.load(dock.front.key);
 };
 </script>
 
 <template>
-  <Popover align="start" placement="top" width="w-88">
-    <template #trigger="{ open }">
-      <Tooltip label="New terminal, or something to run">
+  <Tooltip v-if="dock.tool === 'terminal'" kbd="⌘T" label="New terminal">
+    <IconButton :disabled="isOpening" icon="plus" label="New terminal" size="sm" @click="open" />
+  </Tooltip>
+  <Popover v-else-if="dock.front.project" align="start" placement="bottom" width="w-88">
+    <template #trigger="{ open: isOpen }">
+      <Tooltip label="Run something else">
         <IconButton
           aria-haspopup="menu"
-          :aria-expanded="open"
-          :disabled="isOpening"
+          :aria-expanded="isOpen"
           icon="plus"
-          label="New"
+          label="Run something else"
           size="sm"
-          @click="opening(open)"
+          @click="opening(isOpen)"
         />
       </Tooltip>
     </template>
     <template #default="{ close }">
-      <RunMenu @close="close" @shell="openShell(close)" />
+      <RunMenu @close="close" />
     </template>
   </Popover>
 </template>

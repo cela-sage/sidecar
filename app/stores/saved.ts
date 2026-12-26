@@ -6,6 +6,7 @@ import type { ChatDetail } from "~/types/chat";
 import type { FirstStatus } from "~/types/chief";
 import type { OrgOrder } from "~/utils/org/seat";
 import type { ProjectDraft } from "~/utils/project";
+import type { DockTool } from "./dock";
 import type { Face } from "./face";
 
 type By<T> = Record<string, T>;
@@ -32,6 +33,7 @@ export const $saved = defineStore(() => {
     height: kept("sc:dock-height", 300),
     isOpen: kept("sc:dock-open", false),
     order: kept<By<string[]>>("sc:dock-order", {}),
+    tool: kept<DockTool>("sc:dock-tool", "terminal"),
   });
 
   const face = reactive({

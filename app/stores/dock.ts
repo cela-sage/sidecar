@@ -2,6 +2,8 @@ import type { DockSize, DockTab } from "~~/shared/types/dock";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { OrgConversation } from "~/utils/org/seat";
 
+export type DockTool = "run" | "terminal";
+
 export interface DockProject {
   key: string;
   name: string;
@@ -23,9 +25,9 @@ export const $dock = defineStore(() => {
   const isListed = ref(false);
   const isReady = computed(() => isListed.value && sidecar.ready && task.projects.length > 0);
   void task.loadProjects();
-  const { height, isOpen, order } = toRefs($saved().dock);
-  const tabs = ref<DockTab[]>([]);
-  const every = computed(() => [...tabs.value, ...agents.tabs]);
+  const { height, isOpen, order, tool: savedTool } = toRefs($saved().dock);
+  const held = ref<DockTab[]>([]);
+  const every = computed(() => [...held.value, ...agents.tabs]);
   const picked = ref<Record<string, string>>({});
   const size = ref<DockSize>({ cols: 100, rows: 16 });
   const isQuiet = ref(false);
@@ -53,22 +55,28 @@ export const $dock = defineStore(() => {
     bar.project ? groupOf(bar.project.key) : projectOf(String(router.currentRoute.value.params.key ?? "")),
   );
 
-  const tabsOf = (project: string): DockTab[] =>
+  const toolOf = ({ kind }: DockTab): DockTool => (kind === "run" ? "run" : "terminal");
+
+  const tabsOf = (project: string, which: DockTool): DockTab[] =>
     Order.arranged({
-      items: every.value.filter((one) => one.project === project),
+      items: every.value.filter((one) => one.project === project && toolOf(one) === which),
       saved: order.value[project],
       idOf: (one) => one.id,
     });
 
-  const shownOf = (project: string): DockTab | undefined => {
-    const theirs = tabsOf(project);
-    return theirs.find((one) => one.id === picked.value[project]) ?? theirs[0];
+  const shownOf = (project: string, which: DockTool): DockTab | undefined => {
+    const theirs = tabsOf(project, which);
+    return theirs.find((one) => one.id === picked.value[`${project}:${which}`]) ?? theirs[0];
   };
 
-  const isShowing = (tab: DockTab): boolean => isOpen.value && shownOf(front.value.key)?.id === tab.id;
+  const runs = computed(() => tabsOf(front.value.key, "run"));
+  const canRun = computed(() => !!front.value.project || runs.value.length > 0);
+  const tool = computed((): DockTool => (savedTool.value === "run" && canRun.value ? "run" : "terminal"));
+  const tabs = computed(() => tabsOf(front.value.key, tool.value));
+  const shown = computed(() => shownOf(front.value.key, tool.value));
 
   const show = (tab: DockTab): void => {
-    picked.value = { ...picked.value, [tab.project]: tab.id };
+    picked.value = { ...picked.value, [`${tab.project}:${toolOf(tab)}`]: tab.id };
   };
 
   const pick = (tab: DockTab): void => {
@@ -78,17 +86,20 @@ export const $dock = defineStore(() => {
 
   const open = (tab: DockTab): void => {
     pick(tab);
+    savedTool.value = toolOf(tab);
     isOpen.value = true;
   };
 
-  /** Shows a tab, or hides the panel where that tab is the one it shows. */
-  const press = (tab: DockTab): void => {
-    if (isShowing(tab)) isOpen.value = false;
-    else open(tab);
+  /** Opens a tool's panel, or hides it where that tool is the one in it. */
+  const press = (which: DockTool): void => {
+    const isIn = isOpen.value && tool.value === which;
+    isQuiet.value = false;
+    savedTool.value = which;
+    isOpen.value = !isIn;
   };
 
   const place = (tab: DockTab): void => {
-    tabs.value = [...tabs.value.filter((one) => one.id !== tab.id), tab];
+    held.value = [...held.value.filter((one) => one.id !== tab.id), tab];
     show(tab);
   };
 
@@ -104,7 +115,9 @@ export const $dock = defineStore(() => {
   const shellNameOf = (tab: DockTab): string => {
     const { id, number = 1, project, title } = tab;
     const isIdle = PROMPTS.test(title);
-    const isTwin = tabs.value.some((one) => one.id !== id && one.project === project && one.title === title);
+    const isTwin = held.value.some(
+      (one) => one.id !== id && one.kind === "shell" && one.project === project && one.title === title,
+    );
     const name = isIdle ? "Terminal" : title;
     return number > 1 && (isIdle || isTwin) ? `${name} ${number}` : name;
   };
@@ -121,7 +134,7 @@ export const $dock = defineStore(() => {
 
   const hold = (next: DockTab[]): void => {
     isListed.value = true;
-    tabs.value = next;
+    held.value = next;
     const alive = new Set([...next, ...agents.tabs].map((one) => one.id));
     order.value = Object.fromEntries(
       Object.entries(order.value)
@@ -137,7 +150,7 @@ export const $dock = defineStore(() => {
 
   // A prompt can echo a pasted secret, so a failed run's lines stay out of the event log and come from the server.
   const heard = (next: { tabs: DockTab[] }): void => {
-    const known = new Map(tabs.value.map((one) => [one.id, one]));
+    const known = new Map(held.value.map((one) => [one.id, one]));
     const wasFailed = (one: DockTab): boolean => known.get(one.id)?.status === "failed";
     hold(
       next.tabs.map((one) =>
@@ -148,8 +161,8 @@ export const $dock = defineStore(() => {
   };
 
   const move = (tab: DockTab, to: number): void => {
-    const shown = tabsOf(tab.project).map((one) => one.id);
-    const ids = Order.placed({ shown, saved: order.value[tab.project], id: tab.id, to });
+    const row = tabsOf(tab.project, toolOf(tab)).map((one) => one.id);
+    const ids = Order.placed({ shown: row, saved: order.value[tab.project], id: tab.id, to });
     order.value = { ...order.value, [tab.project]: ids };
   };
 
@@ -161,10 +174,10 @@ export const $dock = defineStore(() => {
     );
 
   const close = async (tab: DockTab): Promise<string | undefined> => {
-    const mine = tabsOf(tab.project);
+    const mine = tabsOf(tab.project, toolOf(tab));
     const at = mine.findIndex((one) => one.id === tab.id);
     const next = mine[at + 1] ?? mine[at - 1];
-    const wasShown = shownOf(tab.project)?.id === tab.id;
+    const wasShown = shownOf(tab.project, toolOf(tab))?.id === tab.id;
     const failed = tab.task ? undefined : await closeServed(tab);
     if (failed) return failed;
     if (tab.task) agents.close(tab);
@@ -196,27 +209,24 @@ export const $dock = defineStore(() => {
   // A shell is named after what runs in it, so one named after itself only shows its prompt.
   const isBusy = ({ kind, status, title }: DockTab): boolean =>
     kind === "run" ? status === "running" : kind === "shell" && !PROMPTS.test(title);
-  const busy = computed(() => tabs.value.filter(isBusy).length);
+  const busy = computed(() => held.value.filter(isBusy).length);
 
-  const holds = (key: string): boolean => tabs.value.some((one) => one.key === key);
-
-  const toggle = (): void => {
-    isOpen.value = !isOpen.value;
-  };
+  const holds = (key: string): boolean => held.value.some((one) => one.key === key);
 
   return {
     added,
     attach,
     busy,
+    canRun,
     close,
     front,
     heard,
     height,
+    held,
     holds,
     isOpen,
     isQuiet,
     isReady,
-    isShowing,
     labelOf,
     load,
     move,
@@ -225,12 +235,12 @@ export const $dock = defineStore(() => {
     openShell,
     place,
     press,
+    runs,
     sessionOf,
     shellIn,
-    shownOf,
+    shown,
     size,
     tabs,
-    tabsOf,
-    toggle,
+    tool,
   };
 });

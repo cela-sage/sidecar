@@ -16,9 +16,9 @@ const pick = (tab: DockTab, close: () => void): void => {
 </script>
 
 <template>
-  <Popover align="start" class="more" placement="top" width="w-64">
+  <Popover align="start" class="more" placement="bottom" width="w-64">
     <template #trigger="{ open }">
-      <button class="strip-button plain-button focusable" type="button" aria-haspopup="menu" :aria-expanded="open">
+      <button class="count plain-button focusable" type="button" aria-haspopup="menu" :aria-expanded="open">
         <RunStatusMark v-if="hasFailed" dot status="failed" />
         {{ tabs.length }} more
         <Icon name="chevronDown" :size="14" />
@@ -40,6 +40,14 @@ const pick = (tab: DockTab, close: () => void): void => {
 <style scoped>
 .more {
   @apply flex-none;
+}
+
+.count {
+  @apply inline-flex h-7 flex-none items-center gap-1.75 rounded-lg px-2.5 ink-text-meta whitespace-nowrap text-ink-secondary transition-colors duration-instant ease-out;
+}
+
+.count:hover {
+  @apply bg-ink/5 text-ink;
 }
 
 /* A run that ended has no mark, and its name still lines up with the others. */

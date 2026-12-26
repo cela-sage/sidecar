@@ -20,9 +20,9 @@ export const $runs = defineStore(() => {
   };
 
   const tabOf = (project: string, config: string): DockTab | undefined =>
-    dock.tabs.find((one) => one.kind === "run" && one.project === project && one.config === config);
+    dock.held.find((one) => one.kind === "run" && one.project === project && one.config === config);
 
-  // A refusal comes back as its sentence, which the strip shows beside the run that was pressed.
+  // A refusal comes back as its sentence, which the dock shows beside the run that was pressed.
   const start = (project: string, config: RunConfig): Promise<string | undefined> => {
     saved.project.run = { ...saved.project.run, [project]: config.id };
     return failureOf(

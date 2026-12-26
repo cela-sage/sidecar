@@ -129,15 +129,6 @@ body {
   }
 }
 
-/* A word on the window's bottom edge, as wide and as quiet as the tabs beside it. */
-@utility strip-button {
-  @apply inline-flex h-7 flex-none items-center gap-1.75 rounded-lg px-2.5 ink-text-meta text-ink-secondary transition-colors duration-instant ease-out;
-
-  &:hover {
-    @apply bg-ink/5 text-ink;
-  }
-}
-
 /* What stands under the prompt and opens a list or a page. */
 @utility prompt-pick {
   @apply flex h-7 min-w-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-2 ink-text-small text-ink-secondary transition-colors duration-quick ease-out;

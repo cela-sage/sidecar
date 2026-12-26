@@ -24,7 +24,7 @@ Comment, and holding C comments in either.
 
 ## The workspace
 
-Every screen is one window with two parts, the sidebar and one panel beside it. The sidebar and the plan's limits lie on the window's own ground, the panel is one shade off it and runs to the window's edges, and a line splits what stands side by side in it. The sidebar's top row holds the traffic lights and Settings on ⌘,. Settings are yours and no project's, so they grow out of that button over the whole window and fold back into it on esc. The project's name has the row under it, or shares that one in full screen, where macOS hides the lights, and its press opens a menu of every project with what can change about the one in front. The folded sidebar keeps the project's icon there. Under it sit the search on ⌘⇧F, Chief of Staff with a count of what needs you, whose press opens its chat like anyone's, the project's Board, and then the organization: each domain by name, its lead, its teams as `#` channels and the agents in them. Every row is one height: a face or a `#`, the name, and under it the last thing said there with its time, which Settings can turn off. An unread chat shows a dot at the end of its row and its last words in full ink, and an agent that sleeps closes its eyes. No row carries a role code, a progress count or a second mark. ⌘[ goes back and ⌘] forward. ⌥F12 opens the terminals and runs where you left them, over the strip that lists them along the bottom edge. The sidebar resizes from its edge between 256 and 480px, remembered as `sc:tree`.
+Every screen is one window with two parts, the sidebar and one panel beside it. The sidebar and the plan's limits lie on the window's own ground, the panel is one shade off it and runs to the window's edges, and a line splits what stands side by side in it. The sidebar's top row holds the traffic lights and Settings on ⌘,. Settings are yours and no project's, so they grow out of that button over the whole window and fold back into it on esc. The project's name has the row under it, or shares that one in full screen, where macOS hides the lights, and its press opens a menu of every project with what can change about the one in front. The folded sidebar keeps the project's icon there. Under it sit the search on ⌘⇧F, Chief of Staff with a count of what needs you, whose press opens its chat like anyone's, the project's Board, and then the organization: each domain by name, its lead, its teams as `#` channels and the agents in them. Every row is one height: a face or a `#`, the name, and under it the last thing said there with its time, which Settings can turn off. An unread chat shows a dot at the end of its row and its last words in full ink, and an agent that sleeps closes its eyes. No row carries a role code, a progress count or a second mark. ⌘[ goes back and ⌘] forward. Terminal and Run stand on the bottom edge, and each opens its own panel over it, Terminal also on ⌥F12. The sidebar resizes from its edge between 256 and 480px, remembered as `sc:tree`.
 
 The window opens on what was in front when it last closed, kept in the browser as `sc:place`, and on Chief of Staff's chat when that is gone or there was nothing.
 
@@ -36,7 +36,7 @@ What an agent made opens beside the chat, from the button in the chat's head or 
 
 The window reads its own width, down to 760 by 560: under 820px, or under 1700px with a page open beside the chat, the sidebar keeps only the faces and opens over the chat while the pointer or the keyboard is in it, so the page takes its room from the sidebar and the chat keeps its own.
 
-A strip along the bottom edge of the window lists the terminals and runs of the project in front, described under The terminal dock, and shows at its end how much of your plan's 5-hour limit and weekly limit is used, read from `GET /api/usage/stream`, on every screen. Hovering one says when it resets, and for the 5-hour limit when it runs out at this pace if that comes first, for the weekly one Fable's share, which may use at most half of the weekly allowance. Settings shows the weekly one too. The limits are the account's, so the server keeps one reading, the newest: a conversation gives it when an answer moved its limits, and once a reading is 5 minutes old the server has Claude Code ask the account again, without a model, so what another computer or a cloud session used shows without a message sent. It does so only while the window is on screen, which holds that stream open and is told each new reading there. A limit that has reset since the reading counts from nothing until the next one, and the limits are absent off a subscription, where the engine reports none.
+A strip along the bottom edge of the window holds Terminal and Run, described under The terminal dock, and shows at its end how much of your plan's 5-hour limit and weekly limit is used, read from `GET /api/usage/stream`, on every screen. Hovering one says when it resets, and for the 5-hour limit when it runs out at this pace if that comes first, for the weekly one Fable's share, which may use at most half of the weekly allowance. Settings shows the weekly one too. The limits are the account's, so the server keeps one reading, the newest: a conversation gives it when an answer moved its limits, and once a reading is 5 minutes old the server has Claude Code ask the account again, without a model, so what another computer or a cloud session used shows without a message sent. It does so only while the window is on screen, which holds that stream open and is told each new reading there. A limit that has reset since the reading counts from nothing until the next one, and the limits are absent off a subscription, where the engine reports none.
 
 The tree is built from the conversations agent view lists, which the server reads with
 `claude agents --json --all`, since without `--all` the CLI returns only the running ones, placed by their seats and never by their titles. Each project lists its domains,
@@ -685,19 +685,23 @@ through the same function and prints `woke  <key>` before `delivered`.
 
 ## The terminal dock
 
-Each project has its own terminals and runs, and the strip along the window's bottom edge lists them as tabs in one row,
-whatever screen is in front. A press on a tab opens it in a panel over the strip, a second press hides the panel, and ⌥F12
-does both for the tab you left. The panel belongs to the project in front, so it stays under the board, a ticket and a
-channel as well, and moving to another project shows that project's tabs while the ones you left keep running.
+Each project has its own terminals and runs. The strip along the window's bottom edge holds Terminal and Run, whatever screen
+is in front, and each opens a panel over the strip with its own tabs on top. A press on the one that is open hides the panel, and
+⌥F12 does it for Terminal. The panel belongs to the project in front, so it stays under the board, a ticket and a channel as well,
+and moving to another project shows that project's tabs while the ones you left keep running. Run carries a green dot while one of
+your runs is on, and a red one while a failed run is among its tabs.
 
-With no shell open the strip offers Terminal, and with the picked run configuration not running it offers that one by name.
-The plus after the tabs opens a menu with New terminal (⌘T while the panel is open) and everything the project can run. A
-shell is your login shell in the project's folder. It is Terminal at its prompt, then Terminal 2 and so on, and named after what
-runs in it while something does, with its number where two run the same. Tabs that don't fit wait behind a count at the end of
-the row, "4 more", which lists them and carries a red dot while a failed run is among them, and the tab you open scrolls into
-view. A tab shows what ends it while you hover it and while it is selected: × closes a shell, a run that ended or a conversation's tab, which detaches like Ctrl+Z and leaves the
-agent running, and Stop ends what still runs. Once the last tab goes the panel hides. Drag a tab to reorder the row, which the
-browser keeps per project as `sc:dock-order`.
+Terminal holds your shells and the conversations you attached. A shell is your login shell in the project's folder. The first
+opens with the panel, and the plus after the tabs, or ⌘T while the panel is open, opens another. It is Terminal at its prompt,
+then Terminal 2 and so on, and named after what runs in it while something does, with its number where two run the same. Run holds
+the project's runs, described under Run configurations, and an agent's own commands once you open them. With nothing run yet it
+lists what the project can run, and later the plus does.
+
+Tabs that don't fit wait behind a count at the end of the row, "4 more", which lists them and carries a red dot while a failed run
+is among them, and the tab you open scrolls into view. A tab shows what ends it while you hover it and while it is selected: ×
+closes a shell, a run that ended or a conversation's tab, which detaches like Ctrl+Z and leaves the agent running, and Stop ends
+what still runs. Once the last tab goes the panel hides. Drag a tab to reorder the row, which the browser keeps per project as
+`sc:dock-order`.
 
 A command that only works in a terminal attaches its conversation in a tab of its own, with the agent's face and name.
 Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, does the same while the panel is open, and with the panel hidden it copies `claude attach <key>`, for a terminal of your own. The server refuses to
@@ -944,15 +948,14 @@ QA's verdict also stops the scripts the agent left running, such as a dev server
 
 ## Run configurations
 
-The strip along the window's bottom edge runs the project's commands without leaving the workspace. The menu behind its plus
+Run, on the window's bottom edge, runs the project's commands without leaving the workspace. Its list
 lists the `package.json` scripts and `Makefile` targets of every repo one level under the project's folder,
 grouped by repo and then by file, followed by the ones written for the project, with a filter at the top once there are more
-than nine, whose Enter runs the first match. The strip belongs to the project in front, so the conversation in front never
+than nine, whose Enter runs the first match. It belongs to the project in front, so the conversation in front never
 reorders it: the first `dev`, else the first entry, is the pick until you choose another. A script runs through the runner its
-lockfile names, pnpm, bun or yarn, else npm, and a target through `make`. The pick, remembered per project as `sc:run-picked`,
-stands in the strip by name while it has no tab, and its press or ⌃R starts it. Its tab has a breathing green dot while it runs
-and a red mark when it failed, and Stop (⌘F2) or, once it ended, Run again. ⌘⇧R restarts it. The command shows in the offer's
-tip and in the menu, which marks the pick with a check. ⌃R steps aside while an artifact is in front, and stays the shell's
+lockfile names, pnpm, bun or yarn, else npm, and a target through `make`. The pick is remembered per project as `sc:run-picked`,
+and ⌃R starts it. Its tab has a breathing green dot while it runs and a red mark when it failed, and Stop (⌘F2) or, once it
+ended, Run again. ⌘⇧R restarts it. The command shows in the list, which marks the pick. ⌃R steps aside while an artifact is in front, and stays the shell's
 history search inside the terminal.
 
 Each run is a tab, one per configuration, running `$SHELL -l -c "<command>"` in the repo's
