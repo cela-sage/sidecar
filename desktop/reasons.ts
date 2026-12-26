@@ -3,7 +3,7 @@ const page = (what: string): string => `A page you opened in Sidecar wants ${wha
 
 /** What macOS says under its question, for each thing it asks the user about in Sidecar's name. */
 export const REASONS: Record<string, string> = {
-  NSAppDataUsageDescription: works("what another app keeps"),
+  NSAppDataUsageDescription: works("another app's data"),
   NSAppleEventsUsageDescription: works("this app for you"),
   NSAppleMusicUsageDescription: works("your music library"),
   NSAudioCaptureUsageDescription: page("to record what your Mac plays"),

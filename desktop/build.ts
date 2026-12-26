@@ -43,7 +43,7 @@ const setPlist = ({ xml, key, value }: PlistSetOptions): string => {
   const re = new RegExp(`(<key>${key}</key>\\s*<string>)[^<]*(</string>)`);
   return re.test(xml)
     ? xml.replace(re, `$1${value}$2`)
-    : xml.replace("</dict>", `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
+    : xml.replace(/<\/dict>(?=\s*<\/plist>)/, `\t<key>${key}</key>\n\t<string>${value}</string>\n</dict>`);
 };
 
 const PLUGIN_DIRS = [".claude-plugin", "agents", "bin", "cli", "hooks", "lib", "rules", "server", "shared", "types"];
