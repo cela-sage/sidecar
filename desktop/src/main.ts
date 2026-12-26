@@ -11,7 +11,7 @@ import { AppLog } from "./log.ts";
 import { Notices } from "./notices.ts";
 import { Popups, type Rect } from "./popup.ts";
 import { Quitting } from "./quit.ts";
-import { OwnServer } from "./server.ts";
+import { OwnServer } from "./server/own.ts";
 import { Updates } from "./update.ts";
 import { WebPages } from "./web.ts";
 import { SidecarWindow } from "./window.ts";
