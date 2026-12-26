@@ -41,7 +41,7 @@ const drop = (event: DragEvent): void => {
 </script>
 
 <template>
-  <Popover :anchor="under" placement="bottom" width="w-80">
+  <Popover :anchor="under" placement="bottom" :width="80">
     <template #trigger>
       <Tooltip :label="tip">
         <button

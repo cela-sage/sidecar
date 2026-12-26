@@ -16,7 +16,7 @@ const pick = (one: SavePlace): void => {
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" align="start" placement="top" width="w-74">
+  <Popover v-model:open="isOpen" align="start" placement="top" :width="74">
     <template #trigger>
       <Tooltip label="Where it is saved">
         <Chip :aria-expanded="isOpen" aria-haspopup="menu" caret :value="SessionRules.places[place].name" />

@@ -14,7 +14,7 @@ const opening = (isOpen: boolean): void => {
   <Tooltip v-if="dock.tool === 'terminal'" kbd="⌘T" label="New terminal">
     <IconButton :disabled="isOpening" icon="plus" label="New terminal" size="sm" @click="open" />
   </Tooltip>
-  <Popover v-else-if="dock.front.project" align="start" placement="bottom" width="w-88">
+  <Popover v-else-if="dock.front.project" align="start" placement="bottom" :width="88">
     <template #trigger="{ open: isOpen }">
       <Tooltip label="Run something else">
         <IconButton

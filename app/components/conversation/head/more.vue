@@ -39,7 +39,7 @@ const rename = (title: string): void => {
 </script>
 
 <template>
-  <Popover ref="popover" v-model:open="isOpen" align="end" placement="bottom" width="w-80">
+  <Popover ref="popover" v-model:open="isOpen" align="end" placement="bottom" :width="80">
     <template #trigger>
       <Tooltip :label="LABEL">
         <IconButton icon="more" :label="LABEL" />

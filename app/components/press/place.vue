@@ -43,7 +43,7 @@ watch(isOpen, () => (query.value = ""));
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" align="start" :label="find" placement="bottom" width="w-72">
+  <Popover v-model:open="isOpen" align="start" :label="find" placement="bottom" :width="72">
     <template #trigger><slot /></template>
     <MenuList :label="find" :rows="9">
       <MenuHead>

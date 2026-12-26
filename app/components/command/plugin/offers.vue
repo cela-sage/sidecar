@@ -34,7 +34,7 @@ const installsOf = ({ installs: count }: PluginOffer): string | undefined =>
   >
     <template #end>
       <span v-if="working === offer.id" class="working" role="status">{{ workingWord }}</span>
-      <Popover v-else align="end" placement="bottom" width="w-74">
+      <Popover v-else align="end" placement="bottom" :width="74">
         <template #trigger="{ open: isPicking }">
           <Button :aria-expanded="isPicking" aria-haspopup="menu" size="sm">Install</Button>
         </template>

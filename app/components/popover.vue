@@ -14,7 +14,7 @@ const {
   label,
   offset = 8,
   placement = "right",
-  width = "w-64",
+  width = 64,
 } = defineProps<{
   align?: Align;
   anchor?: HTMLElement;
@@ -27,7 +27,7 @@ const {
   label?: string;
   offset?: number;
   placement?: Side;
-  width?: string;
+  width?: number | "auto" | "full";
 }>();
 
 const isOpen = defineModel<boolean>("open", { default: false });
@@ -69,7 +69,7 @@ defineExpose({ close, open, toggle });
       <slot :open="isOpen" name="trigger" />
     </template>
     <template #default="{ close: shut }">
-      <div :class="width" class="card">
+      <div class="card" :data-width="width" :style="{ '--units': width }">
         <slot :close="shut" />
       </div>
     </template>
@@ -78,6 +78,14 @@ defineExpose({ close, open, toggle });
 
 <style scoped>
 .card {
-  @apply flex min-h-0 min-w-full flex-col;
+  @apply flex min-h-0 w-[calc(var(--spacing)*var(--units))] max-w-[calc(100vw-16px)] min-w-full flex-col;
+}
+
+.card[data-width="auto"] {
+  @apply w-auto;
+}
+
+.card[data-width="full"] {
+  @apply w-full;
 }
 </style>

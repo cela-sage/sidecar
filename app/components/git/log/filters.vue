@@ -42,7 +42,7 @@ defineExpose({ focus: () => field.value?.focus() });
       @open="branches.load()"
     />
     <GitLogFilter v-model="log.author" any="Anyone" name="Author" :options="authors" />
-    <GitLogFilter v-slot="{ close }" v-model="log.path" name="Path" width="w-72">
+    <GitLogFilter v-slot="{ close }" v-model="log.path" name="Path" :width="72">
       <input
         v-model="path"
         class="path-field"

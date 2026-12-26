@@ -79,7 +79,7 @@ const menuFor = (event: MouseEvent): void => {
 </script>
 
 <template>
-  <Popover v-if="isFile" v-model:open="isPeeking" align="start" hover placement="top" width="w-80">
+  <Popover v-if="isFile" v-model:open="isPeeking" align="start" hover placement="top" :width="80">
     <template #trigger>
       <Tag kind="file" @click="open" @contextmenu.prevent="menuFor">{{ name }}</Tag>
     </template>

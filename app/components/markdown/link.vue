@@ -70,7 +70,7 @@ const openHere = (): void => {
 </script>
 
 <template>
-  <Popover align="start" hover inline :open="isShown" placement="top" width="w-85" @update:open="ask">
+  <Popover align="start" hover inline :open="isShown" placement="top" :width="85" @update:open="ask">
     <template #trigger>
       <a ref="anchor" :href="href" rel="noopener noreferrer" target="_blank" @click="onClick"><slot /></a>
     </template>

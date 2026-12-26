@@ -72,7 +72,7 @@ watch(isOpen, () => {
 </script>
 
 <template>
-  <Popover v-model:open="isOpen" align="end" :from="from" label="Emoji picker" placement="top" width="w-82">
+  <Popover v-model:open="isOpen" align="end" :from="from" label="Emoji picker" placement="top" :width="82">
     <div class="picker">
       <div class="search">
         <label class="field">

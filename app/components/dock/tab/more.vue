@@ -17,7 +17,7 @@ const pick = (tab: DockTab, close: () => void): void => {
 </script>
 
 <template>
-  <Popover align="start" class="more" placement="bottom" width="w-64">
+  <Popover align="start" class="more" placement="bottom" :width="64">
     <template #trigger="{ open }">
       <button class="count plain-button focusable" type="button" aria-haspopup="menu" :aria-expanded="open">
         <RunStatusMark v-if="hasFailed" dot status="failed" />

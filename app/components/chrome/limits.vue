@@ -6,7 +6,7 @@ const plan = usePlan();
 
 <template>
   <div v-if="plan.lines.length" class="limits" data-region="limits">
-    <Popover align="start" label="Your Claude plan" placement="top" width="w-72">
+    <Popover align="start" label="Your Claude plan" placement="top" :width="72">
       <template #trigger="{ open }">
         <button
           aria-haspopup="menu"

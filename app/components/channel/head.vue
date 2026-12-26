@@ -50,7 +50,7 @@ const act = (close: () => void, run: () => void): void => {
   <header class="head window-head">
     <span class="hash" aria-hidden="true">#</span>
     <h1 class="name">{{ isJobs ? HelperSays.ROOM : name }}</h1>
-    <Popover v-if="faces.length && !isJobs" align="end" placement="bottom" width="w-64">
+    <Popover v-if="faces.length && !isJobs" align="end" placement="bottom" :width="64">
       <template #trigger>
         <Tooltip label="Who is here">
           <button class="pile plain-button focusable" aria-label="Who is here" type="button">
@@ -81,7 +81,7 @@ const act = (close: () => void, run: () => void): void => {
           @click="isMade ? channel.back() : channel.show({ kind: 'made' })"
         />
       </Tooltip>
-      <Popover v-if="!isJobs" align="end" placement="bottom" width="w-56">
+      <Popover v-if="!isJobs" align="end" placement="bottom" :width="56">
         <template #trigger>
           <Tooltip label="More"><IconButton icon="more" label="More" /></Tooltip>
         </template>
