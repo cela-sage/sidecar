@@ -41,7 +41,7 @@ const recapOf = ({ said = [], known, jobs = {} }: Moment): string => {
 
 /** What a session start tells the agent, one text per hook, in the order Sidecar's own hooks land. */
 const startOf = (moment: Moment): string[] => [
-  readFileSync(join(Sidecar.root(), "rules", "sidecar.md"), "utf8"),
+  ...["sidecar.md", "roles.md"].map((name) => readFileSync(join(Sidecar.root(), "rules", name), "utf8")),
   layerOf(moment),
   recapOf(moment),
 ];

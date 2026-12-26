@@ -24,18 +24,16 @@ import { Roles } from "./role.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 
-type Tier = "sonnet" | "opus" | "sl" | "al";
+type Tier = "sonnet" | "opus" | "al";
 
 const TIERS: Record<Tier, { role: LeadRole; isRaised?: boolean }> = {
   sonnet: { role: "IC" },
   opus: { role: "IC", isRaised: true },
-  sl: { role: "SL" },
   al: { role: "AL" },
 };
 
 const SEATS: Record<LeadRole, string> = {
   IC: "an Individual Contributor",
-  SL: "the Solution Lead",
   AL: "the Accountable Lead",
 };
 
@@ -46,7 +44,7 @@ const parse = (text: string): { tier: Tier; prompt: string } => {
   const word = first.toLowerCase();
   const tier = isTier(word) ? word : undefined;
   const prompt = (tier ? rest : text).trim();
-  if (!prompt) throw new Refusal("/spawn needs a prompt: /spawn [opus|sl|al] <prompt>", 2);
+  if (!prompt) throw new Refusal("/spawn needs a prompt: /spawn [opus|al] <prompt>", 2);
   return { tier: tier ?? "sonnet", prompt };
 };
 

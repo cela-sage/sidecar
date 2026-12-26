@@ -37,7 +37,7 @@ const RANK: Record<Mark, number> = {
   offline: 0,
   archived: 0,
 };
-const LEAD_ORDER: Role[] = ["DL", "SL", "AL", "IC"];
+const LEAD_ORDER: Role[] = ["DL", "AL", "IC"];
 const FOR_YOU: Mark[] = ["raised", "needs", "waits"];
 const isTeamSeat = (role?: Role): boolean => role === "IC" || role === "AL";
 
@@ -138,10 +138,8 @@ const looseOf = ({ session, heard, project }: Loose): OrgConversation => {
   };
 };
 
-// A Solution Lead seated on one ticket spawns into it, the way a team seat spawns into its team.
 const conversationOf = ({ session, seat }: Placed, { slug, waiting = false, ...heard }: Placing): OrgConversation => {
   const isLead = isTeamSeat(seat.role);
-  const home = slug ?? (seat.role === "SL" ? seat.ticket : undefined);
   const marks: Record<AgentState, Mark> = {
     working: liveOf(session, heard),
     "needs input": isLead ? "needs" : "waits",
@@ -156,7 +154,7 @@ const conversationOf = ({ session, seat }: Placed, { slug, waiting = false, ...h
     ...filled({ project: seat.project }),
     mark: markOf({ session, heard, marks }),
     presence: session.presence,
-    ...filled({ slug: home, agent: session.agent }),
+    ...filled({ slug, agent: session.agent }),
     ...(isLead && session.agents?.length ? { agents: agentsOf(session) } : {}),
     ...filled({ doing, latest: session.latest }),
   };

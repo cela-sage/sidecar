@@ -59,7 +59,18 @@ const demandTodo = ({ file, caller, testing }: TodoAsked): void => {
       `${file.slug} opens on no visual, and an agent moves a ticket to todo only once it has one: a mermaid, svg or html fence, an image, or a link to its page of the product's design`,
       2,
     );
-  if (!testing) throw new Refusal("todo needs who tests it: --testing qa,you,pr in any mix, or --testing none", 2);
+  if (!testing)
+    throw new Refusal(
+      "todo needs who tests it: --testing none where its team checks it, or qa,you,pr in any mix where a test can still change the result",
+      2,
+    );
+};
+
+// Whether a team's work gets tested is a decision, so the team that built it asks its Domain Lead instead of adding a tester itself.
+const demandTesters = ({ file, caller }: Omit<TodoAsked, "testing">): void => {
+  if (!Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is no ticket, so nobody tests it`, 2);
+  if (caller.who !== "YOU" && !isOwnLead(file, caller))
+    throw new Refusal(`only ${SidecarConfig.user()} or the ticket's own Domain Lead picks who tests it`, 2);
 };
 
 const teamOf = (file: TaskFile, given: string): TaskFile => {
@@ -95,4 +106,4 @@ const set = ({ given, caller, set: asked }: TicketInput): TaskFile => {
   return next;
 };
 
-export const Tickets = { demandTodo, set };
+export const Tickets = { demandTesters, demandTodo, set };

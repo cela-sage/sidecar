@@ -2,13 +2,16 @@ import type { ReviewVerdict } from "../../types/workstream/history.ts";
 import {
   type ArtifactTask,
   Priority,
+  type Settler,
   type TaskState,
   type Tester,
   type TicketLabel,
+  type Who,
 } from "../../types/workstream/state.ts";
 
 const DESCRIPTION_MAX = 140;
 const SLUG_WORDS = 5;
+const SETTLER_NAME: Record<Settler, string> = { DL: "the Domain Lead", PL: "the Project Lead" };
 const TESTER_NAME: Record<Tester, string> = { qa: "QA", you: "you", pr: "the PR" };
 
 const isArchived = (state: TaskState): boolean => state === "archived";
@@ -54,6 +57,8 @@ const handoffOf = (slug: string): string => `${slug}-handoff`;
 
 const qaOf = (slug: string): string => `${slug}-qa`;
 
+const settlerOf = (who?: Who): Settler => (who === "PL" ? "PL" : "DL");
+
 const judged = (
   { review, testing = [] }: Pick<ArtifactTask, "review" | "testing">,
   verdict: ReviewVerdict,
@@ -67,6 +72,7 @@ const judged = (
 export const Workstreams = {
   awaitsYou,
   DESCRIPTION_MAX,
+  SETTLER_NAME,
   TESTER_NAME,
   closes,
   handoffOf,
@@ -83,5 +89,6 @@ export const Workstreams = {
   neverCloses,
   qaOf,
   rankOf,
+  settlerOf,
   slugOf,
 };

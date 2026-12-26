@@ -58,7 +58,7 @@ const HEADS = [
   "dome",
 ] as const satisfies readonly LookHead[];
 
-const LEADS: readonly Role[] = ["DL", "SL", "AL"];
+const LEADS: readonly Role[] = ["DL", "AL"];
 
 const isLead = (role?: Role): boolean => !!role && LEADS.includes(role);
 

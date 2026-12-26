@@ -60,7 +60,6 @@ const POOLS: Record<Role, string[][]> = {
   PL: [short, plain, reserve],
   OA: [plain, short, reserve],
   DL: [MEMORABLE, short, plain, reserve],
-  SL: [short, plain, reserve],
   AL: [short, plain, reserve],
   IC: [plain, short, reserve],
 };

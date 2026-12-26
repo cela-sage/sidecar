@@ -52,7 +52,11 @@ const asksOf = ({ path, slug, title }: TaskFile): BriefWaiting[] =>
       ...filled({ by: ask.from }),
       text: clipped(String(body)),
       options: ask.options,
-      ...(ask.verdict ? { verdict: clipped(ask.verdict.text) } : {}),
+      ...(ask.verdict
+        ? {
+            verdict: `${Workstreams.SETTLER_NAME[Workstreams.settlerOf(ask.verdict.who)]} says ${clipped(ask.verdict.text)}`,
+          }
+        : {}),
     }));
 
 // The closing paragraph is where a lead writes what is left, so a sentence naming the user anywhere else is a requirement, not a wait.

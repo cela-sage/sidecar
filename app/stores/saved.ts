@@ -67,7 +67,7 @@ export const $saved = defineStore(() => {
     run: kept<By<string>>("sc:run-picked", {}),
   });
 
-  const ticket = reactive({ testers: kept<Tester[]>("sc:testers", ["qa", "you"]) });
+  const ticket = reactive({ testers: kept<Tester[]>("sc:tested-by", ["you"]) });
   const version = reactive({ seen: kept<By<number>>("sc:history-seen", {}) });
   const workstream = reactive({ hasRail: kept("sc:task-rail", true) });
 

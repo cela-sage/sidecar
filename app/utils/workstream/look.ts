@@ -1,7 +1,7 @@
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { HistoryEntry } from "~~/shared/types/workstream/history";
 import type { LiveSession } from "~~/shared/types/conversation/status";
-import type { ArtifactTask, AskDecision, TaskState } from "~~/shared/types/workstream/state";
+import type { ArtifactTask, AskDecision, TaskState, Who } from "~~/shared/types/workstream/state";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { capital, deslug } from "../text/label.ts";
@@ -114,9 +114,12 @@ const saidOf = (catalogue: ArtifactMeta[], slug: string): string => {
   return domain ? `${name} in ${domain}` : name;
 };
 
+const settlerName = (who?: Who): string =>
+  who === "YOU" ? "you" : Workstreams.SETTLER_NAME[Workstreams.settlerOf(who)];
+
 const settledLabel = ({ settledBy, recordedBy }: TaskStory): string => {
   if (recordedBy) return `Blocked, settled by ${recordedBy}, on your word`;
-  return settledBy === "YOU" ? "Blocked, settled by you" : "Blocked, settled by the Domain Lead";
+  return `Blocked, settled by ${settlerName(settledBy)}`;
 };
 
 const stepsOf = (state: TaskState, story: TaskStory = {}): TaskStep[] => {
@@ -210,7 +213,7 @@ const railOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSessio
 /** Whose word settled an escalation. */
 const settledBy = ({ recordedBy, who }: AskDecision): string => {
   if (recordedBy) return `Settled by ${recordedBy}, on your word`;
-  return who === "YOU" ? "Settled by you" : "Settled by the Domain Lead";
+  return `Settled by ${settlerName(who)}`;
 };
 
 export const Tasks = {

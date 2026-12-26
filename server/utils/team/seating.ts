@@ -41,15 +41,13 @@ const unsit = (key: string): boolean =>
     .map((held) => Documents.drop(KIND, held))
     .some(Boolean);
 
-const isLead = (role?: Role): boolean => role === "DL" || role === "SL";
-
 const placeOf = ({ slug, task }: TaskFile, role?: Role): SeatPlace => {
   const team = Workstreams.isTeam(task) ? slug : task.team;
   const at: SeatPlace = {
     ...filled({ project: task.project }),
     ...(Workstreams.isTicket(task) ? { ticket: slug } : {}),
   };
-  if (team && !isLead(role)) return { ...at, team };
+  if (team && role !== "DL") return { ...at, team };
   return task.domain ? { ...at, domain: task.domain } : at;
 };
 

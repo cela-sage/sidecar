@@ -41,10 +41,9 @@ interface StrayInput {
   room?: DomainRoom;
 }
 
-const ORDER: Role[] = ["DL", "AL", "SL", "IC", "PL", "OA"];
-const DOMAIN_SEATS: Role[] = ["DL", "SL", "AL"];
-const DOMAIN_LEADS: Role[] = ["DL", "SL"];
-const WORKSTREAM_SEATS: Role[] = ["SL", "AL", "IC"];
+const ORDER: Role[] = ["DL", "AL", "IC", "PL", "OA"];
+const DOMAIN_SEATS: Role[] = ["DL", "AL"];
+const WORKSTREAM_SEATS: Role[] = ["AL", "IC"];
 
 const rank = (role: Role): number => ORDER.indexOf(role);
 
@@ -67,7 +66,7 @@ const joinsDomain = ({ seat, project, room }: MembersRoomOptions): boolean =>
 
 // A domain's leads answer for all of it, so the org alone seats them in each of its channels, with no invite.
 const leadsRoom = ({ seat, project, room }: MembersRoomOptions): boolean =>
-  holds(seat, DOMAIN_LEADS) && isHome({ seat, project, room });
+  seat.role === "DL" && isHome({ seat, project, room });
 
 const joinsWorkstream = (seat: Seat, { slug, project, isTeam, room }: DeriveInput): boolean => {
   if (holds(seat, WORKSTREAM_SEATS) && Seated.worksOn(seat, slug)) return true;

@@ -23,9 +23,11 @@ const recorder = computed(() => decision.value?.recordedBy);
 const isTheUsers = computed(() => byYou.value || !!recorder.value);
 const what = computed(() => (ask.value?.kind === "hire" ? "Hire" : "Escalation"));
 const pick = computed(() => ask.value?.verdict?.pick);
+const judgedBy = computed(() => Workstreams.settlerOf(ask.value?.verdict?.who));
+const settledBy = computed(() => Workstreams.settlerOf(decision.value?.who));
 const options = computed(() =>
   (ask.value?.options ?? []).map((label, at) =>
-    pick.value === at + 1 ? { label, reason: "Domain Lead's pick" } : { label },
+    pick.value === at + 1 ? { label, reason: `${ROLE_NAME[judgedBy.value]}'s pick` } : { label },
   ),
 );
 
@@ -41,7 +43,7 @@ const speaker = ({ title, nobody }: Speaking): { badge: string; name: string } =
 };
 
 const asker = computed(() => speaker({ title: ask.value?.from, nobody: "The Individual Contributor" }));
-const judge = computed(() => speaker({ title: ask.value?.verdict?.from, nobody: "The Domain Lead" }));
+const judge = computed(() => speaker({ title: ask.value?.verdict?.from, nobody: `The ${ROLE_NAME[judgedBy.value]}` }));
 const asked = computed(() =>
   isAsking.value ? `Needs input · ${When.age(thread.at, now.value)}` : `Asked at ${When.clock(thread.at)}`,
 );
@@ -107,11 +109,11 @@ const sendWords = (): void => {
       />
 
       <div v-if="ask.verdict" class="say">
-        <span class="badge">DL</span>
+        <span class="badge">{{ judgedBy }}</span>
         <div class="lines">
           <span class="by">
             <span class="title">{{ judge.name }}</span>
-            <span class="state ink-text-caption">{{ decision && !isTheUsers ? "Settled it" : "Judged it yours" }}</span>
+            <span class="state ink-text-caption">{{ decision && !isTheUsers ? "Settled it" : "Recommends" }}</span>
           </span>
           <span class="text">{{ ask.verdict.text }}</span>
         </div>
@@ -136,12 +138,18 @@ const sendWords = (): void => {
       <template v-else-if="decision">
         <div class="say">
           <span class="badge" data-you="true">
-            {{ recorder ? speaker({ title: decision.from, nobody: "" }).badge : byYou ? "YOU" : "DL" }}
+            {{ recorder ? speaker({ title: decision.from, nobody: "" }).badge : byYou ? "YOU" : settledBy }}
           </span>
           <div class="lines">
             <span class="by">
               <span class="title">
-                {{ recorder ? `${recorder}, on your word` : byYou ? "You decided" : "The Domain Lead settled it" }}
+                {{
+                  recorder
+                    ? `${recorder}, on your word`
+                    : byYou
+                      ? "You decided"
+                      : `The ${ROLE_NAME[settledBy]} settled it`
+                }}
               </span>
               <span class="state ink-text-caption">{{ When.clock(decision.at) }} · {{ later }} later</span>
             </span>

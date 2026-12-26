@@ -37,7 +37,7 @@ A gap that shows the background is a hole: a path with fill-rule="evenodd", or a
 - No part and no gap is thinner than 2, and a detail is not thinner than 1.4. One kind of detail, only where it tells the plant from another. Two to eight elements in all.
 - Nothing reads as a mouth or as a second pair of eyes: no short line in the middle under the eyes, no two holes or two round details side by side.
 - Seen by someone in a hurry it must not look like something rude or silly: nothing long between two round things, and no eggplant, banana or peach.
-- No letters, no numbers, no logos, no real people. One or two bare leaves on a head, a flag and a light bulb belong to other agents, so leaves come in threes or more.
+- No letters, no numbers, no logos, no real people. One or two bare leaves on a head and a flag belong to other agents, so leaves come in threes or more.
 - When you are asked for several, they are different plants with different outlines, not one plant drawn again.
 - object="…" is the plant in one or two words, 13 letters at most, without an article.
 

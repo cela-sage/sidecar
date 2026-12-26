@@ -3,8 +3,6 @@ import { Button, ErrorLine, Icon, Tooltip } from "@cela/design";
 import type { OpenWork } from "~~/shared/types/channel";
 import type { PostItem } from "~/utils/channel/post";
 
-const GOES = ["IC", "SL"];
-
 const { item } = defineProps<{ item: PostItem }>();
 
 const channel = $channel();
@@ -30,7 +28,7 @@ const canPress = computed(
     item.isLastReport &&
     isOnline.value &&
     item.speaker.kind !== "you" &&
-    GOES.includes(item.speaker.role ?? "") &&
+    item.speaker.role === "IC" &&
     !isGoing.value &&
     !isHeld.value &&
     !!channel.room &&

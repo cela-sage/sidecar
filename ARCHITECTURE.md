@@ -75,7 +75,7 @@ A path reads kind, domain, thing, so one domain has the same word in every kind 
 - `shared/types` holds every wire type, where `shared/types/events.ts` names every event, and `shared/utils` the logic both the server and the app run.
 - `lib` is what the server, the CLI, the mod and the shell import, with no Nuxt in it.
 - `hooks` is the mod, `cli` the CLI and `desktop` the shell.
-- `agents/` holds the role files and `rules/sidecar.md` what every session is told.
+- `agents/` holds the role files, `rules/sidecar.md` what every session is told, and `rules/roles.md` who does what, which every agent with a role is told and people read too.
 - `tools/` holds the scripts behind `package.json` and `.github/workflows`, and `native/owner-check.swift` is the Touch ID helper the build compiles.
 
 ## Names

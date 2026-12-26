@@ -55,10 +55,11 @@ const AGENTS: Record<Role, string> = {
   PL: "project-lead",
   OA: "one-off-assistant",
   DL: "domain-lead",
-  SL: "solution-lead",
   AL: "accountable-lead",
   IC: "individual-contributor",
 };
+
+const PLUGIN = "sidecar:";
 
 const agentOf = (role: Role): string => SidecarConfig.read().agents?.[role] || AGENTS[role];
 
@@ -72,7 +73,7 @@ const fileOf = (role: Role): string | undefined => pathOf(agentOf(role));
 
 // A plugin's agent answers to its namespaced name when the user keeps no copy of it.
 const flagOf = (agent: string): string =>
-  existsSync(join(configRoot(), "agents", `${agent}.md`)) ? agent : `sidecar:${agent}`;
+  existsSync(join(configRoot(), "agents", `${agent}.md`)) ? agent : `${PLUGIN}${agent}`;
 
 // A seat names the agent it started as, and one that was given a role later, such as by a drop, runs its role's.
 const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => {
@@ -83,6 +84,9 @@ const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => 
 };
 
 const bareOf = (agent: string): string => agent.replace(/^[^:]+:/, "");
+
+// Claude Code refuses to start an agent of Sidecar's that has no file anymore.
+const isGone = (flag: string): boolean => flag.startsWith(PLUGIN) && !pathOf(bareOf(flag));
 
 const seatOf = (agent: string): Role | undefined => Role.find((seat) => agentOf(seat) === bareOf(agent));
 
@@ -184,4 +188,4 @@ const started = async (): Promise<void> => {
 
 const relaunch = (given: Relaunch): Promise<Launched> => background(given);
 
-export const Roles = { agentFor, agentOf, bareOf, fileOf, flagOf, launch, leadOf, relaunch, seatOf, started };
+export const Roles = { agentFor, agentOf, bareOf, fileOf, flagOf, isGone, launch, leadOf, relaunch, seatOf, started };

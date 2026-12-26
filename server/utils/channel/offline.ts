@@ -39,7 +39,6 @@ const CAP_MS = 120_000;
 const STARTS_MS = 30_000;
 const POLL_MS = 250;
 const WATCH_MS = 3000;
-const GOES = ["IC", "SL"];
 
 const holds = new Map<string, ConfirmInput>();
 const kept = new Map<string, string>();
@@ -203,11 +202,8 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   const name = nameOf(key);
   const role = target?.seat?.role;
   if (!target || !folded.joined.has(key)) throw new Refusal(`${name} is not a member of #${file.slug}`, 2);
-  if (!role || !GOES.includes(role))
-    throw new Refusal(
-      `${name} stays awake, because only an Individual Contributor or a Solution Lead goes to sleep this way`,
-      2,
-    );
+  if (role !== "IC")
+    throw new Refusal(`${name} stays awake, because only an Individual Contributor goes to sleep this way`, 2);
   const lead = sessions.find((one) => one.key === author.by);
   const project = lead?.seat?.project;
   const mayConfirm =

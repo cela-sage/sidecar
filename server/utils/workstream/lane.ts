@@ -58,6 +58,8 @@ const reached = ({ was, asked, caller }: LaneReachedOptions): TaskState => {
 const state = async ({ given, caller, state: asked, reason, on, testing }: StateInput): Promise<TaskFile> => {
   const opened = TaskFiles.open(given);
   if (asked === "todo") Tickets.demandTodo({ file: opened, caller, ...filled({ testing }) });
+  const tested = testing && ["review", "todo"].includes(asked) ? { testing } : {};
+  if (asked === "review" && testing) Tickets.demandTesters({ file: opened, caller });
   if (Workstreams.isDomain(opened.task) && Workstreams.closes(asked))
     throw new Refusal(`${opened.slug} is a domain, so it never closes`, 2);
   if (Workstreams.isPermanent(opened.task) && Workstreams.closes(asked))
@@ -76,15 +78,14 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
       2,
     );
   const landed = await Reviews.landing({
-    file: opened,
+    file: { ...opened, task: { ...opened.task, ...tested } },
     state: reached({ was: opened.task.state, asked, caller }),
     caller,
   });
   const file = TaskFiles.open(given);
   const was = file.task.state;
   const now = landed.state;
-  if (was === now && !reason) return file;
-  const tested = now === "todo" && testing ? { testing } : {};
+  if (was === now && !reason && !tested.testing) return file;
   const task = {
     ...file.task,
     state: now,

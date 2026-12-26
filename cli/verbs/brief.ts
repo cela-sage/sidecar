@@ -24,7 +24,7 @@ const personText = ({ seat, name, key, presence }: BriefPerson): string => `${se
 const WAITING: { [K in BriefWaiting["kind"]]: (one: Extract<BriefWaiting, { kind: K }>) => string } = {
   raise: ({ slug, post, by, text }) => `raise #${slug} ${post} by ${by}: ${text}`,
   escalation: ({ slug, n, by, text, options, verdict }) =>
-    `escalation #${slug} ${n}${by ? ` by ${by}` : ""}: ${text}${options.length ? ` (options: ${options.join(" | ")})` : ""}${verdict ? ` · Domain Lead's verdict: ${verdict}` : ""}`,
+    `escalation #${slug} ${n}${by ? ` by ${by}` : ""}: ${text}${options.length ? ` (options: ${options.join(" | ")})` : ""}${verdict ? ` · ${verdict}` : ""}`,
   hire: ({ slug, n, by, text }) => `hire #${slug} ${n}${by ? ` by ${by}` : ""}: ${text}`,
   finished: ({ slug, title }) => `finished, waits on your mark: #${slug} ${title}`,
   note: ({ slug, text }) => `note #${slug}: ${text}`,

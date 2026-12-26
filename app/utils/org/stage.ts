@@ -17,7 +17,7 @@ const FACES = 4;
 const FACE_PX = 18;
 const FACE_ROOM_PX = 21;
 const INSET_PX = 10;
-const SEATS = ["DL", "SL", "AL", "IC"];
+const SEATS = ["DL", "AL", "IC"];
 const VARS = ["--carry-by", "--carry-h", "--carry-top", "--carry-y", "--tuck-room", "--tuck-x"];
 
 const px = (size: number): string => `${size}px`;

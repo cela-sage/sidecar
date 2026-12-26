@@ -1,3 +1,4 @@
+import { compact, uniq } from "es-toolkit";
 import type { ComputedRef } from "vue";
 import { agentOf } from "~/components/channel/face.vue";
 import { hasLanded, talkOf, type Talk } from "~/composables/conversation";
@@ -79,17 +80,30 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const cardOf = ({ asks }: TicketLine): EscalationCard | undefined =>
     needs.here.cards.find((one): one is EscalationCard => one.kind === "escalation" && one.thread === asks);
 
+  // A lead's word on a question goes under it, so what answers the question stands with the last of them.
+  const isNewest = ({ asks, id }: TicketLine): boolean =>
+    thread.value.lines.findLast((one) => one.asks === asks)?.id === id;
+
+  // The first answer is the bright one, so what the lead would take comes first.
+  const optionsOf = (said: TicketLine): string[] => {
+    const options = (isNewest(said) && cardOf(said)?.options) || [];
+    return uniq(compact([said.pick && options[said.pick - 1], ...options]));
+  };
+
   // The newest words of a draft can offer answers of their own, which stand in for what the ticket can be answered with.
   const labelsOf = (said: TicketLine): string[] => {
-    if (said.asks) return cardOf(said)?.options ?? [];
+    if (said.asks) return optionsOf(said);
     if (said.id !== last.value?.id) return [];
     return isAsking.value ? (said.options ?? []) : presses.value;
   };
 
-  const answersOf = (labels: string[], isLast = false): SaidAnswers | undefined =>
-    labels.length
-      ? { options: labels.map((label) => ({ label })), ...filled({ failure: isLast ? acts.failure : undefined }) }
-      : undefined;
+  const failureOf = (said: TicketLine): string | undefined => {
+    if (said.asks) return needs.failures[cardOf(said)?.id ?? ""];
+    return said.id === last.value?.id ? acts.failure : undefined;
+  };
+
+  const answersOf = (labels: string[], failure?: string): SaidAnswers | undefined =>
+    labels.length ? { options: labels.map((label) => ({ label })), ...filled({ failure }) } : undefined;
 
   // Where nobody has just spoken, whoever has the ticket asks what the presses answer.
   const closing = (): ConversationBlock[] => {
@@ -99,7 +113,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
       ConversationBlocks.bareOf({
         id: `closing:${text}`,
         text,
-        ...filled({ answers: answersOf(presses.value, true) }),
+        ...filled({ answers: answersOf(presses.value, acts.failure) }),
       }),
     ];
   };
@@ -107,7 +121,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const blocks = computed((): ConversationBlock[] => [
     ...thread.value.blocks.map((block) => {
       const said = block.kind === "said" && lines.value.get(block.key);
-      return said ? { ...block, ...filled({ answers: answersOf(labelsOf(said), said.id === last.value?.id) }) } : block;
+      return said ? { ...block, ...filled({ answers: answersOf(labelsOf(said), failureOf(said)) }) } : block;
     }),
     ...closing(),
   ]);

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { upperFirst } from "es-toolkit";
 import * as Events from "../../db/events.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
@@ -192,7 +193,7 @@ const announce = ({ file, question, ask, text }: Decided, { said, thread }: Anno
   Events.publish({ topic: "task.decided", data: { slug: file.slug, thread, text, who: said.who } });
 };
 
-// Bare, --settle settles the verdict already standing, so an Individual Contributor can close one the Domain Lead judged.
+// Bare, --settle settles the verdict already standing, so an Individual Contributor can close one its lead judged.
 const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = false }: JudgeInput): Judged => {
   const held = pendingOn(given, n);
   const { ask } = held.thread;
@@ -201,7 +202,13 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = fals
   if (!text && !standing) throw new Refusal('judge needs the verdict in quotes: judge "<verdict>" --pick <n>', 2);
   const chosen = Ask.pickOf(ask.options, pick ?? standing?.pick);
   const said = saidBy(caller);
-  const judged = standing ?? { ...filled({ from: caller.from }), text, ...filled({ pick: chosen }), at: said.at };
+  const judged = standing ?? {
+    who: Workstreams.settlerOf(caller.who),
+    ...filled({ from: caller.from }),
+    text,
+    ...filled({ pick: chosen }),
+    at: said.at,
+  };
   const thread = { ...held.thread, ask: { ...ask, verdict: judged }, updated: said.at };
   const id = String(thread.id);
   const entry = { ...said, kind: "judge" as const, thread: id, text: judged.text, ...filled({ pick: chosen }) };
@@ -210,7 +217,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = fals
     record(held.opened, entry);
     return { file: held.opened };
   }
-  const lead = saidBy({ who: "DL", ...filled({ from: judged.from }) });
+  const lead = saidBy({ who: Workstreams.settlerOf(judged.who), ...filled({ from: judged.from }) });
   const answer = chosen ? Ask.answerOf(thread, String(chosen)) : { text: judged.text };
   const { file, move: moved, decided } = settle({ ...held, thread }, { answer, said: lead, resolvedBy: "claude" });
   record(file, { ...entry, settled: true, ...filled({ move: moved }) });
@@ -222,7 +229,7 @@ const decide = ({ given, caller, answer: words, thread: n, recordedBy }: DecideI
   if (caller.who === "UNSEATED") throw TaskCaller.seatless("deciding");
   if (caller.who !== "YOU" && !recordedBy)
     throw new Refusal(
-      `only ${SidecarConfig.user()} decides, so this stays open. If they told you their answer, record their words with decide --told "<their words>". A Domain Lead settles what is within its reach with judge --settle`,
+      `only ${SidecarConfig.user()} decides, so this stays open. If they told you their answer, record their words with decide --told "<their words>". A lead settles what is within its reach with judge --settle`,
       2,
     );
   if (!words.trim()) throw new Refusal("decide needs an option's number or your own words", 2);
@@ -255,7 +262,10 @@ const tell = async (
   if (!key) return false;
   const what = ask.kind === "hire" ? "the hire" : "your escalation";
   const { recordedBy, who } = ask.decision ?? {};
-  const settler = who === "DL" ? "The Domain Lead settled it" : "My decision";
+  const isMine = !who || who === "YOU";
+  const settler = isMine
+    ? "My decision"
+    : `${upperFirst(Workstreams.SETTLER_NAME[Workstreams.settlerOf(who)])} settled it`;
   const by = recordedBy ? `${SidecarConfig.userAtStart()}'s decision, as ${recordedBy} recorded their words` : settler;
   const sent = await deliver({ key, text: `On ${what} in ${file.slug}, "${question}". ${by}: ${text}`, ...sender });
   return sent.delivered;

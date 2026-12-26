@@ -50,7 +50,7 @@ The figures are the account's, so the server keeps one reading, the newest. A co
 
 The tree is built from the conversations agent view lists, which the server reads with
 `claude agents --json --all`, since without `--all` the CLI returns only the running ones, placed by their seats and never by their titles. Each project lists its domains,
-each domain its Domain Lead and Solution Lead conversations, the ones whose seat names that domain, and then its teams, each team the Accountable Lead and
+each domain its Domain Lead, the conversation whose seat names that domain, and then its teams, each team the Accountable Lead and
 Individual Contributors seated in it. A seat with a role and no domain or team for it shows nowhere until it is
 placed, and a project with no domains shows only your own conversations. A running conversation takes the
 latest title in its transcript, because agent view keeps the name it started with, often its first prompt, until its
@@ -611,13 +611,13 @@ so a terminal does not list them, and their rows read `sidecar`. A name Claude C
 Code's: its row wins and Sidecar's is dropped. `SlashCommand.menu` builds the list
 and `SlashCommand.sidecarOf` tells a typed command apart, both in `shared/utils/command.ts`.
 
-`/spawn [opus|sl] <prompt>` starts an agent through `POST /api/spawn`, `{ text, slug?, project? }`, in the workstream you
+`/spawn [opus|al] <prompt>` starts an agent through `POST /api/spawn`, `{ text, slug?, project? }`, in the workstream you
 are in, the channel's or the one the conversation in front belongs to. It is an Individual Contributor on its seat's
-model and effort, `opus` gives it the raised seat's and `sl` makes it the Solution Lead on Opus. Its title carries the slug, so it lands under
+model and effort, `opus` gives it the raised seat's and `al` makes it the team's Accountable Lead. Its title carries the slug, so it lands under
 the workstream and joins the channel with a line saying you spawned it. Your prompt is posted in the channel as your
 post, which is its handover, and the agent starts with that prompt wrapped in the workstream's slug, its document and
 its channel. Outside a workstream, from a loose conversation, it starts a plain conversation in that
-conversation's project, or its Project Lead's, and `sl` is refused there. The project's live Domain Lead gets a note that
+conversation's project, or its Project Lead's, and `al` is refused there. The project's live Domain Lead gets a note that
 asks nothing of it.
 
 `/offline @name` and `/online @name` put an agent to sleep or wake it up through `POST /api/sessions/<key>/kill` and
@@ -761,7 +761,7 @@ and closing it leaves the shell running.
 
 ## Putting an agent to sleep
 
-An Individual Contributor or Solution Lead that is done reports it with its `post` tool and `finished`,
+An Individual Contributor that is done reports it with its `post` tool and `finished`,
 which marks that post as its report, and waits. Its Accountable Lead, its Domain Lead, a Project Lead or you read it and confirm with
 `sidecar task <slug> confirm <@name|key>`, or you with `POST /api/tasks/:slug/offline` from the page. The server reads who asks
 from the caller's session, so an agent can't confirm itself or a peer, and a Domain Lead only confirms agents of its own project.
@@ -928,11 +928,11 @@ runs nothing.
 
 ## Context by seat
 
-Where a conversation opens follows its seat (`ProjectHome` in `server/utils/project/home.ts`). A Project Lead, a Domain Lead, a Solution Lead and an Accountable Lead open in Sidecar's own folder for the project, `~/.claude/sidecar/projects/<key>`, which holds its rules. An Individual Contributor opens in the folder its job changes, named with `relay --new --cwd <folder>`, because a repo's hooks, permission rules and MCP servers load only where a conversation starts, so a project with more than one folder refuses a start that names none. A QA agent opens in the folder its ticket was built in, and a little one in the project's first. Chief of Staff and its little ones open in `~/.claude/sidecar/projects` itself, the folder over them all, because Claude Code starts no background conversation in your home folder. Each one also gets every other folder of the project as `--add-dir`, with its `CLAUDE.md`, so a project's folders can be anywhere on the Mac and shared by all its domains and teams.
+Where a conversation opens follows its seat (`ProjectHome` in `server/utils/project/home.ts`). A Project Lead, a Domain Lead and an Accountable Lead open in Sidecar's own folder for the project, `~/.claude/sidecar/projects/<key>`, which holds its rules. An Individual Contributor opens in the folder its job changes, named with `relay --new --cwd <folder>`, because a repo's hooks, permission rules and MCP servers load only where a conversation starts, so a project with more than one folder refuses a start that names none. A QA agent opens in the folder its ticket was built in, and a little one in the project's first. Chief of Staff and its little ones open in `~/.claude/sidecar/projects` itself, the folder over them all, because Claude Code starts no background conversation in your home folder. Each one also gets every other folder of the project as `--add-dir`, with its `CLAUDE.md`, so a project's folders can be anywhere on the Mac and shared by all its domains and teams.
 
 Claude Code starts nobody in a folder that was never accepted in its trust prompt. Sidecar accepts its own `projects` folder, in Claude Code's `.claude.json` under the lock Claude Code itself takes, and never a folder of the user's: an added folder nobody accepted is left out of the start, and the Project Lead's project card names it with what to run. Where `~/.claude` is kept in git, Claude Code asks for that whole repo, so everyone opens in the project's first folder instead.
 
-Every conversation Sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or Solution Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own, and a seat with no role is one of yours, such as a plain `/spawn`. `/spawn`, `relay --new`, a Project Lead, a domain's or a team's lead, a QA agent and a conversation dropped on a workstream each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. The sessions list carries it as `seat`. `sidecar seat` with no place reads any conversation's seat, while a move with a place lands only from a call with no session, which is you, from a Domain Lead when both the seat and the place sit in its own domain, or from a Project Lead when both sit in its own project. No conversation moves itself into another role, a conversation with no seat moves none, and a refusal names who may.
+Every conversation Sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own, and a seat with no role is one of yours, such as a plain `/spawn`. `/spawn`, `relay --new`, a Project Lead, a domain's or a team's lead, a QA agent and a conversation dropped on a workstream each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. The sessions list carries it as `seat`. `sidecar seat` with no place reads any conversation's seat, while a move with a place lands only from a call with no session, which is you, from a Domain Lead when both the seat and the place sit in its own domain, or from a Project Lead when both sit in its own project. No conversation moves itself into another role, a conversation with no seat moves none, and a refusal names who may.
 
 A launch takes its model and effort from its seat's role and team, and a running conversation's line, a raise and an allocation read the same seat:
 
@@ -942,7 +942,6 @@ A launch takes its model and effort from its seat's role and team, and a running
 | Individual Contributor, raised   | 600k | Opus high    |
 | QA agent                         | 500k | Sonnet xhigh |
 | Accountable Lead                 | 400k | Opus medium  |
-| Solution Lead                    | 500k | Opus medium  |
 | Domain Lead                      | 750k | Opus high    |
 | Project Lead                     | 400k | Opus medium  |
 | Sprout, a little one             | 400k | Opus high    |
@@ -1028,7 +1027,7 @@ sidecar task <slug> hire "a tester, to drive the CLI, Sonnet xhigh"
 sidecar task <slug> allocate <key> 400k  # an Individual Contributor's line until it is changed, up to 600k
 sidecar task <team-slug> raise <@name|key>  # a running Individual Contributor moves to the raised seat
 sidecar task <slug> judge "Yours, it sets the budget of every task" --pick 1
-sidecar task <slug> judge "The transcripts settle it" --pick 1 --settle  # within the Domain Lead's reach
+sidecar task <slug> judge "The transcripts settle it" --pick 1 --settle  # within a lead's reach
 sidecar task <slug> decide 1                          # or decide "your own words"; --thread <n> names one
 sidecar task <slug> decide --told "his own words"     # an agent files what you told it, on your word
 sidecar task <slug> done                              # a lead's: a ticket to review at its first tester, else finished; at your own terminal: archived
@@ -1099,7 +1098,7 @@ A pass that fails says in the chat that the assistant stopped and why, and Run i
 again.
 
 Start, over the prompt of a ticket that has a team, marks it refined and moves it to todo, and Tested by in its More menu
-says who tests it: QA, you, and the pull request's approval where the project's row in `config.json` has `"needsPr": true`. An agent's
+says who tests it, you until you add QA there, and the pull request's approval where the project's row in `config.json` has `"needsPr": true`. An agent's
 move to todo, its Domain Lead's included and a bug's too, is refused with what is missing while the description holds
 no visual: a mermaid, svg or html fence, an image, or a link to a page of the design, a `claude.ai` artifact or
 design link. Your own move never is. A free
@@ -1172,7 +1171,7 @@ their last words hold Sign it off and Send it back, where Send it back takes you
 with its testers. Sidecar hands it to its
 team's lead again, keeping its place by priority and by when it first reached Todo, and the brief carries the step
 that sent it back and the note, so no send-back waits on anyone remembering it. Your accept or merge archives the
-ticket, a review that ends on QA leaves it in Done for you to sign off, and with no tester `done` lands in Done. Until you
+ticket, a review that ends on QA leaves it in Done for you to sign off, and with no tester, which is how most tickets go out, `done` lands in Done. The ticket's Domain Lead sends one that is built to a tester after all with `state review --testing qa`, and so do you. Until you
 sign it off, the ticket stands in Needs you with the same two, and Send it back
 there, or `sidecar task <slug> back "<note>"` from you, returns it to Todo with its testers and the note, as from any
 step. An agent's `back` on it is refused, and a signed-off ticket is closed, so a change to it is a new ticket.
@@ -1210,10 +1209,11 @@ to finished, which waits on your mark, and a done typed at your own terminal or 
 mark: the workstream is archived and the history files it as your decision, the way a
 decide does. A lead's done on a workstream you already archived leaves it archived, a lead's escalation leaves it archived, and a
 lead's `state` to anything else is refused, so only you move it back. `state done` is refused with
-the list of states. A judge alone is the Domain Lead's read and waits on you, while
-`judge --settle` settles one within its reach the way a decide does, filed as the Domain Lead's decision under
+the list of states. A question climbs: the Domain Lead judges it first, then the Project Lead, and it reaches you with
+what they would pick. A judge alone is a lead's read and settles nothing, while
+`judge --settle` settles one within the lead's reach the way a decide does, filed as that lead's decision under
 its title, so it stays out of your decisions and a later decide on that thread is refused as settled. `--settle`
-with no verdict settles the verdict already standing, which lets an Individual Contributor close one the Domain Lead judged.
+with no verdict settles the verdict already standing, which lets an Individual Contributor close one its lead judged.
 Waiting needs `--reason`.
 
 Every verb asks the server through `POST /api/cli/lane/*` under the same `session` field, the same 30 s wait and the same
@@ -1228,14 +1228,13 @@ Escalate and hire notify you, the way everything that waits on you does.
 
 Each team and domain has a channel its conversations share, kept in `~/.claude/sidecar/channels/<slug>.jsonl`
 beside the history, one line per post or system line. Nobody types its members in: they are the conversations whose
-title puts them under the slug, the Accountable Lead, Solution Lead and Individual Contributors, plus every Domain Lead
-and Solution Lead of the channel's domain, and
-whoever joined stays a member once offline or retitled, sorted after the ones online, until its conversation is
+title puts them under the slug, the Accountable Lead and Individual Contributors, plus every Domain Lead
+of the channel's domain, and whoever joined stays a member once offline or retitled, sorted after the ones online, until its conversation is
 removed. Every seat sits in exactly one domain, the one its title names or the one that holds the workstream it
 names, and never in none: a workstream takes its domain as `assign` puts it on a project, no agent is spawned or
 dropped onto one without a domain, and the Desk never starts a Domain Lead without one.
-So a domain's channel holds only the Domain Lead, Solution Lead and Accountable Leads seated there, a team or workstream
-in a domain takes only that domain's Domain Leads and Solution Leads beside its own seats, and a member whose title
+So a domain's channel holds only the Domain Lead and Accountable Leads seated there, a team or workstream
+in a domain takes only that domain's Domain Leads beside its own seats, and a member whose title
 stops placing it in the channel's domain gets one leave line and is out, while a guest stays. The domain's leads hold
 no seat of a team, so its seat counts and `sidecar team dismiss` leave them out, and their offline and online lines
 go only to the domain's channel. A removed member leaves the list, and the channel answers it apart as `removed`, with its role, title and
@@ -1260,7 +1259,7 @@ and a Project Lead invite from Sidecar, and the channel's Domain Lead from the C
 
 The first time a conversation shows up online with a title, or its first join line, draws its name at random and once: a short given name no conversation of its project that still exists holds. A Domain Lead's comes from the names of its domain or the memorable ones, a Solution or Accountable Lead's from the short ones and an Individual Contributor's from the plain ones, and among the free names the ones whose face nobody else has come first. Removing a conversation gives its name back, so the next agent of the project can draw it, and a name never carries a number: once every given name is held the project draws from a reserve of more given names, so a name stays one word. The name is a `face` document under the conversation's key, so it holds across reloads and restarts. A Project Lead's name comes with its project, before its conversation does: `lead: { name, color }` on the project in `config.json` (`server/utils/look/project-lead.ts`), another one than the leads of the other projects have. Its color is the main one of the project's official logo, which Opus finds in the folders or knows, and a project with no logo gets one of the twelve no other lead has. Another picture for the project has Opus look again. `sidecar project color <key> <auto | #rrggbb | color>` puts a pick of yours over it, `lead.picked`, which stands whatever the logo becomes, and auto takes the pick off. The project's icon wears the same color, so the two always match, and a project with a picture keeps the picture's own. Its body and round eyes are the same in every project, with two leaves on top. Chief of Staff, who answers while there is no project, has no name of its own.
 
-A face says the job at a glance. Everyone in a domain has the domain's color, one of twelve, and no two domains of a project share one. A Domain Lead is the plant that does what its domain does, a cactus for engineering or an artichoke that keeps its heart behind closed leaves for security, with wide open eyes and at most one small thing on, such as glasses. A Solution Lead has a bulb in its head and an Accountable Lead a flag, and their heads are one of Ink's 24 plain ones, such as a nut, a bell or a star, which no two leads of a project share. An Individual Contributor wears nothing and is told apart by its shape and its eyes, which come from its name. A lead's plain head comes from its name too, and the next free one is kept on its `face` document where another lead has that head already. The color and the plant belong to the domain, in a `look` document under `<project>/<domain>`, so they stay when the lead leaves. The server puts all of it on every conversation it lists and on every channel member as `agent: { name, color, eyes, shape, wear }`.
+A face says the job at a glance. Everyone in a domain has the domain's color, one of twelve, and no two domains of a project share one. A Domain Lead is the plant that does what its domain does, a cactus for engineering or an artichoke that keeps its heart behind closed leaves for security, with wide open eyes and at most one small thing on, such as glasses. An Accountable Lead has a flag, and its head is one of Ink's 24 plain ones, such as a nut, a bell or a star, which no two leads of a project share. An Individual Contributor wears nothing and is told apart by its shape and its eyes, which come from its name. A lead's plain head comes from its name too, and the next free one is kept on its `face` document where another lead has that head already. The color and the plant belong to the domain, in a `look` document under `<project>/<domain>`, so they stay when the lead leaves. The server puts all of it on every conversation it lists and on every channel member as `agent: { name, color, eyes, shape, wear }`.
 
 Twenty-one usual domains, such as Engineering, Finance or Travel, find their lead's plant ready. For any other, Sprout draws once its Domain Lead starts, by the principle that Ink's `FACES.md` holds and `server/utils/look/brief.ts` gives it: Opus draws four different plants as a few SVG shapes, the body among them, each one landing as soon as it is done, then looks at a picture of them, large and at the sidebar's size in both themes, draws the weak ones again and names the best, which the lead becomes. A drawing without a body, or not made of plain shapes in the four inks a lead has, is dropped. Until one lands the lead has its plain head.
 
@@ -1299,7 +1298,7 @@ on you, the workstream with it, until you answer in its thread, and your answer 
 waking it if it was offline, the way a decision reaches the conversation that escalated. A raise notifies you the way
 an escalation does, through `channel.raised`. A Domain Lead's `@user` that names a page in the artifacts folder and no
 ticket is refused before it raises, because a proposal is a ticket, and the refusal gives the `sidecar task new` line. An agent can @ only the channel's members and is refused otherwise,
-with `sidecar relay --domain <project>-<domain>` named for a Domain Lead or Solution Lead of another domain, while you and a Project Lead can @ any conversation, and one outside the channel gets the message with the `channel` call for
+with `sidecar relay --domain <project>-<domain>` named for a Domain Lead of another domain, while you and a Project Lead can @ any conversation, and one outside the channel gets the message with the `channel` call for
 its one read, the channel up to that message, and may answer in the thread of that mention alone, whether the mention
 opened the thread or sits in one of its replies. A wake that fails lists the
 member as missed in the post's reach, and the CLI says `woke Tess from offline and delivered it` or `could not wake
@@ -1345,7 +1344,7 @@ A reply with `broadcast` is one post: it stays in its thread and also lists amon
 with its `thread`, so it notifies exactly whom the same reply would and only once. `broadcast` without a thread is refused.
 `POST /api/tasks/:slug/react` with `{ post, emoji, remove? }` reacts as you and answers the post.
 `POST /api/tasks/:slug/kill` takes the workstream's online Individual Contributors offline, never its Domain Lead,
-its Solution Lead or a Project Lead, and answers `{ killed, refused }`; `POST /api/tasks/:slug/resume` with
+nor a Project Lead, and answers `{ killed, refused }`; `POST /api/tasks/:slug/resume` with
 `{ keys }` resumes exactly those, which is the kill's Undo. `GET /api/channels` counts the raised posts per channel,
 and `channel.changed` carries the new count with every change. The server counts every channel once and keeps
 the counts, folding again only the channels a `channel.changed` or `task.changed` named since the last read.

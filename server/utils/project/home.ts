@@ -8,7 +8,7 @@ import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { Role } from "../../../shared/types/workstream/state.ts";
 import { GitPlace } from "../git/place.ts";
 
-const AT_HOME: readonly Role[] = ["PL", "DL", "SL", "AL"];
+const AT_HOME: readonly Role[] = ["PL", "DL", "AL"];
 const OF_NO_PROJECT: readonly Role[] = ["EA", "OA"];
 
 const root = (): string => realOf(join(Sidecar.home(), "projects"));

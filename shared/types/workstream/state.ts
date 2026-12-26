@@ -32,17 +32,21 @@ export interface TicketFields {
   parent?: string;
 }
 
-export const Role = ["EA", "PL", "OA", "DL", "SL", "AL", "IC"] as const;
+export const Role = ["EA", "PL", "OA", "DL", "AL", "IC"] as const;
 export type Role = (typeof Role)[number];
 // "YOU" is only a call with no session, and a live conversation with no role is "UNSEATED", which never acts as the user.
 export const Who = [...Role, "YOU", "UNSEATED"] as const;
 export type Who = (typeof Who)[number];
-export type LeadRole = Extract<Role, "IC" | "SL" | "AL">;
+export type LeadRole = Extract<Role, "IC" | "AL">;
+
+// Only a Project Lead settles a question as itself, since any other `--settle` closes it on the Domain Lead's word.
+export type Settler = Extract<Role, "DL" | "PL">;
 
 export const AskKind = ["escalation", "hire"] as const;
 export type AskKind = (typeof AskKind)[number];
 
 export interface AskVerdict {
+  who?: Settler;
   from?: string;
   text: string;
   pick?: number;

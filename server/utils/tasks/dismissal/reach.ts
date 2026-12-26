@@ -32,13 +32,12 @@ const SEAT_WORDS: Record<Role, string> = {
   PL: "a Project Lead",
   OA: "a little one",
   DL: "a Domain Lead",
-  SL: "a Solution Lead",
   AL: "an Accountable Lead",
   IC: "an Individual Contributor",
 };
 const DL_TEAMS = "a Domain Lead dismisses only the teams of its own domain";
 const DL_AGENTS =
-  "a Domain Lead removes only the Accountable Leads, Individual Contributors and Solution Lead seated in its own domain";
+  "a Domain Lead removes only the Accountable Leads and Individual Contributors seated in its own domain";
 const AL_AGENTS = "an Accountable Lead dismisses only the Individual Contributors of its own team";
 const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributor seated in its own domain";
 const TIERS = "only a Project Lead changes what a conversation runs on";
@@ -76,8 +75,8 @@ const seatedInDomain: Check<"agent"> = (caller, { seat, label }) => {
   const home = homeOf(caller);
   const role = seat.seat?.role;
   if (!home) return `${DL_AGENTS}, and your seat is on none of ${caller.project}'s`;
-  if (role !== "AL" && role !== "IC" && role !== "SL") return `${DL_AGENTS}, and ${label} is ${seatWord(role)}`;
-  const place = role === "SL" ? homeOf(seat) : Teams.inside(seat.seat)?.task.domain?.toLowerCase();
+  if (role !== "AL" && role !== "IC") return `${DL_AGENTS}, and ${label} is ${seatWord(role)}`;
+  const place = Teams.inside(seat.seat)?.task.domain?.toLowerCase();
   return place === home ? undefined : `${DL_AGENTS}, and ${label} sits outside it`;
 };
 
@@ -134,7 +133,6 @@ const REACH: Record<Who, Row> = {
     project: PROJECTS,
   },
   OA: nothing("a little one"),
-  SL: nothing("a Solution Lead"),
   IC: nothing("an Individual Contributor"),
 };
 

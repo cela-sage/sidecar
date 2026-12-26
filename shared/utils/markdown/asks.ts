@@ -55,7 +55,7 @@ export const ASKS = {
       label: "Route ask",
     },
     summary: "a handover sent to an agent, team or domain on your press, or unassigned tickets as rows",
-    writers: ["PL", "DL", "SL", "AL"],
+    writers: ["PL", "DL", "AL"],
   }),
   route: asked({
     content: "atomic",

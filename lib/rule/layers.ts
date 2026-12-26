@@ -34,7 +34,7 @@ interface Place {
   team?: string;
 }
 
-const DOMAIN_SEATS: readonly Role[] = ["DL", "SL", "AL", "IC"];
+const DOMAIN_SEATS: readonly Role[] = ["DL", "AL", "IC"];
 const TEAM_SEATS: readonly Role[] = ["AL", "IC"];
 
 const stampOf = (slug: string): ArtifactTask | undefined => {

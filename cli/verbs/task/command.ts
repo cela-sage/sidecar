@@ -22,7 +22,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
   state <state> [--reason "why"] [--on "who"] [--testing qa,you,pr|none]
                              set its state, one of ${TaskState.join(", ")}; waiting needs --reason; todo is the
-                             user's move or its Domain Lead's, on a refined ticket or a bug, and needs --testing
+                             user's move or its Domain Lead's, on a refined ticket or a bug, and needs --testing,
+                             mostly none, since its team checks its own work; either of them sends finished work to a
+                             tester after all with review --testing qa
   assign <project|domain>    put it on a project and in a domain, such as cela-product; a project alone takes your
                              domain, or its only one, and no agent goes on a workstream in no domain; a temporary
                              workstream on a project is a ticket, and it lands in the project's backlog
@@ -47,7 +49,8 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
                              the tree row's tip show
   escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
-                             ask the user: a red thread on the task, blocked, and a notification on their Mac;
+                             ask what the task can't go on without: a red thread on it, blocked, which its Domain Lead
+                             answers, then its Project Lead, then the user;
                              each of several --options is one option whatever its commas, a,b splits only one-word
                              options, and one value holding a comma and a space is refused
   allocate <key> <tokens|400k>
@@ -58,9 +61,10 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              allocation ceiling, it hears one line saying so, and the team's history records it
   hire "<who, why, tier>"    propose a specialist, which the user approves or refuses like an escalation
   judge "<verdict>" [--pick <n>] [--thread <n>] [--settle]
-                             the Domain Lead's read of the open escalation and its pick, which waits on the user;
-                             --settle settles one within the Domain Lead's reach as its decision, and the
-                             conversation that asked hears it; judge --settle alone settles the standing verdict
+                             a lead's read of the open escalation and its pick, first the Domain Lead's and then the
+                             Project Lead's, before it reaches the user; --settle settles one within the lead's reach
+                             as its decision, and the conversation that asked hears it; judge --settle alone settles
+                             the standing verdict
   decide <n|"words"> [--thread <n>]
                              settle it, and the conversation that asked hears the decision
   decide --told "<their words>" [--thread <n>]

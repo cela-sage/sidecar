@@ -92,7 +92,7 @@ const domainLeadsOf = (file: TaskFile): LiveSession[] =>
     isDomain: true,
     room: Domains.roomOf(file),
     project: file.task.project,
-  }).flatMap((one) => (one.role === "DL" || one.role === "SL" ? [one.session] : []));
+  }).flatMap((one) => (one.role === "DL" ? [one.session] : []));
 
 const countOf = (count: number): string => {
   if (!count) return "no conversations";

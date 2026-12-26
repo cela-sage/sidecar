@@ -41,7 +41,6 @@ const FITS: Record<Role, (where: TaskFile) => boolean> = {
   PL: () => false,
   OA: () => false,
   DL: ({ task }) => Workstreams.isDomain(task),
-  SL: (where) => Workstreams.isDomain(where.task) || isTicketOf(where, "domain"),
   AL: ({ task }) => Workstreams.isTeam(task),
   IC: (where) => Workstreams.isTeam(where.task) || isTicketOf(where, "team"),
 };
@@ -51,7 +50,6 @@ const REFUSED: Record<Role, string> = {
   PL: "a Project Lead starts with your first message to it, so nothing else seats one",
   OA: "a little one is started by Chief of Staff or a Project Lead for one job, with sidecar helper start",
   DL: "a Domain Lead sits on its domain, so it takes --domain <project>-<domain>",
-  SL: "a Solution Lead sits on its domain, so it takes --domain <project>-<domain>, or --ticket for one workstream",
   AL: "an Accountable Lead runs its team, so it takes --team <slug>",
   IC: "an Individual Contributor works in a team, so it takes --team <slug>, or --ticket for a ticket a team builds",
 };
