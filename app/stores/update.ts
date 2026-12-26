@@ -2,7 +2,7 @@ import type { AppUpdate } from "~~/shared/types/update";
 
 const UNSAVED = "Save the file you are editing first, since a restart would lose it.";
 
-/** Sidecar's own next version, which only the desktop app can fetch and start. */
+/** Sidecar's own next version, which only the desktop app can fetch and start. It has no version where git updates it. */
 export const $update = defineStore(() => {
   const shell = sidecarShell().update;
   const dock = $dock();

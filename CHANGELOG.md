@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.349.0
+
+### Added
+
+- Settings cover the whole window, since they are yours and no project's, and say which version of Sidecar runs ([#115](../../pull/115))
+
 ## 0.348.0
 
 ### Added

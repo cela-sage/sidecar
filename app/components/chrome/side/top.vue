@@ -6,7 +6,7 @@ const sidecar = $sidecar();
 const nav = $nav();
 const front = $frontProject();
 const { flow } = $project();
-const cover = $cover();
+const settings = $settings();
 const task = $task();
 const { needs } = $notice();
 const { config, isRunning, run, stop } = useFrontRun();
@@ -45,7 +45,10 @@ useShortcuts({
   "Mod+Shift+R": { run: () => run(), when: isRunning },
   "Mod+F2": { run: stop, when: isRunning },
 });
-useShortcuts({ "Mod+Comma": { inInput: true, run: cover.toggleSettings } }, { when: () => !sidecar.failure });
+useShortcuts(
+  { "Mod+Comma": { inInput: true, run: settings.toggle } },
+  { when: () => !sidecar.failure && !flow.covers },
+);
 
 void task.loadProjects();
 </script>
@@ -54,7 +57,13 @@ void task.loadProjects();
   <header class="top window-head" data-region="side-top">
     <div ref="bar" class="bar">
       <Tooltip kbd="⌘," label="Settings" side="bottom">
-        <IconButton :aria-pressed="cover.isSettings" icon="sliders" label="Settings" @click="cover.toggleSettings()" />
+        <IconButton
+          :aria-expanded="settings.isOpen"
+          data-region="side-settings"
+          icon="sliders"
+          label="Settings"
+          @click="settings.toggle()"
+        />
       </Tooltip>
     </div>
     <Popover align="start" placement="bottom">
