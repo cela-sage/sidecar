@@ -1,6 +1,14 @@
+/** How much of a limit was used by then. */
+export interface LimitMark {
+  at: number;
+  percentUsed: number;
+}
+
 export interface RateLimit {
   kind: string;
   percentUsed: number;
+  /** How it filled up since it started, as often as Sidecar heard of it. */
+  marks?: LimitMark[];
   /** Missing until the limit is first used. */
   resetsAt?: string;
   /** The model whose share of the week it is, by the name the account gives it. */
@@ -18,6 +26,12 @@ export interface PlanSpend {
 export interface PlanEstimate {
   month: number;
   today: number;
+}
+
+/** How much of a limit one agent used, by Sidecar's estimate. */
+export interface PlanTaker {
+  key: string;
+  percentUsed: number;
 }
 
 /** What the account has, and only that: its limits, what it pays by use, or Sidecar's own count where it reports neither. */

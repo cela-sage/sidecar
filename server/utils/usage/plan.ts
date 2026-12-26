@@ -7,6 +7,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { PlanHeld } from "../../../shared/utils/rate-limits.ts";
 import { Account } from "../account.ts";
 import { Control } from "../claude/control.ts";
+import { LimitMarks } from "./marks.ts";
 import { Spent } from "./spent.ts";
 
 const KIND = "plan";
@@ -99,8 +100,10 @@ const readingOf = async (answer: Answer): Promise<PlanReading | undefined> => {
 
 const held = (): PlanReading => Documents.get({ kind: KIND, key: KEY, schema: PlanHeld }) ?? { limits: [] };
 
-const tell = (reading: PlanReading): void => {
-  if (isDeepStrictEqual(held(), reading)) return;
+const tell = (told: PlanReading): void => {
+  const was = held();
+  const reading = { ...told, limits: LimitMarks.add(told.limits, was.limits) };
+  if (isDeepStrictEqual(was, reading)) return;
   Documents.put({ kind: KIND, key: KEY, value: reading });
   for (const hear of watchers) hear(reading);
 };
@@ -160,4 +163,4 @@ const watch = (hear: Hear): (() => void) => {
   };
 };
 
-export const Plan = { moved, watch };
+export const Plan = { held, moved, watch };

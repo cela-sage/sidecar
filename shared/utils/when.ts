@@ -52,6 +52,14 @@ const brief = (at?: Moment, now: Moment = Date.now()): string => {
   return new Date(now).getTime() - ms < 6 * DAY ? WEEKDAY.format(ms) : day(ms);
 };
 
+/** A moment still to come, as short as it stays clear: its time today, with its day this week, else its date. */
+const coming = (at?: Moment, now: Moment = Date.now()): string => {
+  const ms = msOf(at);
+  if (!ms) return "";
+  if (isToday(ms, now)) return clock(ms);
+  return ms - new Date(now).getTime() < 6 * DAY ? `${WEEKDAY.format(ms)} ${clock(ms)}` : day(ms);
+};
+
 const age = (at?: Moment, now: Moment = Date.now()): string => {
   const ms = msOf(at);
   if (!ms) return "";
@@ -87,4 +95,4 @@ const span = (ms: number): string => {
   return plural(count, unit);
 };
 
-export const When = { age, brief, clock, day, elapsed, file, full, isToday, isoDay, named, span, stamp };
+export const When = { age, brief, clock, coming, day, elapsed, file, full, isToday, isoDay, named, span, stamp };
