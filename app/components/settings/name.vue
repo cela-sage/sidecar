@@ -23,6 +23,7 @@ const save = useDebounceFn(async (): Promise<void> => {
   });
 }, SAVE_MS);
 
+useEvents().on("settings.changed", load);
 void load();
 </script>
 

@@ -1,4 +1,4 @@
-import type { ChatDetail } from "~/types/chat";
+import type { ChatDetail } from "~~/shared/types/settings";
 import type { AskedQuestion } from "~/stores/question";
 import type { Speaker } from "~/utils/channel/cast";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";

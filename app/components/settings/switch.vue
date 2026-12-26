@@ -11,7 +11,8 @@ const { detail, isOnAtFirst, name, read, save } = defineProps<{
   save: (now: ConfigSwitch) => Promise<void>;
 }>();
 
-const { data: now } = useApi(() => read(), { default: () => ({ isOn: isOnAtFirst }) });
+const { data: now, refresh } = useApi(() => read(), { default: () => ({ isOn: isOnAtFirst }) });
+useEvents().on("settings.changed", refresh);
 const { run: keep } = useAction((next: ConfigSwitch) => save(next));
 const failure = ref<string>();
 
