@@ -3,6 +3,7 @@ import { refThrottled } from "@vueuse/core";
 import type { ComputedRef, Ref } from "vue";
 import type { PromptSent } from "~/stores/composer/delivery";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import type { SaidElsewhere } from "~/utils/conversation/at";
 import type { FoldedBlocks } from "~/utils/conversation/fold";
 import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
 import { QuoteReactions } from "~~/shared/utils/quote";
@@ -14,6 +15,8 @@ export interface TalkOptions {
   key: ComputedRef<string>;
   /** Draws only what was said from this moment on. */
   since?: () => number;
+  /** What was said in another place and belongs in this chat. */
+  elsewhere?: () => SaidElsewhere | undefined;
 }
 
 /** What is said in one place, as the chat there draws it: with an agent, on a ticket or beside a file. */
@@ -87,7 +90,7 @@ export const hasLanded = ({ at, text }: PromptSent, turns: ConversationTurn[]): 
   );
 };
 
-export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
+export const useTalk = ({ elsewhere = () => undefined, key, since = () => 0 }: TalkOptions): AgentTalk => {
   const sidecar = $sidecar();
   const { busy, presence, turn } = $conversation();
   const saved = $saved();
@@ -147,7 +150,12 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     const shown = ConversationBlocks.of({ ...said, detail: saved.chat.detail });
     return { blocks: joined(shown), doing: { turns: [] }, work: doing.turns };
   });
-  const blocks = computed(() => folded.value.blocks);
+  const blocks = computed(() => {
+    const more = elsewhere();
+    return more && more.at >= since()
+      ? ConversationBlocks.withElsewhere(folded.value.blocks, more)
+      : folded.value.blocks;
+  });
   const doing = computed(() => folded.value.doing);
   const work = computed(() => folded.value.work);
 

@@ -132,15 +132,15 @@ export const $creation = defineStore(() => {
     await startAll(made.value.leads);
   };
 
-  /** Opens the Project Lead's chat, which goes on from what was said here. */
+  /** Opens the Project Lead's chat, while what was said here stays with Chief of Staff. */
   const land = (): void => {
     if (!made.value) return;
     const { leads, project } = made.value;
     front.pick(project.key);
     projectLead.begin(project.key, {
       leads: leads.map(({ lead, slug, state }) => ({ lead, slug, state })),
-      talk: editor.draft.talk.map(({ isMine, text }) => ({ isMine, text })),
     });
+    $chief().keep(editor.draft.talk);
     projectLead.open();
   };
 

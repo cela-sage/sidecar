@@ -1,10 +1,8 @@
 import type { LeadStart } from "~/stores/project/creation";
-import type { DraftText } from "~/utils/project";
 
-/** What a Project Lead's chat starts with, which is the talk that set the project up. */
+/** What a Project Lead tells in its first texts. */
 export interface FirstStatus {
   leads: Pick<LeadStart, "lead" | "slug" | "state">[];
-  talk: DraftText[];
   /** The conversation it is the start of, once the user has said a first word in it. One started afresh later starts empty. */
   key?: string;
 }

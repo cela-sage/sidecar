@@ -1,7 +1,7 @@
 import { partition, sortBy } from "es-toolkit";
 import type { Helper } from "~~/shared/types/helper";
 import { HelperJob } from "../../../shared/utils/helper.ts";
-import { atOf } from "./at.ts";
+import { atOf, placeOf } from "./at.ts";
 import type { ConversationBlock } from "./blocks.ts";
 
 type SaidBlock = Extract<ConversationBlock, { kind: "said" }>;
@@ -12,14 +12,6 @@ const carries = (block: ConversationBlock, { id }: Helper): block is SaidBlock =
 const without = (block: SaidBlock, { id }: Helper): ConversationBlock[] => {
   const attached = block.turn.attached?.filter((one) => one.kind !== "thread" || one.post !== id) ?? [];
   return block.turn.text || attached.length ? [{ ...block, turn: { ...block.turn, attached } }] : [];
-};
-
-// What a turn did stands on one line at its end, so a card goes above that line.
-const placeOf = (blocks: ConversationBlock[], at: number): number => {
-  const next = blocks.findIndex((block) => (atOf(block) ?? 0) > at);
-  let place = next < 0 ? blocks.length : next;
-  while (blocks[place - 1]?.kind === "worked") place -= 1;
-  return place;
 };
 
 export interface WithHelpers {
