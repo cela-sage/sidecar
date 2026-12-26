@@ -22,7 +22,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   (no verb)                  where it stands: its state, what waits on a decision, your decisions, the history
   state <state> [--reason "why"] [--on "who"] [--testing qa,you,pr|none]
                              set its state, one of ${TaskState.join(", ")}; waiting needs --reason; todo is the
-                             user's move or its Domain Lead's, on a refined ticket or a bug, and needs --testing
+                             user's move or its Domain Lead's, on a refined ticket or a bug, and needs --testing,
+                             mostly none, since its team checks its own work; either of them sends finished work to a
+                             tester after all with review --testing qa
   assign <project|domain>    put it on a project and in a domain, such as cela-product; a project alone takes your
                              domain, or its only one, and no agent goes on a workstream in no domain; a temporary
                              workstream on a project is a ticket, and it lands in the project's backlog

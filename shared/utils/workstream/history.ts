@@ -52,7 +52,7 @@ const testedBy = (testing: Tester[]): string =>
 const movedTo = (entry: EntryOf["state"]): string => {
   const { move, testing } = entry;
   if (move.now === "running" && move.was === "waiting") return "Picked it back up.";
-  if (move.now === "review") return "Handed it off for review.";
+  if (move.now === "review") return `Handed it off for review.${testing ? ` ${testedBy(testing)}` : ""}`;
   if (move.now === "finished") return "Finished it, and it waits on your mark.";
   if (Workstreams.isArchived(move.now)) return isMark(entry) ? "You archived it." : "Archived it.";
   return testing ? `Moved it to ${move.now}. ${testedBy(testing)}` : `Moved it to ${move.now}.`;
