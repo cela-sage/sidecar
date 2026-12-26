@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.346.0
+
+### Changed
+
+- An agent's to-do list is its own, so Sidecar no longer shows it, and a team's lead hands each builder its task ([#119](../../pull/119))
+
 ## 0.345.0
 
 ### Added
