@@ -30,15 +30,13 @@ export const $flow = defineStore(() => {
   const isFirstSeen = ref(false);
   const phase = ref<OpeningPhase>("idle");
   const renamingDomain = ref<string>();
-  const { data: isCheckout } = useApi(() => (ShellPicks.canPick() ? undefined : api.project.isCheckout()), {
-    default: () => false,
-  });
+  const { data: running } = useApi(() => (ShellPicks.canPick() ? undefined : api.build.running()));
   const { run: sendProject } = useAction(api.project.save);
   const isDropRefused = ref(false);
   const filming = ref<StageFilm>();
   const isDone = ref(false);
 
-  const updateHint = computed(() => (isCheckout.value ? "Run pnpm app:install." : undefined));
+  const updateHint = computed(() => (running.value?.isCheckout ? "Run pnpm app:install." : undefined));
   const staleTip = (what: string): string =>
     [`${ShellPicks.staleFor(what)}.`, updateHint.value].filter(Boolean).join(" ");
 
