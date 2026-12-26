@@ -55,4 +55,4 @@ const noteOf = (key: string): CopyNote | undefined => {
   return undefined;
 };
 
-export const HouseRule = { KIND, current, isHeld, noteOf, path };
+export const HouseRule = { KIND, current, isHeld, noteOf };

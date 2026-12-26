@@ -1,4 +1,3 @@
-import type z from "zod";
 import { ASKS } from "./asks.ts";
 import { CARDS } from "./cards.ts";
 import { DRAWINGS } from "./drawings.ts";
@@ -10,7 +9,6 @@ const entries = { ...TEXT, ...INLINE, ...CARDS, ...DRAWINGS, ...ASKS } satisfies
 
 export type InkName = keyof typeof entries;
 export type InkEntry<Name extends InkName = InkName> = (typeof entries)[Name];
-export type InkProps<Name extends InkName> = z.output<InkEntry<Name>["props"]>;
 export type InkWritten = {
   [Name in InkName]: InkEntry<Name>["form"] extends "block" | "inline" ? Name : never;
 }[InkName];

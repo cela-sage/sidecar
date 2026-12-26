@@ -9,7 +9,6 @@ export {
   deslug,
   homePath,
   pastLine,
-  relativeAge,
   sizeLabel,
   type PastLineOptions,
 } from "./label.ts";

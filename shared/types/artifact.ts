@@ -65,8 +65,6 @@ export interface ArtifactUpload {
   link: string;
 }
 
-export type ArtifactReviewAction = "create" | "reply" | "resolve";
-
 export interface ArtifactReviewReply {
   thread?: ReviewThread;
   threads: ReviewThread[];

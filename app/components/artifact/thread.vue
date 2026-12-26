@@ -64,9 +64,7 @@ const onKey = (event: KeyboardEvent): void => {
 
     <header>
       <span class="title">Comment</span>
-      <span class="meta ink-text-caption">
-        Note {{ thread.n }} · {{ relativeAge(thread.at) }} · {{ thread.status }}
-      </span>
+      <span class="meta ink-text-caption">Note {{ thread.n }} · {{ When.age(thread.at) }} · {{ thread.status }}</span>
       <span class="spacer" />
       <span v-if="pin.threads.length > 1" class="pager">
         <IconButton icon="chevronLeft" size="sm" label="Previous note" @click="step(-1)" />

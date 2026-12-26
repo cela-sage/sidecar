@@ -208,5 +208,4 @@ export const Links = {
     Documents.drop(KIND, key);
   },
   isKept: (key: string): boolean => !!Documents.get({ kind: KIND, key, schema: Ledger }),
-  of: linksOf,
 };

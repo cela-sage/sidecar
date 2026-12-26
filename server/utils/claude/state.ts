@@ -12,7 +12,4 @@ const change = (next: Partial<ClaudeState>): ClaudeState => {
   return state;
 };
 
-/** Notes that it was looked at, which nobody has to hear. */
-const checked = (): ClaudeState => (state = { ...state, checkedAt: Date.now() });
-
-export const ClaudeStates = { change, checked, read: (): ClaudeState => state };
+export const ClaudeStates = { change, read: (): ClaudeState => state };

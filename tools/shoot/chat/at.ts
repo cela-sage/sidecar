@@ -37,7 +37,6 @@ export const At = {
   closeSheet: '[data-region="face-head"] button[aria-label="Close"]',
   openUrl: '[data-region="open-url"] input',
   shrink: '[data-region="artifact-shrink"]',
-  island: '[data-region="prompt-island"] textarea',
   block: '[data-region="artifact-page"] .ProseMirror > p',
   quote: '[data-region="artifact-page"] .ProseMirror > blockquote',
   heading: '[data-region="artifact-page"] .ProseMirror > h2',
