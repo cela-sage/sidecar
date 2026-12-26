@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.362.0
+
+### Added
+
+- ⌘K brings one Chief of Staff over all your projects, who changes your settings, a project or its color when you ask ([#137](../../pull/137))
+
 ## 0.361.0
 
 ### Added
