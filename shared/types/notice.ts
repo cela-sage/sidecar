@@ -32,7 +32,3 @@ export const MacNotice = z.object({
   place: Place.optional(),
 });
 export type MacNotice = z.infer<typeof MacNotice>;
-
-export interface MacNotices {
-  isOn: boolean;
-}
