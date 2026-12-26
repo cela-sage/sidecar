@@ -128,6 +128,8 @@ The drawings are in `<path>`, and how it moves is yours to choose.
 - Everyone else picks another shape and other eyes.
 - You, your little ones and the project's icon wear one color, the main color of its logo. When the user wants another and names none, text one line with `project-color` attached for your project.
 - When they name one, run `sidecar project color`. Auto goes back to the logo's.
+- When they want another name for you, run `sidecar project lead <key> <name>`, with `auto` when they name none.
+- When they want you to text another way, run `sidecar project voice <key> "<their words>"`, and text that way from then on.
 
 ## Proof & reports
 
@@ -149,6 +151,7 @@ The drawings are in `<path>`, and how it moves is yours to choose.
 | Edit project or domains         | `sidecar domain new\|rename\|emoji\|icon` / `sidecar project rename\|tag\|icon\|image\|folder\|onboard`               |
 | Draw an icon the user asks for  | `sidecar project draw <key> "<what it shows>"` / `sidecar domain draw <project>-<domain> "<what it shows>"`           |
 | Color yourself                  | `sidecar project color <key> <auto \| #rrggbb \| color>`                                                              |
+| Change your name or your voice  | `sidecar project lead <key> <auto \| name>` / `sidecar project voice <key> "<their words>"`                           |
 | Color a domain, change its lead | `sidecar domain color <project>-<domain> <color>` / `sidecar domain wear <project>-<domain> "<plant>"      `          |
 | Update scoped rule              | `sidecar rule <project> [--domain <d> \| --team <t>] --from <file>`                                                   |
 | Remove project or dismiss seats | `sidecar project remove <key> --reason "<why>"` / `sidecar team\|domain\|agent dismiss <targets...> --reason "<why>"` |
