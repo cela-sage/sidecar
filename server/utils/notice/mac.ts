@@ -4,6 +4,7 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import { Desktop } from "../../../lib/desktop.ts";
 import type { MacNotice } from "../../../shared/types/notice.ts";
 import type { Place } from "../../../shared/types/place.ts";
+import { Handles } from "../../../shared/utils/handles.ts";
 
 type Show = (notice: MacNotice) => void;
 
@@ -40,8 +41,9 @@ const join = (show: Show): (() => void) => {
 const isOn = (): boolean => SidecarConfig.read().macNotices ?? true;
 
 // Always the app, running or not, since macOS names whoever shows a notification and opens that on a click.
-const show = (notice: MacNotice): void => {
+const show = ({ body, ...said }: MacNotice): void => {
   if (!isOn()) return;
+  const notice = { ...said, body: Handles.named(body) };
   keepPlace(notice);
   if (!shells.size) return viaApp(notice);
   for (const shell of shells) shell(notice);

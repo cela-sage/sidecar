@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.369.0
+
+### Added
+
+- When you lose the network, Chief of Staff tells you once who stopped, and has them go on when it's back ([#144](../../pull/144))
+
 ## 0.368.0
 
 ### Added

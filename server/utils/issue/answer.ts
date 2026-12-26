@@ -1,3 +1,4 @@
+import { LostConnection } from "../wrap/lost.ts";
 import { WrapOffer } from "../wrap/offer.ts";
 import { ClaudeIssues } from "./claude.ts";
 import { WorktreeAsk } from "../worktree/ask.ts";
@@ -19,6 +20,7 @@ const ANSWERS: Record<IssueKind, (answer: IssueAnswer) => Promise<IssueAnswered 
   claude: ClaudeIssues.answer,
   folder: async () => undefined,
   limit: WrapOffer.answer,
+  offline: LostConnection.answer,
   worktree: WorktreeAsk.answer,
 };
 

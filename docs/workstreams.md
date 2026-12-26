@@ -817,6 +817,13 @@ An agent goes on by itself only where you want that, with **Resume agents by the
 whoever a lost connection or the plan's limit stopped halfway is told to go on once Anthropic answers again or the limit has started
 again, at most once every 10 minutes each, and the row in its chat says so.
 
+Chief of Staff texts you once about whoever a lost connection stopped, in Sidecar's words since it can't think without one
+(`server/utils/wrap/lost.ts`). It waits 15 seconds after the first, because each agent gives up at its own moment, and then says
+who stopped halfway. **Resume when it's back** has them go on this one time, with a second message once they work again, and
+**Leave them** leaves each to its own Continue. Where Anthropic answers, only the connection dropped, so the answer is **Resume now**.
+With the switch on it asks nothing: it says that they go on by themselves, and says nothing at all of a short drop. Someone who
+stops later joins an open question or an answer to resume, and after Leave them is told anew.
+
 ## Wrapping up before a limit
 
 From 90% of the 5 hours or the week, while someone is working, Chief of Staff says so and offers three answers: **Wrap up, then resume
@@ -1176,7 +1183,7 @@ such a message, so it is a document of kind `scripted` for its conversation, sha
 (`server/utils/conversation/row/scripted.ts`), and every page of the chat gets it between its turns. A press on its card goes to
 what raised it and to no agent, and Chief of Staff hears with its next turn what was said in its name. Claude Code gone
 from this Mac and a sign-out are told this way (`server/utils/issue/claude.ts`): the answers install it or open the sign-in, and
-an install or a sign-in that did not go through is asked again with why.
+an install or a sign-in that did not go through is asked again with why. A lost connection is told so too.
 
 What nobody committed is the user's to decide (`server/utils/worktree/ask.ts`). The project's lead gets one note,
 with the files and an id, looks at the change, and asks the user once on a card with that id and two answers, "Keep it" and

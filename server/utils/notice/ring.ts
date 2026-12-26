@@ -25,8 +25,6 @@ const TOPICS: Topic[] = ["notices.changed", "task.changed", "conversation.unseen
 let known: Ask[] = [];
 let awaiting = new Set<string>();
 
-const has = (asks: Ask[], kind: Ask["kind"]): boolean => asks.some((one) => one.kind === kind);
-
 const later = (ms: number, ring: () => void): void => {
   setTimeout(() => {
     try {
@@ -74,19 +72,14 @@ const ring = (ask: Ask, sessions: LiveSession[]): void => {
 const isExplained = ({ from, kind }: Ask, open: Ask[]): boolean =>
   kind === "prompt" && open.some((one) => one.from === from && (one.kind === "question" || one.kind === "permission"));
 
-// One lost connection stops many chats, so they ring once together while any of them waits.
 const ringAsks = (): void => {
   const open = Asks.open();
-  const before = known;
-  const ids = new Set(before.map(({ id }) => id));
+  const ids = new Set(known.map(({ id }) => id));
   known = open;
   const fresh = open.filter(({ at, id }) => !ids.has(id) && Date.now() - Date.parse(at) < FRESH_MS);
   if (!fresh.length) return;
   const sessions = liveSessions({ scope: "live" });
-  const stopped = has(before, "stopped") ? [] : fresh.filter(({ kind }) => kind === "stopped");
-  const alone = fresh.filter((one) => one.kind !== "stopped" && !isExplained(one, open));
-  if (stopped.length > 1) Mac.show(MacWords.ofStopped(stopped.length, sessions));
-  for (const ask of [...alone, ...(stopped.length === 1 ? stopped : [])]) ring(ask, sessions);
+  for (const ask of fresh) if (!isExplained(ask, open)) ring(ask, sessions);
 };
 
 const signOffOf = (slug: string): MacNotice | undefined => {

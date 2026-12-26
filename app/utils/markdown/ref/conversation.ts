@@ -1,16 +1,8 @@
 import type { ElementNode, Node } from "comark";
-import { filled } from "../../../../shared/utils/filled.ts";
-import { Spans, type Span } from "../../../../shared/utils/spans.ts";
+import { Handles } from "../../../../shared/utils/handles.ts";
+import { Spans } from "../../../../shared/utils/spans.ts";
 import { ProseWords } from "./words.ts";
 
-export interface ConversationRef extends Span {
-  key: string;
-  /** What it was called where it was written, which stands in for a conversation nobody knows. */
-  title?: string;
-}
-
-// The @ keeps a short git hash in prose from reading as a conversation.
-const REF = /(?<![\w@])@(?:([^@()\n]{1,120}?) \(([0-9a-f]{8})\)|([0-9a-f]{8}))(?![\w-])/g;
 const KEY = /^[0-9a-f]{8}$/;
 const VERBATIM = new Set(["a", "code", "pre", "line-ref", "mention-ref", "tag"]);
 
@@ -21,18 +13,11 @@ const inCode = (node: ElementNode, titles?: ReadonlyMap<string, string>): Node |
   return key ? ["tag", { agent: key }, node] : undefined;
 };
 
-const of = (text: string): ConversationRef[] =>
-  Spans.of(text, REF).map(({ hit, ...span }) => ({
-    ...span,
-    key: hit[2] ?? hit[3] ?? "",
-    ...filled({ title: hit[1] }),
-  }));
-
 const split = (text: string): Node[] =>
   Spans.cut({
     text,
-    spans: of(text),
-    partOf: ({ key, title }, raw): Node => ["tag", { agent: key }, title ?? raw],
+    spans: Handles.conversations(text),
+    partOf: ({ key, name }, raw): Node => ["tag", { agent: key }, name ?? raw],
     wordsOf: (words) => words,
   });
 
