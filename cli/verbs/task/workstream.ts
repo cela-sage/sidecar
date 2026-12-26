@@ -46,9 +46,9 @@ const Shown = z.object({
   asks: z.custom<AskThread[]>(),
   place: z.custom<LanePlace>().optional(),
 });
-const Asked = z.object({ file: File, n: z.string(), decisions: Entries });
+const Asked = z.object({ file: File, n: z.string(), decisions: Entries, isPassedOn: z.boolean().optional() });
 const Decided = z.object({ file: File, text: z.string(), told: z.boolean(), asker: z.string().optional() });
-const Judged = z.object({ file: File, settled: Decided.optional() });
+const Judged = z.object({ file: File, isPassedOn: z.boolean().optional(), settled: Decided.optional() });
 const Raised = z.custom<LaneRaised>();
 
 const ask = <T>({ run: { slug }, verb, fields = {}, reply, isOnce = true }: Ask<T>): Promise<T> =>
@@ -128,6 +128,8 @@ const stateOf = (word = ""): TaskState => {
   return hit;
 };
 
+const PASSED_ON = "the Project Lead has it now, so pass nothing on";
+
 const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number> => {
   const text = run.words.join(" ").trim();
   if (!text)
@@ -141,10 +143,10 @@ const escalated = async (run: Run, kind: "escalation" | "hire"): Promise<number>
     options: AskOptions.of(run.values.options),
     ...filled({ quote: run.values.quote }),
   };
-  const { file, n, decisions }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
+  const { file, n, decisions, isPassedOn }: LaneAsked = await ask({ run, verb: "escalate", fields, reply: Asked });
   console.log(
     [
-      `#${n} is on ${file.slug}, ${file.task.state}, and Sidecar notified ${SidecarConfig.user()}.`,
+      `#${n} is on ${file.slug}, ${file.task.state}, and ${isPassedOn ? PASSED_ON : `it waits for ${SidecarConfig.user()}`}.`,
       ...(decisions.length
         ? [`${SidecarConfig.userAtStart()} already decided, on this task:`, ...decisions.map(lineOf)]
         : []),
@@ -233,11 +235,11 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
       ...filled({ thread }),
       ...(settle ? { settle: true } : {}),
     };
-    const { file, settled }: LaneJudged = await ask({ run, verb: "judge", fields, reply: Judged });
+    const { file, isPassedOn, settled }: LaneJudged = await ask({ run, verb: "judge", fields, reply: Judged });
     console.log(
       settled
         ? `settled: ${settled.text}\n${file.slug} is ${file.task.state}, and ${toldOf(settled)}`
-        : `your verdict is on ${file.slug}, and the Project Lead or ${SidecarConfig.user()} answers it`,
+        : `your verdict is on ${file.slug}, and ${isPassedOn ? PASSED_ON : `the Project Lead or ${SidecarConfig.user()} answers it`}`,
     );
     return 0;
   },

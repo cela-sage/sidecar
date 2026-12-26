@@ -91,6 +91,8 @@ export const Env = {
     verdictMs: wait("SIDECAR_VERDICT_MS", 3000),
   },
   notebook: { python: read("SIDECAR_PYTHON") },
+  /** How long a Project Lead has to answer a team's question or bring it to the user before the Mac tells of it. */
+  notice: { leadMs: wait("SIDECAR_LEAD_MS", 600_000) },
   owner: {
     check: read("SIDECAR_OWNER_CHECK"),
     heldMs: every("SIDECAR_OWNER_HELD_MS", 300_000),

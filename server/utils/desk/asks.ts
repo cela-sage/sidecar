@@ -5,6 +5,9 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { Ask } from "../workstream/ask.ts";
 import { DeskHandoff } from "./handoff.ts";
 
+const climbedAtOf = ({ ask: { verdict } }: AskThread): string | undefined =>
+  verdict?.who === "DL" ? verdict.at : undefined;
+
 const askOf = ({ slug, task, title }: TaskFile, thread: AskThread): DeskAsk => ({
   slug,
   title,
@@ -15,6 +18,7 @@ const askOf = ({ slug, task, title }: TaskFile, thread: AskThread): DeskAsk => (
   options: thread.ask.options,
   ...filled({ from: thread.ask.from }),
   at: String(thread.at),
+  ...filled({ climbedAt: climbedAtOf(thread) }),
 });
 
 const asks = (files: TaskFile[]): DeskAsk[] =>

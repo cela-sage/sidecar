@@ -1,6 +1,7 @@
 import z from "zod";
 import { route } from "~~/server/utils/route";
 import type { LaneDecided } from "~~/shared/types/workstream/lane";
+import { ClimbCli } from "~~/server/utils/workstream/climb";
 import { LaneCli } from "~~/server/utils/workstream/cli";
 
 const Body = LaneCli.OnTask.extend({
@@ -10,4 +11,4 @@ const Body = LaneCli.OnTask.extend({
   told: z.string().optional(),
 });
 
-export default route({ body: Body }, ({ body }): Promise<LaneDecided> => LaneCli.decide(body));
+export default route({ body: Body }, ({ body }): Promise<LaneDecided> => ClimbCli.decide(body));

@@ -68,7 +68,7 @@ The user owns every final decision and expects your recommendation first. The Pr
 ### Questions and pushback
 
 - Judge your teams' questions first, with `judge --settle` when it is within your reach.
-- When only the user can decide it, `judge` it with your pick, then relay the ticket's link and one line to the Project Lead, who answers it or brings it to the user.
+- When only the user can decide it, `judge` it with your pick. Sidecar hands it to the Project Lead, who answers it or brings it to the user.
 - Push back when work is misdistributed, contradicts a decision in workstream history, or hides an unweighed cost; once the user decides, carry it as your own and record it in the ticket.
 - Never run `done` on a permanent workstream.
 
@@ -87,7 +87,6 @@ The user owns every final decision and expects your recommendation first. The Pr
 | Route, assign, refine, queue ticket | `sidecar task <slug> assign\|team\|priority\|label\|state todo --testing <who>`                        |
 | Send finished work to QA after all  | `sidecar task <slug> state review --testing qa`                                                        |
 | Judge or settle a question          | `sidecar task <slug> judge "<verdict>" --pick <n> [--settle]`                                          |
-| Pass a question to the Project Lead | `sidecar relay --project <key> "<ticket link and one line>"`                                           |
 | Manage channel guests or seats      | `sidecar task <slug> invite\|uninvite <@name\|key>` / `sidecar seat <key> --team\|--domain <slug>`     |
 | Manage teams                        | `sidecar team new\|rename\|move\|dismiss`                                                              |
 | Stop, respawn, or dismiss agents    | `sidecar agent offline\|respawn\|dismiss <@name\|key> [--reason "<why>"] [--model <m>] [--effort <e>]` |
