@@ -21,6 +21,8 @@ export interface Topics {
   "git.changed": { key: string };
   "blocked.changed": Record<string, never>;
   "conversation.changed": Busy & { key: string; presence: Presence };
+  /** Whose commands or agents in the background started, ended or were named. */
+  "background.changed": { keys: string[] };
   "conversation.unseen": ConversationUnseen;
   "agent.changed": SessionAgentChange & { key: string };
   "question.changed": QuestionChanged;
@@ -93,6 +95,11 @@ export interface LoginChanged {
 }
 
 export type Topic = keyof Topics;
+
+/** The topics that say which conversations they are about. */
+export type KeyedTopic = {
+  [T in Topic]: Topics[T] extends { key: string } | { keys: string[] } ? T : never;
+}[Topic];
 
 // Kafka's convention: the offset is where the next event starts, so a consumer resumes from the last one it handled.
 export type SidecarEvent<T extends Topic = Topic> = {

@@ -1,6 +1,7 @@
 import type { ConversationTurn } from "~~/server/utils/conversation/turn/chat";
 import { LiveTurns, type LivePlace, type LiveTurned, type LiveWritten } from "~~/server/utils/conversation/turn/live";
 import { openSpacing, type SpacedTurns } from "~~/server/utils/conversation/turn/spacing";
+import { TurnStates } from "~~/server/utils/conversation/turn/state";
 import { Param, route } from "~~/server/utils/route";
 import { filled } from "~~/shared/utils/filled";
 
@@ -33,7 +34,9 @@ export default route({ key: Param }, ({ key, event }): Promise<void> => {
 
   LiveTurns.heard.on("turned", onTurned).on("written", onWritten).on("missed", onMissed);
   const leave = LiveTurns.watch(key);
+  const unfollow = TurnStates.follow(key, (state) => void stream.push({ event: "state", data: JSON.stringify(state) }));
   stream.onClosed(() => {
+    unfollow();
     LiveTurns.heard.off("turned", onTurned).off("written", onWritten).off("missed", onMissed);
     spacing.clear();
     leave();

@@ -9,7 +9,9 @@ export const $reaction = defineStore(() => {
   const { run: send } = useAction(api.reaction.send);
   const failures = ref<Partial<Record<string, string>>>({});
 
-  const load = useBookReads("reaction.changed", read);
+  const readEach = useKeyReads("reaction.changed", (keys) => Promise.all(keys.map(read)));
+
+  const load = (key: string): void => readEach([key]);
 
   const all = (key: string): ChatReactions | undefined => books.value[key];
 

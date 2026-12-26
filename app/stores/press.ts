@@ -10,7 +10,9 @@ export const $press = defineStore(() => {
   const { book: books, keep, read } = useApiBook(api.press.book);
   const { run: send } = useAction(api.press.send);
 
-  const load = useBookReads("press.changed", read);
+  const readEach = useKeyReads("press.changed", (keys) => Promise.all(keys.map(read)));
+
+  const load = (key: string): void => readEach([key]);
 
   const keyOf = ({ turn, card }: PressSpotOf): string => `${turn}:${card}`;
 

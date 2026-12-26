@@ -85,6 +85,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return project ? { project } : undefined;
   },
   "projects.changed": () => ({}),
+  "background.changed": keysOf,
   "rule.changed": (data) => {
     const [project, domain, team] = [text(data.project), text(data.domain), text(data.team)];
     return project ? { project, ...filled({ domain, team }) } : undefined;

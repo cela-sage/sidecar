@@ -1,8 +1,11 @@
+import { EventEmitter } from "node:events";
+import { debounce, isEqual } from "es-toolkit";
 import z from "zod";
 import type { RunningRow, TurnLive, TurnState } from "../../../../shared/types/board.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Background } from "../process/background.ts";
 import { Board } from "../../board/file.ts";
+import { isKey } from "../list/paths.ts";
 import { Worked } from "../worked/turns.ts";
 
 const Post = z.object({
@@ -17,11 +20,19 @@ interface Heard {
   endedAt?: number;
 }
 
+// The transcript has the last rows of a turn a moment after the mod told of them, and what a turn cost is read from there.
+const LATE_MS = 1500;
+
 const heardBy = new Map<string, Heard>();
+const stirs = new EventEmitter<{ stirred: [string] }>().setMaxListeners(0);
+
+/** Says that something in the state of a conversation's turn may have moved. */
+const stir = (key: string): void => void stirs.emit("stirred", key);
 
 const heard = (key: string, { spent, live, ended }: z.infer<typeof Post>): void => {
   const endedAt = ended ? Date.now() : heardBy.get(key)?.endedAt;
   heardBy.set(key, { spent, ...filled({ live, endedAt }) });
+  stir(key);
 };
 
 export interface TurnFiguresOptions {
@@ -46,6 +57,7 @@ const withAgentFigures = ({ key, rows, spent }: TurnFiguresOptions): RunningRow[
 };
 
 const of = (key: string): TurnState => {
+  if (!isKey(key)) return { board: [], running: [], usd: 0 };
   const sessionId = Worked.sessionIdOf(key);
   const { spent = {}, live, endedAt } = heardBy.get(key) ?? {};
   const request = Worked.pullRequestOf(key);
@@ -57,4 +69,27 @@ const of = (key: string): TurnState => {
   };
 };
 
-export const TurnStates = { heard, of, Post };
+/** Hands over the state as it is and then each time it moves, and answers with how to stop. */
+const follow = (key: string, moved: (state: TurnState) => void): (() => void) => {
+  let told: TurnState | undefined;
+  const look = (): void => {
+    const now = of(key);
+    if (isEqual(told, now)) return;
+    told = now;
+    moved(now);
+  };
+  const lookLate = debounce(look, LATE_MS);
+  const onStirred = (stirred: string): void => {
+    if (stirred !== key) return;
+    look();
+    lookLate();
+  };
+  look();
+  stirs.on("stirred", onStirred);
+  return () => {
+    stirs.off("stirred", onStirred);
+    lookLate.cancel();
+  };
+};
+
+export const TurnStates = { follow, heard, of, Post, stir };
