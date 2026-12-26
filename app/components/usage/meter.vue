@@ -1,15 +1,15 @@
 <script lang="ts" setup>
-const { about, label, percent } = defineProps<{ about: string; label: string; percent: number }>();
+const { about, label, share, value } = defineProps<{ about?: string; label: string; share?: number; value: string }>();
 </script>
 
 <template>
   <span class="meter">
     <span class="words">
       <span class="label">{{ label }}</span>
-      <span class="about">{{ about }}</span>
-      <span class="percent">{{ percent }}%</span>
+      <span v-if="about" class="about">{{ about }}</span>
+      <span class="value">{{ value }}</span>
     </span>
-    <ProgressBar :label="label" :share="percent / 100" />
+    <ProgressBar v-if="share !== undefined" :label="label" :share="share" />
   </span>
 </template>
 
@@ -30,7 +30,7 @@ const { about, label, percent } = defineProps<{ about: string; label: string; pe
   @apply min-w-0 truncate text-ink-tertiary;
 }
 
-.percent {
+.value {
   @apply ml-auto flex-none text-ink-secondary tabular-nums;
 }
 </style>

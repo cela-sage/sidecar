@@ -37,6 +37,6 @@ const percent = computed(() => Math.round(Math.min(share, 1) * 100));
 }
 
 .fill {
-  @apply block h-full rounded-full bg-ink transition-[width] duration-slow ease-out motion-reduce:transition-none;
+  @apply block h-full rounded-full bg-[var(--heat,var(--ink))] transition-[width,background-color] duration-slow ease-out motion-reduce:transition-none;
 }
 </style>

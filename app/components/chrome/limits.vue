@@ -1,32 +1,51 @@
 <script lang="ts" setup>
-import { StatusBar } from "@cela/design";
-import { useNow } from "@vueuse/core";
+import { Icon } from "@cela/design";
 
-const usage = $usage();
-const now = useNow({ interval: 30_000 });
-const rows = computed(() => Usage.rows(usage.limits, now.value.getTime()));
+const plan = usePlan();
 </script>
 
 <template>
-  <div v-if="rows.length" aria-label="Your Claude plan" class="strip" data-region="limits" role="group">
-    <StatusBar
-      v-for="row in rows"
-      :key="row.kind"
-      class="limit"
-      role="none"
-      :usage="row.percent"
-      :usage-label="row.name"
-      :usage-tip="Usage.tip(row, now.getTime())"
-    />
+  <div v-if="plan.lines.length" class="limits" data-region="limits">
+    <Popover align="start" label="Your Claude plan" placement="top" width="w-72">
+      <template #trigger="{ open }">
+        <button
+          aria-haspopup="menu"
+          aria-label="Your Claude plan"
+          class="trigger plain-button focusable"
+          type="button"
+          :aria-expanded="open"
+        >
+          <span v-if="plan.says">{{ plan.says }}</span>
+          <span v-for="bar in plan.bars" :key="bar.id" class="bar">
+            {{ bar.label }}
+            <UsageShare :label="bar.label" :share="bar.share" />
+          </span>
+          <Icon class="turn" name="chevronDown" :size="14" />
+        </button>
+      </template>
+      <UsagePlan :plan="plan" />
+    </Popover>
   </div>
 </template>
 
 <style scoped>
-.strip {
-  @apply flex items-center justify-end gap-4 px-3;
+.limits {
+  @apply flex items-center px-2;
 }
 
-.strip > .limit {
-  @apply w-auto flex-none px-0;
+.trigger {
+  @apply inline-flex h-7 items-center gap-4 rounded-lg px-2.5 ink-text-caption text-ink-secondary tabular-nums transition-colors duration-instant ease-out hover:bg-ink/5;
+}
+
+.trigger[aria-expanded="true"] {
+  @apply bg-ink/10;
+}
+
+.bar {
+  @apply inline-flex items-center gap-2;
+}
+
+.turn {
+  @apply -ml-2 flex-none;
 }
 </style>

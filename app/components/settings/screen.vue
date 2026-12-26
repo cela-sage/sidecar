@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { IconButton, Switch, Tabs, Tooltip, type Tab } from "@cela/design";
-import { useNow } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import type { ThemePick } from "~/composables/chrome";
 import type { ChatDetail } from "~/types/chat";
@@ -19,11 +18,10 @@ const WORK = [
 
 const settings = $settings();
 const saved = $saved();
-const usage = $usage();
 const look = useTheme();
-const now = useNow({ interval: 30_000 });
+const plan = usePlan();
 
-const weekly = computed(() => Usage.rows(usage.limits, now.value.getTime()).find((row) => row.kind === "seven_day"));
+const longest = computed(() => Plan.longest(plan.value));
 
 const pickTheme = (id?: string): void => {
   look.picked.value = THEMES.find((one) => one.id === id)?.id ?? look.picked.value;
@@ -58,10 +56,12 @@ useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
           <Tabs label="Agents' work" :model-value="saved.chat.detail" :tabs="WORK" @update:model-value="pickWork" />
         </SettingsRow>
         <SettingsCookies />
-        <SettingsRow v-if="weekly" :detail="Usage.reset(weekly, now.getTime())" name="Claude this week">
-          <Tooltip :label="Usage.tip(weekly, now.getTime())">
-            <span class="used">{{ weekly.percent }}% used</span>
-          </Tooltip>
+        <SettingsRow
+          v-if="longest"
+          :detail="longest.about"
+          :name="longest.id === 'month' ? 'Claude this month' : 'Claude this week'"
+        >
+          <span class="used">{{ longest.value }}</span>
         </SettingsRow>
         <SettingsClaude />
         <SettingsSidecar />

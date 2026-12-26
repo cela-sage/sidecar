@@ -1,7 +1,30 @@
 export interface RateLimit {
   kind: string;
   percentUsed: number;
+  /** Missing until the limit is first used. */
   resetsAt?: string;
+  /** The model whose share of the week it is, by the name the account gives it. */
+  model?: string;
+}
+
+/** What was paid by use this month, in units of `currency`, where the account says how much. */
+export interface PlanSpend {
+  currency: string;
+  limit?: number;
+  used?: number;
+}
+
+/** What the transcripts on this Mac cost at list prices, in dollars. */
+export interface PlanEstimate {
+  month: number;
+  today: number;
+}
+
+/** What the account has, and only that: its limits, what it pays by use, or Sidecar's own count where it reports neither. */
+export interface PlanReading {
+  limits: RateLimit[];
+  estimate?: PlanEstimate;
+  spend?: PlanSpend;
 }
 
 export interface ContextFigures {
