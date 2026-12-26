@@ -29,7 +29,7 @@ const percent = computed(() => Math.round(Math.min(share, 1) * 100));
 
 <style scoped>
 .track {
-  @apply block h-1.5 overflow-hidden rounded-full bg-line;
+  @apply block h-1.5 overflow-hidden rounded-full bg-ink/12;
 }
 
 .track[data-waiting="true"] {

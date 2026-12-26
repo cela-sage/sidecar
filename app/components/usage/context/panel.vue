@@ -163,7 +163,7 @@ watch(isCompacting, (now) => {
 }
 
 .bar {
-  @apply relative mx-2 mb-2 flex h-1.5 flex-none gap-0.5 rounded-full bg-(--ink-fill);
+  @apply relative mx-2 mb-2 flex h-1.5 flex-none gap-0.5 rounded-full bg-ink/12;
 }
 
 .segment {
