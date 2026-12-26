@@ -53,7 +53,7 @@ const USAGE = `usage: sidecar <command>
               run a check in a throwaway folder outside every project, then remove every conversation
               it started there and the folder, whatever the exit
   brief [--since <yyyy-mm-dd>] [--json]
-              one card per project: its purpose, accountables, workstreams, what waits on you, your
+              one card per project: its purpose, lead, accountables, workstreams, what waits on you, your
               decisions and a digest of each channel since its Project Lead last read it
   title "<name>"
               name this conversation; where it sits is its seat, never its name
