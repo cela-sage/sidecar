@@ -25,6 +25,8 @@ export const readingOf = ({ height, width }: Size): Seat => ({ at: [width / 2, h
 export interface CastPlaces {
   chief: Seat;
   leads: Seat[];
+  /** Where the Project Lead stands, once there is one. */
+  own?: Seat;
 }
 
 const RULED = { size: 72, y: 224 };
@@ -72,10 +74,16 @@ export const nameOf = (room: Size, count: number): NamePlaces => {
   };
 };
 
-export const runningOf = (room: Size, count: number): CastPlaces => {
+const LED = { chief: { size: 72, y: -152 }, leads: 180, own: { size: 104, y: -10 } };
+
+/** Chief of Staff over the leads, who all make room between them for the Project Lead. */
+export const runningOf = (room: Size, { count, isLed = false }: { count: number; isLed?: boolean }): CastPlaces => {
   const apart = laneOf(room, { count, most: 150 });
+  const leads = { apart, count, size: Math.min(64, apart - 16) };
+  if (!isLed) return { chief: { at: from(room, [0, -130]), size: 112 }, leads: rowOf(room, { ...leads, y: 60 }) };
   return {
-    chief: { at: from(room, [0, -130]), size: 112 },
-    leads: rowOf(room, { apart, count, size: Math.min(64, apart - 16), y: 60 }),
+    chief: { at: from(room, [0, LED.chief.y]), size: LED.chief.size },
+    leads: rowOf(room, { ...leads, y: LED.leads }),
+    own: { at: from(room, [0, LED.own.y]), size: LED.own.size },
   };
 };

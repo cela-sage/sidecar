@@ -37,7 +37,7 @@ watch(
       <p v-if="isTyping" key="typing" class="say"><ProjectDots /></p>
       <template v-for="one in shown" :key="`${scene} ${one.text}`">
         <ProjectDownload v-if="one.look === 'download'" class="say" :data-look="one.look" />
-        <p v-else v-hug class="say" :data-live="one.text === DraftTalk.LIVE" :data-look="one.look">{{ one.text }}</p>
+        <p v-else v-hug class="say" :data-look="one.look">{{ one.text }}</p>
       </template>
     </TransitionGroup>
     <span class="face" data-film="Chief of Staff" :data-space="isFirstUp ? 'chief' : undefined" data-space-move="carry">

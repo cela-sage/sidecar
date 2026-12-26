@@ -38,20 +38,18 @@ const asker = useAskerDraft(() => asked);
 const root = useTemplateRef<HTMLElement>("root");
 const input = useTemplateRef<ComposerInput>("input");
 
-const hearer = computed(() => (isChiefs ? chief : draft.below));
+// The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
+const isOnScreen = useElementVisibility(root);
+const { hearer, key: hearerKey, said } = useHearer({ isChiefs: () => isChiefs, isOnScreen: () => isOnScreen.value });
 const at = computed(() => hearer.value?.talk ?? sidecar.sessionKey);
 const key = computed(() => at.value ?? "");
 const held = computed(() => draft.heldOf(at.value));
 const isEmpty = computed(() => !held.value || PromptDrafts.isEmpty(held.value));
 const talker = useTalker(() => at.value);
 const isAsked = computed(() => talker.value.role === "EA" || talker.value.role === "PL");
-// The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
-const isOnScreen = useElementVisibility(root);
-const hearerKey = computed(() => (isOnScreen.value ? (hearer.value?.talk ?? "") : ""));
-const hearerTalk = useTalk({ key: hearerKey, since: () => hearer.value?.since ?? 0 });
 const heard = computed(() => {
   if (!hearer.value) return talk;
-  return isOnScreen.value && hearer.value.key ? hearerTalk : undefined;
+  return hearer.value.key && hearerKey.value ? said : undefined;
 });
 
 const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);
@@ -182,8 +180,8 @@ onMounted(settle);
       @stop="delivery.stop()"
     >
       <template #tray>
-        <ChiefSaid v-if="isChiefs && hearerKey" :color="talker.color" :talk="hearerTalk" />
-        <ConversationSaid v-else-if="hearerKey" :color="talker.color" :talk="hearerTalk" />
+        <ChiefSaid v-if="isChiefs && hearerKey" :color="talker.color" :talk="said" />
+        <ConversationSaid v-else-if="hearerKey" :color="talker.color" :talk="said" />
       </template>
       <template #start>
         <AgentAvatar

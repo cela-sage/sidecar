@@ -1,3 +1,5 @@
+import { ConversationBlocks } from "../conversation/blocks.ts";
+import type { SaidElsewhere } from "../conversation/at.ts";
 import type { FlowStep } from "./draft";
 
 /** One text of the talk that sets a project up. */
@@ -10,7 +12,12 @@ export interface DraftText {
   step?: FlowStep;
 }
 
-const LIVE = "and we're live 🎉";
+/** The talk that set a project up, once it is over. */
+export interface SetUpTalk {
+  /** When the project went live. */
+  at: number;
+  talk: DraftText[];
+}
 
 const isSame = (one: DraftText | undefined, other: DraftText): boolean =>
   one?.isMine === other.isMine && one.text === other.text;
@@ -37,4 +44,12 @@ const takenBack = (talk: DraftText[], text: string): DraftText[] => {
   return talk.filter((_, place) => place !== at);
 };
 
-export const DraftTalk = { LIVE, once, restarted, said, takenBack };
+/** The talk as Chief of Staff's own chat shows it. */
+const blocksOf = ({ at, talk }: SetUpTalk): SaidElsewhere => ({
+  at,
+  said: talk.map(({ isMine, text }, place) =>
+    ConversationBlocks.bareOf({ at, id: `set-up-${at}-${place}`, isMine, text }),
+  ),
+});
+
+export const DraftTalk = { blocksOf, once, restarted, said, takenBack };

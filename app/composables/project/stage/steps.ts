@@ -21,10 +21,12 @@ export interface StageSteps {
 
 const CHIEF = "Chief of Staff";
 const CREATE = { apart: 0.06, first: 1.08 };
+// Everyone has made room by then.
+const GLIDE_MS = 460;
 
 /** The ink that runs from one step into the next, with everyone in it. */
 export const useStageSteps = ({ cast, drawn, play, scene }: StageStepsOptions): StageSteps => {
-  const { editor, flow, proposal } = $project();
+  const { creation, editor, flow, proposal } = $project();
   const isReadingOver = ref(false);
 
   const everyone = (): string[] => [CHIEF, ...drawn.value.map(({ lead }) => lead)];
@@ -83,6 +85,40 @@ export const useStageSteps = ({ cast, drawn, play, scene }: StageStepsOptions): 
       },
       veiled: everyone(),
     });
+
+  /** The Project Lead comes out of Chief of Staff, so it is met before it takes over. */
+  const playOwn = (): void => {
+    const { chief, own } = cast.running.value;
+    if (!own) return;
+    const { at: face, size } = own;
+    const [x, y] = face;
+    creation.place = "coming";
+    play({
+      kind: "lead",
+      make: (root) =>
+        ProjectFilms.lead(root, {
+          bar: y - size,
+          card: [x, y - size / 2],
+          chief,
+          face,
+          scene: scene() ?? root,
+          size,
+          who: creation.face,
+        }),
+      onEnd: () => (creation.place = "here"),
+      veiled: [creation.face.name],
+    });
+  };
+
+  watch(
+    () => creation.place,
+    (now, _, onCleanup) => {
+      if (now !== "named") return;
+      if (Motion.isReduced()) return void (creation.place = "here");
+      const timer = setTimeout(playOwn, GLIDE_MS);
+      onCleanup(() => clearTimeout(timer));
+    },
+  );
 
   return { isReadingOver, playCreate, playName, playReading };
 };

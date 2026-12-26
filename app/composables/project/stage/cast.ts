@@ -32,7 +32,7 @@ const linesOf = (note: string, width: number): number => {
 
 /** Where everyone stands now, as one answer to the step, the chart and what is open. */
 export const useStageCast = ({ drawn, hung, room }: StageCastOptions): StageCast => {
-  const { editor, flow, rules, voices: voice } = $project();
+  const { creation, editor, flow, rules, voices: voice } = $project();
 
   const count = computed(() => drawn.value.length);
   const indexOf = (id?: string): number => drawn.value.findIndex((one) => one.id === id);
@@ -42,7 +42,9 @@ export const useStageCast = ({ drawn, hung, room }: StageCastOptions): StageCast
   );
   const folders = computed(() => StagePlaces.foldersOf(room(), editor.scanned.length));
   const voices = computed(() => StagePlaces.voicesOf(room(), { count: count.value }));
-  const running = computed(() => StagePlaces.runningOf(room(), count.value));
+  const running = computed(() =>
+    StagePlaces.runningOf(room(), { count: count.value, isLed: creation.place !== "away" }),
+  );
   const opened = computed(() => StagePlaces.voicesOf(room(), { count: count.value, open: indexOf(voice.open) }));
 
   const PLACES: Record<FlowStep, () => CastPlaces> = {

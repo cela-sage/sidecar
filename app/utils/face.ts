@@ -44,3 +44,6 @@ export const faceColorOf = (face: FaceOf): Agent.Color => Agent.colorOf(faceOf(f
 /** The one color a project has: its lead wears it, and so does its icon. */
 export const projectColorOf = ({ name = ROLE_NAME.PL, ...colors }: Partial<ProjectLead> = {}): Agent.Color =>
   faceColorOf({ name, role: "PL", ...filled({ color: Palette.wornBy(colors) }) });
+
+export const projectLeadFace = (lead?: ProjectLead): Agent =>
+  faceOf({ name: lead?.name ?? ROLE_NAME.PL, role: "PL", color: projectColorOf(lead) });

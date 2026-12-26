@@ -1,10 +1,9 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip } from "@cela/design";
 import { useElementSize } from "@vueuse/core";
+import type { LeadPlace } from "~/stores/project/creation";
 
 const emit = defineEmits<{ open: [stage: HTMLElement] }>();
-
-const LIVE_MS = 1500;
 
 const { creation, editor, flow, outfits, proposal, rules, voices } = $project();
 const { status } = $setup();
@@ -44,11 +43,16 @@ watch(
   },
 );
 
-// Everyone is up, and what is said about it is read before the window takes its place.
-const isLive = computed(() => flow.step === "running" && creation.isSettled && !creation.late.length && !flow.filming);
-watch(isLive, (now, _, onCleanup) => {
-  if (!now) return;
-  const timer = setTimeout(flow.finish, LIVE_MS);
+// Everyone is up, so Chief of Staff hands over to the Project Lead before the window takes the stage's place.
+const isLive = computed(() => flow.step === "running" && creation.isUp && !flow.filming);
+const HAND_OVER: Partial<Record<LeadPlace, { ms: number; run: () => void }>> = {
+  away: { ms: 900, run: () => (creation.place = "named") },
+  here: { ms: Motion.isReduced() ? 1800 : 600, run: flow.finish },
+};
+watch([isLive, () => creation.place], ([now, place], _, onCleanup) => {
+  const next = now && HAND_OVER[place];
+  if (!next) return;
+  const timer = setTimeout(next.run, next.ms);
   onCleanup(() => clearTimeout(timer));
 });
 watch(

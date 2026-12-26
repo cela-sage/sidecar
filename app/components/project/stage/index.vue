@@ -5,7 +5,7 @@ import type { Size } from "~/utils/project";
 const { room } = defineProps<{ room: Size }>();
 const emit = defineEmits<{ send: [] }>();
 
-const { flow, proposal, rules, voices } = $project();
+const { creation, flow, proposal, rules, voices } = $project();
 const scene = useTemplateRef<HTMLElement>("scene");
 const menu = useTemplateRef<{ openFor: (event: MouseEvent, id: string) => void }>("menu");
 
@@ -53,6 +53,7 @@ const fold = (): void => {
       @menu="(event, id) => menu?.openFor(event, id)"
     />
     <ProjectStageRules v-if="ruled" :key="ruled.id" :domain="ruled" :room="room" />
+    <ProjectStageProjectLead v-if="places.own && creation.place !== 'named'" :seat="places.own" />
     <ProjectStageChief :seat="places.chief" />
     <Film v-for="one in showing" :key="one.id" class="film" aria-hidden="true" :make="one.make" @end="end(one.id)" />
     <ProjectStageMenu ref="menu" />

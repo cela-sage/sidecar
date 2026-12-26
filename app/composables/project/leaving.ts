@@ -42,8 +42,7 @@ const leadSeat = (): LeaveSeat | undefined => {
   return list && seatOf(one(list, LEAD), list);
 };
 
-const whoLeads = ({ lead }: Project): Who =>
-  faceOf({ name: lead?.name ?? ROLE_NAME.PL, role: "PL", color: projectColorOf(lead) });
+const whoLeads = ({ lead }: Project): Who => projectLeadFace(lead);
 
 // A row that is folded away jumps out of the row that holds it.
 const columnsOf = (group: OrgProject, home: LeaveSeat): LeaveColumn[] => {
