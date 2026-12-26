@@ -11,5 +11,5 @@
     "target": "ES2023",
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "build.ts", "generate.ts", "signing.ts"]
+  "include": ["src/**/*.ts", "build.ts", "generate.ts", "place.ts", "signing.ts"]
 }
