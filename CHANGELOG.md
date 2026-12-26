@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.363.0
+
+### Added
+
+- What your agents ask macOS comes from Sidecar, whichever app started Claude Code first ([#136](../../pull/136))
+
 ## 0.362.0
 
 ### Added
