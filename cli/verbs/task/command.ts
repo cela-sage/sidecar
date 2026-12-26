@@ -2,7 +2,6 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { Priority, TaskState, TicketLabel } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Args } from "../../args.ts";
-import { BoardVerbs } from "./board.ts";
 import { ChannelVerbs } from "./channel.ts";
 import { LaneVerbs } from "./workstream.ts";
 import { NewVerb } from "./new.ts";
@@ -75,13 +74,13 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              say it in the task's channel, or in a thread with --thread, and with --broadcast also in
                              the channel itself; no @ notifies no one,
                              @<name> or @<key> interrupts that member, @all every member online, @user raises it to
-                             the user; --finished marks it as your report that your work is done, so your Domain Lead,
-                             the user or a Chief of Staff can take you offline; --options, one per answer, are what the
-                             user can press to answer an @user post
-  confirm <@name|key>        the Domain Lead, a Chief of Staff or the user confirms an agent's finished report: the agent gets
-                             one last turn and goes offline when it ends, and an @ wakes it later with what it knew;
-                             it refuses, and stops nothing, while the agent has a turn, a command, a task, a workflow,
-                             a question or a raise open
+                             the user; --finished marks it as your report that your work is done, so your Accountable
+                             Lead, your Domain Lead, the user or a Chief of Staff can take you offline; --options,
+                             one per answer, are what the user can press to answer an @user post
+  confirm <@name|key>        its Accountable Lead, the Domain Lead, a Chief of Staff or the user confirms an agent's
+                             finished report: the agent gets one last turn and goes offline when it ends, and an @
+                             wakes it later with what it knew; it refuses, and stops nothing, while the agent has a
+                             turn, a command, a task, a workflow, a question or a raise open
   react <id> <emoji|:shortcode:> [--remove]
                              react to a post with any emoji, which does nothing when you already did, and --remove takes
                              yours back; 🙋 takes a post, and the reply names who took it first
@@ -91,9 +90,7 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   invite <@name|key>         make an agent a guest of the channel, which keeps its own title and workstream; the user,
                              a Chief of Staff or the channel's Domain Lead only
   uninvite <@name|key>       take a guest out of the channel again
-  board [--json]             the team's board, its Accountable Lead's list with who owns each task
-  claim [<id>]               take a free task from the team's board, without an id the next [AI] one that is pending, unowned and unblocked, and never a [USER] or [WAIT] one
-Every verb but post, react, channel, invite, uninvite, confirm, board and claim lands in the task's history, which Individual Contributor turns join on their own.`;
+Every verb but post, react, channel, invite, uninvite and confirm lands in the task's history, which Individual Contributor turns join on their own.`;
 
 const argsOf = (argv: string[]) =>
   Args.read(argv, {
@@ -124,7 +121,6 @@ export interface Run {
 }
 
 const isChannelVerb = (verb?: string): verb is keyof typeof ChannelVerbs => !!verb && Object.hasOwn(ChannelVerbs, verb);
-const isBoardVerb = (verb?: string): verb is keyof typeof BoardVerbs => !!verb && Object.hasOwn(BoardVerbs, verb);
 
 const run = async (argv: string[]): Promise<number> => {
   const { positionals, values } = argsOf(argv);
@@ -135,7 +131,6 @@ const run = async (argv: string[]): Promise<number> => {
   }
   const one = { slug, words, values };
   if (slug !== "new" && isChannelVerb(verb)) return ChannelVerbs[verb](one);
-  if (slug !== "new" && isBoardVerb(verb)) return BoardVerbs[verb](one);
   if (slug === "new") return NewVerb.created({ title: positionals.slice(1).join(" "), values });
   if (!verb) return LaneVerbs.show(one);
   const act = LaneVerbs.verbs[verb] ?? TicketVerbs.verbs[verb];

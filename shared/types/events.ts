@@ -40,8 +40,6 @@ export interface Topics {
   "commands.changed": { key?: string };
   "usage.changed": { key: string };
   "relay.sent": RelaySent;
-  "board.changed": { slug: string };
-  "domain-board.changed": { key: string };
   "channel.changed": { slug: string } & ChannelSummary;
   "channel.raised": ChannelRaised;
   /** A little Chief of Staff started, is done, went home or was written to again. */

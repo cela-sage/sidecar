@@ -10,7 +10,6 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   const raised = $raised();
   const saved = $saved();
   const order = $orgOrder();
-  const { list } = $board();
   return computed(() =>
     Org.treeOf({
       sessions: sidecar.sessions,
@@ -24,7 +23,6 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
       seen: saved.channel.seen,
       failed: stopped.rows.map((row) => row.key),
       order: order.saved,
-      boards: list.all,
     }),
   );
 });

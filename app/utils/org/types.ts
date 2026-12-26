@@ -8,7 +8,6 @@ import type {
   SessionAgent,
 } from "~~/shared/types/conversation/status";
 import type { Project, Role, TaskState } from "~~/shared/types/workstream/state";
-import type { TeamBoard } from "~~/shared/types/board";
 import type { Busy } from "../../../shared/utils/conversation/busy.ts";
 import type { TaskMeta } from "../workstream/look.ts";
 
@@ -41,7 +40,6 @@ export interface OrgConversation {
   agents?: SessionAgent[];
   doing?: string;
   latest?: LatestMessage;
-  work?: string;
 }
 
 export interface OrgTask {
@@ -98,7 +96,6 @@ export interface OrgInput {
   seen?: Record<string, string>;
   failed?: string[];
   order?: OrgOrder;
-  boards?: Record<string, TeamBoard>;
 }
 
 export interface OrgPlace {

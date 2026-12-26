@@ -55,11 +55,6 @@ const taskIn = (tree: OrgTree, slug: string): OrgTask | undefined =>
 
 const statusOf = (tree: OrgTree, slug: string): TaskState | undefined => taskIn(tree, slug)?.status;
 
-const seatsOf = (tree: OrgTree, slug: string): OrgConversation[] =>
-  tree.projects.flatMap((one) => one.domains).find((one) => one.meta.slug === slug)?.leads ??
-  taskIn(tree, slug)?.leads ??
-  [];
-
 const domainOf = ({ domains }: OrgProject, key: string): string | undefined => {
   const is = (row: OrgConversation): boolean => row.key === key;
   const held = domains.filter((one) => one.leads.some(is) || one.teams.some((team) => team.leads.some(is)));
@@ -77,7 +72,7 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
     key,
     name: row.agent?.name ?? row.name,
     ...filled({ face: row.agent }),
-    work: row.work ?? row.title,
+    work: row.title,
     mark: row.mark,
     presence: row.presence,
     ...filled({ role: row.role }),
@@ -95,12 +90,6 @@ const seatOf = (tree: OrgTree, key: string): string => {
   if (team) return `In # ${team}`;
   return domain ? `In ${domain}` : "";
 };
-
-const domainsOf = (tree: OrgTree, key: string): string[] =>
-  tree.projects
-    .flatMap((one) => one.domains)
-    .filter((one) => one.leads.some((row) => row.key === key))
-    .map((one) => one.meta.slug);
 
 const conversationsOf = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...tree.projects.flatMap(rowsOf)];
 
@@ -130,11 +119,9 @@ const titles = (tree: OrgTree): Map<string, string> => {
 export const Org = {
   cardNamed,
   cardOf,
-  domainsOf,
   everyone,
   faceStateOf,
   isActNow,
-  isForYou,
   isNews,
   keyOf,
   mentionable,
@@ -143,7 +130,6 @@ export const Org = {
   presenceOf,
   rowsOf,
   seatOf,
-  seatsOf,
   statusOf,
   taskIn,
   tasksOf,

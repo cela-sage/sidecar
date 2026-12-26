@@ -2,14 +2,12 @@ import { partition } from "es-toolkit";
 import type { ChannelSummary } from "~~/shared/types/events";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { Project, TaskState } from "~~/shared/types/workstream/state";
-import type { TeamBoard } from "~~/shared/types/board";
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
-import { Boards } from "../board.ts";
 import { Order } from "../order.ts";
 import { Tasks, type TaskMeta } from "../workstream/look.ts";
 import { Rows, type Heard, type Placed } from "./conversation.ts";
-import type { Mark, OrgConversation, OrgDomain, OrgInput, OrgOrder, OrgProject, OrgTask, OrgTree } from "./types.ts";
+import type { Mark, OrgDomain, OrgInput, OrgOrder, OrgProject, OrgTask, OrgTree } from "./types.ts";
 
 const TASK_MARK: Record<TaskState, Mark> = {
   unassigned: "queued",
@@ -25,16 +23,9 @@ const TASK_MARK: Record<TaskState, Mark> = {
 
 const { byLead, byName, conversationOf, isTeamSeat, looseOf, onlineOf, placedOf, worst } = Rows;
 
-const workOf = (row: OrgConversation, board?: TeamBoard): string => {
-  if (!board?.tasks.length) return "";
-  if (row.role === "AL") return Boards.doneOf(board.tasks);
-  return board.tasks.find(({ owner, status }) => owner === row.key && status !== "completed")?.subject ?? "";
-};
-
 interface Seating {
   seats: Placed[];
   heard: Heard;
-  boards: Record<string, TeamBoard>;
   order: OrgOrder;
   channels: Record<string, ChannelSummary>;
   seen: Record<string, string>;
@@ -54,15 +45,11 @@ const ownOf = (
 
 // A running lead outranks its team's state and raise, because the exclamation comes back when the turn ends.
 const teamOf = (meta: TaskMeta, seating: Seating): OrgTask => {
-  const { seats, heard, boards, order } = seating;
+  const { seats, heard, order } = seating;
   const placing = { ...heard, slug: meta.slug, waiting: meta.task.state === "waiting" };
   const crew = seats
     .filter(({ seat }) => isTeamSeat(seat.role) && seat.team === meta.slug)
-    .map((one) => {
-      const row = conversationOf(one, placing);
-      const work = workOf(row, boards[meta.slug]);
-      return work ? { ...row, work } : row;
-    })
+    .map((one) => conversationOf(one, placing))
     .sort(byName);
   const [first, others] = partition(crew, (row) => row.role === "AL");
   const placed = Order.arranged({ items: others, saved: order.seats[meta.slug], idOf: (row) => row.key });
@@ -119,7 +106,6 @@ const treeOf = ({
   raised = [],
   failed = [],
   order = { domains: {}, projects: [], seats: {}, streams: {} },
-  boards = {},
   channels = {},
   seen = {},
 }: OrgInput): OrgTree => {
@@ -144,7 +130,6 @@ const treeOf = ({
     const seating = {
       seats: seated.filter(({ seat }) => seat.role !== "EA" && seat.project === project.key),
       heard,
-      boards,
       order,
       channels,
       seen,

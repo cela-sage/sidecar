@@ -3,7 +3,6 @@ import { agent } from "~~/shared/api/agent";
 import { artifact } from "~~/shared/api/artifact";
 import { attachment } from "~~/shared/api/attachment";
 import { background } from "~~/shared/api/background";
-import { board } from "~~/shared/api/board";
 import { build } from "~~/shared/api/build";
 import { channel } from "~~/shared/api/channel";
 import { claude } from "~~/shared/api/claude";
@@ -52,7 +51,6 @@ export const api = {
   artifact,
   attachment,
   background,
-  board,
   build,
   channel,
   claude,

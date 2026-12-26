@@ -3,19 +3,11 @@ import { ArtifactLists } from "~~/lib/artifact/list.ts";
 import { Sidecar } from "~~/lib/sidecar/paths.ts";
 import { Documents } from "~~/server/db/documents.ts";
 import { CatalogueNews } from "~~/server/utils/event/news/catalogue";
-import { Board } from "~~/server/utils/board/file";
 import { StoredComments } from "~~/server/utils/comment/store";
 import { Faces } from "~~/server/utils/conversation/list/avatar";
 import { keyOfJob, onJobsRead, stirJobs } from "~~/server/utils/conversation/list/jobs";
 import { SessionNews } from "~~/server/utils/event/news/session";
-import {
-  boardsHome,
-  isKey,
-  jobsHome,
-  keyOf,
-  projectsHome,
-  registryHome,
-} from "~~/server/utils/conversation/list/paths";
+import { isKey, jobsHome, keyOf, projectsHome, registryHome } from "~~/server/utils/conversation/list/paths";
 import { BackgroundNews } from "~~/server/utils/event/news/background";
 import { FolderNews } from "~~/server/utils/event/news/folder";
 import { TranscriptNews } from "~~/server/utils/event/news/transcript";
@@ -72,7 +64,6 @@ export default defineNitroPlugin((nitro) => {
     Documents.follow([StoredComments.KIND, Tracked.KIND, WEB_RECORDS], CatalogueNews.sweep.soon),
     onJobsRead(SessionNews.sweep.soon),
     Watched.under(ArtifactLists.home(), onList),
-    Watched.under(boardsHome(), (path) => TurnStates.stir(Board.keyAt(path))),
     Watched.under(jobsHome(), onJob),
     Watched.under(projectsHome(), onProject),
     Watched.under(registryHome(), onRegistry),

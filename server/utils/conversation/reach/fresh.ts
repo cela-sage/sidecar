@@ -1,14 +1,14 @@
+import { omit } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Moved } from "../../../../shared/types/conversation/status.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
-import { Board } from "../../board/file.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import type { MoveInput } from "../../channel/crew.ts";
 import { Follows } from "../list/follow.ts";
-import { freshJobOf, jobSessionIdOf, jobStateOf, type JobEntry } from "../list/jobs.ts";
+import { freshJobOf, jobStateOf, type JobEntry } from "../list/jobs.ts";
 import { Roles, type Relaunch } from "../process/role.ts";
 
 export type Tier = Pick<Relaunch, "model" | "effort">;
@@ -74,13 +74,11 @@ const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => 
 
 /** Starts the agent in a new conversation that keeps who it is, once its old process is gone. */
 const run = async ({ plan, by, kind }: FreshRun): Promise<Moved> => {
-  const { key, job, ...launch } = plan;
-  const ran = await Roles.relaunch({ ...launch, by });
+  const { key } = plan;
+  const ran = await Roles.relaunch({ ...omit(plan, ["job", "key"]), by });
   if ("failed" in ran) throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
   if (!ran.key) throw new Refusal("it stopped, and claude started no conversation Sidecar could name");
   const moved = { from: key, to: ran.key };
-  const id = jobSessionIdOf(ran.key);
-  if (id) Board.carry({ from: job.id, to: id });
   Follows.moved({ ...moved, kind, ...(kind === "respawn" ? { by } : {}) });
   return moved;
 };

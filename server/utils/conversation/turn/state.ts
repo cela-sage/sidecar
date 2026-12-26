@@ -4,7 +4,6 @@ import z from "zod";
 import type { RunningRow, TurnLive, TurnState } from "../../../../shared/types/board.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Background } from "../process/background.ts";
-import { Board } from "../../board/file.ts";
 import { isKey } from "../list/paths.ts";
 import { Worked } from "../worked/turns.ts";
 
@@ -57,12 +56,10 @@ const withAgentFigures = ({ key, rows, spent }: TurnFiguresOptions): RunningRow[
 };
 
 const of = (key: string): TurnState => {
-  if (!isKey(key)) return { board: [], running: [], usd: 0 };
-  const sessionId = Worked.sessionIdOf(key);
+  if (!isKey(key)) return { running: [], usd: 0 };
   const { spent = {}, live, endedAt } = heardBy.get(key) ?? {};
   const request = Worked.pullRequestOf(key);
   return {
-    board: sessionId ? Board.of(sessionId) : [],
     running: withAgentFigures({ key, rows: Background.runningOf(key), spent }),
     usd: Worked.totalOf(key),
     ...filled({ request, live, endedAt }),

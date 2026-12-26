@@ -29,7 +29,8 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const { needs } = $notice();
   const { delivery } = $composer();
   const { acts, talk } = $board();
-  const { isLive, line, steps } = useTicketSteps(metaOf);
+  const { line, steps } = useTicketSteps(metaOf);
+  const isLive = computed(() => talk.isWriting);
   const key = computed(() => TicketKey.keyOf(metaOf().slug));
   const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 

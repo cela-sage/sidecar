@@ -1,4 +1,4 @@
-import { SeedWrite, type ShotState } from "../state.ts";
+import type { ShotState } from "../state.ts";
 import { At, Path, type StateOf } from "./at.ts";
 
 const tree = ({ id, state, steps = [] }: StateOf): ShotState => ({
@@ -178,15 +178,4 @@ export const orgTree: ShotState[] = [
       { do: "wait", ms: 400 },
     ],
   }),
-  {
-    id: "turn-team-board",
-    screen: "Conversation",
-    seed: "write",
-    state: "A team's board in its member's conversation, then Domain board",
-    path: `/c/${SeedWrite.reviewer}`,
-    steps: [
-      { do: "click", at: ".ink-btn", text: "Domain board" },
-      { do: "wait", ms: 2_000 },
-    ],
-  },
 ];

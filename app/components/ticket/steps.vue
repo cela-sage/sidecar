@@ -6,22 +6,19 @@ const { steps } = defineProps<{ steps: TicketStep[] }>();
 
 const nav = $nav();
 
-const open = ({ slug }: TicketStep): void => {
-  if (slug) nav.go({ kind: "ticket", slug });
-};
+const open = ({ slug }: TicketStep): void => nav.go({ kind: "ticket", slug });
 </script>
 
 <template>
   <ol class="steps">
-    <li v-for="one in steps" :key="one.key" class="step" :data-state="one.state">
+    <li v-for="one in steps" :key="one.slug" class="step" :data-state="one.state">
       <span class="node" aria-hidden="true">
         <Icon v-if="one.state === 'done'" name="check" />
         <i v-else class="dot" :class="{ 'ink-breathe': one.state === 'now' }" />
       </span>
-      <button v-if="one.slug" class="subject plain-button focusable" type="button" @click="open(one)">
+      <button class="subject plain-button focusable" type="button" @click="open(one)">
         {{ one.name }}
       </button>
-      <span v-else class="subject">{{ one.name }}</span>
       <span v-if="one.who" class="who">{{ one.who }}</span>
     </li>
   </ol>
@@ -52,7 +49,7 @@ const open = ({ slug }: TicketStep): void => {
   @apply min-w-0 text-left text-pretty text-ink-secondary;
 }
 
-button.subject:hover {
+.subject:hover {
   @apply underline underline-offset-4;
 }
 

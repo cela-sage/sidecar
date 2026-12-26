@@ -8,7 +8,6 @@ import { ClaudeBook } from "../../claude/book.ts";
 import { SessionCommands } from "../../command.ts";
 import { MessageLog, type DeliveredMessage } from "../../log/index.ts";
 import { Arrivals } from "./arrival.ts";
-import { Holds } from "./hold.ts";
 import { Moves } from "../list/move.ts";
 import { keyOf } from "../list/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
@@ -83,7 +82,6 @@ const hand = async ({ key, canWake = true, isHis = false, ...given }: DeliverOpt
   const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
   if (!found) return { delivered: false, reason: canWake && !Host.installed() ? "no-claude-code" : "no-live-session" };
   if (!(await modHeard(found, asked))) return { delivered: false, reason: "mod-not-ready" };
-  if (!isControl(sent.text)) await Holds.until(key);
   return sendTo(entryOf(key) ?? found, sent);
 };
 
