@@ -28,6 +28,6 @@
       "ignoreDependencies": ["claude-code", "@comark/vue", "vue-tsc"],
       "ignoreBinaries": ["swiftc", "pkill", "plutil", "pgrep", "clang", "ditto", "du", "hdiutil", "iconutil"]
     },
-    "desktop": { "entry": ["src/{main,preload/ui,preload/webview}.ts"] }
+    "desktop": { "entry": ["place.ts", "src/{main,preload/ui,preload/webview}.ts"] }
   }
 }

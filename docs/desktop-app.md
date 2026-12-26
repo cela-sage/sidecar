@@ -13,7 +13,7 @@ of the tree's top row, on the room the page reserves for them and reports to the
 in Chrome opens signed in here too once you let Sidecar copy your Chrome cookies. It asks over the first web page that wants
 a sign-in, a login form, a page named after one, or an answer that says the page is refused or missing, as a private repo
 on GitHub does, and never over a page of this Mac. `Travel.wantsSignIn` in `lib/web/page/travel.ts` reads that from the page. On a yes the shell
-asks the login Keychain for the key, which is macOS asking for your password, copies the cookies of every site into its own session and
+asks the login Keychain for the key through a small program of its own, so macOS asks for your password in Sidecar's name, copies the cookies of every site into its own session and
 opens the page again. One yes or one No thanks ends the question for good, while a no to macOS leaves it standing to try again.
 Chrome cookies in Settings and Import Chrome cookies in the View menu copy them at any time. They are a copy rather than shared live,
 so a session that expires is refreshed by importing again. A site's own sign-in popup, Continue with Google
@@ -27,6 +27,23 @@ once, since no app can catch SIGKILL, so the agents keep running and Put everyon
 they stop, the window shows every one of them and each shuts its eyes once its process is gone, and one that doesn't stop brings the
 question back with Quit anyway, Try again and Cancel.
 The shell is `desktop/`, its own pnpm package: a checkout builds it on `pnpm app:install`, and a release carries it prebuilt.
+
+## What macOS asks
+
+What Sidecar does asks in Sidecar's name, with a reason of its own under the question.
+
+| What macOS asks about                                                     | Who asks                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Folders, files, calendars, contacts and other apps an agent wants to use  | `Sidecar Server`, which starts the server and, with it, its terminals and agents   |
+| The key to Chrome's cookies                                               | `desktop/chrome-key`, which tells it to Sidecar's app alone                     |
+| Notifications                                                             | The app, started for that one notification when it is closed                    |
+| Your fingerprint                                                          | `native/owner-check.swift`                                                      |
+| The camera, the microphone or your place, for a web page                  | The app                                                                        |
+| Replacing `Sidecar.app` on `pnpm app:install`                             | The new app itself, through `desktop/place.ts`                                  |
+
+The reasons are in `desktop/reasons.ts` and what each program may ask for is in `desktop/signing.ts`, since macOS refuses
+an ask the signature does not name without showing it. macOS names whoever started a program first, so a program run from a
+terminal or an editor starts through `Sidecar Server --as-itself` to ask as Sidecar.
 
 ## Updates
 

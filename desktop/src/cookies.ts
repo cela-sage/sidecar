@@ -4,6 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { CookiesSetDetails, Session } from "electron";
+import { Desktop } from "../../lib/desktop.ts";
 import { Keychain } from "../../lib/keychain.ts";
 import { isObject } from "../../lib/text.ts";
 
@@ -44,7 +45,7 @@ const chromeDb = (): string =>
 const areThere = (): boolean => existsSync(chromeDb());
 
 const cookieKey = async (): Promise<Buffer> => {
-  const password = await Keychain.passwordOf({ account: "Chrome", service: "Chrome Safe Storage" });
+  const password = await Keychain.chromeKey(join(__dirname, Desktop.name));
   return pbkdf2Sync(password, SALT, ITERATIONS, KEY_LENGTH, "sha1");
 };
 

@@ -82,11 +82,27 @@ const isMachO = (file: string): boolean => {
 const requirementsOf = (who: Signer): string | undefined =>
   isTrusted(who) ? `=designated => ${Desktop.signature.requirement}` : undefined;
 
+// macOS refuses what is missing here without a question, for the app and for the agents that ask in its name.
+const MAY_ASK = [
+  "com.apple.security.automation.apple-events",
+  "com.apple.security.cs.allow-jit",
+  "com.apple.security.device.audio-input",
+  "com.apple.security.device.bluetooth",
+  "com.apple.security.device.camera",
+  "com.apple.security.device.print",
+  "com.apple.security.device.usb",
+  "com.apple.security.personal-information.addressbook",
+  "com.apple.security.personal-information.calendars",
+  "com.apple.security.personal-information.location",
+  "com.apple.security.personal-information.photos-library",
+];
+
 // The server's Node skips library validation, because a checkout's native modules carry ad hoc signatures it would refuse.
 const sign = async (app: string, who: Signer): Promise<void> => {
   const node = Desktop.launcher.node(app);
   const timestamp = who.kind === "ad-hoc" ? "none" : undefined;
   const requirements = requirementsOf(who);
+  const askers = [app, Desktop.launcher.in(app)];
   await signApp({
     app,
     batchCodesignCalls: true,
@@ -100,7 +116,11 @@ const sign = async (app: string, who: Signer): Promise<void> => {
             entitlements: ["com.apple.security.cs.allow-jit", "com.apple.security.cs.disable-library-validation"],
             timestamp,
           }
-        : { requirements: file === app ? requirements : undefined, timestamp },
+        : {
+            entitlements: askers.includes(file) ? MAY_ASK : undefined,
+            requirements: file === app ? requirements : undefined,
+            timestamp,
+          },
     platform: "darwin",
     preAutoEntitlements: false,
   });
