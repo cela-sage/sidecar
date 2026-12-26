@@ -7,6 +7,7 @@ import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts"
 import { HelperJob } from "../../../shared/utils/helper.ts";
 import { ChannelStore, type NewEntry } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
+import { ClaudeBook } from "../claude/book.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Background } from "../conversation/process/background.ts";
 import { LiveTurns, type LiveTurned } from "../conversation/turn/live.ts";
@@ -143,6 +144,7 @@ const settle = async (): Promise<void> => {
   );
   for (const helper of HelperStore.all().filter(HelperJob.isOpen)) {
     const key = HelperJob.keyOf(helper);
+    if (ClaudeBook.isAway(key)) continue;
     const session = online.get(key);
     if (!session) HelperStore.move(helper, { event: "stopped" });
     else if (isStill(session)) await rest(helper.id, key);

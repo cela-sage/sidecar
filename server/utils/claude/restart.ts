@@ -16,20 +16,13 @@ import { ClaudeUpdate } from "./update.ts";
 const STOPPING_MS = 10 * 60_000;
 
 const tried = new Map<string, string>();
-const going = new Set<string>();
 
 const now = async (key: string): Promise<PresenceChange> => {
   if (Presences.ofKey(key) !== "online") throw new Refusal("already asleep");
-  going.add(key);
-  try {
-    ClaudeBook.left(key, ClaudeUpdate.installedVersion() ?? "");
+  return ClaudeBook.during({ key, version: ClaudeUpdate.installedVersion() ?? "" }, async () => {
     await Lifecycle.stopped(key);
-    const back = await Lifecycle.resume(key);
-    ClaudeBook.back(key);
-    return back;
-  } finally {
-    going.delete(key);
-  }
+    return Lifecycle.resume(key);
+  });
 };
 
 const wake = async (key: string): Promise<void> => {
@@ -41,7 +34,7 @@ const wake = async (key: string): Promise<void> => {
 // A server that ends in the middle of a restart leaves an agent asleep, and so does a stop that takes longer than it was given.
 const owed = async (): Promise<void> => {
   for (const { key, at, value: version } of ClaudeBook.away()) {
-    if (going.has(key)) continue;
+    if (ClaudeBook.isGoing(key)) continue;
     if (Presences.ofKey(key) === "offline") await wake(key);
     else if (entryOf(key)?.version === version || Date.now() - at > STOPPING_MS) ClaudeBook.back(key);
   }

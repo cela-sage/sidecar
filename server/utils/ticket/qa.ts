@@ -7,6 +7,7 @@ import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { ClaudeBook } from "../claude/book.ts";
 import { EventSweep } from "../event/index.ts";
 import { Agent } from "../model/agent.ts";
 import { Projects } from "../project/index.ts";
@@ -135,6 +136,7 @@ const stopTesting = async (agent: LiveSession, slug: string): Promise<void> => {
 };
 
 const tend = async (agent: LiveSession, ticket: TaskFile | undefined): Promise<void> => {
+  if (ClaudeBook.isAway(agent.key)) return;
   if (!ticket || Workstreams.isArchived(ticket.task.state))
     return once(agent.key, async () => {
       await Background.stopScripts(agent.key);

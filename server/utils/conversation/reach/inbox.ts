@@ -4,9 +4,12 @@ import { Pace } from "../../../../lib/pace.ts";
 import { readTextSafe } from "../../../../lib/file.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { ClaudeBook } from "../../claude/book.ts";
 import { SessionCommands } from "../../command.ts";
 import { MessageLog, type DeliveredMessage } from "../../log/index.ts";
+import { Arrivals } from "./arrival.ts";
 import { Holds } from "./hold.ts";
+import { Moves } from "../list/move.ts";
 import { keyOf } from "../list/paths.ts";
 import { entryOf, keyFileOf, liveEntries, type RegistryEntry } from "../list/registry.ts";
 import { Landings } from "./landing.ts";
@@ -19,6 +22,7 @@ import { Env } from "../../../../lib/env.ts";
 
 const HANG_BUDGET_MS = 2000;
 const MOD_POLL_MS = 100;
+const BACK_POLL_MS = 100;
 
 interface SendOptions {
   socketPath: string;
@@ -59,13 +63,22 @@ const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Pr
 export const sendTo = async (entry: RegistryEntry, words: Words): Promise<Delivery> => {
   const token = readTextSafe(keyFileOf(entry.pid))?.trim();
   if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
-  const result = await sendToInbox({ socketPath: entry.messagingSocketPath, token, ...words });
-  return result.ok ? { delivered: true, session: keyOf(entry.id) } : { delivered: false, reason: result.reason };
+  const { messagingSocketPath: socketPath } = entry;
+  const key = keyOf(entry.id);
+  const result = await Arrivals.during(key, () => sendToInbox({ socketPath, token, ...words }));
+  return result.ok ? { delivered: true, session: key } : { delivered: false, reason: result.reason };
+};
+
+// A wake beside the one its restart makes would start it twice, so words wait until that is over.
+const untilBack = async (given: string): Promise<void> => {
+  const key = Moves.latest(given);
+  await Pace.until(() => !ClaudeBook.isAway(key), { every: BACK_POLL_MS, within: Env.message.modMs });
 };
 
 const hand = async ({ key, canWake = true, isHis = false, ...given }: DeliverOptions): Promise<Delivery> => {
   const isOwn = isHis || !!given.from || !!given.fromPlugin || given.isMarked === false || isControl(given.text);
   const sent = isOwn ? given : { ...given, text: bySidecar(given.text) };
+  if (!isControl(sent.text)) await untilBack(key);
   const asked = Date.now();
   const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
   if (!found) return { delivered: false, reason: canWake && !Host.installed() ? "no-claude-code" : "no-live-session" };
