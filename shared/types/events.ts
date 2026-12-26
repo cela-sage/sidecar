@@ -94,11 +94,12 @@ export interface RelaySent {
 export interface DismissalChanged {
   kind: DismissKind;
   target: string;
+  name: string;
   /** Every conversation that goes with it. */
   goes: string[];
   /** The teams that go with a domain. */
   teams: string[];
-  state: "started" | "stopped";
+  state: "started" | "stopped" | "done";
   why?: string;
 }
 

@@ -4,6 +4,8 @@ import { melt, RUNS } from "./lead";
 import { toss, type Toss } from "./toss";
 
 export interface Rise {
+  /** When they start, in seconds. */
+  at: number;
   from: Point;
   size: number;
   /** The face it runs up to. */
@@ -15,7 +17,7 @@ export interface Rise {
 export const RISE = 0.62;
 
 /** Someone in the sidebar melts, and the ink runs up to whoever they answered to. */
-export const rise = (root: HTMLElement, { from, size, to, who }: Rise): Film => {
+export const rise = (root: HTMLElement, { at, from, size, to, who }: Rise): Film => {
   const stage = openStage(root);
   const someone = actor(stage.cast, who);
   const drop = (size / 32) * 15;
@@ -28,10 +30,11 @@ export const rise = (root: HTMLElement, { from, size, to, who }: Rise): Film => 
     time: RISE - RUNS,
     to,
   };
-  const render = (now: number): void => {
+  const render = (time: number): void => {
+    const now = time - at;
     show(stage.svg, now >= RISE ? 0 : 1);
     melt({ face: from, now, size, someone });
     stage.pool(toss(run, now));
   };
-  return { length: RISE, render };
+  return { length: at + RISE, render };
 };

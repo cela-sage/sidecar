@@ -6,7 +6,8 @@ import type { Rise } from "~/utils/project";
 export type LeavingProject = { phase: "idle" } | { phase: "closing" | "gone" | "leaving"; project: Project };
 
 export interface LeavingAgent {
-  name: string;
+  /** What the user agreed to remove, which they go with. */
+  target: string;
   /** Who they answered to, where the window and their ink go. */
   above?: string;
 }
@@ -21,7 +22,8 @@ export const $leaving = defineStore(() => {
   const tree = useOrgTree();
   const show = shallowRef<LeavingProject>({ phase: "idle" });
   const agents = shallowRef(new Map<string, LeavingAgent>());
-  const places = shallowRef(new Set<string>());
+  const left = shallowRef(new Set<string>());
+  const moved = shallowRef<string>();
   const rises = shallowRef(new Map<string, Rise>());
 
   const project = computed(() => (show.value.phase === "idle" ? undefined : show.value.project));
@@ -40,22 +42,34 @@ export const $leaving = defineStore(() => {
       if (inFront?.key !== target || flow.isOpen || sidecar.failure) return;
       $settings().close();
       show.value = { phase: "leaving", project: inFront };
-    } else if (kind !== "agent") places.value = new Set([...places.value, target, ...teams]);
-    const leaving = goes.map((key): [string, LeavingAgent] => {
-      const name = Org.cardOf(tree.value, key)?.name ?? key;
-      return [key, { name, ...filled({ above: Org.aboveOf({ key, leaving: goes, tree: tree.value }) }) }];
-    });
+    }
+    const leaving = goes.map((key): [string, LeavingAgent] => [
+      key,
+      { target, ...filled({ above: Org.aboveOf({ key, leaving: goes, tree: tree.value }) }) },
+    ]);
     agents.value = new Map([...agents.value, ...leaving]);
+    if (kind !== "project") left.value = new Set([...left.value, target, ...teams, ...goes]);
   };
 
-  const stop = ({ target, teams, why = "" }: DismissalChanged): void => {
-    places.value = new Set([...places.value].filter((slug) => slug !== target && !teams.includes(slug)));
+  const stop = ({ goes, target, teams, why = "" }: DismissalChanged): void => {
+    left.value = new Set([...left.value].filter((one) => ![target, ...teams, ...goes].includes(one)));
     if (show.value.phase !== "leaving" || !isOf(target)) return;
     next("idle");
     toasts.show(`${capital(why)}.`, "destructive");
   };
 
-  const heard = (change: DismissalChanged): void => (change.state === "started" ? start(change) : stop(change));
+  const done = ({ name, target }: DismissalChanged): void => {
+    if (moved.value !== target) return;
+    moved.value = undefined;
+    toasts.show(`${name} is gone.`, "success");
+  };
+
+  const hears: Record<DismissalChanged["state"], (change: DismissalChanged) => void> = {
+    started: start,
+    stopped: stop,
+    done,
+  };
+  const heard = (change: DismissalChanged): void => hears[change.state](change);
 
   watch(
     () => task.projects,
@@ -66,18 +80,20 @@ export const $leaving = defineStore(() => {
 
   // A server that restarted halfway removes nothing more, so what it left is there to see.
   const check = async (): Promise<void> => {
+    left.value = new Set();
     if (show.value.phase !== "leaving") return;
     await task.reloadProjects();
     if (task.projects.some(({ key }) => isOf(key))) next("idle");
   };
 
-  watch([() => sidecar.sessions, project], () => {
+  watch([() => sidecar.sessions, left, project], () => {
     if (project.value) return;
     const nav = $nav();
     const here = nav.here?.kind === "conversation" ? nav.here.key : undefined;
-    const gone = here && !sidecar.sessionOf(here) ? agents.value.get(here) : undefined;
+    const isGone = here && (left.value.has(here) || !sidecar.sessionOf(here));
+    const gone = isGone ? agents.value.get(here) : undefined;
     if (!gone) return;
-    toasts.show(`${gone.name} is gone.`, "success");
+    moved.value = gone.target;
     if (gone.above) nav.go({ kind: "conversation", key: gone.above });
     else $chief().open();
   });
@@ -89,5 +105,5 @@ export const $leaving = defineStore(() => {
     rises.value = new Map([...rises.value].filter(([one]) => one !== key));
   };
 
-  return { agents, check, heard, isOf, isShown, next, places, project, rise, rises, settle, show };
+  return { agents, check, heard, isOf, isShown, left, next, project, rise, rises, settle, show };
 });
