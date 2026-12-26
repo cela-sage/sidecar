@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.355.0
+
+### Added
+
+- Terminal and Run stand on the window's bottom edge, and each opens a panel with its own tabs ([#121](../../pull/121))
+
 ## 0.354.0
 
 ### Added
