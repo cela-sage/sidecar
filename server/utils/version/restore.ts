@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, normalize } from "node:path";
 import { Git } from "../../../lib/git.ts";
-import { lines } from "../../../lib/text.ts";
+import { splitLines } from "../../../lib/text.ts";
 import type { RestoreResult } from "../../../shared/types/version.ts";
 import { storePath } from "./plan.ts";
 import { VersionRead, type VersionAsk } from "./read.ts";
@@ -39,7 +39,7 @@ const heldTurn = ({ index, path }: Omit<VersionAsk, "turn">): number | undefined
   try {
     const disk = Git.readSync(tree, "hash-object", "--", path).trim();
     const kept = versions.filter((one) => !one.deleted);
-    const blobs = kept.length ? lines(Git.readSync(tree, "rev-parse", ...kept.map(({ sha }) => blobOf(sha)))) : [];
+    const blobs = kept.length ? splitLines(Git.readSync(tree, "rev-parse", ...kept.map(({ sha }) => blobOf(sha)))) : [];
     const held = kept[blobs.findLastIndex((one) => one.trim() === disk)];
     if (held) return held.turn;
     const base = Git.askSync(tree, "rev-parse", "--verify", "-q", blobOf(VersionRead.baseOf({ index, path })));

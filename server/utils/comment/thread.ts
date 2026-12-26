@@ -1,9 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { stemOf } from "../../../lib/file.ts";
-import { isRecord, lines, pad, pyJson, pyStr } from "../../../lib/text.ts";
+import { isRecord, splitLines } from "../../../lib/text.ts";
 import { Json } from "../../../lib/json.ts";
 import { isWebRecord, readRecord, writeRecord } from "../web/records.ts";
 import { hasLegacyBlock, isStoredDocument, MD_SEED, withoutLegacyBlock } from "../../../lib/comment.ts";
+import { writeSeed } from "./seed.ts";
 import { StoredComments } from "./store.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
@@ -62,12 +63,7 @@ const write = (path: string, doc: Doc): void => {
     if (hasLegacyBlock(text)) writeFileSync(path, withoutLegacyBlock(text));
     return;
   }
-  const body = pyJson({ value: doc, ascii: false }).replaceAll("-->", "--\\u003e");
-  if (!MD_SEED.test(text)) return writeFileSync(path, `${text.replace(/\n+$/, "")}\n\n<!-- rv:seed\n${body}\n-->\n`);
-  writeFileSync(
-    path,
-    text.replace(MD_SEED, (_, open: string, __, close: string) => open + body + close),
-  );
+  writeFileSync(path, writeSeed(text, doc));
 };
 
 const render = (doc: Doc, slug: string): string => {
@@ -78,15 +74,14 @@ const render = (doc: Doc, slug: string): string => {
   const user = SidecarConfig.read().user || "User";
   for (const thread of threads) {
     const anchor = isRecord(thread.anchor) ? thread.anchor : {};
-    const page = anchor.page ? ` on ${pyStr(anchor.page)}` : "";
+    const page = anchor.page ? ` on ${anchor.page}` : "";
     out.push(
-      `\n#${pyStr(thread.n)}  ${pad(thread.status === "resolved" ? "resolved" : "open", 8)}  ${anchor.label || "the page"}${page}`,
+      `\n#${thread.n}  ${(thread.status === "resolved" ? "resolved" : "open").padEnd(8)}  ${anchor.label || "the page"}${page}`,
     );
-    if (anchor.quote) out.push(`    quoting: ${pyStr(anchor.quote)}`);
+    if (anchor.quote) out.push(`    quoting: ${anchor.quote}`);
     for (const message of [thread, ...asThreads(thread.replies)]) {
       const who = message.by === "claude" ? "Claude" : user;
-      const said = lines(String(message.body || ""));
-      const [first = "", ...rest] = said.length ? said : [""];
+      const [first = "", ...rest] = splitLines(String(message.body || "").trimEnd());
       out.push(`    ${who}: ${first}`, ...rest.map((line) => `    ${" ".repeat(Array.from(who).length)}  ${line}`));
     }
   }
@@ -99,7 +94,7 @@ const render = (doc: Doc, slug: string): string => {
 
 const reply = ({ path, n, body, resolve }: { path: string; n: string; body: string; resolve: boolean }): Thread => {
   const doc = read(path);
-  const thread = doc.threads.find((t) => pyStr(t.n) === n);
+  const thread = doc.threads.find((t) => String(t.n) === n);
   if (!thread) throw new Refusal(`no comment #${n} on this artifact`);
   if (body) {
     const replies = asThreads(thread.replies);

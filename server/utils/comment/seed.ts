@@ -75,7 +75,7 @@ const mdBlockOf = (seed: Record<string, unknown>): string =>
   `${MD_SEED_START}${JSON.stringify(seed).replace(/-->/g, "--\\u003e")}\n-->\n`;
 
 // Replacer functions, not strings: a `$&` typed into a comment would otherwise be expanded by String.replace.
-const writeSeed = (text: string, seed: Record<string, unknown>): string => {
+export const writeSeed = (text: string, seed: Record<string, unknown>): string => {
   const block = mdBlockOf(seed);
   return MD_SEED.test(text) ? text.replace(MD_SEED, () => block) : `${text.replace(/\n*$/, "\n\n")}${block}`;
 };
