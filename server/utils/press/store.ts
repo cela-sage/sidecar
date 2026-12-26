@@ -1,6 +1,7 @@
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
+import type { Moved } from "../../../shared/types/conversation/status.ts";
 import { PressState, type PressOutcome, type PressRecord, type PressRecords } from "../../../shared/types/press.ts";
 
 export interface PressSpot {
@@ -52,4 +53,12 @@ const write = ({ slot, outcome, ...spot }: PressWrite): PressRecord => {
   return next;
 };
 
-export const PressStore = { all, keyOf, of, outcomeOf, write };
+const carry = ({ from, to }: Moved): void => {
+  const records = all(from);
+  if (!Object.keys(records).length) return;
+  Documents.put({ kind: KIND, key: to, value: { ...all(to), ...records } });
+  Documents.drop(KIND, from);
+  Events.publish({ topic: "press.changed", data: { key: to } });
+};
+
+export const PressStore = { all, carry, keyOf, of, outcomeOf, write };

@@ -6,3 +6,4 @@ export { AgentMessages } from "./message/call.ts";
 export { isOffline, mergeAsked, sessionOrder, settleSessions, type SettleOptions } from "./order.ts";
 export { SignedRelay, type SignedRelayParts } from "./relay.ts";
 export { ChatSpot, type SpotTurn } from "./spot.ts";
+export { Unsaid } from "./unsaid.ts";

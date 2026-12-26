@@ -110,7 +110,7 @@ const wrongIn = ({ text, attach, key, react }: Landing): string[] => {
 // Chief of Staff and a Project Lead write unasked only what the user has to hear, so their words ring the Mac as an answer does.
 const ringFor = (key: string): void => {
   const role = Seating.of(key)?.role;
-  if ((role === "EA" || role === "PL") && !ChatAsked.at(key)) ChatAsked.put(key, Date.now() - WRITTEN_MS);
+  if (role === "EA" || role === "PL") ChatAsked.first(key, Date.now() - WRITTEN_MS);
 };
 
 /** An agent's words stay in its transcript, and a little one's go to its thread, since that is what outlives it. */

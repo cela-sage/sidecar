@@ -5,6 +5,7 @@ import { MessageTool } from "../../../../shared/utils/conversation/message/tool.
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Documents } from "../../../db/documents.ts";
 import { entryTurns } from "./entry.ts";
+import type { Moved } from "../../../../shared/types/conversation/status.ts";
 import type { ConversationTurn } from "../turn/chat.ts";
 import { LiveTurns } from "../turn/live.ts";
 
@@ -44,6 +45,13 @@ const write = ({ key, ...script }: Script): void => {
   LiveTurns.add(key, entryOf(row));
 };
 
+const carry = ({ from, to }: Moved): void => {
+  const rows = rowsOf(from);
+  if (!rows.length) return;
+  Documents.put({ kind: KIND, key: to, value: rows });
+  Documents.drop(KIND, from);
+};
+
 const entries = (key: string): ScriptedEntry[] => rowsOf(key).map(entryOf);
 
 /** Puts the messages of a stretch of a chat between the turns read from its transcript. */
@@ -62,4 +70,4 @@ const into = (
 };
 
 /** What Sidecar writes in an agent's chat in its name, for when it can't write itself. No transcript holds it. */
-export const Scripted = { entries, into, write };
+export const Scripted = { carry, entries, into, write };

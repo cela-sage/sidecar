@@ -1,5 +1,6 @@
 import z from "zod";
 import { Pace } from "../../../lib/pace.ts";
+import { Unsaid } from "../../../shared/utils/conversation/unsaid.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Documents } from "../../db/documents.ts";
@@ -22,8 +23,8 @@ export interface IssueSpot {
 export interface Issue<Facts> extends IssueSpot {
   /** The id of the card the user answers it on. */
   card: string;
-  /** The conversation it was raised in, and none where only the Mac could tell it. */
-  chat?: string;
+  /** The chat it was raised in, which may not have begun. */
+  chat: string;
   at: number;
   /** What Sidecar knew as it was raised. */
   facts: Facts;
@@ -59,7 +60,7 @@ const Raised = z.object({
   kind: z.enum(IssueKind),
   about: z.string(),
   card: z.string(),
-  chat: z.string().optional(),
+  chat: z.string(),
   at: z.number(),
   facts: z.unknown(),
 }) satisfies z.ZodType<Issue<unknown>>;
@@ -86,7 +87,7 @@ const tell = async ({ about, project, text }: IssueTelling): Promise<string | un
 /** What Sidecar noticed reached who tells the user, so the user waits for its words though they asked for none. */
 const reached = (key: string, text: string): void => {
   Owed.owe(key, { at: Date.now(), text, isNote: false, isRaised: true });
-  if (!ChatAsked.at(key)) ChatAsked.put(key);
+  ChatAsked.first(key);
 };
 
 /** Raises what is wrong with one thing, once until it is over. */
@@ -97,7 +98,7 @@ const raise = async <Facts>({ about, facts, kind, project, ...said }: IssueRaisi
   const where = filled({ project });
   if ("script" in said) {
     const chat = IssueScript.say({ ...said.script, ...where, card });
-    return put({ ...spot, card, ...filled({ chat }), at: Date.now(), facts });
+    return put({ ...spot, card, chat, at: Date.now(), facts });
   }
   await tries.run(keyOf(spot), async () => {
     const chat = await tell({ about: keyOf(spot), text: said.words(card), ...where });
@@ -127,7 +128,8 @@ const over = async ({ line, ...spot }: IssueOver): Promise<void> => {
   if (!issue) return;
   Documents.drop(KIND, keyOf(spot));
   tries.clear(keyOf(spot));
-  if (issue.chat) await PressClose.close({ conversation: issue.chat, id: issue.card, line });
+  const conversation = Unsaid.is(issue.chat) ? ProjectLeads.chatOf(Unsaid.projectOf(issue.chat)) : issue.chat;
+  await PressClose.close({ conversation, id: issue.card, line });
 };
 
 export const Issues = { byCard, of, over, raise, reached, renew, say: IssueScript.say, tell };

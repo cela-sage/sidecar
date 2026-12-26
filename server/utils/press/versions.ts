@@ -7,7 +7,8 @@ import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts"
 import { filled } from "../../../shared/utils/filled.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { Scripted } from "../conversation/row/scripted.ts";
-import { TaskCaller, type Caller } from "../workstream/caller.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { PressAuthors } from "./author.ts";
 import { Replies } from "./source.ts";
 import { PressStore, type PressSpot } from "./store.ts";
 
@@ -87,7 +88,7 @@ const saidBy = async (conversation: string, author: Caller): Promise<Written[]> 
 };
 
 const cardsOf = async (conversation: string): Promise<Written[]> => {
-  const author = TaskCaller.of(conversation);
+  const author = PressAuthors.of(conversation);
   const said = await saidBy(conversation, author);
   const scripted = await Promise.all(Scripted.entries(conversation).map((entry) => writtenIn(entry, author)));
   return scripted.length ? sortBy([...said, ...scripted.flat()], [({ at }) => at]) : said;

@@ -47,11 +47,11 @@ const talker = useTalker(() => at.value);
 const isAsked = computed(() => talker.value.role === "EA" || talker.value.role === "PL");
 // The chat's own prompt stays mounted under a screen that opens over it, which has a prompt too.
 const isOnScreen = useElementVisibility(root);
-const hearerKey = computed(() => (isOnScreen.value ? (hearer.value?.key ?? "") : ""));
+const hearerKey = computed(() => (isOnScreen.value ? (hearer.value?.talk ?? "") : ""));
 const hearerTalk = useTalk({ key: hearerKey, since: () => hearer.value?.since ?? 0 });
 const heard = computed(() => {
   if (!hearer.value) return talk;
-  return hearerKey.value ? hearerTalk : undefined;
+  return isOnScreen.value && hearer.value.key ? hearerTalk : undefined;
 });
 
 const isBusy = computed(() => !isOffline(sidecar.sessions, key.value) && !!busy.keys[key.value]?.doing);

@@ -4,6 +4,7 @@ import type { Started } from "../../../shared/types/conversation/spawn.ts";
 import type { LiveSession, Seat } from "../../../shared/types/conversation/status.ts";
 import type { Project } from "../../../shared/types/workstream/state.ts";
 import type { VoicePick } from "../../../shared/utils/project/index.ts";
+import { Unsaid } from "../../../shared/utils/conversation/unsaid.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Projects } from "./index.ts";
@@ -13,6 +14,8 @@ import { DELIVERY_WHY } from "../conversation/reach/why.ts";
 import { OwnPage } from "../artifact/own-page.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Roles } from "../conversation/process/role.ts";
+import { Scripted } from "../conversation/row/scripted.ts";
+import { PressStore } from "../press/store.ts";
 
 export interface StartInput {
   /** The conversation whose words these are, which are the user's own where it is left out. */
@@ -61,6 +64,17 @@ const wakeAndTell = async (session: LiveSession, { text, slug }: StartInput): Pr
   return { started: true, key: session.key };
 };
 
+// What Sidecar said in its name before it had a conversation goes on in that conversation, with what the user pressed there.
+const beginAs = (key: string, project?: string): void => {
+  const moved = { from: Unsaid.keyOf(project), to: key };
+  Scripted.carry(moved);
+  PressStore.carry(moved);
+};
+
+/** The key of the chat with a project's lead, or with Chief of Staff, also before its first conversation. */
+const chatOf = (project?: string, sessions = liveSessions()): string =>
+  lasting(project, sessions)?.key ?? Unsaid.keyOf(project);
+
 interface Launching extends StartInput {
   where?: Project;
 }
@@ -78,6 +92,7 @@ const launch = async ({ from, text, slug, where }: Launching): Promise<Started> 
     ...filled({ from }),
   });
   if ("failed" in ran) return { started: false, reason: ran.failed };
+  if (ran.key) beginAs(ran.key, where?.key);
   if (slug)
     TaskNotes.heard({
       caller: { who: "YOU", from: where?.lead?.name ?? "Chief of Staff" },
@@ -96,4 +111,4 @@ const start = async ({ project, ...input }: StartInput): Promise<Started> => {
   return session ? wakeAndTell(session, input) : launch({ ...input, ...filled({ where }) });
 };
 
-export const ProjectLeads = { home, lasting, start };
+export const ProjectLeads = { chatOf, home, lasting, seatIn, start };

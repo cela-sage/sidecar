@@ -22,15 +22,15 @@ const heardOf = (text: string): string =>
   `${SidecarConfig.userAtStart()} got this message from you, which Sidecar wrote because you could not: "${text}" It is said, so do not say it again.`;
 
 /** Texts the user in the name of Chief of Staff or a Project Lead with nobody woken for it, and has that agent hear so with its next turn. */
-const say = ({ card, options, project, text }: Scripting): string | undefined => {
+const say = ({ card, options, project, text }: Scripting): string => {
   const sessions = liveSessions();
   const lead = ProjectLeads.lasting(project, sessions);
+  const key = ProjectLeads.chatOf(project, sessions);
   Mac.show(MacWords.ofChat({ sessions, text, ...filled({ key: lead?.key }) }));
-  if (!lead) return undefined;
-  const { id, key } = lead;
+  Seen.first(key, Date.now());
   Scripted.write({ key, text, ...(options ? { ask: { choices: options, ...filled({ id: card }) } } : {}) });
   Seen.ended(key);
-  Tells.tell(id, bySidecar(heardOf(text)));
+  if (lead) Tells.tell(lead.id, bySidecar(heardOf(text)));
   return key;
 };
 

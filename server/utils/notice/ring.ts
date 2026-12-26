@@ -91,7 +91,7 @@ const settled = (ring: () => void): void => {
 
 const heard = (event: SidecarEvent): void => {
   if (event.topic === "notices.changed") return settled(ringAsks);
-  if ("endedAt" in event.data && "key" in event.data) {
+  if ("unseen" in event.data && event.data.unseen) {
     const { key } = event.data;
     return settled(() => showAny(answerOf(key)));
   }

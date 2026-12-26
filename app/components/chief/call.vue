@@ -16,7 +16,7 @@ const says = computed(() => {
       :aria-expanded="chief.isCalled"
       :aria-label="says"
       data-region="chief-call"
-      :data-out="chief.isOut"
+      :data-out="chief.isOut || chief.isTexting"
       type="button"
       @click="chief.call"
     >
