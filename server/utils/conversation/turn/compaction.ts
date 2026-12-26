@@ -6,6 +6,7 @@ import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { ClaudeBook } from "../../claude/book.ts";
+import { EventSweep } from "../../event/sweep.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { CompactionRules } from "../../team/compaction-rule.ts";
 import { isResting } from "./idle.ts";
@@ -37,7 +38,6 @@ const SHORT = 100_000;
 
 const plans = new Map<string, Plan>();
 const quietSince = new Map<string, number>();
-let isSweeping = false;
 let hasSeen = false;
 
 const tokensOf = (key: string): number => UsageStore.held(key)?.context.tokens ?? 0;
@@ -61,9 +61,7 @@ const shorten = async (key: string): Promise<void> => {
 
 const STEPS: Record<Plan["kind"], (step: Step) => Promise<boolean>> = {
   line: async ({ key, session, plan }) => {
-    const waited = Date.now() - plan.at;
-    if (waited < Env.context.settleMs) return false;
-    if (!isResting(session)) return waited > LINE_WINDOW_MS;
+    if (!isResting(session)) return Date.now() - plan.at > LINE_WINDOW_MS;
     const line = Seats.lineOf(key);
     const tokens = tokensOf(key);
     if (!line || tokens <= line) return true;
@@ -99,35 +97,40 @@ const planCold = (): void => {
   }
 };
 
-const sweep = async (): Promise<void> => {
-  if (isSweeping) return;
+const carry = async (): Promise<void> => {
   planCold();
   if (!plans.size) return;
-  isSweeping = true;
-  try {
-    const sessions = new Map(liveSessions({ scope: "live" }).map((one) => [one.key, one]));
-    for (const [key, plan] of [...plans]) {
-      if (ClaudeBook.isAway(key)) continue;
-      const session = sessions.get(key);
-      if (!session || Date.now() - plan.at > EXPIRE_MS) {
-        plans.delete(key);
-        continue;
-      }
-      const isDone = await STEPS[plan.kind]({ key, session, plan }).catch((error: unknown) => {
-        console.error(`[context] could not carry ${plan.kind} on ${key}`, error);
-        return true;
-      });
-      if (isDone && plans.get(key) === plan) plans.delete(key);
+  const sessions = new Map(liveSessions({ scope: "live" }).map((one) => [one.key, one]));
+  for (const [key, plan] of [...plans]) {
+    if (ClaudeBook.isAway(key)) continue;
+    const session = sessions.get(key);
+    if (!session || Date.now() - plan.at > EXPIRE_MS) {
+      plans.delete(key);
+      continue;
     }
-  } finally {
-    isSweeping = false;
+    const isDone = await STEPS[plan.kind]({ key, session, plan }).catch((error: unknown) => {
+      console.error(`[context] could not carry ${plan.kind} on ${key}`, error);
+      return true;
+    });
+    if (isDone && plans.get(key) === plan) plans.delete(key);
   }
 };
+
+const sweep = EventSweep.of({
+  topics: ["background.changed", "claude.changed", "conversation.changed"],
+  run: carry,
+  failure: "[context] could not look at whom to compact",
+});
+
+const settled = Pace.spaced({ apartMs: 0, settleMs: Env.context.settleMs }, (key) => {
+  plans.set(key, { kind: "line", at: Date.now() });
+  sweep.soon();
+});
 
 const turnEnded = (given: string): void => {
   const key = Moves.latest(given);
   quietSince.set(key, Date.now());
-  if (!plans.has(key)) plans.set(key, { kind: "line", at: Date.now() });
+  settled.soon(key);
 };
 
 export const Compaction = { shorten, sweep, turnEnded };

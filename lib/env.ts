@@ -65,7 +65,6 @@ export const Env = {
     coldMs: wait("SIDECAR_CONTEXT_COLD_MS", 50 * 60_000),
     compactMs: wait("SIDECAR_CONTEXT_COMPACT_MS", 3 * 60_000),
     settleMs: wait("SIDECAR_CONTEXT_SETTLE_MS", 1500),
-    sweepMs: every("SIDECAR_CONTEXT_SWEEP_MS", 1000),
   },
   events: {
     keptMs: wait("SIDECAR_EVENTS_DAYS", 7) * DAY_MS,

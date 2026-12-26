@@ -5,6 +5,7 @@ import { Documents } from "../../db/documents.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Presences } from "../conversation/list/presence.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
+import { EventSweep } from "../event/sweep.ts";
 import { Seats } from "./seats.ts";
 
 const KIND = "lent-effort";
@@ -51,7 +52,7 @@ const end = (given: string): void => {
 const normalOf = (key: string): EffortLevel | "auto" =>
   Seats.isRaised(key) ? levelOf(Seats.raised(Seats.teamOf(key)).effort) : "auto";
 
-const sweep = async (): Promise<void> => {
+const takeBack = async (): Promise<void> => {
   for (const { key: lent, value } of Documents.all(KIND, Lent)) {
     const key = Moves.latest(lent);
     if (!value.isOver || Presences.ofKey(key) !== "online") continue;
@@ -62,5 +63,11 @@ const sweep = async (): Promise<void> => {
     });
   }
 };
+
+const sweep = EventSweep.of({
+  topics: ["conversation.changed"],
+  run: takeBack,
+  failure: "[effort] could not look at who has what its lead set",
+});
 
 export const Efforts = { end, isLendable, lend, raise, sweep };

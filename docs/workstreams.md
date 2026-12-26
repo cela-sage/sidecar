@@ -993,7 +993,7 @@ A conversation compacts at its seat's line in three ways, each with the seat's o
 - **When a turn ends past the line.** The server sends `/compact` through the mod, so the next prompt starts on the small context.
 - **Before the cache goes cold.** A seated conversation past 200k that sits idle for 50 minutes is compacted while its prompt cache, which lasts an hour, still holds it. Past 58 minutes it is left as it is, since the whole conversation would be read at full price.
 
-The server never sends one while a turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. `SIDECAR_CONTEXT_SWEEP_MS`, `SIDECAR_CONTEXT_SETTLE_MS`, `SIDECAR_CONTEXT_COLD_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it.
+The server never sends one while a turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. It looks when a turn, a command in the background or a restart moves on, and once a minute. `SIDECAR_CONTEXT_SETTLE_MS`, `SIDECAR_CONTEXT_COLD_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it.
 
 On a team, a `confirm` of an Individual Contributor's report compacts it and takes it offline, so a ticket QA sends back is fixed by an agent that remembers building it. One under 100k keeps every word instead. Its allocation holds across its tasks until `allocate` or a raise changes it.
 
