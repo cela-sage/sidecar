@@ -32,19 +32,28 @@ const nameOf = (sessions: LiveSession[], from = ""): string => {
   return session?.agent?.name ?? Faces.all().get(from)?.name ?? session?.name ?? (from || "An agent");
 };
 
-// What no chat of its own can answer is answered in the Project Lead's.
-const leadOf = (sessions: LiveSession[], project?: string): Pick<Said, "place"> => {
-  const lead = ProjectLeads.lasting(project ?? ProjectLeads.home()?.key, sessions);
-  return lead ? { place: { kind: "conversation", key: lead.key } } : {};
-};
-
 const chatOf = (key: string): { place: Place } => ({ place: { kind: "conversation", key } });
 
-const decision: SaidOf<"escalation" | "hire"> = ({ detail: { from, project, question } }, sessions) => ({
-  title: nameOf(sessions, from),
-  body: linesOf(AskWords.raised(question)),
+// What a project needs of the user comes from its lead, whoever in it asked.
+const leadOf = (sessions: LiveSession[], project = ProjectLeads.home()?.key): Omit<Said, "body"> => {
+  const lead = ProjectLeads.lasting(project, sessions);
+  const title = Projects.find(project)?.lead?.name ?? LEAD;
+  return lead ? { title, ...chatOf(lead.key) } : { title };
+};
+
+const decision: SaidOf<"escalation" | "hire"> = ({ detail: { project, question } }, sessions) => ({
   ...leadOf(sessions, project),
+  body: linesOf(AskWords.raised(question)),
 });
+
+const dismissal: SaidOf<"dismiss"> = ({ detail: { line, project, reason, rows }, from }, sessions) => {
+  const by = asker(sessions, from);
+  const isChief = by?.seat?.role === "EA";
+  return {
+    ...(isChief ? { title: CHIEF, ...chatOf(by.key) } : leadOf(sessions, project ?? by?.seat?.project)),
+    body: lines(AskWords.dismiss(rows), line ?? reason),
+  };
+};
 
 const SAID: { [K in AskType]?: SaidOf<K> } = {
   block: ({ detail: { key }, what }, sessions) => ({
@@ -52,14 +61,9 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
     body: lines(AskWords.blocked, what),
     ...chatOf(key),
   }),
-  dismiss: ({ detail: { line, project, reason, rows }, from }, sessions) => ({
-    title: nameOf(sessions, from),
-    body: lines(AskWords.dismiss(rows), line ?? reason),
-    ...leadOf(sessions, project ?? asker(sessions, from)?.seat?.project),
-  }),
+  dismiss: dismissal,
   escalation: decision,
   hire: decision,
-  login: (_ask, sessions) => ({ title: CLAUDE, body: AskWords.login, ...leadOf(sessions) }),
   mention: ({ detail: { from, post, slug, text } }, sessions) => ({
     title: nameOf(sessions, from),
     body: linesOf(AskWords.raised(text)),
@@ -79,7 +83,6 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
     ...chatOf(key),
   }),
   question: ({ detail: { key }, what }, sessions) => ({ title: nameOf(sessions, key), body: what, ...chatOf(key) }),
-  setup: (_ask, sessions) => ({ title: CLAUDE, body: linesOf(AskWords.setup), ...leadOf(sessions) }),
   stopped: ({ detail: { key }, what }, sessions) => ({
     title: nameOf(sessions, key),
     body: lines(AskWords.stopped(1), Faults.shortOf(what)),
@@ -97,33 +100,31 @@ const ofAsk = (ask: Ask, sessions: LiveSession[]): MacNotice | undefined => {
 };
 
 const ofStopped = (count: number, sessions: LiveSession[]): MacNotice => ({
+  ...leadOf(sessions),
   id: "stopped",
   title: CLAUDE,
   body: AskWords.stopped(count),
-  ...leadOf(sessions),
 });
 
-const ofTicket = ({ slug, task: { project, team }, title }: TaskFile, sessions: LiveSession[]): MacNotice => {
-  const held = team && sessions.find(({ seat }) => seat?.role === "AL" && seat.team === team);
-  return {
-    id: `sign-off:${slug}`,
-    title: held ? nameOf(sessions, held.key) : (Projects.find(project)?.lead?.name ?? LEAD),
-    body: lines(title, AskWords.signOff),
-    place: { kind: "ticket", slug },
-  };
-};
+const ofTicket = ({ slug, task: { project }, title }: TaskFile, sessions: LiveSession[]): MacNotice => ({
+  ...leadOf(sessions, project),
+  id: `sign-off:${slug}`,
+  body: lines(title, AskWords.signOff),
+  place: { kind: "ticket", slug },
+});
 
 export interface MacWordsOfChatOptions {
-  key: string;
+  /** Whose words they are, or nothing for Chief of Staff before its first chat. */
+  key?: string;
   sessions: LiveSession[];
   text: string;
 }
 
 const ofChat = ({ key, sessions, text }: MacWordsOfChatOptions): MacNotice => ({
-  id: `chat:${key}`,
-  title: nameOf(sessions, key),
+  id: `chat:${key ?? "chief"}`,
+  title: key ? nameOf(sessions, key) : CHIEF,
   body: text,
-  ...chatOf(key),
+  ...(key ? chatOf(key) : {}),
 });
 
 export const MacWords = { ofAsk, ofChat, ofStopped, ofTicket };

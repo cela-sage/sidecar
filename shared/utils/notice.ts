@@ -20,7 +20,6 @@ const questionId = (ref: string): string => `question:${ref}`;
 const blockId = (id: string, at: number): string => `blocked:${id}:${at}`;
 const stoppedId = (key: string, at: number): string => `stopped:${key}:${at}`;
 const setupId = (since: number): string => `setup:${since}`;
-const loginId = (key: string, since: number): string => `login:${key}:${since}`;
 
 // Where a conversation works, as its seat says: its team or ticket, else its project, else its folder.
 const whereOf = ({ seat, cwd }: LiveSession): string => {
@@ -46,7 +45,6 @@ export const Notices = {
   carriedId,
   blockId,
   finishedId,
-  loginId,
   promptId,
   questionId,
   raiseId,

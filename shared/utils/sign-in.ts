@@ -1,4 +1,4 @@
-import type { LoginMethod } from "~~/shared/types/account";
+import type { LoginMethod } from "../types/account.ts";
 
 /** The ways to sign in to Claude Code, each said by what pays for it. */
 export const SIGN_INS: { method: LoginMethod; say: string }[] = [

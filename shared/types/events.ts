@@ -109,9 +109,16 @@ export interface DismissalChanged {
 }
 
 /** Unseen since the turn that ended at `endedAt`, seen once a frame comes without it. */
+export interface Unseen {
+  /** When the turn nobody looked at yet ended. */
+  endedAt: number;
+  /** Since when the agent writes to the user unasked, where it does. */
+  firstAt?: number;
+}
+
 export interface ConversationUnseen {
   key: string;
-  endedAt?: number;
+  unseen?: Unseen;
 }
 
 /** Open while `questions` is there, settled once a frame comes without it. */

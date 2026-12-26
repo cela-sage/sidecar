@@ -1,6 +1,6 @@
 import type { AskOf } from "~~/shared/types/asks";
 import type { Speaker } from "~/utils/channel/cast";
-import type { CardsAround, DismissCard, EscalationCard, LoginCard, MentionCard, SetupCard, WaitsCard } from "./kind";
+import type { CardsAround, DismissCard, EscalationCard, MentionCard, SetupCard, WaitsCard } from "./kind";
 import { Voices } from "./voice";
 
 const mention = ({ id, what: text, detail: raise }: AskOf<"mention">, around: CardsAround): MentionCard => {
@@ -52,24 +52,4 @@ const dismiss = ({ id, at, from = "", detail, options = [] }: AskOf<"dismiss">, 
   options: options.map(({ label }) => label),
 });
 
-/** One card for every conversation the login stopped. */
-const login = (asks: AskOf<"login">[]): LoginCard[] => {
-  const [first] = asks;
-  if (!first) return [];
-  const since = Math.min(...asks.map(({ detail }) => detail.since));
-  const count = plural(asks.length, "conversation");
-  const again = asks.length > 1 ? "They send their ask" : "It sends its ask";
-  return [
-    {
-      id: `login:${since}`,
-      kind: "login",
-      ask: first.id,
-      at: new Date(since).toISOString(),
-      name: "Claude Code",
-      where: count,
-      text: `Not logged in, so ${count} stopped. ${again} again when the login lands.`,
-    },
-  ];
-};
-
-export const AskedCards = { decision, dismiss, login, mention, plan, setup };
+export const AskedCards = { decision, dismiss, mention, plan, setup };

@@ -10,6 +10,7 @@ const WIDE = 848;
 const EDGE = 16;
 // How much lighter it is halfway, where it is nothing but a pill on its way.
 const LIT = 7;
+const TEXTS = { lift: 0.8, radius: 22, width: 392 };
 
 const { project } = defineProps<{ project: HTMLElement }>();
 
@@ -17,9 +18,14 @@ const chief = $chief();
 const layout = $layout();
 const inner = useTemplateRef<HTMLElement>("inner");
 const bar = useTemplateRef<HTMLElement>("bar");
+const texts = useTemplateRef<HTMLElement>("texts");
 const home = ref<LayoutBox & { face: number }>({ face: 22, height: 32, width: 68, x: 0, y: 0 });
 
-const { isHome, isLanded, parts } = useChiefFlight(() => chief.isCalled);
+const { height: told } = useElementSize(texts, undefined, { box: "border-box" });
+const { isHome, isLanded, parts } = useChiefFlight({
+  isOut: () => chief.isCalled,
+  isTexting: () => !!chief.textsFrom && !!told.value,
+});
 const { foot, width, low, radius } = useStepBack({ back: () => parts.value.back, project: () => project });
 const { height } = useElementSize(inner, undefined, { box: "border-box" });
 // On its way home it folds from the height it had, whatever the chat in it turns into.
@@ -34,31 +40,46 @@ const measure = (): void => {
   if (call?.offsetWidth) home.value = { ...layoutBoxOf(call), face: face?.offsetWidth ?? home.value.face };
 };
 
-watch([() => chief.isCalled, () => layout.width, () => layout.height], measure, { flush: "sync" });
+watch([() => chief.isCalled, () => chief.textsFrom, () => layout.width, () => layout.height], measure, {
+  flush: "sync",
+});
 const place = computed<ChiefPlace>(() => {
   if (isHome.value) return "home";
   return isLanded.value ? "over" : "moving";
 });
 watch(place, (now) => (chief.place = now), { flush: "sync", immediate: true });
+watchSyncEffect(() => (chief.isTexting = !!chief.textsFrom || !!parts.value.told));
+// It keeps the height it had while its words leave.
+const grown = ref(0);
+watch(told, (now) => now && (grown.value = now), { flush: "sync" });
 
 const mix = ([from, to]: [from: number, to: number], at: number): number => from + (to - from) * at;
 const wide = computed(() => Math.min(WIDE, width.value - 2 * EDGE));
 
 const box = computed(() => {
-  const { across, down, hint, keys, last, line, second, tall, wide: widened, words } = parts.value;
-  const { face, height, width: narrow, x, y } = home.value;
-  const row = mix([height, LINE], line);
+  const { across, down, hint, keys, last, line, say, second, tall, told, wide: widened, words } = parts.value;
+  const { face, x, y } = home.value;
+  const height = mix([home.value.height, grown.value], told);
+  const narrow = mix([home.value.width, TEXTS.width], told);
+  const pill = mix([home.value.height, LINE], line);
+  const texting = told * (1 - line);
+  const row = pill + (grown.value - home.value.height) * texting;
   const now = mix([narrow, wide.value], widened);
   const isGrown = isLanded.value && chief.isCalled;
   return {
     "--down": down,
-    "--face": mix([face / FACE, 1], line),
+    "--eye-x": `${mix([pill / 2, FACE], texting)}px`,
+    "--eye-y": `${mix([pill / 2, grown.value - FACE], texting)}px`,
+    "--face": mix([mix([face / FACE, 1], line), 1], texting),
     "--hint": 1 - hint,
     "--keys": keys,
     "--last": last,
     "--line": line,
     "--lit": `${LIT * Math.sin(Math.PI * down) * (1 - tall)}%`,
-    "--round": `${row / 2}px`,
+    "--lift": Math.max(down, told * TEXTS.lift),
+    "--round": `${mix([pill / 2, TEXTS.radius], texting)}px`,
+    "--said": 1 - told,
+    "--say": say,
     "--second": second,
     "--wide": `${wide.value}px`,
     "--words": words,
@@ -82,18 +103,18 @@ const veil = computed(() => ({
   </Teleport>
   <div v-show="chief.isOut" ref="bar" class="bar" aria-hidden="true" />
   <section
-    v-show="chief.isOut"
+    v-show="chief.isOut || chief.isTexting"
     :aria-label="ROLE_NAME.EA"
     class="panel"
     data-region="chief-over"
-    :data-landed="isLanded"
+    :data-landed="isLanded && chief.isCalled"
     :data-narrow="parts.wide < 0.5"
-    :inert="!chief.isCalled"
-    role="dialog"
+    :role="chief.isCalled ? 'dialog' : 'group'"
     :style="box"
   >
     <ChiefHint class="hint" />
-    <div ref="inner" class="inner"><ChiefPrompt /></div>
+    <div v-if="chief.isTexting" ref="texts" class="texts" :inert="!chief.textsFrom"><ChiefTexts /></div>
+    <div ref="inner" class="inner" :inert="!chief.isCalled"><ChiefPrompt /></div>
   </section>
 </template>
 
@@ -127,19 +148,24 @@ const veil = computed(() => ({
   @apply absolute z-25 flex flex-col justify-end overflow-clip;
   border-radius: var(--round);
   background: color-mix(in oklab, var(--surface-raised), var(--ink) var(--lit));
-  box-shadow: 0 calc(16px * var(--down)) calc(40px * var(--down))
-    color-mix(in srgb, var(--scrim) calc(100% * var(--down)), transparent);
+  box-shadow: 0 calc(16px * var(--lift)) calc(40px * var(--lift))
+    color-mix(in srgb, var(--scrim) calc(100% * var(--lift)), transparent);
 }
 
 .hint {
   @apply absolute left-8.25;
-  bottom: var(--round);
+  bottom: var(--eye-y);
   translate: 0 50%;
   opacity: var(--hint);
 }
 
 .inner {
   @apply flex-none;
+}
+
+.texts {
+  @apply absolute top-0 left-0 z-1 max-h-90 w-98 scrollbar-none overflow-y-auto;
+  opacity: var(--say);
 }
 
 .panel :deep(.dock) {
@@ -180,12 +206,16 @@ const veil = computed(() => ({
 }
 
 .panel[data-landed="false"] .inner {
-  translate: 0 calc(28px - var(--round));
+  translate: 0 calc(28px - var(--eye-y));
 }
 
 .panel[data-landed="false"] :deep(.ink-composer__start) {
-  translate: calc(var(--round) - 28px) 0;
+  translate: calc(var(--eye-x) - 28px) 0;
   scale: var(--face);
+}
+
+.panel[data-landed="false"] :deep(.ink-composer__tray) {
+  opacity: var(--said);
 }
 
 .panel[data-landed="false"] :deep(.composer-input) {

@@ -1,15 +1,17 @@
 import z from "zod";
 import { Pace } from "../../../lib/pace.ts";
+import { Unsaid } from "../../../shared/utils/conversation/unsaid.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Documents } from "../../db/documents.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Owed } from "../conversation/reach/owed.ts";
 import { ChatAsked } from "../notice/asked.ts";
+import { IssueScript, type Scripting } from "./script.ts";
 import { PressClose } from "../press/close.ts";
 import { ProjectLeads } from "../project/lead.ts";
 
-export const IssueKind = ["folder", "worktree"] as const;
+export const IssueKind = ["claude", "folder", "worktree"] as const;
 export type IssueKind = (typeof IssueKind)[number];
 
 export interface IssueSpot {
@@ -21,7 +23,7 @@ export interface IssueSpot {
 export interface Issue<Facts> extends IssueSpot {
   /** The id of the card the user answers it on. */
   card: string;
-  /** The conversation it was raised in. */
+  /** The chat it was raised in, which may not have begun. */
   chat: string;
   at: number;
   /** What Sidecar knew as it was raised. */
@@ -36,12 +38,10 @@ export interface IssueTelling {
   text: string;
 }
 
-export interface IssueRaising<Facts> extends IssueSpot {
-  project?: string;
-  facts: Facts;
-  /** What the agent reads, with the id its card takes. */
-  words: (card: string) => string;
-}
+/** What the agent reads to write its message from, with the id its card takes, or the message itself where no agent can write. */
+export type IssueWords = { words: (card: string) => string } | { script: Omit<Scripting, "card" | "project"> };
+
+export type IssueRaising<Facts> = IssueSpot & IssueWords & { project?: string; facts: Facts };
 
 export interface IssueReading<Facts> extends IssueSpot {
   schema: z.ZodType<Facts>;
@@ -74,28 +74,45 @@ const read = (spot: IssueSpot): Issue<unknown> | undefined =>
 
 const put = (issue: Issue<unknown>): void => Documents.put({ kind: KIND, key: keyOf(issue), value: issue });
 
+/** What Sidecar noticed reached who tells the user, so the user waits for its words though they asked for none. */
+const reached = (key: string, text: string): void => {
+  Owed.owe(key, { at: Date.now(), text, isNote: false, isRaised: true });
+  ChatAsked.first(key);
+};
+
+const begin = async (about: string, text: string): Promise<string | undefined> => {
+  const begun = await ProjectLeads.raise(text);
+  if (!begun.started) {
+    console.error(`[issue] Chief of Staff did not start for ${about}: ${begun.reason}`);
+    return undefined;
+  }
+  if (begun.key) reached(begun.key, text);
+  return begun.key;
+};
+
 /** Has a Project Lead, or Chief of Staff for what is of no project, write to the user first about what Sidecar noticed, and hands back the chat it does so in. */
-const tell = async ({ about, project, text }: IssueTelling): Promise<string | undefined> => {
+const tell = async ({ about, project, text: told }: IssueTelling): Promise<string | undefined> => {
   const lead = ProjectLeads.lasting(project);
-  if (!lead) return undefined;
-  const sent = await deliver({ key: lead.key, text: `${text}\n\n${OWN_WORDS}`, isRaised: true });
+  const text = `${told}\n\n${OWN_WORDS}`;
+  if (!lead) return project ? undefined : begin(about, text);
+  const sent = await deliver({ key: lead.key, text, isRaised: true });
   if (sent.delivered) return sent.session;
   console.error(`[issue] ${lead.key} did not hear about ${about}: ${sent.reason}`);
   return undefined;
 };
 
-/** What Sidecar noticed reached who tells the user, so the user waits for its words though they asked for none. */
-const reached = (key: string, text: string): void => {
-  Owed.owe(key, { at: Date.now(), text, isNote: false, isRaised: true });
-  if (!ChatAsked.at(key)) ChatAsked.put(key);
-};
-
 /** Raises what is wrong with one thing, once until it is over. */
-const raise = async <Facts>({ words, project, facts, ...spot }: IssueRaising<Facts>): Promise<void> => {
+const raise = async <Facts>({ about, facts, kind, project, ...said }: IssueRaising<Facts>): Promise<void> => {
+  const spot = { about, kind };
   if (read(spot)) return;
+  const card = mintId(6);
+  const where = filled({ project });
+  if ("script" in said) {
+    const chat = IssueScript.say({ ...said.script, ...where, card });
+    return put({ ...spot, card, chat, at: Date.now(), facts });
+  }
   await tries.run(keyOf(spot), async () => {
-    const card = mintId(6);
-    const chat = await tell({ about: keyOf(spot), text: words(card), ...filled({ project }) });
+    const chat = await tell({ about: keyOf(spot), text: said.words(card), ...where });
     if (chat) put({ ...spot, card, chat, at: Date.now(), facts });
   });
 };
@@ -122,7 +139,8 @@ const over = async ({ line, ...spot }: IssueOver): Promise<void> => {
   if (!issue) return;
   Documents.drop(KIND, keyOf(spot));
   tries.clear(keyOf(spot));
-  await PressClose.close({ conversation: issue.chat, id: issue.card, line });
+  const conversation = Unsaid.is(issue.chat) ? ProjectLeads.chatOf(Unsaid.projectOf(issue.chat)) : issue.chat;
+  await PressClose.close({ conversation, id: issue.card, line });
 };
 
-export const Issues = { byCard, of, over, raise, reached, renew, tell };
+export const Issues = { byCard, of, over, raise, reached, renew, say: IssueScript.say, tell };

@@ -11,7 +11,6 @@ export const AskWords = {
   blocked: "Auto mode stopped this. Should it run?",
   dismiss: ([row, ...more]: DismissRow[]): string =>
     `Can I let ${row && !more.length ? withTeams(row) : `these ${more.length + 1}`} go?`,
-  login: "Claude Code signed you out",
   permission: (tool: string): string => (tool === "Bash" ? "Can I run this?" : `Can I use ${tool} on this?`),
   plan: { headline: "My plan is ready", why: "Have a look and answer it in our chat." },
   raised: RaisedAsks.of,

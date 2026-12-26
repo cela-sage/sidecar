@@ -1,5 +1,6 @@
 import * as Events from "../../db/events.ts";
 import type { Ask } from "../../../shared/types/asks.ts";
+import type { LatestMessage } from "../../../shared/types/conversation/status.ts";
 import type { SidecarEvent, Topic } from "../../../shared/types/events.ts";
 import type { MacNotice } from "../../../shared/types/notice.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -24,11 +25,20 @@ let awaiting = new Set<string>();
 
 const has = (asks: Ask[], kind: Ask["kind"]): boolean => asks.some((one) => one.kind === kind);
 
+const showAny = (notice?: MacNotice): void => {
+  if (notice) Mac.show(notice);
+};
+
+const latestOf = (key: string): LatestMessage | undefined => {
+  const ref = transcriptOf(key);
+  return ref && Latest.of(ref);
+};
+
 // A conversation that asks also counts as waiting, and its question says more.
 const isExplained = ({ from, kind }: Ask, open: Ask[]): boolean =>
   kind === "prompt" && open.some((one) => one.from === from && (one.kind === "question" || one.kind === "permission"));
 
-// One lost login or connection stops many chats, so they ring once together while any of them waits.
+// One lost connection stops many chats, so they ring once together while any of them waits.
 const ringAsks = (): void => {
   const open = Asks.open();
   const before = known;
@@ -38,13 +48,9 @@ const ringAsks = (): void => {
   if (!fresh.length) return;
   const sessions = liveSessions({ scope: "live" });
   const stopped = has(before, "stopped") ? [] : fresh.filter(({ kind }) => kind === "stopped");
-  const logins = has(before, "login") ? [] : fresh.filter(({ kind }) => kind === "login").slice(0, 1);
-  const alone = fresh.filter((one) => one.kind !== "stopped" && one.kind !== "login" && !isExplained(one, open));
+  const alone = fresh.filter((one) => one.kind !== "stopped" && !isExplained(one, open));
   if (stopped.length > 1) Mac.show(MacWords.ofStopped(stopped.length, sessions));
-  for (const ask of [...alone, ...logins, ...(stopped.length === 1 ? stopped : [])]) {
-    const notice = MacWords.ofAsk(ask, sessions);
-    if (notice) Mac.show(notice);
-  }
+  for (const ask of [...alone, ...(stopped.length === 1 ? stopped : [])]) showAny(MacWords.ofAsk(ask, sessions));
 };
 
 const signOffOf = (slug: string): MacNotice | undefined => {
@@ -67,15 +73,10 @@ const answerOf = (key: string): MacNotice | undefined => {
   );
   if (isTold) return undefined;
   ChatAsked.drop(key);
-  const ref = transcriptOf(key);
-  const latest = ref && Latest.of(ref);
+  const latest = latestOf(key);
   return latest?.by === "agent" && latest.at >= askedAt
     ? MacWords.ofChat({ key, sessions, text: latest.text })
     : undefined;
-};
-
-const showAny = (notice?: MacNotice): void => {
-  if (notice) Mac.show(notice);
 };
 
 const settled = (ring: () => void): void => {
@@ -90,7 +91,7 @@ const settled = (ring: () => void): void => {
 
 const heard = (event: SidecarEvent): void => {
   if (event.topic === "notices.changed") return settled(ringAsks);
-  if ("endedAt" in event.data && "key" in event.data) {
+  if ("unseen" in event.data && event.data.unseen) {
     const { key } = event.data;
     return settled(() => showAny(answerOf(key)));
   }

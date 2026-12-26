@@ -131,7 +131,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `helper`: a little one of Chief of Staff or a Project Lead, called Sprout on screen, on one long job: starting it, its thread in the room, its card and its way home
 - `html`: HTML read the way a browser reads it: a page's elements, its words and its title
 - `icon`: an icon Chief of Staff draws for a project or a domain
-- `issue`: something Sidecar noticed that Chief of Staff, or the Project Lead where it is about a project, tells the user of first, once until it is over
+- `issue`: something Sidecar noticed that Chief of Staff, or the Project Lead where it is about a project, tells the user of first, in its own words or in Sidecar's where no agent can write, once until it is over
 - `link`: a link a conversation printed, and the local files a link opened
 - `log`: what went wrong or slow, kept by day with none of the user's words
 - `look`: how an agent's face looks: its domain's color, its eyes and shape, what a lead wears and Sprout drawing that, and the color a Project Lead takes from the project's logo

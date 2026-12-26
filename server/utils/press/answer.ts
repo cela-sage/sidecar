@@ -37,7 +37,7 @@ const ask = (context: PressContext<PressAskCard>): Promise<PressRecord> => {
 const act = async (context: PressContext<PressQuestionCard>, pick: string): Promise<PressMade | undefined> => {
   const answered = context.id ? await IssueAnswers.answer({ card: context.id, pick }) : undefined;
   if (!answered) return undefined;
-  await PressTell.tell(context, { text: answered.told, what: "the answer" });
+  if (answered.told) await PressTell.tell(context, { text: answered.told, what: "the answer" });
   return { line: answered.line };
 };
 

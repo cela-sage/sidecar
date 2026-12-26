@@ -15,6 +15,7 @@ import type {
   Retitled,
 } from "../types/conversation/status.ts";
 import type { StoppedRow } from "../types/conversation/stopped.ts";
+import type { Unseen } from "../types/events.ts";
 import type { Busy } from "../utils/conversation/busy.ts";
 import { request, route } from "./request.ts";
 
@@ -74,7 +75,7 @@ export const conversation = {
   turn: (key: string): Promise<TurnState> => request(route`/api/sessions/${key}/turn`),
   unclear: (key: string, back: string): Promise<Moved> =>
     request(route`/api/sessions/${key}/unclear`, { body: { back }, method: "POST" }),
-  unseen: (): Promise<Record<string, number>> => request("/api/sessions/unseen"),
+  unseen: (): Promise<Record<string, Unseen>> => request("/api/sessions/unseen"),
   wake: (key: string): Promise<PresenceChange> => request(route`/api/sessions/${key}/resume`, { method: "POST" }),
   worked: (key: string): Promise<WorkedTurn[]> => request(route`/api/sessions/${key}/worked`),
 };

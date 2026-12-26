@@ -96,7 +96,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const questions = $questions();
   const shell = $shell();
   const talker = useTalker(() => key.value);
-  const live = useConversation(() => (!key.value || Unsaid.is(key.value) ? undefined : key.value));
+  const live = useConversation(() => key.value || undefined);
 
   const isFront = computed(() => key.value === sidecar.sessionKey);
   // A plain function, because the reader pushes into one array, and a computed that returns the same array wakes nobody.
@@ -196,7 +196,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const pending = computed(() =>
     delivery.sent.filter((one) => one.key === key.value && !hasLanded(one, live.stream.value)),
   );
-  const isRead = computed(() => live.isReplayed.value || Unsaid.is(key.value));
+  const isRead = computed(() => live.isReplayed.value);
 
   watch([() => live.stream.value.length, () => delivery.sent.length], () => {
     for (const one of delivery.sent) if (one.key === key.value && hasLanded(one, live.stream.value)) delivery.drop(one);

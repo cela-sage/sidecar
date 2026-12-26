@@ -3,7 +3,7 @@ import { type Agent, AgentAvatar, Icon } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { StackCard } from "~/utils/notice/card/kind";
 
-/** Who asks. A finished ticket is the Project Lead's to bring, and nobody's face stands for a login. */
+/** Who asks. A finished ticket is the Project Lead's to bring, and nobody's face stands for Claude Code. */
 export const askerFace = ({ kind, speaker }: StackCard): Agent | undefined => {
   if (speaker) return agentOf(speaker);
   return kind === "signOff" ? $project().lead.face : undefined;
@@ -19,7 +19,7 @@ const face = computed(() => askerFace(card));
 <template>
   <AgentAvatar v-if="face" :size="size" v-bind="face" />
   <span v-else class="glyph" :style="{ width: `${size}px`, height: `${size}px` }">
-    <Icon :name="card.kind === 'setup' ? 'terminal' : 'key'" :size="size / 2" />
+    <Icon name="terminal" :size="size / 2" />
   </span>
 </template>
 

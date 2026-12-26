@@ -10,6 +10,6 @@ export const useSeenInFront = (): void => {
 
   watchEffect(() => {
     if (visibility.value !== "visible") return;
-    for (const key of [task.slug ? undefined : sidecar.sessionKey, draft.hearer?.key]) if (key) void seen.see(key);
+    for (const key of [task.slug ? undefined : sidecar.sessionKey, draft.hearer?.talk]) if (key) void seen.see(key);
   });
 };

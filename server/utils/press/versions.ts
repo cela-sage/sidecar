@@ -6,7 +6,9 @@ import { PressCards } from "../../../shared/utils/press/index.ts";
 import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
-import { TaskCaller, type Caller } from "../workstream/caller.ts";
+import { Scripted } from "../conversation/row/scripted.ts";
+import type { Caller } from "../workstream/caller.ts";
+import { PressAuthors } from "./author.ts";
 import { Replies } from "./source.ts";
 import { PressStore, type PressSpot } from "./store.ts";
 
@@ -59,8 +61,7 @@ const linesFrom = ({ path, end }: Pick<Read, "path" | "end">, to: number): Pick<
 };
 
 // Numbered over every card of the checked reply, as a press counts them, so a key here is the key the press and the page use.
-const writtenIn = async (line: string, author: Caller): Promise<Written[]> => {
-  const entry = Json.recordOf(line);
+const writtenIn = async (entry: Record<string, unknown> | undefined, author: Caller): Promise<Written[]> => {
   const turn = Json.text(entry?.uuid);
   const at = Json.text(entry?.timestamp);
   const text = entry && Replies.sayingOf(entry);
@@ -72,7 +73,7 @@ const writtenIn = async (line: string, author: Caller): Promise<Written[]> => {
   });
 };
 
-const cardsOf = async (conversation: string): Promise<Written[]> => {
+const saidBy = async (conversation: string, author: Caller): Promise<Written[]> => {
   const ref = transcriptOf(conversation);
   if (!ref) return [];
   const size = statSync(ref.path).size;
@@ -80,11 +81,17 @@ const cardsOf = async (conversation: string): Promise<Written[]> => {
   const held = was?.path === ref.path && was.end <= size ? was : { path: ref.path, end: 0, cards: [] };
   if (held.end === size) return held.cards;
   const { lines, end } = linesFrom(held, size);
-  const author = TaskCaller.of(conversation);
   const cards = [...held.cards];
-  for (const line of lines) cards.push(...(await writtenIn(line, author)));
+  for (const line of lines) cards.push(...(await writtenIn(Json.recordOf(line), author)));
   kept.set(conversation, { path: ref.path, end, cards });
   return cards;
+};
+
+const cardsOf = async (conversation: string): Promise<Written[]> => {
+  const author = PressAuthors.of(conversation);
+  const said = await saidBy(conversation, author);
+  const scripted = await Promise.all(Scripted.entries(conversation).map((entry) => writtenIn(entry, author)));
+  return scripted.length ? sortBy([...said, ...scripted.flat()], [({ at }) => at]) : said;
 };
 
 const sentAt = ({ card, rows }: PressRecord): string | undefined =>

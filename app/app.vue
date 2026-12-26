@@ -10,7 +10,6 @@ const follow = $follow();
 const task = $task();
 const { busy, presence, seen, stopped } = $conversation();
 const questions = $questions();
-const logins = $logins();
 const raised = $raised();
 const helpers = $helper();
 const channel = $channel();
@@ -176,10 +175,8 @@ events.on("usage.changed", ({ data }) => usage.heard(data));
 // Where Chief of Staff asked for the sign-in, it says itself how that went.
 events.on("account.changed", ({ data }) => {
   if (flow.step !== "setup") account.heard(data);
-  logins.account(data);
   void status.load();
 });
-events.on("login.changed", ({ data }) => logins.hear(data));
 events.on("claude.changed", ({ data }) => claude.heard(data));
 events.on("setup.changed", ({ data }) => status.heard(data));
 events.on("claude.updated", ({ data }) => claude.updated(data));
@@ -197,7 +194,6 @@ events.onReady(() => {
   void blocked.load();
   void stopped.load();
   void questions.load();
-  void logins.load();
   void claude.load();
   void status.load();
   void leaving.check();

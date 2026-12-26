@@ -182,10 +182,6 @@ export const $waiting = defineStore(() => {
       ),
     escalation: (card) =>
       card.options.map((label) => ({ label, run: () => answer({ card, reply: { pick: label }, said: label }) })),
-    login: (card) =>
-      SIGN_INS.map(({ method, say: label }) =>
-        now({ card, label, line: "You signed in again", run: () => needs.signIn(method, card.ask) }),
-      ),
     mention: (card) =>
       raisedOf(card).map(({ label, reason, reply }) => ({
         label,

@@ -23,7 +23,6 @@ export {
   type CommandReceipts,
   type Sequenced,
 } from "./transcript.ts";
-export { Unsaid } from "./unsaid.ts";
 export { TurnFigures } from "./turn/figures.ts";
 export { TurnMatch } from "./turn/match.ts";
 export {

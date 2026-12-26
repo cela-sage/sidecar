@@ -1,7 +1,14 @@
 import z, { type ZodType } from "zod";
 import { DockKind, type DockTab } from "../../shared/types/dock.ts";
 import { RunStatus } from "../../shared/types/run.ts";
-import type { ChannelSummary, DismissalChanged, FolderChanged, Topic, Topics } from "../../shared/types/events.ts";
+import type {
+  ChannelSummary,
+  DismissalChanged,
+  FolderChanged,
+  Topic,
+  Topics,
+  Unseen,
+} from "../../shared/types/events.ts";
 import { Presence, SessionAgentState } from "../../shared/types/conversation/status.ts";
 import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts";
 import { WindowSettings } from "../../shared/types/settings.ts";
@@ -23,6 +30,8 @@ const FolderShape: ZodType<FolderChanged> = z.object({
   key: z.string().min(1),
   dirs: z.array(z.string()).optional(),
 });
+
+const UnseenShape: ZodType<Unseen> = z.object({ endedAt: z.number(), firstAt: z.number().optional() });
 
 const DismissalShape: ZodType<DismissalChanged> = z.object({
   kind: z.enum(["agent", "domain", "project", "team"]),
@@ -141,9 +150,8 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "conversation.unseen": (data) => {
     const key = text(data.key);
-    const { endedAt } = data;
-    if (!key) return undefined;
-    return typeof endedAt === "number" && Number.isFinite(endedAt) ? { key, endedAt } : { key };
+    const unseen = UnseenShape.safeParse(data.unseen).data;
+    return key ? { key, ...filled({ unseen }) } : undefined;
   },
   "agent.changed": (data) => {
     const [key, id] = [text(data.key), text(data.id)];
@@ -193,7 +201,8 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "blocked.changed": () => ({}),
   "account.changed": (data) => {
     if (data.kind === "signed-in" || data.kind === "signed-out") return { kind: data.kind };
-    return data.kind === "failed" && text(data.reason) ? { kind: "failed", reason: text(data.reason) } : undefined;
+    if (data.kind !== "failed" || !text(data.reason)) return undefined;
+    return { kind: "failed", reason: text(data.reason), isAsked: data.isAsked === true };
   },
   "claude.changed": (data) => ClaudeShapes.state.safeParse(data).data,
   "claude.updated": (data) => {

@@ -1,5 +1,4 @@
 import z from "zod";
-import type { LoginMethod } from "~~/shared/types/account";
 import { AskState, type AskReply } from "~~/shared/types/asks";
 import { ProjectFolders } from "~~/shared/utils/project/folders";
 import { isApproving } from "~~/shared/types/permission";
@@ -44,7 +43,6 @@ export const $needs = defineStore(() => {
   const changes = $changes();
   const channel = $channel();
   const front = $frontProject();
-  const logins = $logins();
   const nav = $nav();
   const bell = $bell();
   const questions = $questions();
@@ -79,7 +77,7 @@ export const $needs = defineStore(() => {
       .map((meta) => SignOffs.cardOf({ meta, name: leadNameOf(meta.task.project), sessions: sidecar.sessions })),
   );
 
-  // What no one project owns, such as a login, needs you in every project.
+  // What no one project owns, such as a missing Claude Code, needs you in every project.
   const needsIn = (key?: string): Needs => {
     const shown = [...cards.value, ...signOffs.value].filter((one) => !one.project || one.project === key);
     return {
@@ -162,8 +160,6 @@ export const $needs = defineStore(() => {
 
   const continueAll = (card: StoppedCard): Promise<void> => stopped.press(card.pressable);
 
-  const signIn = (method: LoginMethod, ask: string): Promise<void> => logins.signIn(method, ask);
-
   watch(
     () =>
       sidecar.sessions
@@ -186,7 +182,6 @@ export const $needs = defineStore(() => {
     seen,
     sendBack,
     sending,
-    signIn,
     signOff,
   };
 });

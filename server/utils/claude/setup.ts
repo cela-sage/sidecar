@@ -103,4 +103,7 @@ const locate = async (said: string): Promise<ClaudeSetup> => {
   return state();
 };
 
-export const ClaudeSetups = { goneSince, install, locate, look, state };
+/** Why the last install did not go through. */
+const refused = (): string | undefined => (attempt?.kind === "failed" ? attempt.reason : undefined);
+
+export const ClaudeSetups = { goneSince, install, locate, look, refused, state };

@@ -19,6 +19,7 @@ import { HelperThread } from "../../helper/thread.ts";
 import { DomainLooks } from "../../look/domain.ts";
 import { LookPicks } from "../../look/picks.ts";
 import { MessageLog } from "../../log/index.ts";
+import { ChatAsked } from "../../notice/asked.ts";
 import { ProjectChange } from "../../project/change.ts";
 import { Seating } from "../../team/seating.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
@@ -27,6 +28,9 @@ import { TaskNotes } from "../../workstream/notes.ts";
 import { liveSessions } from "../list/index.ts";
 import { Owed } from "../reach/owed.ts";
 import { Reactions } from "./reactions.ts";
+
+// A message is dated as the agent starts to write it, a moment before it gets here.
+const WRITTEN_MS = 60_000;
 
 const Sent = z.object({
   text: z.string().trim().default(""),
@@ -103,6 +107,12 @@ const wrongIn = ({ text, attach, key, react }: Landing): string[] => {
   ];
 };
 
+// Chief of Staff and a Project Lead write unasked only what the user has to hear, so their words ring the Mac as an answer does.
+const ringFor = (key: string): void => {
+  const role = Seating.of(key)?.role;
+  if (role === "EA" || role === "PL") ChatAsked.first(key, Date.now() - WRITTEN_MS);
+};
+
 /** An agent's words stay in its transcript, and a little one's go to its thread, since that is what outlives it. */
 const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
   const helper = HelperStore.byKey(key);
@@ -113,6 +123,7 @@ const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
   const attached = z.array(MessageAttachment).parse(attach);
   if (helper && (text || attach.length)) await HelperThread.text({ helper, key, text, attached });
   for (const one of attached) if (one.kind === "faces") LookPicks.offer(one.agent);
+  if (text || attach.length) ringFor(key);
   if (text) TaskNotes.heard({ caller: TaskCaller.of(key), kind: "turn", text });
   if (text || attach.length) Owed.settle(key);
 };

@@ -5,15 +5,7 @@ import type { Topic } from "../../../shared/types/events.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { EscalationSource } from "./sources/escalation.ts";
 import { FinishedSource } from "./sources/finished.ts";
-import {
-  BlockSource,
-  LoginSource,
-  PromptSource,
-  QuestionSource,
-  SetupSource,
-  StoppedSource,
-  UpdateSource,
-} from "./sources/live.ts";
+import { BlockSource, PromptSource, QuestionSource, SetupSource, StoppedSource, UpdateSource } from "./sources/live.ts";
 import { MentionSource } from "./sources/mention.ts";
 import type { AskSource } from "./sources/source.ts";
 import { Asks } from "./store.ts";
@@ -26,7 +18,6 @@ const SOURCES = {
   prompt: PromptSource,
   block: BlockSource,
   stopped: StoppedSource,
-  login: LoginSource,
   setup: SetupSource,
   update: UpdateSource,
 } satisfies Record<string, AskSource>;
@@ -47,7 +38,6 @@ const FOLLOWED: Partial<Record<Topic, SourceName[]>> = {
   "task.decided": ["escalation"],
   "question.changed": ["question", "prompt"],
   "blocked.changed": ["block"],
-  "login.changed": ["login"],
   "claude.changed": ["update"],
   "setup.changed": ["setup"],
   "projects.changed": ["setup"],
@@ -131,7 +121,7 @@ const start = (): (() => void) => {
 
 const sweep = (): void => runAll(SWEPT);
 
-const LIVE: SourceName[] = ["question", "prompt", "block", "stopped", "login", "setup", "update"];
+const LIVE: SourceName[] = ["question", "prompt", "block", "stopped", "setup", "update"];
 
 // A source changed a moment ago may not have its row yet, so a miss syncs the live sources once before it answers.
 const find = (id: string): Ask | undefined => {

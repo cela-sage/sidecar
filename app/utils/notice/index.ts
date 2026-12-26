@@ -4,7 +4,6 @@ export type {
   DismissCard,
   EscalationCard,
   Home,
-  LoginCard,
   MentionCard,
   PermissionCard,
   QuestionCard,

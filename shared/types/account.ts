@@ -8,4 +8,11 @@ export interface AccountHeld {
   plan?: string;
 }
 
-export type AccountChange = { kind: "signed-in" } | { kind: "signed-out" } | { kind: "failed"; reason: string };
+export interface SignInFailed {
+  kind: "failed";
+  reason: string;
+  /** Chief of Staff asks for it again, so nothing else has to say that it failed. */
+  isAsked?: boolean;
+}
+
+export type AccountChange = { kind: "signed-in" } | { kind: "signed-out" } | SignInFailed;

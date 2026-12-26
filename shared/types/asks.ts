@@ -13,7 +13,6 @@ export const AskType = [
   "block",
   "finished",
   "stopped",
-  "login",
   "setup",
   "update",
   "dismiss",
@@ -97,10 +96,6 @@ export interface BlockAsk extends SessionAsk {
   id: string;
 }
 
-export interface LoginAsk extends SessionAsk {
-  since: number;
-}
-
 /** Since when there has been no Claude Code on this Mac. */
 export interface SetupAsk {
   since: number;
@@ -116,7 +111,6 @@ export interface AskDetails {
   block: BlockAsk;
   finished: NoticeFinished;
   stopped: SessionAsk;
-  login: LoginAsk;
   setup: SetupAsk;
   update: ClaudePending;
   dismiss: DismissDetail;
