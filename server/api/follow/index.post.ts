@@ -2,10 +2,19 @@ import z from "zod";
 import { Place } from "~~/shared/types/place";
 import type { FollowReply } from "~~/shared/types/review";
 import { pointAt } from "~~/server/utils/follow";
+import { Mac } from "~~/server/utils/notice/mac";
 import { route, SessionKey } from "~~/server/utils/route";
 
-const Body = z.union([z.object({ place: Place }), z.object({ key: SessionKey })]);
+const Body = z.union([
+  z.object({ place: Place }),
+  z.object({ key: SessionKey }),
+  z.object({ notice: z.string().min(1) }),
+]);
 
-export default route({ body: Body }, ({ body }): FollowReply => ({
-  listeners: pointAt({ ...body, source: "place" in body ? "notice" : "prompt" }),
-}));
+const listenersOf = (body: z.infer<typeof Body>): number => {
+  if ("key" in body) return pointAt({ ...body, source: "prompt" });
+  const place = "place" in body ? body.place : Mac.placeOf(body.notice);
+  return place ? pointAt({ place, source: "notice" }) : 0;
+};
+
+export default route({ body: Body }, ({ body }): FollowReply => ({ listeners: listenersOf(body) }));
