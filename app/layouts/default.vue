@@ -40,17 +40,7 @@ onMounted(() => {
   onScopeDispose(shell.onFullScreen((full) => (layout.isFullScreen = full)));
 });
 
-let focused: HTMLElement | undefined;
-
-// The cover takes the keyboard away, so it goes back on return.
-watch(isDown, async (down) => {
-  if (down) {
-    focused = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-    return;
-  }
-  await nextTick();
-  focused?.focus();
-});
+useFocusReturn(() => isDown.value);
 
 let queued = 0;
 

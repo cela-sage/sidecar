@@ -1,3 +1,4 @@
+export { useFocusReturn } from "./focus.ts";
 export { useTrafficLights } from "./lights.ts";
 export { useSheetFullscreen, type SheetFullscreen, type SheetFullscreenOptions } from "./sheet-fullscreen.ts";
 export { useTheme, type Theme, type ThemePick, type ThemeSwitch } from "./theme.ts";
