@@ -9,7 +9,9 @@ export const $frontProject = defineStore(() => {
   const router = useRouter();
   const saved = $saved();
 
-  const conversationOf = (key: string): string | undefined => Org.placeOf(tree.value, key)?.group?.project.key;
+  // A Chief of Staff stands over the tree's groups, so only its seat says whose it is.
+  const conversationOf = (key: string): string | undefined =>
+    Org.placeOf(tree.value, key)?.group?.project.key ?? sidecar.sessionOf(key)?.seat?.project;
 
   const channelOf = (slug: string): string | undefined => sidecar.metaOf(slug)?.task?.project;
 

@@ -6,6 +6,7 @@ import { Refusal } from "../../../../lib/refusal.ts";
 import { RuleStore } from "../../../../lib/rule/store.ts";
 import type { AskOf, DismissDetail, DismissKind, DismissRow } from "../../../../shared/types/asks.ts";
 import { OwnerAsks } from "../../../../shared/utils/owner.ts";
+import * as Events from "../../../db/events.ts";
 import { Asks } from "../../asks/store.ts";
 import { Owner } from "../../owner.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
@@ -77,6 +78,7 @@ const endProject = async (key: string): Promise<void> => {
   for (const file of TaskFiles.all().filter((one) => one.task.project === key)) TaskTrash.trash(file);
   TaskTrash.trashRules(key, RuleStore.folderOf(key));
   Projects.remove(key);
+  Events.publish({ topic: "projects.changed", key: "", data: {} });
 };
 
 const LAND: Record<DismissKind, (slug: string) => Promise<void>> = {
