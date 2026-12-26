@@ -24,6 +24,7 @@ export interface Topics {
   "rule.changed": { project: string; domain?: string; team?: string };
   "proposal.changed": { id: string };
   "shell.changed": { key: string; id: string };
+  "output.changed": { key: string; id: string };
   "git.changed": { key: string };
   "folder.changed": FolderChanged;
   "transcript.changed": { key: string };
@@ -42,6 +43,7 @@ export interface Topics {
   "channel.changed": { slug: string } & ChannelSummary;
   "channel.raised": ChannelRaised;
   "helper.changed": { id: string };
+  "offline.changed": Record<string, never>;
   "notices.changed": Record<string, never>;
   "look.changed": { project: string };
   "press.changed": { key: string };

@@ -1,7 +1,3 @@
-import { useIntervalFn } from "@vueuse/core";
-
-const WATCH_MS = 3000;
-
 export const $offline = defineStore(() => {
   let slug = "";
   const { data: states, refresh: load } = useApi(() => (slug ? api.workstream.offline(slug) : undefined), {
@@ -11,11 +7,12 @@ export const $offline = defineStore(() => {
   const { run: putToSleep } = useAction(api.workstream.putToSleep);
   const { run: keepAwake } = useAction(api.workstream.keepAwake);
 
-  const watching = useIntervalFn(() => void load(), WATCH_MS, { immediate: false });
-  watch(
-    () => states.value.going.length + states.value.held.length,
-    (open) => (open ? watching.resume() : watching.pause()),
-  );
+  const events = useEvents();
+  const again = (): void => {
+    if (slug) void load();
+  };
+  events.on("offline.changed", again);
+  events.onReady(again);
 
   const sync = async (named: string): Promise<void> => {
     slug = named;

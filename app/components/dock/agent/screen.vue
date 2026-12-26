@@ -1,41 +1,41 @@
 <script lang="ts" setup>
-import { useIntervalFn } from "@vueuse/core";
 import type { AgentShellOf } from "~/stores/agent-shells";
-
-const POLL_MS = 1000;
-const LATE_READS = 3;
 
 const { shell } = defineProps<{ shell: AgentShellOf }>();
 
 const host = useTemplateRef<HTMLElement>("host");
 const { term } = useDockTerminal({ host, isShown: () => true, isReadOnly: true });
 const { isPending: isReading, run: readOutput } = useAction(api.background.output);
+const events = useEvents();
 let from = 0;
-let lateReads = 0;
+let isDue = false;
+let isOver = false;
 
-const read = async (): Promise<boolean> => {
-  if (isReading.value || !term.value) return false;
+const read = async (): Promise<void> => {
   const got = await readOutput({ from, id: shell.task.id, key: shell.key }).catch(() => undefined);
-  if (!got) return false;
+  if (!got || !term.value) return;
   from = got.size;
   term.value.write(got.text.replace(/\r?\n/g, "\r\n"));
-  if (!got.ending) return false;
+  if (!got.ending) return;
+  isOver = true;
   term.value.write(`\x1b[0m\r\n\x1b[2m${AgentShell.closingOf(got.ending, shell.agent)}\x1b[0m`);
-  return true;
 };
 
-// The job's end can land before Claude Code writes the closing marker, so an ended shell is read a few more times.
-const tick = async (): Promise<void> => {
-  if (await read()) return pause();
-  if (!shell.isRunning && ++lateReads > LATE_READS) pause();
+const follow = async (): Promise<void> => {
+  isDue = true;
+  if (isReading.value) return;
+  while (isDue && !isOver) {
+    isDue = false;
+    await read();
+  }
 };
 
-const { pause, resume } = useIntervalFn(() => void tick(), POLL_MS, { immediate: false });
-
-onMounted(() => {
-  void tick();
-  resume();
+events.on("output.changed", ({ data }) => {
+  if (data.key === shell.key && data.id === shell.task.id) void follow();
 });
+events.onReady(follow);
+onMounted(follow);
+watch(() => shell.isRunning, follow);
 </script>
 
 <template>

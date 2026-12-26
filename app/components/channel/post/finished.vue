@@ -22,7 +22,6 @@ const isGoing = computed(() => item.isLastReport && offline.states.going.include
 const isHeld = computed(() => item.isLastReport && offline.states.held.includes(key.value));
 const open = computed(() => (item.isLastReport ? (offline.states.refused[key.value] ?? []) : []));
 const stays = computed(() => (item.isLastReport ? offline.states.kept[key.value] : undefined));
-const hasCheck = computed(() => item.reactions.some((one) => one.emoji === "✅" && one.own));
 const canPress = computed(
   () =>
     item.isLastReport &&
@@ -51,10 +50,6 @@ const openIt = (one: OpenWork): void => {
 
 onMounted(() => {
   if (item.isLastReport && slug.value) void offline.sync(slug.value);
-});
-
-watch(hasCheck, (on) => {
-  if (on && slug.value) void offline.sync(slug.value);
 });
 </script>
 
