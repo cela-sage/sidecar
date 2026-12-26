@@ -25,6 +25,16 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.372.0
+
+### Added
+
+- Sidecar moves itself into Applications when you open it from the disk, so there is nothing to drag ([#153](../../pull/153))
+
+### Changed
+
+- Hear an updated Claude Code, a saved file and a waiting agent as it happens, and look for updates when the Mac wakes ([#152](../../pull/152))
+
 ## 0.371.1
 
 ### Fixed
