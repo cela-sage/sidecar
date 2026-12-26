@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Pace } from "../../../../lib/pace.ts";
 import { Sidecar, configRoot } from "../../../../lib/sidecar/paths.ts";
 import { failureText } from "../../../../lib/text.ts";
+import * as Events from "../../../db/events.ts";
 import { artifactListsHome, canvasHome, conversationsHome, isKey, jobsHome, keyOf, teamsHome } from "../list/paths.ts";
 import { Faces } from "../list/avatar.ts";
 import { Links } from "../../link/scan.ts";
@@ -134,5 +135,6 @@ export const removeSession = async (key: string): Promise<Removal> => {
   Faces.free(key);
   People.archive(key);
   Reactions.forget(key);
+  Events.publish({ topic: "session.removed", key, data: { key } });
   return { key, removed, killed };
 };

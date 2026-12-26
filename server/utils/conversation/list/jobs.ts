@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { join } from "node:path";
 import type { SessionLane, SessionStatus } from "../../../../shared/types/conversation/status.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
@@ -26,10 +27,12 @@ export interface JobEntry {
 }
 
 const LANES = ["review", "blocked", "working", "done"] as const;
-// Longer than Sidecar's 5s poll, so one CLI run serves several polls.
+// Every list asks for the jobs, so one CLI run serves all that ask within it.
 const CACHE_MS = 15_000;
 const CLI_TIMEOUT_MS = 10000;
 
+const listed = new EventEmitter<{ read: [] }>().setMaxListeners(0);
+let due: NodeJS.Timeout | undefined;
 let cache: { at: number; root: string; jobs: JobEntry[]; view?: Set<string> } | undefined;
 let reading: Promise<JobEntry[]> | undefined;
 let queued: Promise<JobEntry[]> | undefined;
@@ -156,6 +159,7 @@ const loadJobs = async (root: string): Promise<JobEntry[]> => {
   const found = await fromCli();
   const list = found ?? fromDisk();
   cache = { at: Date.now(), root, jobs: list, ...(found ? { view: new Set(found.map((one) => one.key)) } : {}) };
+  listed.emit("read");
   return list;
 };
 
@@ -181,12 +185,28 @@ export const agentView = (): Set<string> | undefined => {
   return cache?.view;
 };
 
-// The CLI is a node process per run, so a poll gets the last read at once and a stale one refreshes behind it.
+// The CLI is a node process per run, so a list gets the last read at once and a stale one refreshes behind it.
 export const jobs = (): JobEntry[] => {
   const root = configRoot();
   if (cache?.root !== root) cache = { at: 0, root, jobs: fromDisk() };
   if (!reading && Date.now() - cache.at >= CACHE_MS) void readJobs();
   return heldBack(cache.jobs);
+};
+
+/** Reads the list again for a change in the jobs' folder, once the last read is old enough to serve no other. */
+export const stirJobs = (): void => {
+  due ??= setTimeout(
+    () => {
+      due = undefined;
+      void refreshJobs();
+    },
+    Math.max(0, (cache?.at ?? 0) + CACHE_MS - Date.now()),
+  );
+};
+
+export const onJobsRead = (heard: () => void): (() => void) => {
+  listed.on("read", heard);
+  return () => listed.off("read", heard);
 };
 
 export const heldJobOf = (key: string): JobEntry | undefined => jobs().find((one) => one.key === key);
@@ -195,6 +215,8 @@ export const freshJobOf = async (key: string): Promise<JobEntry | undefined> =>
   (await refreshJobs()).find((one) => one.key === key);
 
 export const jobOf = (key: string): string => heldJobOf(key)?.job ?? key;
+
+export const keyOfJob = (job: string): string => jobs().find((one) => one.job === job)?.key ?? job;
 
 // A clear moves a conversation's key to its new session while the job's folder keeps the first id.
 export const jobSessionIdOf = (key: string): string | undefined => Json.text(jobStateOf(key)?.sessionId);

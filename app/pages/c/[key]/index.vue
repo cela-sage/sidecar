@@ -96,7 +96,7 @@ watch(
   { immediate: true },
 );
 
-// Re-asserted after every pull: the poll re-picks a session whenever the held key is unknown. An open ticket holds the front for whoever runs it.
+// Re-asserted after every pull: the list re-picks a session whenever the held key is unknown. An open ticket holds the front for whoever runs it.
 watch(
   [key, () => sidecar.sessions],
   () => {

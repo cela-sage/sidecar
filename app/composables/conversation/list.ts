@@ -8,125 +8,125 @@ import { errorText } from "~~/lib/text";
 export type Maybe<T> = Ref<T | undefined>;
 export type MaybeComputed<T> = ComputedRef<T | undefined>;
 
-const REFRESH_MS = 5000;
 const DOWN_MS = 1000;
 
-/** Called once by the page. Loads everything, then keeps the live half fresh. */
+/** Called once by the page. Loads everything, then reads each row and the catalogue again when the server says they moved. */
 export const loadSidecar = (): void => {
   const sidecar = $sidecar();
-  const { run: readLive } = useAction(api.conversation.live);
+  const { run: readSome } = useAction(api.conversation.some);
   const { run: readAll } = useAction(api.conversation.list);
   const { run: readCatalogue } = useAction(api.artifact.list);
   const { run: readArtifact } = useAction(api.artifact.read);
 
   let running: Promise<void> | undefined;
-  let again = false;
-  let isFirst = true;
-  const moved = new Set<string>();
+  let isAllDue = true;
+  const due = new Set<string>();
+  const left = new Set<string>();
 
-  // The full list grows with every conversation ever had, so the poll asks only for what can still change.
-  // A chat's links are recorded with no event, so the catalogue would never hold them otherwise.
-  const pullLive = async (): Promise<void> => {
-    const fresh = await readLive(sidecar.sessionKey);
-    const listed = new Set(sidecar.session?.artifacts);
-    if (fresh.find((s) => s.key === sidecar.sessionKey)?.artifacts.some((slug) => !listed.has(slug)))
-      sidecar.catalogue = await readCatalogue();
-    sidecar.sessions = mergeLive({ current: sidecar.sessions, next: fresh, moved });
+  const pullAll = async (): Promise<void> => {
+    isAllDue = false;
+    due.clear();
+    const [catalogue, list] = await Promise.all([readCatalogue(), readAll()]);
+    sidecar.catalogue = catalogue;
+    sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, left });
   };
 
-  const pullOnce = async (): Promise<void> => {
+  // A chat's new link is in its row and in the catalogue, and the catalogue goes first so the row never names a page it lacks.
+  const pullDue = async (): Promise<void> => {
+    const asked = [...due];
+    due.clear();
+    const next = await readSome(asked);
+    const listed = new Set(sidecar.session?.artifacts);
+    if (next.find((one) => one.key === sidecar.sessionKey)?.artifacts.some((slug) => !listed.has(slug)))
+      sidecar.catalogue = await readCatalogue();
+    sidecar.sessions = mergeAsked({ asked, current: sidecar.sessions, next, left });
+  };
+
+  // After a failure an answer is missing and nothing says which, so the next pull reads everything.
+  const pull = async (): Promise<void> => {
     try {
-      const [catalogue, list] = await Promise.all([readCatalogue(), readAll()]);
-      sidecar.catalogue = catalogue;
-      sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, moved });
+      if (isAllDue) await pullAll();
+      else await pullDue();
       sidecar.failure = undefined;
     } catch (error) {
+      isAllDue = true;
       sidecar.failure = errorText(error);
     } finally {
       sidecar.ready = true;
     }
   };
 
-  // After a failure the catalogue may never have loaded, so recovery pulls everything again.
-  const pull = async (): Promise<void> => {
-    if (isFirst || sidecar.failure) {
-      isFirst = false;
-      return pullOnce();
-    }
-    try {
-      await pullLive();
-    } catch (error) {
-      sidecar.failure = errorText(error);
-    }
-  };
-
-  // A call during a pull asks for one more right after, so an event never gets an answer older than itself.
-  const poll = (): Promise<void> => {
-    if (running) {
-      again = true;
-      return running;
-    }
-    running = (async () => {
-      do {
-        again = false;
-        await pull();
-      } while (again);
+  // One pull at a time, and what falls due during it is read right after, so an older answer never lands over a newer one.
+  const start = (): void => {
+    running ??= (async () => {
+      do await pull();
+      while (!sidecar.failure && (isAllDue || due.size));
     })().finally(() => {
       running = undefined;
     });
-    return running;
+  };
+
+  const readRows = (keys: string[]): void => {
+    for (const key of keys) due.add(key);
+    start();
+  };
+
+  // For what touches every row at once, such as the look of a domain, and for what nobody heard while the stream was away.
+  const readEverything = (): void => {
+    isAllDue = true;
+    start();
   };
 
   const events = useEvents();
 
-  // The catalogue is read once, so a page made after that would never list without this.
-  const onCreated = async (): Promise<void> => {
+  const onCatalogue = async (): Promise<void> => {
     sidecar.catalogue = await readCatalogue().catch(() => sidecar.catalogue);
   };
 
-  // A specialist spawned since the last poll is not listed yet, and the next poll brings it in with its state.
+  // A specialist spawned a moment ago is not listed yet, and its lead's row brings it in with its state.
   const onAgent = ({ data }: SidecarEvent<"agent.changed">): void => {
     const settled = (agent: SessionAgent): SessionAgent =>
       agent.id === data.id ? { ...agent, state: data.state } : agent;
     sidecar.sessions = sidecar.sessions.map((s) => (s.key === data.key ? { ...s, agents: s.agents?.map(settled) } : s));
   };
 
-  // A whole domain changes at once, and the poll brings only its agents that are awake.
-  const onLook = async (): Promise<void> => {
-    await poll();
-    const list = await readAll().catch(() => undefined);
-    if (list) sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, moved });
+  const onRemoved = ({ data: { key } }: SidecarEvent<"session.removed">): void => {
+    left.add(key);
+    sidecar.sessions = sidecar.sessions.filter((one) => one.key !== key);
   };
 
-  // An agent started in a terminal is on no list yet, so the first word of it asks for one.
-  const onConversation = ({ data }: SidecarEvent<"conversation.changed">): void => {
-    if (data.presence === "online" && !sidecar.sessionOf(data.key)) void poll();
+  // Its transcript outlives a removal, so a conversation can be resumed in a terminal after one.
+  const onPresence = ({ data }: SidecarEvent<"conversation.changed">): void => {
+    if (data.presence === "online") left.delete(data.key);
   };
 
-  events.on("artifact.created", onCreated);
-  events.on("conversation.changed", onConversation);
-  events.on("look.changed", onLook);
+  events.on("artifact.created", onCatalogue);
+  events.on("catalogue.changed", onCatalogue);
+  events.on("session.changed", ({ data }) => readRows(data.keys));
+  events.on("look.changed", readEverything);
   events.on("agent.changed", onAgent);
+  events.on("session.removed", onRemoved);
+  events.on("conversation.changed", onPresence);
   const route = useRoute();
   events.on("session.moved", ({ data: { from, to } }) => {
-    moved.add(from);
-    moved.delete(to);
+    left.add(from);
+    left.delete(to);
     const sessions = sidecar.sessions;
     sidecar.sessions = sessions.some((s) => s.key === to)
       ? sessions.filter((s) => s.key !== from)
       : sessions.map((s) => (s.key === from ? { ...s, key: to } : s));
     if (route.path.startsWith(`/c/${from}`))
       void navigateTo(route.fullPath.replace(`/c/${from}`, `/c/${to}`), { replace: true });
-    void poll();
+    readRows([to]);
   });
-  events.onLost(() => void poll());
+  events.onReady(readEverything);
+  events.onLost(readEverything);
 
-  onMounted(() => void poll());
-  useIntervalFn(
-    () => {
-      if (!running) void poll();
-    },
-    () => (sidecar.failure ? DOWN_MS : REFRESH_MS),
+  onMounted(start);
+  const { pause, resume } = useIntervalFn(start, DOWN_MS, { immediate: false });
+  watch(
+    () => sidecar.failure,
+    (failure) => (failure ? resume() : pause()),
   );
 
   // Any page in the catalogue may be held, since Files opens one this conversation never stamped.

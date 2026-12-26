@@ -165,5 +165,6 @@ export const LiveTurns = {
   },
   unsaved,
   watch,
+  watched: (): string[] => [...watchers.keys()],
   written: (key: string): ConversationTurn[] => lives.get(key)?.written ?? [],
 };

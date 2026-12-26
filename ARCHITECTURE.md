@@ -192,7 +192,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **4. A conversation appearing in the tree.**
 
-1. `app/composables/conversation/list.ts` asks `server/api/sessions.get.ts` once for every conversation, and then again and again for the live ones.
+1. `app/composables/conversation/list.ts` asks `server/api/sessions.get.ts` once for every conversation, and then for the rows that `session.changed` names. `SessionNews` in `server/utils/event/news/session.ts` publishes that when a row differs from its last look, which a write to Claude Code's folders, a turn or another event wakes (`server/plugins/news.ts`).
 2. `liveSessions` in `server/utils/conversation/list/live.ts` joins the registry, the jobs, the transcripts, each conversation's pages and its seat (`server/utils/team/seating.ts`) by key.
 3. `Org.treeOf` in `app/utils/org/tree.ts` places each one by its seat and never by its title, and one with no role under the project that holds its folder. `app/components/org/tree.vue` draws the result.
 

@@ -103,11 +103,13 @@ type Scope = "all" | "live" | "seated";
 export interface SessionsQuery {
   scope?: Scope;
   key?: string;
+  /** Lists these alone, whatever the scope. */
+  only?: string[];
 }
 
-// `live` is what a poll can see change: processes and jobs, plus the conversation on screen.
+// `live` is what can still change: processes and jobs, plus the conversation on screen.
 // `seated` keeps, of everything `all` lists, only conversations with a seat, for a sweep that wakes an offline lead or agent.
-export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSession[] => {
+export const liveSessions = ({ scope = "all", key, only }: SessionsQuery = {}): LiveSession[] => {
   const entries = new Map(liveEntries().map((entry) => [keyOf(entry.id), entry]));
   const running = new Map(jobs().map((job) => [job.key, job]));
   const view = agentView();
@@ -119,7 +121,7 @@ export const liveSessions = ({ scope = "all", key }: SessionsQuery = {}): LiveSe
     live: () => [],
     seated: () => [...known()].filter((one) => seats.has(one)),
   };
-  const keys = new Set<string>([...running.keys(), ...entries.keys(), ...beyond[scope]()]);
+  const keys = new Set<string>(only ?? [...running.keys(), ...entries.keys(), ...beyond[scope]()]);
   if (key) keys.add(key);
   const left = Moves.left();
   const out: LiveSession[] = [];

@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { and, eq } from "drizzle-orm";
 import type z from "zod";
 import { db } from "./index.ts";
@@ -14,6 +15,17 @@ export interface DocumentGetOptions<T> {
   key: string;
   schema: z.ZodType<T>;
 }
+
+const written = new EventEmitter<{ written: [string] }>().setMaxListeners(0);
+
+/** Says when a document of these kinds is written or dropped, and hands back its stop. */
+const follow = (kinds: string[], heard: () => void): (() => void) => {
+  const onWritten = (kind: string): void => {
+    if (kinds.includes(kind)) heard();
+  };
+  written.on("written", onWritten);
+  return () => written.off("written", onWritten);
+};
 
 const get = <T>({ kind, key, schema }: DocumentGetOptions<T>): T | undefined => {
   const [row] = db()
@@ -58,10 +70,12 @@ const put = ({ kind, key, value, at = Date.now() }: DocumentPutOptions): void =>
     .values({ kind, key, at, value })
     .onConflictDoUpdate({ target: [documents.kind, documents.key], set: { at, value } })
     .run();
+  written.emit("written", kind);
 };
 
 const claim = ({ kind, key, value, at = Date.now() }: DocumentPutOptions): void => {
   db().insert(documents).values({ kind, key, at, value }).onConflictDoNothing().run();
+  written.emit("written", kind);
 };
 
 export interface DocumentRekeyOptions {
@@ -76,13 +90,17 @@ const rekey = ({ kind, from, to }: DocumentRekeyOptions): void => {
     .set({ key: to })
     .where(and(eq(documents.kind, kind), eq(documents.key, from)))
     .run();
+  written.emit("written", kind);
 };
 
-const drop = (kind: string, key: string): boolean =>
-  db()
+const drop = (kind: string, key: string): boolean => {
+  const { changes } = db()
     .delete(documents)
     .where(and(eq(documents.kind, kind), eq(documents.key, key)))
-    .run().changes > 0;
+    .run();
+  if (changes) written.emit("written", kind);
+  return changes > 0;
+};
 
 export interface KeptMap<T> {
   get: (key: string) => T | undefined;
@@ -107,4 +125,4 @@ const kept = <T>({ kind, schema }: KeptOptions<T>): KeptMap<T> => {
   };
 };
 
-export const Documents = { all, at, claim, drop, get, kept, put, rekey };
+export const Documents = { all, at, claim, drop, follow, get, kept, put, rekey };

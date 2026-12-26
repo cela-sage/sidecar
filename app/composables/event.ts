@@ -1,4 +1,5 @@
-import type { SidecarEvent, Topic } from "~~/shared/types/events";
+import { uniq } from "es-toolkit";
+import type { KeyedTopic, SidecarEvent, Topic } from "~~/shared/types/events";
 
 export interface Events {
   on: <T extends Topic>(topic: T, handler: (event: SidecarEvent<T>) => void) => void;
@@ -91,22 +92,23 @@ export const useEvents = (): Events => {
   };
 };
 
-/** Reads a key's book the first time it is asked for, then again whenever the server says that book changed. */
-export const useBookReads = (
-  topic: "press.changed" | "reaction.changed",
-  read: (key: string) => Promise<void>,
-): ((key: string) => void) => {
+const keysOf = (data: { key: string } | { keys: string[] }): string[] => ("keys" in data ? data.keys : [data.key]);
+
+/** Reads each key the first time it is asked for, again when an event names it, and all of them once the stream is back. */
+export const useKeyReads = (
+  topic: KeyedTopic,
+  read: (keys: string[]) => Promise<unknown>,
+): ((keys: string[]) => void) => {
   const events = useEvents();
   const asked = new Set<string>();
-  events.on(topic, ({ data }) => {
-    if (asked.has(data.key)) void read(data.key);
-  });
-  events.onReady(() => {
-    for (const key of asked) void read(key);
-  });
-  return (key) => {
-    if (asked.has(key)) return;
-    asked.add(key);
-    void read(key);
+  const readSome = (keys: string[]): void => {
+    if (keys.length) void read(keys);
+  };
+  events.on(topic, ({ data }) => readSome(keysOf(data).filter((key) => asked.has(key))));
+  events.onReady(() => readSome([...asked]));
+  return (keys) => {
+    const fresh = uniq(keys).filter((key) => !asked.has(key));
+    for (const key of fresh) asked.add(key);
+    readSome(fresh);
   };
 };

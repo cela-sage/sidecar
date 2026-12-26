@@ -1,4 +1,3 @@
-import { useIntervalFn } from "@vueuse/core";
 import { omit } from "es-toolkit";
 import type { TaskRow } from "~~/shared/types/conversation/background";
 import type { DockTab } from "~~/shared/types/dock";
@@ -7,7 +6,6 @@ import type { Role } from "~~/shared/types/workstream/state";
 import type { ShellPin } from "~/utils/background-shell";
 import type { OrgConversation } from "~/utils/org/seat";
 
-const POLL_MS = 3000;
 const PAST_THE_END = Number.MAX_SAFE_INTEGER;
 
 export interface AgentShellOf {
@@ -36,7 +34,7 @@ export const $agentShells = defineStore(() => {
     tree.value.projects.flatMap((group) => Org.rowsOf(group).map((row) => ({ row, project: group.project.key }))),
   );
   const isGone = (row: OrgConversation): boolean => Org.presenceOf(row) === "offline" || row.mark === "archived";
-  const polled = computed(() => seats.value.filter(({ row }) => !isGone(row)).map(({ row }) => row.key));
+  const awake = computed(() => seats.value.filter(({ row }) => !isGone(row)).map(({ row }) => row.key));
 
   const rowsOf = (key: string): TaskRow[] => {
     const listed = rows.value[key] ?? [];
@@ -100,16 +98,14 @@ export const $agentShells = defineStore(() => {
   const { run: readOutput } = useAction(api.background.output);
   const { run: sendStop } = useAction(api.background.stop);
 
-  const pull = async (): Promise<void> => {
-    const asked = polled.value;
-    if (!asked.length) return;
-    const got = await readShells(asked).catch(() => undefined);
+  const pull = async (keys: string[]): Promise<void> => {
+    const got = await readShells(keys).catch(() => undefined);
     if (!got) return;
-    for (const key of asked) remember(key, got[key] ?? []);
-    rows.value = { ...rows.value, ...Object.fromEntries(asked.map((key) => [key, got[key] ?? []])) };
+    for (const key of keys) remember(key, got[key] ?? []);
+    rows.value = { ...rows.value, ...Object.fromEntries(keys.map((key) => [key, got[key] ?? []])) };
   };
 
-  useIntervalFn(() => void pull(), POLL_MS, { immediateCallback: true });
+  watch(awake, useKeyReads("background.changed", pull), { immediate: true });
 
   const shellOf = (tab: DockTab): AgentShellOf | undefined => shells.value.find((one) => one.id === tab.id);
 
@@ -141,7 +137,7 @@ export const $agentShells = defineStore(() => {
     }));
     stopping.value = stopping.value.filter((one) => one !== id);
     if (deny) toasts.show(deny, "destructive");
-    await pull();
+    await pull([key]);
   };
 
   const close = (tab: DockTab): void => {

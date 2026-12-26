@@ -21,7 +21,7 @@ export const $sidecar = defineStore(() => {
   const sessionOf = (key: string | undefined): LiveSession | undefined => (key ? byKey.value.get(key) : undefined);
   const session = computed(() => sessionOf(sessionKey.value));
 
-  /** Puts a page in front of a conversation's others at once, because the next poll says so only seconds later. */
+  /** Puts a page in front of a conversation's others at once, because the server says so only a moment later. */
   const addArtifact = (key: string | undefined, added: string): void => {
     sessions.value = sessions.value.map((one) =>
       one.key === key && !one.artifacts.includes(added) ? { ...one, artifacts: [added, ...one.artifacts] } : one,

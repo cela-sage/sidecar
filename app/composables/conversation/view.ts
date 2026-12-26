@@ -1,5 +1,6 @@
 import { until } from "@vueuse/core";
 import type { ComputedRef, Ref, ShallowRef } from "vue";
+import type { TurnState } from "~~/shared/types/board";
 import type { MascotState } from "~/utils/conversation/turn/phase";
 import type { Maybe } from "~/composables/conversation/list";
 import { createReader, type ConversationReader } from "~/composables/conversation/reader";
@@ -36,7 +37,7 @@ const read = (reader: ConversationReader, rows: unknown[]): void => {
 
 export const useConversation = (keyOf: () => string | undefined): Conversation => {
   const sidecar = $sidecar();
-  const { busy } = $conversation();
+  const { busy, turn } = $conversation();
   const session = computed(() => sidecar.sessionOf(keyOf()));
   const reader = createReader();
   const isBehind = ref(false);
@@ -65,6 +66,10 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
     });
     stream.addEventListener("written", ({ data }: MessageEvent<string>) => reader.write(turnsIn(data)));
     stream.addEventListener("behind", ({ data }: MessageEvent<string>) => (isBehind.value = data === "true"));
+    stream.addEventListener("state", ({ data }: MessageEvent<string>) => {
+      const state: TurnState = JSON.parse(data);
+      turn.hear(key, state);
+    });
     stream.addEventListener("missed", () => void load(key));
   };
 

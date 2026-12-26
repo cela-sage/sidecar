@@ -4,7 +4,7 @@ import type { BoardItem, BoardStatus, TeamBoard, TurnState } from "~~/shared/typ
 import { $busy } from "./busy.ts";
 import { $presence } from "./presence.ts";
 
-const POLL_MS = 1000;
+const TICK_MS = 1000;
 const SETTLE_MS = 1500;
 const EMPTY: TurnState = { board: [], running: [], usd: 0 };
 
@@ -22,14 +22,8 @@ export const $turn = defineStore(() => {
   const { list } = $board();
 
   const key = computed(() => sidecar.sessionKey ?? "");
-  const {
-    clear: clearTurn,
-    data: state,
-    refresh: readTurn,
-  } = useApi(() => (key.value ? api.conversation.turn(key.value) : undefined), {
-    default: () => EMPTY,
-    immediate: false,
-  });
+  const { book: states, keep, read: readTurn } = useApiBook(api.conversation.turn);
+  const state = computed(() => states.value[key.value] ?? EMPTY);
   const {
     clear: clearWorked,
     data: worked,
@@ -72,26 +66,20 @@ export const $turn = defineStore(() => {
   const shownWorked = computed(() => worked.value.filter((one) => !one.isOpen || !isCounting.value));
 
   const read = async (): Promise<void> => {
-    const before = state.value;
-    const next = await readTurn();
-    if (!next) return;
+    if (key.value) await readTurn(key.value);
+  };
+
+  watch([key, state] as const, ([at, next], [was, before]) => {
+    if (at !== was) return;
     const isNewEnd = next.endedAt !== before.endedAt;
     const hasEnded = next.running.length < before.running.length;
     if (isNewEnd || hasEnded) void readWorked();
-  };
+  });
 
-  const { pause, resume } = useIntervalFn(
-    () => {
-      now.value = Date.now();
-      void read();
-    },
-    POLL_MS,
-    { immediate: false },
-  );
+  const { pause, resume } = useIntervalFn(() => (now.value = Date.now()), TICK_MS, { immediate: false });
 
   const { start: settle } = useTimeoutFn(
     async () => {
-      void read();
       await readWorked();
       isSettling.value = false;
     },
@@ -102,7 +90,6 @@ export const $turn = defineStore(() => {
   watch(
     key,
     () => {
-      clearTurn();
       clearWorked();
       marking.value = {};
       isWhole.value = false;
@@ -123,7 +110,6 @@ export const $turn = defineStore(() => {
   );
 
   watch(isOpen, (isNow) => {
-    void read();
     if (isNow) return;
     isSettling.value = true;
     settle();
@@ -152,5 +138,19 @@ export const $turn = defineStore(() => {
     }
   };
 
-  return { board, isCounting, isRunning, isWhole, live, mark, now, running, shownWorked, state, stop, team };
+  return {
+    board,
+    hear: keep,
+    isCounting,
+    isRunning,
+    isWhole,
+    live,
+    mark,
+    now,
+    running,
+    shownWorked,
+    state,
+    stop,
+    team,
+  };
 });

@@ -20,4 +20,4 @@ const write = (path: string, doc: CommentsDoc): void => {
 
 const at = (path: string): number | undefined => Documents.at(KIND, documentSlug(path));
 
-export const StoredComments = { at, read, write };
+export const StoredComments = { KIND, at, read, write };

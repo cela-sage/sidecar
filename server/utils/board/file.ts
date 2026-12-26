@@ -5,11 +5,10 @@ import { maxBy } from "es-toolkit";
 import z from "zod";
 import { isDir, listDir, mtimeOf, readTextSafe, writeAtomic } from "../../../lib/file.ts";
 import { Json } from "../../../lib/json.ts";
-import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { BoardItem, BoardStatus } from "../../../shared/types/board.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
-import { keyOf } from "../conversation/list/paths.ts";
+import { boardsHome, keyOf } from "../conversation/list/paths.ts";
 
 export type Marked = { item: BoardItem } | { deny: "gone" | "busy" };
 export type Claimed = { item: BoardItem } | { deny: "gone" | "busy" | "taken" | "none" | "user" | "waiting" };
@@ -68,17 +67,20 @@ const writtenAt = (dir: string): number =>
 
 // Claude Code has named a session's task folder by its key or by its full id, switching between versions, so the one written last holds the board.
 const folderOf = (sessionId: string): string | undefined => {
-  const home = join(configRoot(), "tasks");
+  const home = boardsHome();
   const folders = [join(home, `session-${keyOf(sessionId)}`), join(home, sessionId)].filter((dir) => isDir(dir));
   return maxBy(folders, writtenAt);
 };
 
 // Claude Code makes a session's folder at its first task, so a carry into a new session names it the way the newest folder is named.
 const firstFolderOf = (sessionId: string): string => {
-  const home = join(configRoot(), "tasks");
+  const home = boardsHome();
   const newest = maxBy(listDir(home), (name) => mtimeOf(join(home, name)) ?? 0);
   return join(home, newest?.startsWith("session-") ? `session-${keyOf(sessionId)}` : sessionId);
 };
+
+/** Whose board a path under the boards' folder belongs to. */
+const keyAt = (path: string): string => keyOf(path.replace(/^session-/, ""));
 
 const fileOf = (sessionId: string, id: string): string | undefined => {
   const dir = folderOf(sessionId);
@@ -223,4 +225,4 @@ const claim = async ({ sessionId, owner, id }: Claiming): Promise<Claimed> => {
   return { deny: "none" };
 };
 
-export const Board = { carry, claim, forget, keep: keptIfFinished, keptOf, mark, of };
+export const Board = { carry, claim, forget, keep: keptIfFinished, keptOf, keyAt, mark, of };

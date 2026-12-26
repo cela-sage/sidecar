@@ -70,4 +70,4 @@ export interface DomainCarry extends Renamed {
 const carryDomain = ({ project, from, to }: DomainCarry): void =>
   restamp((seat) => (seat.project === project && seat.domain === from ? { ...seat, domain: to } : undefined));
 
-export const Seating = { Held, all, carryDomain, carryTeam, of, ofProbe, placeOf, sit, unsit };
+export const Seating = { Held, KIND, all, carryDomain, carryTeam, of, ofProbe, placeOf, sit, unsit };

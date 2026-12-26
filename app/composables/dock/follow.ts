@@ -15,7 +15,7 @@ export interface DockFollowing {
   session: MaybeComputed<LiveSession>;
 }
 
-// Separate sources compare by value, because a getter's fresh array fires on every poll and presence must move no tool, tab or keyboard.
+// Separate sources compare by value, because a getter's fresh array fires on every pull and presence must move no tool, tab or keyboard.
 export const useDockFollow = (front: ComputedRef<DockProject>): DockFollowing => {
   const route = useRoute();
   const sidecar = $sidecar();

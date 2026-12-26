@@ -5,7 +5,12 @@ event is one row in the `events` table of `~/.claude/sidecar/sidecar.db`, under 
 conversation's key, the time and a payload. Only the server opens that database, so every event goes
 through it, and it pushes each row to every open window as it writes it, with the row's id as the offset a
 reconnect resumes from. The topics and their payloads are `Topics` in `shared/types/events.ts`, and a topic
-only exists once it has a parser in `server/db/events.ts`, which refuses a payload that does not fit it.
+only exists once it has a parser in `server/db/topics.ts`, which refuses a payload that does not fit it.
+
+An event is kept for 7 days (`SIDECAR_EVENTS_DAYS`) and deleted when the server starts and once a day after that. A
+channel reads `relay.sent` and `session.spawned` again when it is next opened, which can be weeks later, so those two are kept.
+A consumer that throws stops neither the publisher nor the other consumers: it hears the same events again a second
+later, three times in all, and each failure is a line in the log.
 
 The database is SQLite through `node:sqlite`, with Drizzle's schema in `server/db/schema.ts` and the
 migrations `pnpm exec drizzle-kit generate` writes into `server/db/migrations`, which the server runs the
@@ -15,6 +20,10 @@ first time it opens the database.
 | Topic                  | Payload                                       | Published by                                                                                                                                                        | What Sidecar does                                                                 |
 | ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `artifact.created`     | `slug`, `title`, `path`, `isLink`             | Sidecar, when a conversation's list first records a page it was not showing                                                                                     | Lists the page, and a message over the prompt opens it, except for a link             |
+| `catalogue.changed`    |                                               | `CatalogueNews`, when a page, a ticket or a file in the catalogue is made, changed or gone, whoever wrote it | The page reads the catalogue again |
+| `session.changed`      | `keys`                                        | `SessionNews`, when a row of the list of agents differs from the last look at it | The page reads those rows again |
+| `session.removed`      | `key`                                         | `removeSession`, once a conversation and what it kept are deleted | The row leaves the list, and a page that shows it goes home |
+| `background.changed`   | `keys`                                        | `BackgroundNews`, when a command or an agent in the background starts, ends or gets its name | The dock reads the shells of those conversations again, and the open chat gets its turn's state |
 | `task.changed`         | `slug`, `state`                               | the workstream lane, for every stamp change and every history entry                                                                                                 | The open workstream reads itself again                                                |
 | `task.escalated`       | `slug`, `title`, `thread`, `kind`, `question` | `sidecar task <slug> escalate` and `hire`                                                                                                                           | Shows the escalation and notifies you                                                 |
 | `task.decided`         | `slug`, `thread`, `text`, `who`               | `sidecar task <slug> decide`, and a choice on the open workstream                                                                                                   | Settles the escalation on the workstream                                              |
@@ -45,12 +54,18 @@ first time it opens the database.
 
 A producer in the server calls `publish({ topic, data })` from `server/db/events.ts`. A component consumes with
 `useEvents().on("artifact.created", ({ data, key }) => …)`, typed by topic and dropped with the
-component's scope. Every stream the app opens takes a host name of its own under the page's, such as
+component's scope. `useKeyReads("background.changed", read)` reads what the server holds of a conversation when it is first asked
+for and again when an event names it. Every stream the app opens takes a host name of its own under the page's, such as
 `stream-1a2b3c4d.sidecar.localhost` on the same port, because Chrome gives one host six connections and a stream holds
 one for good, so a page's document, a frame or a picture would otherwise wait behind the streams of its windows. Outside
 the app, `/api/events/stream` is plain server-sent events: each message is
 named after its topic and its id is the offset to resume from, `?topic=` narrows it, and `?since=` or a
 `Last-Event-ID` header replays from an offset where a new connection starts at the end.
+
+Three looks in `server/utils/event/news` make the events of what no single place writes. `server/plugins/news.ts` watches the folders
+Claude Code and the agents write to (`Watched.under`), and any write there, a turn, or an event that can move a list wakes the
+look at that list half a second later. It reads the list, compares it with the last one and publishes only what differs, and once a
+minute it looks by itself.
 
 Inside the server every row an agent adds reaches `LiveTurns.heard.on("turned", ({ key, path, turns, cursor }) => …)` from
 `server/utils/conversation/turn/live.ts`, fed by the mod's posts to `POST /api/sessions/<key>/live`. The rows are read into
@@ -60,6 +75,10 @@ written, and `missed` says only the transcript has some of the rows, so whoever 
 The chat stream lets the messages of a burst in 0.9 seconds apart (`SIDECAR_MESSAGE_APART_MS`), and closer when many wait, so
 none shows more than 2.5 seconds after it was sent (`SIDECAR_MESSAGE_TRAIL_MS`). What came after a waiting message waits
 behind it, the reply being written included, and the stream says so with `behind`. The agent waits for none of it.
+
+The same stream carries `state`, which is the turn's board, what runs in the background, its cost and its tokens, whole each time.
+`TurnStates.follow` sends it when the chat opens and again whenever one of them moved, so none of it is an event in the
+database.
 
 Whether a turn is open comes from the mod, which posts each main-loop `turn.start` and
 `turn.complete`, and each compaction's start and end, to `POST /api/sessions/<key>/running` in `shared/utils/conversation/busy.ts`'s
