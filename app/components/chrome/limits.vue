@@ -16,11 +16,13 @@ const plan = usePlan();
           :aria-expanded="open"
         >
           <span v-if="plan.says">{{ plan.says }}</span>
-          <span v-for="bar in plan.bars" :key="bar.id" class="bar">
-            {{ bar.label }}
-            <UsageShare :label="bar.label" :share="bar.share" />
+          <span v-if="plan.bars.length" class="bars">
+            <span v-for="bar in plan.bars" :key="bar.id" class="bar">
+              {{ bar.label }}
+              <UsageShare :label="bar.label" :share="bar.share" />
+            </span>
           </span>
-          <Icon class="turn" name="chevronDown" :size="14" />
+          <Icon name="chevronDown" :size="14" />
         </button>
       </template>
       <UsagePlan :plan="plan" />
@@ -34,18 +36,18 @@ const plan = usePlan();
 }
 
 .trigger {
-  @apply inline-flex h-7 items-center gap-4 rounded-lg px-2.5 ink-text-caption text-ink-secondary tabular-nums transition-colors duration-instant ease-out hover:bg-ink/5;
+  @apply inline-flex h-7 items-center gap-2 rounded-lg px-2.5 ink-text-caption whitespace-nowrap text-ink-secondary tabular-nums transition-colors duration-instant ease-out hover:bg-ink/5;
 }
 
 .trigger[aria-expanded="true"] {
   @apply bg-ink/10;
 }
 
-.bar {
-  @apply inline-flex items-center gap-2;
+.bars {
+  @apply inline-flex items-center gap-4;
 }
 
-.turn {
-  @apply -ml-2 flex-none;
+.bar {
+  @apply inline-flex items-center gap-2;
 }
 </style>

@@ -101,7 +101,7 @@ const rows = ({ lines }: PlanView): PlanRow[] =>
   lines.flatMap(({ about, aside, id, isInStrip, isTight, name, part, share, value }): PlanRow[] => {
     const row = { id, name, isTight };
     if (isInStrip) return about ? [{ ...row, ...filled({ detail: aside }), value: about }] : [];
-    return [about || !share ? { ...row, ...filled({ detail: about }), value } : { ...row, share, ...filled({ part }) }];
+    return [{ ...row, value, ...(about ? { detail: about } : { share, ...filled({ part }) }) }];
   });
 
 const isKind = (kind: string): kind is LimitKind => Object.hasOwn(LIMITS, kind);
@@ -227,7 +227,7 @@ const limitsView = ({ limits, spend }: PlanReading, now: number): PlanView => {
     bars.filter(({ share = 0 }) => share >= 1),
     (one) => one.back ?? 0,
   );
-  const models = limits.filter(({ model, percentUsed }) => model && percentUsed > 0).map(modelLine);
+  const models = limits.filter(({ model }) => model).map(modelLine);
   const credits = spend && creditsLine(spend, out);
   return {
     lines: [...bars, ...models, ...(credits ? [credits] : [])],

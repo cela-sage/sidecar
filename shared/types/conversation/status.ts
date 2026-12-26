@@ -82,7 +82,7 @@ export interface Seat {
   probe?: string;
 }
 
-export type Place = Pick<Seat, "project" | "domain" | "team" | "ticket">;
+export type SeatPlace = Pick<Seat, "project" | "domain" | "team" | "ticket">;
 
 export const MemoryKind = ["fact", "lesson", "commitment"] as const;
 export type MemoryKind = (typeof MemoryKind)[number];
@@ -159,7 +159,7 @@ export interface LiveSession {
   seat?: Seat;
 }
 
-export interface Renamed {
+export interface AgentRenamed {
   key: string;
   agent: AgentFace;
 }

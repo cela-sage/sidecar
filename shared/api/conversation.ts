@@ -6,12 +6,12 @@ import type { ReceiptsSlice } from "../types/conversation/receipts.ts";
 import type { ResumableList, ResumableRow, ResumeScope } from "../types/conversation/resumable.ts";
 import type { Spawned, SpawnRequest, Started } from "../types/conversation/spawn.ts";
 import type {
+  AgentRenamed,
   ConversationFacts,
   Delivery,
   LiveSession,
   Moved,
   PresenceChange,
-  Renamed,
   Retitled,
 } from "../types/conversation/status.ts";
 import type { StoppedRow } from "../types/conversation/stopped.ts";
@@ -48,7 +48,7 @@ export const conversation = {
   receipts: (key: string): Promise<ReceiptsSlice> => request(route`/api/sessions/${key}/receipts`),
   remove: (key: string): Promise<void> => request(route`/api/sessions/${key}`, { method: "DELETE" }),
   /** Names the agent, where `retitle` names what it works on. */
-  rename: (key: string, name: string): Promise<Renamed> =>
+  rename: (key: string, name: string): Promise<AgentRenamed> =>
     request(route`/api/sessions/${key}`, { body: { name }, method: "PATCH" }),
   respawn: (key: string): Promise<Moved> => request(route`/api/sessions/${key}/respawn`, { method: "POST" }),
   restart: (key: string): Promise<PresenceChange> => request(route`/api/sessions/${key}/restart`, { method: "POST" }),

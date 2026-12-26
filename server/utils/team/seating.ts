@@ -1,5 +1,5 @@
 import z from "zod";
-import type { Place, Seat } from "../../../shared/types/conversation/status.ts";
+import type { Seat, SeatPlace } from "../../../shared/types/conversation/status.ts";
 import { Role, type Renamed, type TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -43,9 +43,9 @@ const unsit = (key: string): boolean =>
 
 const isLead = (role?: Role): boolean => role === "DL" || role === "SL";
 
-const placeOf = ({ slug, task }: TaskFile, role?: Role): Place => {
+const placeOf = ({ slug, task }: TaskFile, role?: Role): SeatPlace => {
   const team = Workstreams.isTeam(task) ? slug : task.team;
-  const at: Place = {
+  const at: SeatPlace = {
     ...filled({ project: task.project }),
     ...(Workstreams.isTicket(task) ? { ticket: slug } : {}),
   };
