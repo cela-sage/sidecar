@@ -20,7 +20,7 @@ const openRequest = (): void => {
 
 const openRun = async ({ id }: RunningRow): Promise<void> => {
   emit("close");
-  const failed = await dock.openAgentShell(session.key, id).catch(() => "Its output did not open in Run.");
+  const failed = await dock.openAgentShell(session.key, id).catch(() => "Its output did not open.");
   if (failed) toasts.show(failed, "destructive");
 };
 
