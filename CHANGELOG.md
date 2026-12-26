@@ -25,6 +25,13 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.364.0
+
+### Added
+
+- Chief of Staff texts you first when Sidecar needs you, in the window and on the Mac ([#139](../../pull/139))
+- Fewer roles and checks: no Solution Lead, QA only when asked, and a team's question comes to you from the Project Lead ([#138](../../pull/138))
+
 ## 0.363.0
 
 ### Added
