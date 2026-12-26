@@ -8,9 +8,9 @@ const emit = defineEmits<{ leave: [] }>();
 
 const account = $account();
 const rows = computed(() => Plan.rows(plan));
-const taken = computed(() => {
-  const { id = "", share = 0 } = Plan.fullest(plan) ?? {};
-  return isLimitKind(id) && Plan.useOf(share) !== "calm" ? { limit: id, share } : undefined;
+const tight = computed(() => {
+  const { id = "", share } = Plan.fullest(plan) ?? {};
+  return isLimitKind(id) && Plan.useOf(share) !== "calm" ? id : undefined;
 });
 
 void account.load();
@@ -47,7 +47,7 @@ void account.load();
     </div>
     <p v-if="plan.advice" class="note" :data-loud="true">{{ plan.advice }}</p>
     <p v-if="plan.isEstimate" class="note">Sidecar's estimate at list prices, from the chats on this Mac.</p>
-    <UsageTakers v-if="taken" v-bind="taken" @leave="emit('leave')" />
+    <UsageTakers v-if="tight" :limit="tight" @leave="emit('leave')" />
   </MenuList>
 </template>
 

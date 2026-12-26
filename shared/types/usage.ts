@@ -28,12 +28,6 @@ export interface PlanEstimate {
   today: number;
 }
 
-/** How much of a limit one agent used, by Sidecar's estimate. */
-export interface PlanTaker {
-  key: string;
-  percentUsed: number;
-}
-
 /** What the account has, and only that: its limits, what it pays by use, or Sidecar's own count where it reports neither. */
 export interface PlanReading {
   limits: RateLimit[];

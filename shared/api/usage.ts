@@ -1,4 +1,4 @@
-import type { PlanTaker, SessionUsage } from "../types/usage.ts";
+import type { SessionUsage } from "../types/usage.ts";
 import type { LimitKind } from "../utils/plan.ts";
 import { request, route } from "./request.ts";
 
@@ -8,5 +8,6 @@ export const usage = {
     const query = hasBreakdown ? { breakdown: 1 } : {};
     return (await request<{ usage?: SessionUsage }>(route`/api/sessions/${key}/usage`, { query })).usage;
   },
-  takers: (limit: LimitKind): Promise<PlanTaker[]> => request("/api/usage/takers", { query: { limit } }),
+  /** The agents who used most of a limit, the most first. */
+  takers: (limit: LimitKind): Promise<string[]> => request("/api/usage/takers", { query: { limit } }),
 };
