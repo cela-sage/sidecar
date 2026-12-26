@@ -1,10 +1,10 @@
 # Asking Claude
 
-Chief of Staff is one for all of Sidecar and belongs to no project. ⌘K turns the prompt at the foot of any screen to it, and
-esc gives the prompt back. In Settings the prompt is always its. The words you say there and its answers stand above the
-prompt, and what was said within the last hour is still there the next time. When it answers after you left, its face stands
-where the prompt shows ⌘K, until you look. It knows what needs you in every project, changes your settings with
-`sidecar settings`, opens New project, asks to remove a project, and hands a project's work to whoever leads it with
+Chief of Staff is one for all of Sidecar and belongs to no project. ⌘K brings it over the whole project from any screen, and
+esc sends it back to its button beside Settings. In Settings the prompt is always its. What was said within the last hour is
+there each time, and scrolling up brings what came before. When it answers after you left, a dot stands on its button until
+you look. It knows what needs you in every project, changes your settings with `sidecar settings`, starts a project, gives one
+another name, face or folder, asks to remove one, and hands a project's work to whoever leads it with
 `sidecar relay --project`. A question about several projects goes to each one's lead, who answers Chief of Staff, and it texts you
 one answer. The rare long job no project owns goes to a little one of its own, as [Long jobs](workstreams.md#long-jobs) tells.
 

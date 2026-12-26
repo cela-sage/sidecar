@@ -35,9 +35,9 @@ sidecar soul [<key>] --from <file|->  # write this conversation's personality, o
 sidecar profile [propose "<line>" --source "<where>" [--in <slug>] | drop <n> --reason "<why>"]  # your profile, loaded into every agent: print it numbered, or from any conversation, seated or not, ask you yes or no in its channel, or the one --in names, to add an Always, Never or Prefer line, which lands on your ✅ and is refused past 4,000 characters with nothing posted; from your own terminal, with no session, a line lands at once and drop takes line n out, and the profile's history keeps each line added and each line dropped with its reason
 sidecar project new  # open New project in the window; yours, and Chief of Staff's when you ask
 sidecar project onboard <key> [--told "<the user's words>"]  # onboard a project again, keeping what it has; an agent needs --told
-sidecar project rename|tag|icon|image|color <key> <value>  # change a project's name, tag or face, or the color its Project Lead wears, as #rrggbb or one of the twelve; yours, or its own Project Lead's when you ask
+sidecar project rename|tag|icon|image|color <key> <value>  # change a project's name, tag or face, or the color its Project Lead wears, as #rrggbb or one of the twelve; yours, or Chief of Staff's and its own Project Lead's when you ask
 sidecar project draw <key> "<what it shows>"  # have Claude draw the project an icon of its own in Ink's style, or change the one it drew
-sidecar project folder <key> --add|--remove <path>  # add or remove one of a project's folders, which keeps at least one; with both, the new one takes the old one's place, for a folder that was renamed or moved
+sidecar project folder <key> [--add|--remove <path>]  # add or remove one of a project's folders, which keeps at least one; with both, the new one takes the old one's place, for a folder that was renamed or moved; with no path, open the folder picker in the window
 sidecar project remove <key> --reason "<why>"  # ask you to remove a project on one Touch ID, which opens at once: its conversations stop, its lanes and rules go to the trash, its folders stay
 sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
 ```

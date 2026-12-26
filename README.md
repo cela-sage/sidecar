@@ -60,7 +60,7 @@ Every agent is a real Claude Code conversation on your Mac, started with your ow
 
 ## Features
 
-### Folders in, an organization out
+### Folders in, a team of AI agents out
 
 Pick your project's folders. Chief of Staff reads them and draws the project as domains and teams, each domain with a lead. Say what to change, pick how each lead texts, and they start.
 
@@ -116,11 +116,11 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 
 ### One Chief of Staff for every project
 
-⌘K brings Chief of Staff to the prompt of any screen. Ask it what needs you today, have it change a setting or start a project, and it hands an ask about a project to the lead of that project.
+⌘K brings Chief of Staff over whatever you are on. Ask it what needs you today, have it start a project, add a folder to one or change a setting, and it hands the work in a project to the lead of that project.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/chief-of-staff-dark.png" />
-  <img src="docs/media/chief-of-staff-light.png" alt="A chat with a Domain Lead, and Chief of Staff's answer over the prompt on what needs you today" width="100%" />
+  <img src="docs/media/chief-of-staff-light.png" alt="Chief of Staff over a project that stepped back, with its answer on what needs you today" width="100%" />
 </picture>
 
 ## Compared with

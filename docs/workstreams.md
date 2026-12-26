@@ -191,13 +191,16 @@ permission prompt can still be answered there. An ask leaves the moment it is
 answered, here or anywhere else. A chat, a channel or a ticket something waits
 in carries a mark on its own row too.
 
-⌘K turns the one prompt at the foot to Chief of Staff from any screen, a conversation, a channel, a page, a ticket and
-the terminal included, since it is caught before any field, editor or page can take it. The prompt's face becomes Chief of
-Staff's, its placeholder names it, and what it has written elsewhere waits in its own draft. ↵ sends through
-`POST /api/sessions/:key/message`, or `POST /api/assistant` when it has no conversation yet, and what was said within the
-last hour stands above the prompt, so the answer lands where you asked. Esc gives the prompt back to whoever had it, and so
-does going anywhere else. An answer that comes after that puts Chief of Staff's face in place of the prompt's ⌘K. On the
-board and over the rules the prompt is the Project Lead's, and in Settings it is Chief of Staff's without a call.
+Chief of Staff stands beside Settings, at the top of the sidebar, as a button with its face and ⌘K. ⌘K, or a press on it,
+brings it over the whole project from any screen, a conversation, a channel, a page, a ticket and the terminal included,
+since the key is caught before any field, editor or page can take it. The button itself moves to the middle of the window and
+opens into the prompt and the chat, while the project gets smaller and darker behind it, and the first key you type lands in
+the prompt. ↵ sends through `POST /api/sessions/:key/message`, or `POST /api/assistant` when it has no conversation yet. What
+was said within the last hour is there. Scrolling up makes the chat taller with what came before, down to the first message,
+and scrolling to its end folds it to that hour again. Esc, ⌘K, a press on the project and going anywhere else send it back
+into its button, and the prompt under it gets its focus back. An answer that comes after that, or a little one that waits for
+you, puts a dot in place of the button's ⌘K. On the board and over the rules the prompt is the Project Lead's, and in Settings
+it is Chief of Staff's without a call.
 
 What stops an agent waits in the count and on the tree until it is answered. A question shows in its agent's chat with its options as lettered rows, ending on a free text row, and
 several questions come one at a time. Under it, Reject answers every question with a no, so the agent goes on without your
@@ -1135,10 +1138,10 @@ offline, never forced. One with uncommitted changes stays, and is asked about to
 branch, here or as last fetched from origin, holds its work, a squash merge included. A worktree or a branch no agent of
 Sidecar's made is never touched, nor one a conversation in the user's terminal works in.
 
-What Sidecar notices reaches the user as the Project Lead writing first (`server/utils/issue/raise.ts`). `Issues.raise` hands that
-lead one note with the facts and the id its card takes, wakes it if it sleeps, and does not raise the same
+What Sidecar notices reaches the user as an agent writing first (`server/utils/issue/raise.ts`): the Project Lead where it is about a
+project, and Chief of Staff where it is about Sidecar itself. `Issues.raise` hands that agent one note with the facts and the id its card takes, wakes it if it sleeps, and does not raise the same
 thing again until `Issues.over` says that nothing is wrong any more, a restart included. A card still open then closes by itself
-and says why, and a press on it goes to what raised it (`server/utils/issue/answer.ts`). The lead may not end its turn
+and says why, and a press on it goes to what raised it (`server/utils/issue/answer.ts`). The agent may not end its turn
 without a message about it, and its chat does not draw the note, which the Verbose detail shows.
 
 What nobody committed is the user's to decide (`server/utils/worktree/ask.ts`). The project's lead gets one note,
@@ -1157,7 +1160,7 @@ agent, its conversation and its memory stay, and it wakes as before. A size read
 macOS shares between two copies twice.
 
 Claude Code deletes a conversation `cleanupPeriodDays` after its last message, 30 days unless the setting says otherwise.
-The first time an agent is asleep under a setting of less than a year, the Project Lead offers once to raise it to a year.
+The first time an agent is asleep under a setting of less than a year, Chief of Staff offers once to raise it to a year.
 
 At the QA step Sidecar starts one QA agent for the ticket, seated in the QA team on that ticket,
 on Sonnet at xhigh with a 500k line unless its team's seats say otherwise, in the QA team of the ticket's domain. A domain with no QA team gets one the first
@@ -1417,9 +1420,9 @@ and each one you write back. What you write there reaches it at once, and what y
 too. A new post of yours in the room goes to the Project Lead, who answers in its thread or starts a little one on it. Only you,
 the lead and the little one of a thread write there.
 
-Chief of Staff has no row in the sidebar, so the thread of its little one opens in the prompt, where its card stands. The arrow
-over the thread, esc and ⌘K go back to Chief of Staff. A job that still runs keeps its card there, also when nothing was said
-within the hour, and one that waits for you puts Sprout's face where the prompt shows ⌘K.
+Chief of Staff has no row in the sidebar, so the thread of its little one grows out of its card, over Chief of Staff's chat. The
+arrow over the thread and esc fold it back into the card. A job that still runs keeps its card there, also when nothing was
+said within the hour.
 
 When it is done it says so with `sidecar helper done`, and the lead gets what it last texted and texts you the result with
 the same card, which the Mac notifies you of like any answer. Once you have seen that, for two and a half seconds in view or by leaving the thread, the little one goes back
@@ -1500,7 +1503,7 @@ emoji shown when there is no image. A conversation belongs to the project its se
 
 `POST /api/projects` with `{ name, token?, folders, icon?, image?, rule?: { text, isDraft } }` creates one, deriving the key from the name, and answers with the whole project. `PUT /api/projects/:key` replaces the row with `{ name, token, folders, icon?, image? }`, so a folder is added or removed by sending the new list, and a face left out is cleared. Both answer 409 with a `message` for a new folder that is not there, the exact folder of another project, a key or token that is taken, or a new image that is not one. A folder nested inside another project's is allowed.
 
-When a folder of a project is gone for a minute, its Project Lead asks where it went (`server/utils/project/missing.ts`), once for all that are missing, and again when one more goes. A folder on a drive that is not connected is not asked about. `sidecar project folder <key> --remove <old> --add <new>` puts the new folder in the old one's place, takes the project's image along, and keeps the move (`server/utils/project/moves.ts`), so an agent that worked in the old folder wakes in the new one, in its own worktree there when it had one. The question closes by itself once every folder of the project is there.
+When a folder of a project is gone for a minute, Chief of Staff asks where it went (`server/utils/project/missing.ts`), once for all that are missing, and again when one more goes. A folder on a drive that is not connected is not asked about. `sidecar project folder <key> --remove <old> --add <new>` puts the new folder in the old one's place, takes the project's image along, and keeps the move (`server/utils/project/moves.ts`), so an agent that worked in the old folder wakes in the new one, in its own worktree there when it had one. The question closes by itself once every folder of the project is there.
 
 Each project's rules are one Markdown file per level in Sidecar's own store, `~/.claude/sidecar/projects/<key>/rule.md`, `<key>/domains/<domain>/rule.md` and `<key>/teams/<team>/rule.md`, created when the project, domain or team is, a domain's and a team's holding the scope it was made with under `# <name>`, or the one onboarding wrote. `GET` and `PUT /api/projects/:key/rule`, with `?domain=d` or `?team=t`, read `{ text, isDrafting, updatedAt, beside }` and write `{ text }`, and `sidecar rule` does both from the CLI. A rule holds 9,500 characters. Creating a project with no `rule` has Opus xhigh write its project rule from the folders' `CLAUDE.md` files in the background, while `isDrafting` is true, and `POST /api/projects/:key/rule/draft` writes it again, refusing over a rule with text unless the body carries `isReplacing: true`. Every rule loads into its agents as soon as it is written.
 
@@ -1516,6 +1519,6 @@ Nothing exists until you take the name. `POST /api/projects` then takes `domains
 
 Opus xhigh writes the proposal in one pass: each folder's digest, the folders' `CLAUDE.md` and README files, and for an existing project the digest of its workstreams and channels, in, and a document for the project, each domain and each team, what it owns, what it leaves to others and its rules, and an emoji per domain, out. A document's rules hold only what no file on an agent's path says, what spans folders, what the level decided and how its teams hand work over, because a folder's `CLAUDE.md` loads by itself, so a document names that file by path, copies nothing from it and carries no person's or client's private details, and a project whose own file says everything gets a short one. What the sources do not say is left out, a part with nothing to say goes with its heading, and a document never talks about its own reading. It names no one who sits at the level, because a written name goes stale at the next hire, and no ticket, part, version or task in flight, which belong on the board. Every document loads into its agents as soon as it is written. `sidecar project onboard <key>`, through `POST /api/cli/project/onboard`, runs that pass for a project that exists and applies it: folders, face, domains and teams are kept, domains are offered only where it has none, a team with no domain gets a home, and a rule with text is never replaced. It prints what it opened, moved and wrote, and an agent runs it only with `--told "<the user's words>"`, which each domain's and team's history keeps.
 
-A project changes through its Project Lead. Change and Remove project in a project's menu bring that project to the front and turn the prompt to its Project Lead with the ask begun. `sidecar project rename|tag|icon|draw|image <key> <value>` and `folder <key> --add|--remove <path>`, through `POST /api/cli/project/change`, change the project at once, and a Project Lead runs them only on its own project. `draw` takes what the icon shows, and `sidecar domain draw <project-domain>` does the same for a domain. `sidecar project remove <key> --reason "<why>"` opens your Touch ID: on your yes every conversation seated in the project stops, the asker last, its lanes are archived and then moved to Sidecar's trash with its rules folder, and the project leaves the config, so its folders can be onboarded again under the same name.
+Chief of Staff changes any project, and a Project Lead its own. Change in a project's menu brings that project to the front with the ask begun in its Project Lead's prompt, and Remove project begins it in Chief of Staff's. `sidecar project rename|tag|icon|draw|image|color <key> <value>` and `folder <key> --add|--remove <path>`, through `POST /api/cli/project/change`, change the project at once. `folder <key>` with no path, through `POST /api/cli/project/folders`, opens the folder picker in the window for you. `draw` takes what the icon shows, and `sidecar domain draw <project-domain>` does the same for a domain. `sidecar project remove <key> --reason "<why>"` opens your Touch ID: on your yes every conversation seated in the project stops, the asker last, its lanes are archived and then moved to Sidecar's trash with its rules folder, and the project leaves the config, so its folders can be onboarded again under the same name.
 
 Rules is a screen of its own over the panel, opened from a channel's More menu, a team's or a domain's menu in the sidebar, or the project's. It shows one level's rules as lines in Ink's `RuleEditor`, in the voice of whoever leads it: what they take care of, what they leave to others and to whom, and their rules, with the levels above it as tabs up to the project. A project, or a team nobody leads yet, says "we". Lines save as they change, and undo takes them back. `shared/utils/rule` reads the file into lines and writes it again: a part nobody changed stays word for word, a head Sidecar does not know is a part of its own, code and tables stay in the file without a line, and a line left to someone ends in the name of their domain or team in brackets, never a person's. The prompt there is the Project Lead's, told which level is open, and rules somebody writes with `sidecar rule` land in the open editor as one step to undo. `GET /api/projects/:key/rule` also answers `beside`, the files that load with them, your `CLAUDE.md`, the role's and on a team each folder's, whose names under the card open them. Write again, on the project's, has them written anew from the folders.
