@@ -1,6 +1,5 @@
 import { Proposals } from "../../../shared/utils/edit/index.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
-import { RV_LAYER_START } from "../comment/seed.ts";
 import { Html, type HtmlDocument, type HtmlElement, type HtmlSpan } from "../html.ts";
 
 export type ArtifactEditFail = "ambiguous" | "invalid" | "not-found" | "stale";
@@ -58,11 +57,6 @@ const elementsAt = (page: HtmlDocument, path: string): HtmlElement[] => {
   return found;
 };
 
-const pageOf = (html: string): { page: string; tail: string } => {
-  const at = html.search(RV_LAYER_START);
-  return at < 0 ? { page: html, tail: "" } : { page: html.slice(0, at), tail: html.slice(at) };
-};
-
 const escapeText = (text: string): string =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
@@ -81,17 +75,16 @@ const marksOf = (id: string): { close: string; next: string; open: string } => (
 export const applyArtifactEdit = ({ html, path, replacement, selection }: ApplyEditInput): ArtifactEditOutcome => {
   const guard = oneLine(selection);
   if (!path.trim() || !guard || !replacement) return { ok: false, reason: "invalid" };
-  const { page, tail } = pageOf(html);
-  const [el, twin] = elementsAt(Html.read(page), path.trim());
+  const [el, twin] = elementsAt(Html.read(html), path.trim());
   if (twin) return { ok: false, reason: "ambiguous" };
   const inner = el && Html.innerOf(el);
   if (!inner) return { ok: false, reason: "not-found" };
   if (oneLine(Html.textOf(el)) !== guard) return { ok: false, reason: "stale" };
-  const { from, to } = wordsIn(page, inner);
+  const { from, to } = wordsIn(html, inner);
   const id = Proposals.mint();
   const { close, next, open } = marksOf(id);
-  const proposal = `${open}${page.slice(from, to)}${next}${escapeText(replacement)}${close}`;
-  return { html: `${page.slice(0, from)}${proposal}${page.slice(to)}${tail}`, id, ok: true };
+  const proposal = `${open}${html.slice(from, to)}${next}${escapeText(replacement)}${close}`;
+  return { html: `${html.slice(0, from)}${proposal}${html.slice(to)}`, id, ok: true };
 };
 
 // Found by the marks as they were written, because a browser reads some of them elsewhere, such as a <del> in a table row.

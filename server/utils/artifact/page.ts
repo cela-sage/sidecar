@@ -12,10 +12,9 @@ import { Tracked } from "../tracked.ts";
 import { listRecords, readRecord, recordPath, type WebRecord } from "../web/records.ts";
 import { Documents } from "./list.ts";
 import { ArtifactMetas, type ArtifactFile } from "./meta.ts";
-import { parseThreads, RV_SEED, threadsOf } from "../comment/seed.ts";
+import { parseThreads, threadsOf } from "../comment/seed.ts";
 import { Watched, type FolderEntry } from "../file/watch.ts";
 
-const RV_LAYER = /<!-- rv:start -->[\s\S]*?<!-- rv:end -->\n?/;
 // Slug becomes a filename on disk; reject anything that could climb out of the artifacts dir.
 const SAFE_SLUG = /^[a-zA-Z0-9._-]+$/;
 // A pre-build source, never an artifact. One constant, so listing and direct access cannot diverge.
@@ -160,11 +159,6 @@ export const describeDraft = ({ path, slug, text }: { path: string; slug: string
   return ArtifactMetas.describe({ file: { format: "md", name: basename(path), slug }, path, text });
 };
 
-/** Sidecar draws the notes in its own gutter, so the page's own comment surface would be a second one. */
-export const stripReviewLayer = (html: string): string => {
-  return html.replace(RV_LAYER, "");
-};
-
 export const getArtifact = async (slug: string): Promise<ArtifactDetail | undefined> => {
   const source = await readArtifact(slug);
   if (!source) return undefined;
@@ -175,7 +169,7 @@ export const getArtifact = async (slug: string): Promise<ArtifactDetail | undefi
   }
   if (isStoredArtifact(meta.path))
     return { ...meta, threads: threadsOf(StoredComments.read(meta.path, text)?.threads) };
-  return { ...meta, threads: parseThreads(text, meta.format) };
+  return { ...meta, threads: parseThreads(text) };
 };
 
 export const writeArtifact = async ({ path, text }: { path: string; text: string }): Promise<void> => {
@@ -185,12 +179,11 @@ export const writeArtifact = async ({ path, text }: { path: string; text: string
   Watched.own(path, await Watched.signatureOf(path));
 };
 
-// A comment rewrites the seed inside a page or a .md, so what a reader shows is told apart from the threads stored in it.
+// A comment rewrites the seed inside a .md, so what a reader shows is told apart from the threads stored in it.
 export const contentSignature = async ({ format, path }: Pick<ArtifactMeta, "format" | "path">): Promise<string> => {
-  if (format !== "html" && format !== "md") return Watched.signatureOf(path);
+  if (format !== "md") return Watched.signatureOf(path);
   const text = await readFile(path, "utf8");
-  const shown = format === "md" ? text.replace(MD_SEED, "") : text.replace(RV_LAYER, "").replace(RV_SEED, "");
-  return createHash("sha1").update(shown).digest("hex");
+  return createHash("sha1").update(text.replace(MD_SEED, "")).digest("hex");
 };
 
 export const isStoredArtifact = (path: string): boolean => {

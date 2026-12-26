@@ -4,7 +4,7 @@ import type { ArtifactFormat, ArtifactKind, ArtifactMeta } from "../../../shared
 import { stemOf } from "../../../lib/file.ts";
 import { Stamp } from "../../../lib/artifact/stamp.ts";
 import { Sidecar, plansHome } from "../../../lib/sidecar/paths.ts";
-import { MD_SEED_START, parseThreads, RV_LAYER_START, RV_SEED, threadsOf } from "../comment/seed.ts";
+import { MD_SEED_START, parseThreads, threadsOf } from "../comment/seed.ts";
 import { StoredComments } from "../comment/store.ts";
 import { Html } from "../html.ts";
 import { Markdown } from "../markdown/index.ts";
@@ -91,7 +91,6 @@ const DESCRIBE: Record<ArtifactFormat, (input: DescribeInput) => ArtifactMeta> =
   }),
 };
 
-// The review layer sits after the seed and measures ~30 KB, so the window has to clear it.
 const TAIL_BYTES = 96 * 1024;
 // Inline pack CSS puts <body> at a measured p50 of 33 KB, max 45 KB, well past the meta window.
 const BODY_BYTES = 64 * 1024;
@@ -115,22 +114,10 @@ const readTail = async (path: string, size: number): Promise<string> => {
   }
 };
 
-// Undefined rather than 0 when the window missed the seed: no layer and an unread one differ.
-const countThreads = ({
-  format,
-  tail,
-  whole,
-}: {
-  format: ArtifactFormat;
-  tail: string;
-  whole: boolean;
-}): number | undefined => {
-  if (format === "md") {
-    if (tail.includes(MD_SEED_START)) return parseThreads(tail, format).length;
-    return whole ? 0 : undefined;
-  }
-  if (!RV_LAYER_START.test(tail)) return undefined;
-  return RV_SEED.test(tail) ? parseThreads(tail, format).length : undefined;
+// Undefined rather than 0 when the window missed the threads: none and unread ones differ.
+const countThreads = (tail: string, isWhole: boolean): number | undefined => {
+  if (tail.includes(MD_SEED_START)) return parseThreads(tail).length;
+  return isWhole ? 0 : undefined;
 };
 
 // Each row costs 160 KB of reads, so a list that has not changed on disk is answered from here.
@@ -155,17 +142,14 @@ const metaOf = async ({ file, path, stats, stored }: MetaOfInput): Promise<Artif
 
 const pageMeta = async ({ file, path, stats, stored }: MetaOfInput): Promise<ArtifactMeta> => {
   const [head, tail] = await Promise.all([readHead(path, BODY_BYTES), readTail(path, stats.size)]);
-  const comments = stored ? StoredComments.read(path, tail) : undefined;
   return {
     ...describe({ file, path, text: head }),
-    threadCount: comments
-      ? threadsOf(comments.threads).length
-      : countThreads({ format: file.format, tail, whole: stats.size <= TAIL_BYTES }),
+    threadCount: stored ? storedCount(path, tail) : countThreads(tail, stats.size <= TAIL_BYTES),
     preview: previewOf(file.format === "md" ? `<body>${await Markdown.body(head)}` : head),
   };
 };
 
-const storedCount = (path: string): number => threadsOf(StoredComments.read(path, "")?.threads).length;
+const storedCount = (path: string, text = ""): number => threadsOf(StoredComments.read(path, text)?.threads).length;
 
 const READ_META: Record<ArtifactFormat, (input: MetaOfInput) => Promise<ArtifactMeta>> = {
   html: pageMeta,

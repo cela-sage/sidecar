@@ -1,6 +1,6 @@
 import type { ArtifactFormat } from "../../../../../shared/types/artifact";
 import type { ArtifactTask } from "../../../../../shared/types/workstream/state";
-import { readArtifact, stripReviewLayer } from "../../../../utils/artifact/page";
+import { readArtifact } from "../../../../utils/artifact/page";
 import { FramedPage } from "../../../../utils/frame";
 import { Markdown } from "../../../../utils/markdown";
 import { Notebooks } from "../../../../utils/notebook";
@@ -14,7 +14,7 @@ interface Render {
 }
 
 const RENDER: Record<Exclude<ArtifactFormat, "media">, (input: Render) => Promise<string> | string> = {
-  html: ({ text }) => stripReviewLayer(text),
+  html: ({ text }) => text,
   md: ({ task, text, title }) => Markdown.page({ markdown: text, task, title }),
   ipynb: ({ runnable, text, title }) => {
     const notebook = Notebooks.parse(text);
