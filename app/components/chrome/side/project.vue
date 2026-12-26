@@ -57,7 +57,7 @@ const act = (change: (project: Project) => unknown): void => {
       </Tooltip>
     </template>
     <MenuSeparator />
-    <Tooltip label="Folders in, an organization out" side="bottom">
+    <Tooltip label="Folders in, a team of AI agents out" side="bottom">
       <MenuItem @click="openNew">New project</MenuItem>
     </Tooltip>
   </MenuList>
