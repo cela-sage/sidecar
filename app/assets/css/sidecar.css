@@ -33,7 +33,7 @@
   --radius-bubble-lg: 34px;
 }
 
-/* A session or project tint is one of Ink's seven agent hues by name, and slate is the grey of none. */
+/* A tint is one of Ink's seven agent hues by name, and slate is the grey of none. */
 [data-tint="amber"] {
   --tint: var(--agent-amber);
 }

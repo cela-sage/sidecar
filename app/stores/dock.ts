@@ -9,7 +9,6 @@ export interface DockProject {
   name: string;
   folder?: string;
   project?: Project;
-  tint?: string;
 }
 
 const NO_PROJECT = "none";
@@ -37,8 +36,8 @@ export const $dock = defineStore(() => {
   const projectOf = (key: string): DockProject => {
     const group = Org.placeOf(tree.value, key)?.group;
     if (group) {
-      const { project, tint } = group;
-      return { key: project.key, name: project.name, folder: project.folder, project, tint };
+      const { project } = group;
+      return { key: project.key, name: project.name, folder: project.folder, project };
     }
     const cwd = sidecar.sessionOf(key)?.cwd;
     return { key: NO_PROJECT, name: "No project", ...filled({ folder: cwd }) };
@@ -48,7 +47,7 @@ export const $dock = defineStore(() => {
     const group = tree.value.projects.find((one) => one.project.key === project);
     if (!group) return { key: project, name: project === NO_PROJECT ? "No project" : project };
     const { name, folder } = group.project;
-    return { key: project, name, folder, project: group.project, tint: group.tint };
+    return { key: project, name, folder, project: group.project };
   };
 
   const bar = $frontProject();
