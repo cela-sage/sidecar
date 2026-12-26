@@ -95,5 +95,15 @@ export const $presence = defineStore(() => {
     toasts.show(`${stopped}. An @ or Wake up brings one back.`, "success");
   };
 
-  return { agentsOnline, heard, isOffline: front, isResuming, resume, resumeFailure, stopAll, takeOffline };
+  return {
+    agentsOnline,
+    called,
+    heard,
+    isOffline: front,
+    isResuming,
+    resume,
+    resumeFailure,
+    stopAll,
+    takeOffline,
+  };
 });

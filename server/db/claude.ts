@@ -14,6 +14,7 @@ const state: ZodType<ClaudeState> = z.object({
   behind: z.number().optional(),
   agreed: z.string().optional(),
   restarting: z.number().optional(),
+  failed: z.array(z.string()).optional(),
 });
 
 const download: ZodType<Download> = z.object({

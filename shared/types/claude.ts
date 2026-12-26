@@ -28,6 +28,8 @@ export interface ClaudeState {
   agreed?: string;
   /** How many agents are restarting on it now, one after another. */
   restarting?: number;
+  /** The conversations whose restart on it did not work. */
+  failed?: string[];
 }
 
 /** Whether Claude Code can work on this Mac, and what stands in its way. */

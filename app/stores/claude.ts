@@ -21,7 +21,8 @@ export const $claude = defineStore(() => {
   const asked = computed(() => ClaudeVersion.asked(state.value));
   const isAgreed = computed(() => !!state.value.agreed && state.value.agreed === state.value.installed?.version);
   const offer = computed((): ClaudeOffer | undefined => {
-    const said = ClaudeWords.offerOf(state.value) ?? (isAnswered.value ? ClaudeWords.AGREED : undefined);
+    const names = state.value.failed?.map(presence.called);
+    const said = ClaudeWords.offerOf(state.value, names) ?? (isAnswered.value ? ClaudeWords.AGREED : undefined);
     return said && refused.value ? { ...said, ask: refused.value } : said;
   });
   const installedOn = computed(() => {
@@ -29,7 +30,12 @@ export const $claude = defineStore(() => {
     return at ? When.day(at) : undefined;
   });
 
-  const restartsOn = (key: string): string | undefined => sidecar.sessionOf(key)?.restartsOn;
+  /** What a chat says while its agent runs an older version than is installed. */
+  const lineOf = (key: string): string | undefined => {
+    const version = sidecar.sessionOf(key)?.restartsOn;
+    const hasFailed = !!state.value.failed?.includes(key);
+    return version && ClaudeWords.lineOf({ version, isAgreed: isAgreed.value, hasFailed });
+  };
 
   const heard = (next: ClaudeState): void => {
     state.value = next;
@@ -86,13 +92,12 @@ export const $claude = defineStore(() => {
     check,
     heard,
     installedOn,
-    isAgreed,
     isRestarting,
+    lineOf,
     load,
     offer,
     restart,
     restartAll,
-    restartsOn,
     state,
     update,
     updated,

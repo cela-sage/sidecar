@@ -18,9 +18,32 @@ const askOf = (behind: number): ClaudeOffer =>
         label: "Restart them",
       };
 
-const offerOf = ({ agreed, behind, installed, restarting }: ClaudeState): ClaudeOffer | undefined => {
+const NAMED = 2;
+
+const failedOf = (names: string[]): ClaudeOffer => ({
+  ask: `${names.length > NAMED ? plural(names.length, "agent") : andList(names)} did not restart on it.`,
+  label: "Try again",
+});
+
+/** What waits, where `names` are the agents whose restart did not work. */
+const offerOf = (
+  { agreed, behind, installed, restarting }: ClaudeState,
+  names: string[] = [],
+): ClaudeOffer | undefined => {
   if (restarting) return { ask: `Restarting, ${restarting} to go.` };
+  if (names.length) return failedOf(names);
   return behind && agreed !== installed?.version ? askOf(behind) : undefined;
+};
+
+export interface ClaudeLine {
+  version: string;
+  isAgreed: boolean;
+  hasFailed: boolean;
+}
+
+const lineOf = ({ hasFailed, isAgreed, version }: ClaudeLine): string => {
+  if (hasFailed) return `Did not restart on ${version}`;
+  return isAgreed ? `Restarts on ${version}` : `Claude Code ${version} is ready`;
 };
 
 interface ClaudeNews {
@@ -37,4 +60,4 @@ const detailOf = (state: ClaudeState, { download, offer }: ClaudeNews): string |
 };
 
 /** The words for Claude Code's versions. */
-export const ClaudeWords = { AGREED, detailOf, offerOf };
+export const ClaudeWords = { AGREED, detailOf, lineOf, offerOf };

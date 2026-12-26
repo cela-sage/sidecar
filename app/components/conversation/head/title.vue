@@ -14,7 +14,7 @@ const restart = async (): Promise<void> => {
   restartFailure.value = await claude.restart(session.key);
 };
 const { busy } = $conversation();
-const restartsOn = computed(() => claude.restartsOn(session.key));
+const line = computed(() => claude.lineOf(session.key));
 
 const talker = useTalker(() => session.key);
 const state = computed((): Agent["state"] => {
@@ -33,11 +33,9 @@ const face = computed(() => talker.value.face && { ...talker.value.face, state: 
 <template>
   <div class="conversation-title">
     <ConversationHeadName :face="face" :is-asleep="talker.isAsleep" :name="talker.name" :seat="seat" />
-    <span v-if="restartsOn" class="restarts">
+    <span v-if="line" class="restarts">
       <ErrorLine v-if="restartFailure" :text="restartFailure" />
-      <template v-else>
-        {{ claude.isAgreed ? `Restarts on ${restartsOn}` : `Claude Code ${restartsOn} is ready` }}
-      </template>
+      <template v-else>{{ line }}</template>
       <Tooltip label="Restarts it now on the new Claude Code, and stops a turn that is running">
         <Button :disabled="claude.isRestarting(session.key)" size="sm" @click="restart">Restart</Button>
       </Tooltip>
