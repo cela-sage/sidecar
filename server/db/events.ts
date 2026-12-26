@@ -9,6 +9,7 @@ import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts"
 import { Questions } from "../../shared/utils/question.ts";
 import { filled } from "../../shared/utils/filled.ts";
 import { Host } from "../../lib/claude.ts";
+import { Env } from "../../lib/env.ts";
 import { ClaudeShapes } from "./claude.ts";
 import { db } from "./index.ts";
 import { events } from "./schema.ts";
@@ -247,9 +248,17 @@ export const publish = <T extends Topic>({ topic, data, key = Host.key() || unde
   published.emit("published");
 };
 
+// One consumer that throws neither fails the publisher nor keeps the event from the others.
 export const subscribe = (listener: () => void): (() => void) => {
-  published.on("published", listener);
-  return () => published.off("published", listener);
+  const guarded = (): void => {
+    try {
+      listener();
+    } catch (error) {
+      console.error("[events] a consumer failed", error);
+    }
+  };
+  published.on("published", guarded);
+  return () => published.off("published", guarded);
 };
 
 export const end = (): number => {
@@ -257,14 +266,47 @@ export const end = (): number => {
   return last?.id ?? 0;
 };
 
-/** Hands over what lands from now on, and answers with how to stop. */
+const TRIES = 3;
+
+/**
+ * Hands over what lands from now on, and answers with how to stop. What a consumer throws on comes again, `TRIES` times in all.
+ * The offset moves before the consumer runs, since one that publishes is back here before it returns.
+ */
 export const follow = (topics: readonly Topic[], heard: (landed: SidecarEvent[]) => void): (() => void) => {
   let offset = end();
-  return subscribe(() => {
-    const slice = read(offset, topics);
+  let failures = 0;
+  let retry: NodeJS.Timeout | undefined;
+
+  const failed = (from: number, error: unknown): void => {
+    failures += 1;
+    console.error(`[events] a consumer of ${topics.join(", ")} failed, try ${failures} of ${TRIES}`, error);
+    if (failures === TRIES) {
+      failures = 0;
+      return;
+    }
+    offset = from;
+    clearTimeout(retry);
+    retry = setTimeout(catchUp, Env.events.retryMs);
+  };
+
+  const catchUp = (): void => {
+    const from = offset;
+    const slice = read(from, topics);
     offset = slice.offset;
-    if (slice.events.length) heard(slice.events);
-  });
+    if (!slice.events.length) return;
+    try {
+      heard(slice.events);
+      failures = 0;
+    } catch (error) {
+      failed(from, error);
+    }
+  };
+
+  const stop = subscribe(catchUp);
+  return () => {
+    clearTimeout(retry);
+    stop();
+  };
 };
 
 type Row = typeof events.$inferSelect;
