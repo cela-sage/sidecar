@@ -105,7 +105,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `brief`: a card per project, its own only for a Project Lead
 - `build`: the app bundle the server hands out
 - `channel`: a workstream's channel: posts, reactions, members, guests and who a mention reaches
-- `chief`: Chief of Staff, the one of all of Sidecar that ⌘K brings over the whole project, and what needs you, over the Project Lead's chat
+- `chief`: Chief of Staff, the one of all of Sidecar that ⌘K brings over the whole project, its space one level up with every project beside its chat, and what needs you, over the Project Lead's chat
 - `chrome`: the window frame: sidebar, nav, toasts, theme
 - `claude`: the installed Claude Code: its binary, version, update and restart
 - `command`: a slash command and its sheet, in the app, the server and the mod

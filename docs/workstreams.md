@@ -200,8 +200,13 @@ since the key is caught before any field, editor or page can take it. The button
 opens into the prompt and the chat, while the project gets smaller and darker behind it, and the first key you type lands in
 the prompt. ↵ sends through `POST /api/sessions/:key/message`, or `POST /api/assistant` when it has no conversation yet. What
 was said within the last hour is there. Scrolling up makes the chat taller with what came before, down to the first message,
-and scrolling to its end folds it to that hour again. Esc, ⌘K, a press on the project and going anywhere else send it back
-into its button, and the prompt under it gets its focus back. An answer that comes after that, or a little one that waits for
+and scrolling to its end folds it to that hour again. Esc, a press on the project and going anywhere else send it back
+into its button, and the prompt under it gets its focus back. ⌘K once more, or the arrows beside esc, opens the same chat in
+its own space, which is the page of its conversation: the project gets smaller until it is its row in the sidebar, where every
+project stands with its lead's face, their last message and what waits for you in it, and New project is over them. The
+prompt stays where it is with the words you typed. A press on a row opens that project with its lead's chat, and esc or the
+arrows at the top right go back to the last place you were. Terminal and Run belong to a project, so they wait there. Before
+its first conversation there is no space yet, and the second ⌘K closes it. An answer that comes after that, or a little one that waits for
 you, puts a dot in place of the button's ⌘K. On the board and over the rules the prompt is the Project Lead's, and in Settings
 it is Chief of Staff's without a call.
 
