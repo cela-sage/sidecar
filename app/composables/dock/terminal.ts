@@ -43,6 +43,7 @@ export const useDockTerminal = ({
       fontFamily: getComputedStyle(el).fontFamily,
       fontSize: 12,
       macOptionIsMeta: true,
+      minimumContrastRatio: 4.5,
       theme: TerminalPage.themeOf(el),
     });
     next.loadAddon(fit);

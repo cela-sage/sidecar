@@ -61,6 +61,7 @@ const open = ({ id, tab, isReattach, onLeft }: ShellOpening, parent: HTMLElement
     fontSize: FONT_SIZE,
     lineHeight: LINE_HEIGHT,
     macOptionIsMeta: true,
+    minimumContrastRatio: 4.5,
     rows: ROWS,
     theme: TerminalPage.themeOf(parent, "canvas"),
   });

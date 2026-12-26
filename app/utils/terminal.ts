@@ -1,30 +1,30 @@
 import type { ITheme } from "@xterm/xterm";
 import { isSearchKey, kOf } from "~~/lib/web/page/keys";
 
-const themeOf = (el: HTMLElement, background = "raised"): ITheme => {
+const themeOf = (el: HTMLElement, background = "surface"): ITheme => {
   const style = getComputedStyle(el);
   const token = (name: string): string => style.getPropertyValue(`--${name}`).trim();
   return {
     background: token(background),
     foreground: token("ink"),
-    cursor: token("primary"),
+    cursor: token("ink"),
     cursorAccent: token(background),
-    selectionBackground: token("primary-soft"),
-    black: token("sunken"),
-    brightBlack: token("subtle"),
-    red: token("error"),
-    brightRed: token("error"),
+    selectionBackground: `${token("ink")}33`,
+    black: token("surface-raised"),
+    brightBlack: token("ink-tertiary"),
+    red: token("danger"),
+    brightRed: token("danger"),
     green: token("success"),
     brightGreen: token("success"),
-    yellow: token("warning"),
-    brightYellow: token("warning"),
-    blue: token("info"),
-    brightBlue: token("info"),
-    magenta: token("accent"),
-    brightMagenta: token("primary"),
-    cyan: token("primary-deep"),
-    brightCyan: token("primary-deep"),
-    white: token("muted"),
+    yellow: token("code-number"),
+    brightYellow: token("code-number"),
+    blue: token("code-function"),
+    brightBlue: token("code-function"),
+    magenta: token("code-keyword"),
+    brightMagenta: token("code-keyword"),
+    cyan: token("code-type"),
+    brightCyan: token("code-type"),
+    white: token("ink-secondary"),
     brightWhite: token("ink"),
   };
 };
