@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.351.0
+
+### Added
+
+- Removing a domain takes its teams and their agents with it, on one Touch ID ([#124](../../pull/124))
+
 ## 0.350.0
 
 ### Added
