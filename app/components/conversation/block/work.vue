@@ -18,7 +18,6 @@ const items = computed(() => ToolGroup.itemsOf(turns));
       <ConversationBlockTools v-if="item.kind === 'tools'" :is-busy="isLive" :results="results" :turns="item.turns" />
       <MarkdownMessage
         v-else-if="item.kind === 'said'"
-        can-run
         class="said"
         :data-kind="item.turn.kind"
         :conversation="conversation"

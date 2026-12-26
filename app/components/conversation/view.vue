@@ -1,8 +1,4 @@
 <script lang="ts" setup>
-import { useResizeObserver } from "@vueuse/core";
-
-const SHELL_PANE_INSET = 30;
-
 const sidecar = $sidecar();
 const shell = $shell();
 const chief = $chief();
@@ -41,16 +37,6 @@ watch(
   },
   { immediate: true },
 );
-
-// The list grows upward in a reversed scroller, so its end is at 0.
-watch(
-  () => shell.jumps,
-  () => scroller.value?.scrollTo({ top: 0 }),
-);
-
-useResizeObserver(column, ([entry]) => {
-  if (entry) shell.width = entry.contentRect.width - SHELL_PANE_INSET;
-});
 </script>
 
 <template>

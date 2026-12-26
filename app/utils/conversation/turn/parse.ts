@@ -15,8 +15,8 @@ const Kind = z.enum([
   "command",
   "printed",
   "shell-input",
-  "shell-ran",
   "shell-output",
+  "shell-run",
   "drop",
   "fault",
   "done",
@@ -80,11 +80,9 @@ const Turn = z.object({
     .catch(undefined),
   shell: z
     .object({
-      stderr: z.string().optional().catch(undefined),
+      id: z.string().optional().catch(undefined),
       exit: z.number().optional().catch(undefined),
-      saved: z.object({ path: z.string(), size: z.string() }).optional().catch(undefined),
       ms: z.number().optional().catch(undefined),
-      isQuiet: z.boolean().optional().catch(undefined),
       startedAt: z.number().optional().catch(undefined),
     })
     .optional()

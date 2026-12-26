@@ -11,19 +11,17 @@ const Run = z.object({
   id: z.string(),
   key: z.string(),
   command: z.string(),
-  folder: z.string(),
+  message: z.string().optional(),
   startedAt: z.number(),
   state: z.enum(ShellState),
-  tab: z.string().optional(),
-  ranAt: z.number().optional(),
-  isFrozen: z.boolean().optional(),
+  printed: z.string().optional(),
   exit: z.number().optional(),
   ms: z.number().optional(),
 }) satisfies z.ZodType<ShellRun>;
 
-// A landed run is in the transcript, so it stays here only for the moment before the stream brings its rows.
-const isKept = ({ state, startedAt, ms = 0 }: ShellRun, now: number): boolean =>
-  state !== "landed" || now - startedAt - ms < LANDED_MS;
+// A landed run is in the transcript, so it stays here for the moment before the stream brings its rows, unless a message shows how it went.
+const isKept = ({ message, state, startedAt, ms = 0 }: ShellRun, now: number): boolean =>
+  !!message || state !== "landed" || now - startedAt - ms < LANDED_MS;
 
 const all = (): ShellRun[] => {
   const now = Date.now();

@@ -9,7 +9,6 @@ import type { ProsePost, ProseReply } from "~/utils/markdown/keys";
 import { TicketRefs } from "~/utils/ticket/refs";
 import MarkdownCheck from "./check/index.vue";
 import ProseCode from "./code.vue";
-import ProseCommand from "./command.vue";
 import ProseLine from "./line.vue";
 import ProseLink from "./link.vue";
 import ProseMediaRef from "./media/ref.vue";
@@ -70,7 +69,6 @@ const COMPONENTS = {
   ...INK,
   a: ProseLink,
   [MarkdownTree.WRITTEN]: MarkdownWritten,
-  "command-ref": ProseCommand,
   input: MarkdownCheck,
   "line-ref": ProseLine,
   "media-ref": ProseMediaRef,
@@ -84,7 +82,6 @@ const COMPONENTS = {
 
 <script lang="ts" setup>
 const {
-  canRun = false,
   cast,
   conversation,
   filesOf,
@@ -94,7 +91,6 @@ const {
   turn,
   value,
 } = defineProps<{
-  canRun?: boolean;
   cast?: Cast;
   conversation?: string;
   filesOf?: string;
@@ -122,13 +118,12 @@ const ticketKnown = computed(() => [...ticketIds.value].sort().join("\n"));
 // A card presses in the reply or the post that holds it, and the seat of its writer gates it as the server will.
 const reply = computed((): ProseReply | undefined => {
   if (post) return { conversation: post.by, turn: post.id, channel: post.channel };
-  return canRun && conversation && turn ? { conversation, turn } : undefined;
+  return conversation && turn ? { conversation, turn } : undefined;
 });
 const seat = computed(() => sidecar.sessionOf(reply.value?.conversation)?.seat);
 const writer = computed(() => seat.value?.role);
 
 if (conversation) provide(ProseKeys.conversation, conversation);
-provide(ProseKeys.canRun, canRun);
 if (files) provide(ProseKeys.files, files);
 if (cast)
   provide(
@@ -151,8 +146,7 @@ watch(
     const marked = MentionRefs.withMentions(carded, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(ConversationRefs.withRefs(marked, titles.value), pages.value);
     const media = files ? MediaRefs.withMedia(paged) : paged;
-    const referenced = conversation ? FileRefs.withRefs(media) : media;
-    const nodes = canRun ? SuggestedCommand.withRefs(referenced) : referenced;
+    const nodes = conversation ? FileRefs.withRefs(media) : media;
     const lined = linesOf?.value ? SideQuestion.withLineRefs(nodes, linesOf.value) : nodes;
     tree.value = { ...parsed, nodes: TicketRefs.withRefs(ChannelRefs.withRefs(lined), ticketIds.value) };
   },

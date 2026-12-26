@@ -91,6 +91,7 @@ const copyLink = (): void => {
         class="attached"
         :attached="item.attached"
         :conversation="item.speaker.key"
+        :message="item.id"
       />
       <ChannelPostReactions
         :is-locked="!canReact"

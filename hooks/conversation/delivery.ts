@@ -18,7 +18,6 @@ import { sentOf } from "./sent";
 import { tellUsage } from "../usage";
 import { stopTurn } from "../review";
 import { actOnMcp, stopTask, tellMcpTools } from "../command/sheet";
-import { landShell, readyShell } from "../shell";
 import { tell } from "../tell";
 
 type On = Parameters<Register>[0];
@@ -115,12 +114,6 @@ export const registerDelivery = (on: On, api: string): void => {
       if (name === Commands.BLOCKED_RETRY) {
         void retryBlocked($, { api, words: args }).catch(() => undefined);
         return { consumed: "sidecar blocked retry" };
-      }
-      if (name === Commands.SHELL_READY || name === Commands.SHELL_LAND) {
-        void (name === Commands.SHELL_READY ? readyShell($, { api, args }) : landShell($, { api, args })).catch(
-          () => undefined,
-        );
-        return { consumed: "sidecar shell" };
       }
       const print = async (rows: string[]): Promise<void> => {
         for (const text of rows) await appendLive($, { api, text });

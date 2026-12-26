@@ -1,25 +1,16 @@
-export const ShellState = ["waiting", "running", "landing", "landed", "missed", "restarted"] as const;
+export const ShellState = ["running", "landing", "landed", "missed", "restarted"] as const;
 export type ShellState = (typeof ShellState)[number];
 
 export interface ShellRun {
   id: string;
   key: string;
   command: string;
-  folder: string;
+  /** The message it is attached to. */
+  message?: string;
   startedAt: number;
   state: ShellState;
-  tab?: string;
-  ranAt?: number;
-  isFrozen?: boolean;
+  /** The end of what it printed. */
+  printed?: string;
   exit?: number;
   ms?: number;
-}
-
-export interface ShellLanding {
-  id: string;
-  input: string;
-  ms: number;
-  startedAt: number;
-  output: string;
-  isStopped: boolean;
 }

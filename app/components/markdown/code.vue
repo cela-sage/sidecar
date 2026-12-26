@@ -11,7 +11,6 @@ const {
 } = defineProps<{ filename?: string; isOpen?: boolean; language?: string; meta?: string }>();
 const slots = useSlots();
 const isFramed = inject(ProseKeys.framed, false);
-const canRun = inject(ProseKeys.canRun, false);
 const copy = useCopy();
 const links = useLinks();
 
@@ -42,7 +41,6 @@ const picture = computed(() =>
     : ({ icon: "appWindow", label: "Show the visual" } as const),
 );
 const diffFile = computed(() => (language === "diff" ? /(?:^|\s)file=(\S+)/.exec(meta ?? "")?.[1] : undefined));
-const isShell = computed(() => canRun && !caption.value && ShellBlock.isShell(language, text.value));
 
 const open = (): void => {
   const at = caption.value;
@@ -73,7 +71,6 @@ watch(
 
 <template>
   <MarkdownCardDiff v-if="diffFile && !isOpen" :file="diffFile" :text="text" />
-  <MarkdownShell v-else-if="isShell" :is-open="isOpen" :language="language" :text="text" />
   <figure v-else-if="(diagram || visual) && !showsSource" class="drawn group/block">
     <DiagramView v-if="diagram" :diagram="diagram" />
     <MarkdownVisual v-else-if="visual" :kind="visual" :text="text" />

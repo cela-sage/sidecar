@@ -1,132 +1,56 @@
-import type { ShellRun } from "~~/shared/types/shell";
+import type { ShellRun, ShellState } from "~~/shared/types/shell";
 import { ShellRow, type ShellOutput } from "~~/shared/utils/shell";
 
+/** A command as its rows in the transcript tell it. */
 export interface ShellShown {
   command?: string;
-  id?: string;
   ms?: number;
-  isQuiet?: boolean;
   output?: ShellOutput;
 }
 
-export interface ShellLine {
-  text: string;
-  isError: boolean;
-}
+export type ShellTone = "error" | "muted";
 
-export type ShellTone = "muted" | "error" | "live";
-
-export interface ShellStatus {
+export interface ShellLook {
   text: string;
   tone: ShellTone;
 }
 
-export interface ShellLook {
-  status: ShellStatus;
-  lines: ShellLine[];
-  tail?: string;
-  foot?: string;
+export interface ShellLookOf {
+  run: ShellRun;
+  /** Who gets what it prints. */
+  name: string;
+  now: number;
 }
 
-const GOT = "The model got what printed before you typed, and the exit code.";
-const KEPT = `${GOT} The rest is only here, until you reload.`;
-const WAITING = "Waiting for the turn to end";
-const ENDED = "Ended";
-const QUIET = "It printed nothing.";
-const HELD = "You typed here, so the rest was held back.";
-const FULL = "A full-screen program ran here, so it left no text.";
-const RESTARTED = "Sidecar restarted while this ran, so it ended and nothing went to the model.";
-const MISSED = "It ended, but the conversation did not take it, so nothing went to the model.";
-const STOPPED_FOOT = "It stopped, so no turn starts.";
-const NO_TURN_FOOT = "The model reads this at its next turn, because respondToBashCommands is off.";
+interface Ended {
+  exit: number;
+  ms?: number;
+  /** Who has what it printed by now. */
+  name?: string;
+}
 
-const withSpent = (text: string, ms?: number): string => (ms ? `${text} · ${When.elapsed(ms)}` : text);
-
-const isFromTerminal = ({ exit }: ShellOutput): boolean => typeof exit !== "number";
-
-const isStopped = ({ exit, stderr }: ShellOutput): boolean =>
-  exit === ShellRow.STOPPED_EXIT && stderr.includes(ShellRow.INTERRUPTED);
-
-const isHeld = ({ stdout }: ShellOutput): boolean => stdout.endsWith(ShellRow.HELD);
-
-const isFull = ({ stdout }: ShellOutput): boolean => stdout.endsWith(ShellRow.FULL);
-
-const printedOf = (output: ShellOutput): ShellLine[] => {
-  const stdout = output.stdout.replace(ShellRow.HELD, "").replace(ShellRow.FULL, "").trimEnd();
-  const stderr = output.stderr.replace(ShellRow.INTERRUPTED, "").trimEnd();
-  return [
-    ...(stdout ? stdout.split("\n").map((text) => ({ text, isError: false })) : []),
-    ...(stderr ? stderr.split("\n").map((text) => ({ text, isError: true })) : []),
-  ];
+const endedLook = ({ exit, ms, name }: Ended): ShellLook => {
+  const took = (word: string, join: string): string => (ms ? `${word} ${join} ${When.elapsed(ms)}` : word);
+  if (exit === ShellRow.STOPPED_EXIT) return { text: took("Stopped", "after"), tone: "muted" };
+  const got = name ? `, and ${name} has the output` : "";
+  return exit
+    ? { text: `${took("Failed", "after")}${got}`, tone: "error" }
+    : { text: `${took("Done", "in")}${got}`, tone: "muted" };
 };
 
-const outputStatus = (output: ShellOutput, ms?: number): ShellStatus => {
-  if (isFromTerminal(output)) return { text: "From the terminal", tone: "muted" };
-  if (isStopped(output)) return { text: withSpent("Stopped", ms), tone: "muted" };
-  return { text: withSpent(`Exit ${output.exit}`, ms), tone: output.exit ? "error" : "muted" };
+const LOOKS: Record<ShellState, (of: ShellLookOf) => ShellLook> = {
+  running: ({ run, now }) => ({ text: `Running for ${When.elapsed(now - run.startedAt)}`, tone: "muted" }),
+  landing: ({ run: { exit = 0, ms } }) => endedLook({ exit, ms }),
+  landed: ({ run: { exit = 0, ms }, name }) => endedLook({ exit, ms, name }),
+  missed: ({ name }) => ({ text: `It ended, but ${name} didn't get the output`, tone: "error" }),
+  restarted: () => ({ text: "Sidecar restarted while it ran", tone: "error" }),
 };
 
-const footOf = ({ output, isQuiet }: ShellShown): string | undefined => {
-  if (!output) return undefined;
-  if (isStopped(output)) return STOPPED_FOOT;
-  if (isFull(output)) return GOT;
-  return isQuiet ? NO_TURN_FOOT : undefined;
+const ofShown = ({ ms, output }: ShellShown, name: string): ShellLook => {
+  if (!output) return { text: "Ended", tone: "muted" };
+  const { exit } = output;
+  if (typeof exit !== "number") return { text: "Ran in the terminal", tone: "muted" };
+  return endedLook({ exit, ms, name });
 };
 
-const tailOf = (output: ShellOutput, lines: ShellLine[]): string | undefined => {
-  if (isHeld(output)) return HELD;
-  if (isFull(output)) return FULL;
-  return lines.length ? undefined : QUIET;
-};
-
-const shownLook = (shown: ShellShown): ShellLook => {
-  const { output, ms } = shown;
-  if (!output) return { status: { text: ENDED, tone: "muted" }, lines: [] };
-  const lines = printedOf(output);
-  return { status: outputStatus(output, ms), lines, tail: tailOf(output, lines), foot: footOf(shown) };
-};
-
-const endedLook = ({ exit = 0, ms }: ShellRun): ShellLook => ({
-  status: { text: withSpent(`Exit ${exit}`, ms), tone: exit ? "error" : "muted" },
-  lines: [],
-});
-
-const runLooks: Record<ShellRun["state"], (run: ShellRun) => ShellLook> = {
-  waiting: () => ({ status: { text: WAITING, tone: "live" }, lines: [] }),
-  running: () => ({ status: { text: "Running", tone: "live" }, lines: [] }),
-  landing: endedLook,
-  landed: endedLook,
-  missed: () => ({ status: { text: ENDED, tone: "muted" }, lines: [], tail: MISSED }),
-  restarted: () => ({ status: { text: ENDED, tone: "muted" }, lines: [], tail: RESTARTED }),
-};
-
-const blockStatus = ({ output, ms }: ShellShown): ShellStatus => {
-  if (!output) return { text: ENDED, tone: "muted" };
-  if (isStopped(output)) return { text: "Stopped", tone: "muted" };
-  if (output.exit) return { text: `Exit ${output.exit}`, tone: "error" };
-  if (isFromTerminal(output)) return { text: withSpent("Ran", ms), tone: "muted" };
-  return { text: withSpent(isHeld(output) || isFull(output) ? "Exit 0" : "Ran", ms), tone: "muted" };
-};
-
-const runBlockStatus = (run: ShellRun, startedAgo: number): ShellStatus => {
-  if (run.state === "running") return { text: `Running · ${When.elapsed(startedAgo)}`, tone: "live" };
-  return runLooks[run.state](run).status;
-};
-
-const outputText = ({ output }: ShellShown): string =>
-  output
-    ? printedOf(output)
-        .map(({ text }) => text)
-        .join("\n")
-    : "";
-
-export const ShellLooks = {
-  KEPT,
-  blockStatus,
-  isHeld,
-  ofRun: (run: ShellRun): ShellLook => runLooks[run.state](run),
-  ofShown: shownLook,
-  outputText,
-  runBlockStatus,
-  sizeOf: (size: string): string => size.replace(/^(\d+)(?:\.\d+)?\s*(\w+)$/, "$1 $2"),
-};
+export const ShellLooks = { ofRun: (of: ShellLookOf): ShellLook => LOOKS[of.run.state](of), ofShown };

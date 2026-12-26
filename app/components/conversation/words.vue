@@ -4,21 +4,14 @@ import type { Cast } from "~/utils/channel/cast";
 const { cast, conversation, turn, value } = defineProps<{
   cast?: Cast;
   conversation?: string;
-  /** The turn that said it, whose commands can be run from here. */
+  /** The turn that said it, whose cards can be pressed from here. */
   turn?: string;
   value: string;
 }>();
 </script>
 
 <template>
-  <MarkdownMessage
-    :can-run="!!turn"
-    :cast="cast"
-    class="words"
-    :conversation="conversation"
-    :turn="turn"
-    :value="value"
-  />
+  <MarkdownMessage :cast="cast" class="words" :conversation="conversation" :turn="turn" :value="value" />
 </template>
 
 <style scoped>

@@ -13,6 +13,7 @@ const LINE_CHARS = 140;
 const SENT: Record<MessageAttachment["kind"], string> = {
   agent: "Sent an agent",
   colors: "Sent colors to pick from",
+  command: "Sent a command to run",
   faces: "Sent faces to pick from",
   file: "Sent a file",
   link: "Sent a link",

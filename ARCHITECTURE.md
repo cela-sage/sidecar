@@ -152,7 +152,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `run`: a run configuration and its output
 - `search`: the semantic index
 - `server`: Sidecar's server as a process: its address, launchd, the lock
-- `shell`: a `!` command run from the chat
+- `shell`: a command run from the chat, one an agent attached to its message or one typed after `!`
 - `side-question`: a blank Claude asked beside a comment
 - `sleeper`: the files an agent asleep for weeks still holds, and asking once whether they can go
 - `team`: a permanent workstream in a domain: its seats, hires and raises
