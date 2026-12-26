@@ -207,9 +207,10 @@ failing.
 A dismissal asks your Touch ID directly. `sidecar project remove`, `team dismiss`, `domain dismiss` and `agent dismiss`
 from a conversation take a `--reason`, and the server does the rest while the command waits: it checks every target against
 the role table in `server/utils/tasks/dismissal/reach.ts` and refuses the whole ask when one is out of reach or would remove
-the caller, opens one prompt that names who asks, what goes and why, and checks again that the same conversations would go.
+the caller, opens one prompt that names who asks, what goes and why, and checks again that the same conversations and teams go.
 Then they go one at a time through `removeSession`, each team or domain archived once its conversations are gone, and one
-that does not stop ends it there and is named. The command prints what went, or that you said no.
+that does not stop ends it there and is named. A domain takes its teams along: their conversations go first, its leads last,
+and then the teams and the domain are archived. The command prints what went, or that you said no.
 
 A prompt nobody answers within a minute, or that macOS closes, leaves a line with Try again and Dismiss, and rings. The
 command says so and returns, and a second miss of the same leaves no second line. Try again checks every target first: one

@@ -52,7 +52,7 @@ const SAID: { [K in AskType]?: SaidOf<K> } = {
   }),
   dismiss: ({ detail: { line, project, reason, rows }, from }, sessions) => ({
     title: nameOf(sessions, from),
-    body: lines(AskWords.dismiss(rows.map(({ name }) => name)), line ?? reason),
+    body: lines(AskWords.dismiss(rows), line ?? reason),
     ...chiefOf(sessions, project ?? asker(sessions, from)?.seat?.project),
   }),
   escalation: decision,

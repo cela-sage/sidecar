@@ -96,6 +96,8 @@ export interface DismissalChanged {
   target: string;
   /** Every conversation that goes with it. */
   goes: string[];
+  /** The teams that go with a domain. */
+  teams: string[];
   state: "started" | "stopped";
   why?: string;
 }

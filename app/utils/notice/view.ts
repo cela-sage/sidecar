@@ -14,7 +14,7 @@ type CardOf<K extends StackCard["kind"]> = Extract<StackCard, { kind: K }>;
 
 const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
   blocked: ({ line, text }) => ({ code: text, headline: AskWords.blocked, why: line }),
-  dismiss: ({ rows, text }) => ({ headline: AskWords.dismiss(rows.map(({ name }) => name)), why: text }),
+  dismiss: ({ rows, text }) => ({ headline: AskWords.dismiss(rows), why: text }),
   escalation: ({ text }) => AskWords.raised(text),
   login: ({ text }) => ({ headline: AskWords.login, why: text }),
   mention: ({ raise }) => AskWords.raised(raise.text),

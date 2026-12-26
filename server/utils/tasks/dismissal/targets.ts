@@ -94,9 +94,9 @@ const domainLeadsOf = (file: TaskFile): LiveSession[] =>
     project: file.task.project,
   }).flatMap((one) => (one.role === "DL" || one.role === "SL" ? [one.session] : []));
 
-const countOf = (count: number, noun: string): string => {
-  if (!count) return `no ${noun}s`;
-  return count === 1 ? `its one ${noun} goes` : `its ${plural(count, noun)} go`;
+const countOf = (count: number): string => {
+  if (!count) return "no conversations";
+  return count === 1 ? "its one conversation goes" : `its ${plural(count, "conversation")} go`;
 };
 
 const placeOf = ({ seat }: LiveSession): string => {
@@ -111,24 +111,34 @@ const projectRowOf = ({ key, label }: DismissableOf<"project">, asker?: string):
   const goes = [...sessions.filter((one) => one.key !== asker), ...sessions.filter((one) => one.key === asker)].map(
     (one) => one.key,
   );
-  return { key, name: label, sub: countOf(goes.length, "conversation"), isPlace: true, goes };
+  return { key, name: label, sub: countOf(goes.length), isPlace: true, goes };
+};
+
+// Its leads go last, so a removal that stops halfway leaves the domain with someone who leads it.
+const domainRowOf = ({ file, label }: DismissableOf<"domain">): DismissRow => {
+  const held = Domains.teamsOf(file).filter((one) => !Workstreams.isArchived(one.task.state));
+  const sessions = liveSessions();
+  const goes = [...held.flatMap((team) => Teams.seatedIn(team, sessions)), ...domainLeadsOf(file)].map(
+    (one) => one.key,
+  );
+  const teams = held.map((one) => ({ key: one.slug, name: one.title }));
+  const sub = teams.length
+    ? `its ${plural(teams.length, "team")} and ${plural(goes.length, "conversation")} go`
+    : countOf(goes.length);
+  return { key: file.slug, name: label, sub, isPlace: true, goes, teams };
 };
 
 const rowOf = (target: Dismissable, asker?: string): DismissRow => {
   if (target.kind === "project") return projectRowOf(target, asker);
+  if (target.kind === "domain") return domainRowOf(target);
   if (target.kind === "agent") {
     const { session } = target;
     const role = target.seat.seat?.role;
     const sub = [role, placeOf(session)].filter(Boolean).join(" · ");
     return { key: session.key, name: target.label, sub, isPlace: false, goes: [session.key] };
   }
-  const isTeam = target.kind === "team";
-  if (!isTeam) Domains.demandEmpty(target.file);
-  const goes = (isTeam ? Teams.seatedIn(target.file, liveSessions()) : domainLeadsOf(target.file)).map(
-    (one) => one.key,
-  );
-  const sub = countOf(goes.length, isTeam ? "conversation" : "lead");
-  return { key: target.file.slug, name: target.label, sub, isPlace: true, goes };
+  const goes = Teams.seatedIn(target.file, liveSessions()).map((one) => one.key);
+  return { key: target.file.slug, name: target.label, sub: countOf(goes.length), isPlace: true, goes };
 };
 
 const namesOf = (keys: string[]): string[] => {

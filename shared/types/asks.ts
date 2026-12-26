@@ -40,12 +40,19 @@ export interface AskOption {
 
 export type DismissKind = "team" | "domain" | "agent" | "project";
 
+export interface DismissTeam {
+  key: string;
+  name: string;
+}
+
 export interface DismissRow {
   key: string;
   name: string;
   sub: string;
   isPlace: boolean;
   goes: string[];
+  /** The teams that go with a domain. */
+  teams?: DismissTeam[];
   gone?: string;
   isDone?: true;
 }

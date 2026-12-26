@@ -1,10 +1,16 @@
+import type { DismissRow } from "../types/asks.ts";
 import { CLAUDE_GONE } from "./claude.ts";
 import { RaisedAsks } from "./raised-ask.ts";
+import { plural } from "./text.ts";
+
+const withTeams = ({ name, teams = [] }: DismissRow): string =>
+  teams.length ? `${name} and its ${plural(teams.length, "team")}` : name;
 
 /** How an ask is said, on its card and in its Mac notification alike. */
 export const AskWords = {
   blocked: "Auto mode stopped this. Should it run?",
-  dismiss: (names: string[]): string => `Can I let ${names.length === 1 ? names[0] : `these ${names.length}`} go?`,
+  dismiss: ([row, ...more]: DismissRow[]): string =>
+    `Can I let ${row && !more.length ? withTeams(row) : `these ${more.length + 1}`} go?`,
   login: "Claude Code signed you out",
   permission: (tool: string): string => (tool === "Bash" ? "Can I run this?" : `Can I use ${tool} on this?`),
   plan: { headline: "My plan is ready", why: "Have a look and answer it in our chat." },
