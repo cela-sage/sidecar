@@ -5,8 +5,7 @@ import { Pace } from "./pace.ts";
 import { Processes } from "./processes.ts";
 import { Quit } from "../shared/utils/quit.ts";
 
-const HDIUTIL = "/usr/bin/hdiutil";
-const MOUNTED = new RegExp(`\\t(/Volumes/${Desktop.name}(?: \\d+)?)$`, "gm");
+const ON_DISK = new RegExp(`/Volumes/${Desktop.name}(?: \\d+)?(?=/)`);
 const QUITS_MS = 8000;
 const EJECTS_MS = 10_000;
 
@@ -40,15 +39,15 @@ const quit = async (app: string): Promise<void> => {
   for (const pid of await running(app)) process.kill(pid);
 };
 
-// Asked of hdiutil, since a look into /Volumes would have macOS ask about removable disks.
-const disks = async (): Promise<string[]> =>
-  [...(await Command.ask([HDIUTIL, "info"])).matchAll(MOUNTED)].flatMap(([, volume]) => volume ?? []);
-
-const eject = async (): Promise<void> => {
-  for (const disk of await disks()) {
-    const isOut = async (): Promise<boolean> => (await Command.answer([HDIUTIL, "detach", disk])).isOk;
-    await Pace.until(isOut, { every: 500, within: EJECTS_MS });
-  }
+// macOS runs a download from a stand-in path, and only `security` says where it really lies.
+const diskOf = async (app: string): Promise<string | undefined> => {
+  const original = await Command.ask(["/usr/bin/security", "translocate-original-path", app]);
+  return ON_DISK.exec(`${original}\n${app}`)?.[0];
 };
 
-export const MacApp = { copy, disks, eject, open, openBehind, quit, remove, versionOf };
+const eject = async (disk: string): Promise<void> => {
+  const isOut = async (): Promise<boolean> => (await Command.answer(["/usr/bin/hdiutil", "detach", disk])).isOk;
+  await Pace.until(isOut, { every: 500, within: EJECTS_MS });
+};
+
+export const MacApp = { copy, diskOf, eject, open, openBehind, quit, remove, versionOf };

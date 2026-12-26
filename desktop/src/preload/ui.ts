@@ -5,6 +5,7 @@ import type { ChromeCopy } from "../../../shared/types/web.ts";
 
 interface ShellInfo {
   fullScreen: boolean;
+  hasMovedIn: boolean;
   partition: string;
 }
 
@@ -21,11 +22,15 @@ interface PopupOpen {
 }
 
 const isShellInfo = (value: unknown): value is ShellInfo =>
-  isObject(value) && typeof value.fullScreen === "boolean" && typeof value.partition === "string";
+  isObject(value) &&
+  typeof value.fullScreen === "boolean" &&
+  typeof value.hasMovedIn === "boolean" &&
+  typeof value.partition === "string";
 
 const answer: unknown = ipcRenderer.sendSync("shell:info");
-if (!isShellInfo(answer)) console.error("[shell] shell:info answered without fullScreen and partition", answer);
-const info: ShellInfo = isShellInfo(answer) ? answer : { fullScreen: false, partition: "" };
+if (!isShellInfo(answer))
+  console.error("[shell] shell:info answered without fullScreen, hasMovedIn and partition", answer);
+const info: ShellInfo = isShellInfo(answer) ? answer : { fullScreen: false, hasMovedIn: false, partition: "" };
 
 const subscribe = <T>(channel: string, cb: (payload: T) => void): (() => void) => {
   const handler = (_event: unknown, payload: T): void => cb(payload);
@@ -37,6 +42,7 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   chromeCopy: (): Promise<ChromeCopy> => ipcRenderer.invoke("cookies:held"),
   closePopup: (id: number): void => ipcRenderer.send("popup:close", id),
   declineCookies: (): Promise<void> => ipcRenderer.invoke("cookies:decline"),
+  hasMovedIn: info.hasMovedIn,
   importCookies: (): Promise<void> => ipcRenderer.invoke("cookies:import"),
   isFullScreen: info.fullScreen,
   onCookies: (cb: () => void): (() => void) => subscribe("cookies:imported", cb),

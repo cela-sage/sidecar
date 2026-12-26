@@ -51,14 +51,14 @@ export const $lines = defineStore(() => {
   };
 
   const isPoured = ref(false);
-  const isMet = ref(false);
+  const isMet = ref(!!sidecarShell().hasMovedIn);
   const isSetUp = ref(false);
   watch(
     () => flow.step,
     (_, was) => {
       isPoured.value = was === "reading";
       isSetUp.value = was === "setup";
-      isMet.value = !!was;
+      isMet.value = !!was || (isMet.value && flow.isFirst);
     },
     { flush: "sync" },
   );

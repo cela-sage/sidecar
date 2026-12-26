@@ -73,8 +73,7 @@ watch(
 }
 
 .say {
-  @apply relative m-0 w-max max-w-170 rounded-bubble-lg bg-surface-raised px-6.5 pt-3.25 pb-3.75 text-center ink-text-title leading-9 font-medium text-balance text-ink;
-  transform-origin: 50% 160%;
+  @apply say-bubble;
 }
 
 .say[data-look="code"] {
@@ -83,10 +82,6 @@ watch(
 
 .say[data-look="download"] {
   @apply w-130 text-left;
-}
-
-.say:last-child::after {
-  @apply absolute -bottom-1.25 left-1/2 -ml-2.25 size-4.5 rotate-45 rounded-xs bg-inherit content-[""];
 }
 
 .say-enter-active {

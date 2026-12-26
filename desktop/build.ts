@@ -1,15 +1,5 @@
 import { execFileSync } from "node:child_process";
-import {
-  chmodSync,
-  cpSync,
-  globSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { chmodSync, cpSync, globSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -19,7 +9,9 @@ import z from "zod";
 import { Desktop } from "../lib/desktop.ts";
 import { writeIcns } from "../tools/icons/icns.ts";
 import { LogSourceMap } from "../tools/log/source-map.ts";
+import { DiskImage } from "./disk-image.ts";
 import { generate } from "./generate.ts";
+import { MoveInPage } from "./move-in.ts";
 import { Programs } from "./programs.ts";
 import { REASONS } from "./reasons.ts";
 import { Signing, type Signer } from "./signing.ts";
@@ -102,21 +94,6 @@ const bundleServer = async (app: string): Promise<void> => {
   const plugin = join(resources, "plugin");
   copyPlugin(repo, plugin);
   await bundleScripts(repo, plugin);
-};
-
-// LZMA packs a smaller image than the usual zlib, and every macOS that runs Sidecar opens it.
-const packDmg = (app: string): string => {
-  const stage = join(root, "out", "dmg");
-  const image = join(root, "out", `${NAME}.dmg`);
-  rmSync(stage, { force: true, recursive: true });
-  mkdirSync(stage, { recursive: true });
-  execFileSync("cp", ["-R", app, join(stage, `${NAME}.app`)]);
-  symlinkSync("/Applications", join(stage, "Applications"));
-  execFileSync("hdiutil", ["create", "-volname", NAME, "-srcfolder", stage, "-ov", "-format", "ULMO", image], {
-    stdio: "inherit",
-  });
-  rmSync(stage, { force: true, recursive: true });
-  return image;
 };
 
 interface ZipOptions {
@@ -216,6 +193,7 @@ const main = async (): Promise<void> => {
     bundle: true,
     entryPoints: {
       main: join(root, "src", "main.ts"),
+      "preload-move-in": join(root, "src", "preload", "move-in.ts"),
       "preload-ui": join(root, "src", "preload", "ui.ts"),
       "preload-webview": join(root, "src", "preload", "webview.ts"),
     },
@@ -228,6 +206,7 @@ const main = async (): Promise<void> => {
     sourcesContent: false,
     target: "node22",
   });
+  await MoveInPage.build(dist);
   Programs.buildChromeKey(dist);
   for (const map of globSync(join(dist, "*.map"))) LogSourceMap.trim({ from: map, repo: join(root, ".."), to: map });
   console.info(`built ${dist}`);
@@ -242,7 +221,7 @@ const main = async (): Promise<void> => {
   const who = Signing.identity();
   const app = await packageApp(who);
   if (!asked.dmg) return;
-  const image = packDmg(app);
+  const image = await DiskImage.pack(app, join(root, "out"));
   Signing.notarize({ image, app, who });
   console.info(`packed ${image}`);
   for (const team of asked.zip) console.info(`packed ${await packZip({ app, team, who })}`);

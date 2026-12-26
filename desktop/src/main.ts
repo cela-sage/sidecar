@@ -8,6 +8,7 @@ import { Quit } from "../../shared/utils/quit.ts";
 import { FirstRun } from "./first-run.ts";
 import { Hello } from "./hello.ts";
 import { AppLog } from "./log.ts";
+import { Handover, MoveIn } from "./move-in/index.ts";
 import { Notices } from "./notices.ts";
 import { Popups, type Rect } from "./popup.ts";
 import { Power } from "./power.ts";
@@ -17,6 +18,7 @@ import { Updates } from "./update.ts";
 import { WebPages } from "./web.ts";
 import { SidecarWindow } from "./window.ts";
 
+const FROM_DISK = Handover.of(process.argv);
 const REPO = join(__dirname, "..", "..");
 const IN_APP = {
   bundle: join(process.resourcesPath, "..", ".."),
@@ -35,7 +37,11 @@ const answerPage = (): void => {
     BrowserWindow.fromWebContents(event.sender) ?? undefined;
 
   ipcMain.on("shell:info", (event) => {
-    event.returnValue = { fullScreen: windowOf(event)?.isFullScreen() ?? false, partition: WebPages.partition };
+    event.returnValue = {
+      fullScreen: windowOf(event)?.isFullScreen() ?? false,
+      hasMovedIn: !!FROM_DISK,
+      partition: WebPages.partition,
+    };
   });
   ipcMain.handle("shell:open-external", (_event, url: unknown) => WebPages.openInChrome(url));
   ipcMain.handle("cookies:held", () => WebPages.chromeCopy());
@@ -86,7 +92,8 @@ const launch = async (): Promise<void> => {
   void Notices.goTo(opener);
   void Power.follow();
 
-  SidecarWindow.create();
+  if (FROM_DISK) await Handover.leave(FROM_DISK);
+  SidecarWindow.create(FROM_DISK && { bounds: FROM_DISK.bounds, onShown: () => void Handover.end(FROM_DISK) });
   app.on("activate", () => {
     if (!BrowserWindow.getAllWindows().length) SidecarWindow.create();
   });
@@ -103,6 +110,8 @@ if (isDebuggable()) {
 } else if (process.argv.includes(Desktop.noticeFlag)) {
   LogListen.start("app");
   void Notices.showAlone(process.argv.at(-1) ?? "");
+} else if (MoveIn.isNeeded()) {
+  void MoveIn.start();
 } else if (!app.requestSingleInstanceLock() || process.argv.includes(Quit.FLAG)) {
   app.quit();
 } else {

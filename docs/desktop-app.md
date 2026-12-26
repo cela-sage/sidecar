@@ -31,6 +31,22 @@ open, also with its window closed. The screen still turns off, and the Mac still
 `powerSaveBlocker` does it in `desktop/src/power.ts`, so macOS lets go of it when Sidecar ends, however it ends.
 The shell is `desktop/`, its own pnpm package: a checkout builds it on `pnpm app:install`, and a release carries it prebuilt.
 
+## Moving into Applications
+
+The disk image holds Sidecar alone. Opened from anywhere but an Applications folder, it asks to move in before it touches anything else:
+no server, no plugin link, and its own browser data in a temporary folder. Chief of Staff asks in a page of its own, `desktop/move-in/`,
+which Vite builds beside the shell because no server runs yet. On a yes `desktop/app-place.ts` copies the app out of sight and swaps it in, so
+nothing ever sees half of it, and no password is needed: it goes over the Sidecar that is there, else to `/Applications`, or to
+`~/Applications` for someone who may not write there. An older Sidecar is replaced on a yes too and quits first, while its agents go on. The same version
+or a newer one just opens.
+
+The copy in Applications then opens behind the window with `--from-disk`, which says where that window stands and which process it is
+(`desktop/src/move-in/handover.ts`). Once its server is up the old window clears, the new one opens in the same place, the old process ends and the disk
+is ejected.
+
+`desktop/disk/layout` is the `.DS_Store` of the disk's window: its size, where the icon stands and the picture behind it, `open-me.svg`. To change it, lay out a
+writable copy of the image in Finder and take its `.DS_Store`.
+
 ## What macOS asks
 
 What Sidecar does asks in Sidecar's name, with a reason of its own under the question.
@@ -42,7 +58,7 @@ What Sidecar does asks in Sidecar's name, with a reason of its own under the que
 | Notifications                                                             | The app, started for that one notification when it is closed                    |
 | Your fingerprint                                                          | `native/owner-check.swift`                                                      |
 | The camera, the microphone or your place, for a web page                  | The app                                                                        |
-| Replacing `Sidecar.app` on `pnpm app:install`                             | The new app itself, through `desktop/place.ts`                                  |
+| Replacing `Sidecar.app`, from the disk or on `pnpm app:install`           | The new app itself, through `desktop/app-place.ts`                              |
 
 The reasons are in `desktop/reasons.ts` and what each program may ask for is in `desktop/signing.ts`, since macOS refuses
 an ask the signature does not name without showing it. macOS names whoever started a program first, so a program run from a

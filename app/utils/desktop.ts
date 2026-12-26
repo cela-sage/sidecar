@@ -19,6 +19,7 @@ export interface SidecarShell {
   chromeCopy?(): Promise<ChromeCopy>;
   closePopup(id: number): void;
   declineCookies?(): Promise<void>;
+  hasMovedIn?: boolean;
   importCookies?(): Promise<void>;
   isFullScreen: boolean;
   onCookies?(cb: () => void): () => void;
