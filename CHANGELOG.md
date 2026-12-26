@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.342.0
+
+### Added
+
+- An agent restarts or takes its next ticket the moment it is free, and Chief of Staff says when a restart did not work ([#108](../../pull/108))
+
 ## 0.341.0
 
 ### Added
