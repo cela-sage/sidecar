@@ -34,7 +34,7 @@ flowchart LR
 
 - **The Electron shell**, `desktop/src/main.ts`, is the only way the app runs. It starts the server through launchd or as a child on the Node it ships, again when it stops answering (`desktop/src/server.ts`), opens one window on `http://sidecar.localhost:4747/` and gives the app `window.sidecarShell` (`desktop/src/preload/ui.ts`). It shows the notifications the server decides on (`desktop/src/notices.ts`), replaces itself with the next version (`desktop/src/update.ts`) and puts the page agent into every `<webview>` (`desktop/src/preload/webview.ts`).
 - **The server**, `server/`, is the Nitro half of the Nuxt app and the only process that opens the database. Routes are `server/api`, logic is `server/utils`, and what runs for as long as it does starts in `server/plugins`. `server/middleware` lets only Sidecar's own hosts in, and `server/plugins/loopbacks.ts` holds the port on both loopbacks.
-- **The app**, `app/`, is the Vue SPA, with one layout, `app/layouts/default.vue`, and one page, `app/pages/c/[key]/`, which is Chief of Staff's chat until an address names a conversation. Shared state is Pinia stores in `app/stores`, defined through `modules/store`.
+- **The app**, `app/`, is the Vue SPA, with one layout, `app/layouts/default.vue`, and one page, `app/pages/c/[key]/`, which is the Project Lead's chat until an address names a conversation. Shared state is Pinia stores in `app/stores`, defined through `modules/store`.
 - **The CLI**, `bin/sidecar`, runs `cli/main.ts`, which maps each verb to a module in `cli/verbs`. Every verb goes through `ServerCall` in `cli/client.ts` with the secret in `~/.claude/sidecar/cli-secret`, which `server/middleware/cli.ts` demands on every `/api/cli` route.
 - **The mod**, `hooks/register.tsx`, runs inside each Claude Code session, with the repo root as the plugin. It tells the server what the session does, takes what the server delivers, races questions against the app, and allows a seated conversation's own `sidecar` commands. `tools/mod/module.ts` puts a hash of the code it loads into the server's build, which is how a server that starts knows the agents that still run other code.
 - **The plain hooks**, `hooks/hooks.json`, run `sidecar hook <event>` where a Team or Enterprise login passes over the mod's own events: the rules at the start, permission dialogs, blocked calls, what a compaction keeps, a model switch and the end of a turn. `cli/verbs/conversation/hook.ts` hands Claude Code's words to `POST /api/cli/hook/<event>` and prints the answer.
@@ -55,7 +55,7 @@ Sidecar's own files are under `~/.claude/sidecar`, which is `Sidecar.home()`, an
   - `asks` holds what waits on the user (`server/utils/asks/store.ts`), and `search_docs` the search index (`server/utils/search/store.ts`).
 - `config.json` is what the user edits by hand (`lib/config.ts`).
 - `artifacts/` holds pages, notebooks and each workstream's `.md`, with its stamp (`lib/artifact/stamp.ts`).
-- `projects/` holds each project's, domain's and team's `rule.md` (`lib/rule/store.ts`), and a project's folder there is where its Chief of Staff and leads run (`server/utils/project/home.ts`).
+- `projects/` holds each project's, domain's and team's `rule.md` (`lib/rule/store.ts`), and a project's folder there is where its Project Lead and leads run (`server/utils/project/home.ts`).
 - `log/` holds a file per day of what broke, was refused or was slow, for the last seven (`lib/log/day.ts`).
 - `versions/<key>` is a git repo of each file a conversation wrote (`server/utils/version/repo.ts`), and `review/` what the user last kept of it (`server/utils/review/keep/book.ts`).
 
@@ -100,10 +100,10 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `background`: what a conversation left running: its shells, tasks and workflows
 - `bench`: where Chief of Staff works on folders that are no project yet: what it may read, the room it writes in, and Sidecar's own tools for it
 - `board`: a project's tickets in their columns, and what is said and pressed on the open one
-- `brief`: a card per project, its own only for a Chief of Staff
+- `brief`: a card per project, its own only for a Project Lead
 - `build`: the app bundle the server hands out
 - `channel`: a workstream's channel: posts, reactions, members, guests and who a mention reaches
-- `chief`: a project's Chief of Staff: starting it, what needs you in its chat, and the prompt that ⌘K turns to it
+- `chief`: what needs you, over the Project Lead's chat
 - `chrome`: the window frame: sidebar, nav, toasts, theme
 - `claude`: the installed Claude Code: its binary, version, update and restart
 - `command`: a slash command and its sheet, in the app, the server and the mod
@@ -126,13 +126,13 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `follow`: pointing the app at a conversation
 - `frame`: a page drawn inside the app: in the chat, the reader or a preview
 - `git`: the Git tab and every git command
-- `helper`: one of Chief of Staff's little ones, called Sprout on screen, on one long job: starting it, its thread in the room, its card and its way home
+- `helper`: one of the Project Lead's little ones, called Sprout on screen, on one long job: starting it, its thread in the room, its card and its way home
 - `html`: HTML read the way a browser reads it: a page's elements, its words and its title
 - `icon`: an icon Chief of Staff draws for a project or a domain
 - `issue`: something Sidecar noticed that Chief of Staff tells the user of first, once until it is over
 - `link`: a link a conversation printed, and the local files a link opened
 - `log`: what went wrong or slow, kept by day with none of the user's words
-- `look`: how an agent's face looks: its domain's color, its eyes and shape, what a lead wears, and Sprout drawing that
+- `look`: how an agent's face looks: its domain's color, its eyes and shape, what a lead wears and Sprout drawing that, and the color a Project Lead takes from the project's logo
 - `markdown`: Markdown rendered: a `.md` page on the server, a message in the app, and the registry of Ink components in it
 - `model`: the model and effort a conversation runs on, and the fast model the server asks
 - `notebook`: a `.ipynb` and its Jupyter kernel
@@ -144,7 +144,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `permission`: a tool call waiting on a yes, and the allow and deny rules in `settings.json`
 - `preview`: the overlay that shows a page or a picture large
 - `press`: a card in a reply or a post you press: ask, question, route ask, ticket action, who may write it, what it did
-- `project`: a project, its folders, purpose and domains, and New project
+- `project`: a project, its folders, purpose and domains, the Project Lead who runs it and the prompt that ⌘K turns to them, and New project
 - `proposal`: the domains and rules Chief of Staff proposes for a new project
 - `question`: an AskUserQuestion: the app's answer and the mod's long-poll
 - `reaction`: an emoji on a message in a chat
@@ -220,8 +220,8 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **8. A little one doing one long job.**
 
-1. `sidecar helper start` posts to `/api/cli/helper/start`, and `HelperStarts.byChief` in `server/utils/helper/start.ts` launches a conversation with the brief as its first message. The brief is also the first post of a thread in the project's room, a workstream stamped `kind: room`, and the job is one document of kind `helper` under that post's id.
+1. `sidecar helper start` posts to `/api/cli/helper/start`, and `HelperStarts.byLead` in `server/utils/helper/start.ts` launches a conversation with the brief as its first message. The brief is also the first post of a thread in the project's room, a workstream stamped `kind: room`, and the job is one document of kind `helper` under that post's id.
 2. Its messages take walk 7 until `SentMessages.take`, which hands them to `HelperThread.text`, so each one is a post in the thread.
-3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a little one's thread it is delivered to that little one, and anywhere else to Chief of Staff. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `waiting`, `done` and `home`, and `server/plugins/helpers.ts` tells it when a turn stops or goes on.
-4. `sidecar helper done` tells Chief of Staff through `Issues.tell`, and `app/components/helper/card.vue` draws the thread as the job's card, which `app/utils/conversation/helper.ts` puts where the job started.
-5. Once the result was read, or the user or Chief of Staff sent it home, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.
+3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a little one's thread it is delivered to that little one, and anywhere else to the Project Lead. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `waiting`, `done` and `home`, and `server/plugins/helpers.ts` tells it when a turn stops or goes on.
+4. `sidecar helper done` tells the Project Lead through `Issues.tell`, and `app/components/helper/card.vue` draws the thread as the job's card, which `app/utils/conversation/helper.ts` puts where the job started.
+5. Once the result was read, or the user or the Project Lead sent it home, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.

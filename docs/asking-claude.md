@@ -1,11 +1,11 @@
 # Asking Claude
 
-Chief of Staff has a chat like every agent, the first row of the sidebar, and it is where Sidecar opens until you have
+The Project Lead has a chat like every agent, the first row of the sidebar, and it is where Sidecar opens until you have
 been somewhere else. ⌘K turns the one prompt at the foot to it from any screen, and esc gives the prompt back. The words you say
 there and its answers stand above the prompt while you stay, and in its chat from then on. On the board the prompt is
-Chief of Staff's already, and ⌘K in Settings goes back to where you were.
+the Project Lead's already, and ⌘K in Settings goes back to where you were.
 
-Each project has its own Chief of Staff, a conversation seated EA on that project. A message goes to it through
+Each project has its own Project Lead, a conversation seated PL on that project. A message goes to it through
 `POST /api/sessions/:key/message`, which wakes it when it is offline, so it lands in the same conversation with its whole
 history. A project that has none starts one on the first message through `POST /api/assistant`, which runs
 `claude --bg --agent executive-assistant` seated on that project in its folder, and no other project's starts. The agent
