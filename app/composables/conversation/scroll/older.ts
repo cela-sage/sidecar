@@ -1,6 +1,6 @@
 import { useElementVisibility } from "@vueuse/core";
 import type { TemplateRef } from "vue";
-import type { Conversation } from "./view.ts";
+import type { Conversation } from "../view.ts";
 
 const NEAR_TOP_PX = 800;
 

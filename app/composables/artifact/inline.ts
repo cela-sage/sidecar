@@ -1,6 +1,6 @@
 import type { ComputedRef, Ref } from "vue";
 import type { FrameHit, FramePending, FrameSelection } from "~/types/frame";
-import type { ScrollAnchor } from "~/composables/conversation/scroll-anchor";
+import type { ScrollAnchor } from "~/composables/conversation/scroll/anchor";
 import type { Maybe } from "~/composables/conversation/list";
 
 export interface InlineEditsOptions {
