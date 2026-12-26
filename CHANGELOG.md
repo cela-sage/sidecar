@@ -25,6 +25,13 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.344.0
+
+### Added
+
+- An open Git, Files, History, `/tasks` or `/workflows` shows a change within about a second and asks nothing in between ([#113](../../pull/113))
+- The window is told what changed instead of asking the server up to 104 times a minute ([#110](../../pull/110))
+
 ## 0.343.0
 
 ### Added
