@@ -52,9 +52,9 @@ Ten Claude Code sessions are ten terminals, and every one of them asks you. Side
 
 You text your project's lead, the agent that knows the whole project and wears the color of its logo. It answers what it can, and once you say so it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing. The Domain Lead files it as a ticket and gives it to a team. In the team's channel an Accountable Lead splits it into tasks, builders take them, and the lead checks each one before it moves on. A decision that is yours waits in the Project Lead's chat. Your answer wakes the agent and the work goes on.
 
-When a job is long, the Project Lead or Chief of Staff splits off a little one, Sprout, which does it in a thread of its own, sends the result and goes home. You can go on texting them meanwhile.
+When a job is long, the Project Lead splits off a little one, Sprout, which does it in a thread of its own, sends the result and goes home. You can go on texting the lead meanwhile.
 
-Over all your projects stands one Chief of Staff, for what belongs to none of them.
+Over all your projects stands one Chief of Staff, for what belongs to none of them or to several.
 
 Every agent is a real Claude Code conversation on your Mac, started with your own login, so you can open any of them and read every tool call.
 
