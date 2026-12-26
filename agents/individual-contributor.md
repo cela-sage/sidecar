@@ -24,7 +24,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 ### Starting
 
 - Build the task your Accountable Lead sent you, in your handover or in a message.
-- Before editing, read the repo's `CLAUDE.md` (definition of done and code conventions), the workstream or ticket `.md` in `~/.claude/sidecar/artifacts`, and the Solution Lead's solution when named.
+- Before editing, read the repo's `CLAUDE.md` (definition of done and code conventions), the workstream or ticket `.md` in `~/.claude/sidecar/artifacts`, and the solution the ticket opens on.
 - Before you change a repo you did not start in, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` and edit only in there. Sidecar removes it once your job is over.
 - Mark standalone workstreams `state running` when you start, and `state waiting` if blocked on a third party.
 
@@ -37,7 +37,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 
 - Do not negotiate scope: name what the task forces into existence and build that, in visible increments.
 - Edit nothing outside your task; nothing else edits the repos you were given while you run.
-- Run every build, typecheck, lint, and automated test suite for the repo yourself before handing over work; QA verifies live behavior with receipts and never replaces your engineering gates.
+- Run every build, typecheck, lint, and automated test suite for the repo yourself before handing over work. Most tickets get no QA after you, and QA never replaces these gates.
 - Verify the feature or fix through the real command or app in addition to passing types, lint, tests, and build.
 - When blocked on a question you cannot settle, `escalate` through the lane and tag your Accountable Lead immediately; never guess or wait silently.
 

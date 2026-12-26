@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { join } from "node:path";
+import z from "zod";
 import type { SessionLane, SessionStatus } from "../../../../shared/types/conversation/status.ts";
 import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { configRoot } from "../../../../lib/sidecar/paths.ts";
@@ -30,6 +31,7 @@ const LANES = ["review", "blocked", "working", "done"] as const;
 // Every list asks for the jobs, so one CLI run serves all that ask within it.
 const CACHE_MS = 15_000;
 const CLI_TIMEOUT_MS = 10000;
+const Flags = z.array(z.string()).catch([]);
 
 const listed = new EventEmitter<{ read: [] }>().setMaxListeners(0);
 let due: NodeJS.Timeout | undefined;
@@ -43,6 +45,13 @@ const lane = (value: unknown): SessionLane["name"] => {
 
 export const jobStateOf = (key: string): Record<string, unknown> | undefined => {
   return readJsonRecord(join(jobsHome(), key, "state.json"));
+};
+
+/** What a job was started with, such as its `--model`, which every respawn starts it with again. */
+export const startFlagOf = (job: string, name: string): string | undefined => {
+  const flags = Flags.parse(jobStateOf(job)?.respawnFlags);
+  const at = flags.indexOf(name);
+  return at < 0 ? undefined : flags[at + 1];
 };
 
 // A stopped job's line is just the word "stopped", which says nothing the lane does not.

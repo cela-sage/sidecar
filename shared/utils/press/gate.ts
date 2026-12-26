@@ -27,7 +27,7 @@ interface RouteCheck extends PressSeats {
   hasRows: boolean;
 }
 
-const LEADS: readonly Role[] = ["DL", "SL", "AL"];
+const LEADS: readonly Role[] = ["DL", "AL"];
 
 const mayRoute = ({ author, to, hasRows, placeOf, teams }: RouteCheck): boolean => {
   if (author?.role === "PL") return true;

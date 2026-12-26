@@ -4,7 +4,7 @@ import type { LiveSession } from "../../../../shared/types/conversation/status.t
 import { TurnBus } from "../turn/bus.ts";
 import { Follows } from "../list/follow.ts";
 import { sessionOf } from "../list/index.ts";
-import { heldJobOf, jobStateOf, refreshJobs } from "../list/jobs.ts";
+import { heldJobOf, jobStateOf, refreshJobs, startFlagOf } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
 import { entryOf, keyFileOf } from "../list/registry.ts";
 import { ClaudeDaemon } from "../../claude/daemon.ts";
@@ -60,7 +60,7 @@ const folderOf = async ({ key, cwd }: LiveSession): Promise<string> => {
   throw new Error(`its folder ${cwd} is gone and its seat names no project folder to start in`);
 };
 
-// respawn restarts a job in the folder it last ran in and refuses one that is gone, so that job resumes elsewhere, which claude does under a new key.
+// respawn restarts a job in its last folder with its first agent and refuses where either is gone, so that job resumes instead, which claude does under a new key.
 const start = async (session: LiveSession): Promise<string> => {
   const job = heldJobOf(session.key)?.job;
   if (job && isForgotten(session.key, job)) {
@@ -74,7 +74,8 @@ const start = async (session: LiveSession): Promise<string> => {
   }
   const cwd = await folderOf(session);
   const isHome = cwd === session.cwd;
-  if (job && isHome) {
+  const isRoleGone = !!job && Roles.isGone(startFlagOf(job, "--agent") ?? "");
+  if (job && isHome && !isRoleGone) {
     await ClaudeDaemon.own();
     await Host.run(["respawn", job], { cwd, timeoutMs: START_MS });
     return session.key;
@@ -82,10 +83,12 @@ const start = async (session: LiveSession): Promise<string> => {
   const { project, probe } = session.seat ?? {};
   const ran = await Job.start({ cwd, args: resumeArgs(session), ...(project && !probe ? { project } : {}) });
   if ("failed" in ran) throw new Error(ran.failed);
-  const to = isHome ? undefined : ran.key;
+  const to = isHome && !isRoleGone ? undefined : ran.key;
   if (!to || to === session.key) return session.key;
   Follows.moved({ from: session.key, to, kind: "move" });
-  console.info(`[wake] ${session.name ?? session.key} woke in ${cwd} as ${to}, since ${session.cwd} is gone`);
+  console.info(
+    `[wake] ${session.name ?? session.key} woke in ${cwd} as ${to}, since ${isHome ? "its role" : session.cwd} is gone`,
+  );
   return to;
 };
 

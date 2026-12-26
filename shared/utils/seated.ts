@@ -15,7 +15,6 @@ export interface DomainOptions {
   teams: ReadonlyMap<string, string>;
 }
 
-const LEADS: readonly Role[] = ["DL", "SL"];
 const TEAM_ROLES: readonly Role[] = ["AL", "IC"];
 
 /** What the seats that hold no name of their own are called. */
@@ -27,8 +26,6 @@ const namesOf = (work: string | NamedWork): string[] => {
   return [slug, task.id, ...(task.was ?? [])].flatMap((one) => (one ? [one.toLowerCase()] : []));
 };
 
-const isLead = (seat?: Seat): boolean => !!seat?.role && LEADS.includes(seat.role);
-
 /** The seats with one name everywhere, who hold none of a project's. */
 const isCalled = (seat?: Seat): boolean => !!seat?.role && !!CALLED[seat.role];
 
@@ -39,7 +36,7 @@ const worksOn = (seat: Seat | undefined, work: string | NamedWork): boolean => {
   return [seat?.team, seat?.ticket].some((one) => !!one && names.includes(one.toLowerCase()));
 };
 
-const leadDomainOf = (seat?: Seat): string | undefined => (isLead(seat) ? seat?.domain : undefined);
+const leadDomainOf = (seat?: Seat): string | undefined => (seat?.role === "DL" ? seat.domain : undefined);
 
 // A team seat keeps no domain, so it sits on the domain its team names today, which follows a team move.
 const domainOf = (seat: Seat | undefined, teams: ReadonlyMap<string, string>): string | undefined =>

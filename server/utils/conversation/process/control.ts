@@ -74,7 +74,6 @@ interface ControlLine {
 const SEAT_NAMES: { [R in Exclude<Role, "EA" | "PL">]: string } = {
   OA: "Sprout",
   DL: "Domain Lead",
-  SL: "Solution Lead",
   AL: "Accountable Lead",
   IC: "Individual Contributor",
 };

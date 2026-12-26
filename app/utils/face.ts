@@ -16,7 +16,6 @@ export const ROLE_NAME: Record<Role, string> = {
   PL: "Project Lead",
   OA: "Sprout",
   DL: "Domain Lead",
-  SL: "Solution Lead",
   AL: "Accountable Lead",
   IC: "Individual Contributor",
 };
@@ -26,7 +25,6 @@ const RANKS: Record<Role, Agent.Rank> = {
   PL: "project",
   OA: "aide",
   DL: "lead",
-  SL: "lead",
   AL: "lead",
   IC: "member",
 };

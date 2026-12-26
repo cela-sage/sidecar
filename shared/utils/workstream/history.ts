@@ -19,7 +19,6 @@ const ROLE_NAME: Record<Role, string> = {
   PL: "the Project Lead",
   OA: "Sprout",
   DL: "the Domain Lead",
-  SL: "the Solution Lead",
   AL: "the Accountable Lead",
   IC: "the Individual Contributor",
 };

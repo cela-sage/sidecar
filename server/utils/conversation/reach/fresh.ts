@@ -1,5 +1,4 @@
 import { omit } from "es-toolkit";
-import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Moved } from "../../../../shared/types/conversation/status.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
@@ -8,7 +7,7 @@ import { Seating } from "../../team/seating.ts";
 import { Seats } from "../../team/seats.ts";
 import type { MoveInput } from "../../channel/crew.ts";
 import { Follows } from "../list/follow.ts";
-import { freshJobOf, jobStateOf, type JobEntry } from "../list/jobs.ts";
+import { freshJobOf, jobStateOf, startFlagOf, type JobEntry } from "../list/jobs.ts";
 import { Roles, type Relaunch } from "../process/role.ts";
 
 export type Tier = Pick<Relaunch, "model" | "effort">;
@@ -32,13 +31,6 @@ export interface FreshRun {
   kind: MoveInput["kind"];
 }
 
-const Flags = z.array(z.string()).catch([]);
-
-const flagOf = (flags: string[], name: string): string | undefined => {
-  const at = flags.indexOf(name);
-  return at < 0 ? undefined : flags[at + 1];
-};
-
 /** Respawn flags hold what the job started with, such as a QA agent's terms, while a rename changes only its name, which `claude respawn` also prefers. */
 const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => {
   const job = await freshJobOf(key);
@@ -47,16 +39,16 @@ const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => 
   const isolation = state?.bgIsolation;
   if (isolation && isolation !== "none")
     throw new Refusal(`it runs in ${String(isolation)} isolation, which a new job would not own`);
-  const flags = Flags.parse(state?.respawnFlags);
-  const name = job.name ?? flagOf(flags, "--name");
+  const name = job.name ?? startFlagOf(job.job, "--name");
   if (!name || !job.cwd) throw new Refusal("its job holds no title or folder to start again in");
   const held = Seating.of(key);
   const seat = held?.role;
   const team = held?.team;
   const terms = seat ? Seats.termsOf(seat, team) : undefined;
-  const agent = flagOf(flags, "--agent") ?? Roles.agentFor(held)?.agent;
-  const model = tier.model ?? flagOf(flags, "--model") ?? terms?.model;
-  const effort = tier.effort ?? flagOf(flags, "--effort") ?? terms?.effort;
+  const began = startFlagOf(job.job, "--agent");
+  const agent = began && !Roles.isGone(began) ? began : Roles.agentFor(held)?.agent;
+  const model = tier.model ?? startFlagOf(job.job, "--model") ?? terms?.model;
+  const effort = tier.effort ?? startFlagOf(job.job, "--effort") ?? terms?.effort;
   const isOnTerms = seat === "IC" && model === terms?.model && effort === terms?.effort;
   const told = isOnTerms ? Seats.toldAtStart(team) : undefined;
   const opening = Follows.fresh(who);

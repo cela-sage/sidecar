@@ -22,7 +22,7 @@ export interface OwnLook {
 
 export type LookReader = (key: string, own: OwnLook) => AgentLook;
 
-const WORN: Partial<Record<Role, string>> = { AL: "flag", SL: "bulb" };
+const WORN: Partial<Record<Role, string>> = { AL: "flag" };
 
 interface TeamHomes {
   offset: number;

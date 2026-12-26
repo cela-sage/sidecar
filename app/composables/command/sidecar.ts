@@ -14,7 +14,6 @@ export interface SidecarCommand {
 
 const SEATS: Record<LeadRole, string> = {
   IC: "an Individual Contributor",
-  SL: "the Solution Lead",
   AL: "the Accountable Lead",
 };
 
