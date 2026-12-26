@@ -20,7 +20,7 @@ export interface Job {
 /** One made-up moment of a chat, with what a good text does in it and two replies that show the judge works. */
 export interface Moment {
   name: string;
-  seat: "domain-lead" | "executive-assistant" | "individual-contributor";
+  seat: "domain-lead" | "individual-contributor" | "project-lead";
   voice: VoiceName;
   said?: string[];
   known: string[];

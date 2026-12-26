@@ -58,7 +58,7 @@ MODELS = [("claude-opus-5-6", "Opus 5.6"), ("claude-fable-5-2", "Fable 5.2"), ("
 put(f"{C}/models.json", json.dumps({"type": "control_response", "response": {"request_id": "sidecar", "response": {"models": [
     {"value": id, "resolvedModel": id, "displayName": name} for id, name in MODELS]}}}) + "\n")
 put(f"{S}/config.json", json.dumps({"surface": "desktop", "user": "Alex", "projects": [
-    {"key": "fernway", "name": "Fernway", "token": "FW", "folders": [REPO]}]}, indent=2))
+    {"key": "fernway", "name": "Fernway", "token": "FW", "folders": [REPO], "lead": {"name": "Juno", "color": "#2E8B57"}}]}, indent=2))
 put(f"{S}/projects/fernway/rule.md", "# Fernway\n\n**Owns:** trail maps for hikers, on the phone and the web.\n")
 DOMAINS = {
     "product": ("Product", "what hikers see and do in the app", ["maps", "trips", "offline"]),
@@ -124,7 +124,7 @@ doc(snap, {"id": "FW-2", "title": "Snap a drawn route to the nearest trail", "up
 
 ENC = "-" + REPO.strip("/").replace("/", "-").replace(".", "-")
 PEOPLE = [
-    ("fe110001", "Chief of Staff for Fernway", "executive-assistant", {"role": "EA"}, "Juno", 7, True,
+    ("fe110001", "Juno leads Fernway", "project-lead", {"role": "PL"}, "Juno", 7, True,
      "What's new today?", "Contour lines run well on the oldest phone we support, and FW-2 is in review."),
     ("fe110002", "Nora on Fernway product", "domain-lead", {"role": "DL", "domain": "product"}, "Nora", 19, True,
      "Where is offline at?", "Regions already download on Kai's branch. One call is yours: can a download use mobile data? I asked you in #fernway-product."),

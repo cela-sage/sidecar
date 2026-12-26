@@ -111,10 +111,10 @@ export const readme: ShotState[] = [
   }),
   state({
     id: "waits-for-you",
-    state: "Chief of Staff's chat with what waits on the user",
+    state: "Juno's chat with what waits on the user",
     path: LEAD,
     steps: [
-      { do: "click", at: '[data-region="chief-place"]' },
+      { do: "click", at: '[data-region="lead-place"]' },
       { do: "wait", ms: 1_000 },
     ],
   }),

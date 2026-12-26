@@ -181,7 +181,7 @@ export const ideas: Moment[] = [
   },
   {
     name: "handover",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "real",
     said: [
       "you: here are the 5 calm songs for the trail film. i'd take calm-1, it leaves the most room for the guide's voice",
@@ -211,7 +211,7 @@ export const ideas: Moment[] = [
   },
   {
     name: "leftover",
-    seat: "executive-assistant",
+    seat: "project-lead",
     voice: "real",
     known: [
       "FW-3, the contour lines, shipped last week. They show how steep the ground is.",

@@ -1,6 +1,6 @@
 import z from "zod";
 import { Json } from "../../lib/json.ts";
-import { Chief } from "./chief.ts";
+import { Lead } from "./lead.ts";
 import { TestSessions } from "./session.ts";
 
 export interface StandIn {
@@ -18,7 +18,7 @@ const Launched = z.object({
   title: z.string().optional(),
 });
 
-/** Stands a sleeping process in for each agent a test copy would start, so it shows as online, and only Chief of Staff answers. */
+/** Stands a sleeping process in for each agent a test copy would start, so it shows as online, and only a Project Lead answers. */
 const standIn = ({ code, config }: StandIn): { hear: (line: string) => void; stop: () => void } => {
   const stops: (() => void)[] = [];
   const hear = (line: string): void => {
@@ -27,7 +27,8 @@ const standIn = ({ code, config }: StandIn): { hear: (line: string) => void; sto
     const { agent, cwd, effort, key, prompt, title } = launched;
     const session = TestSessions.start({ config, cwd, key, title });
     stops.push(session.stop);
-    if (agent === Chief.ROLE) stops.push(Chief.open({ code, config, effort, prompt, session }));
+    if (agent && Lead.ROLES.includes(agent))
+      stops.push(Lead.open({ code, config, effort, prompt, role: agent, session }));
   };
   const stop = (): void => {
     for (const one of stops) one();
