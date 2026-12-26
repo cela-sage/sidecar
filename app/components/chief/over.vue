@@ -106,7 +106,7 @@ const veil = computed(() => ({
     data-region="chief-over"
     :data-landed="isLanded && chief.isCalled"
     :data-narrow="parts.wide < 0.5"
-    :data-space="chief.isCrossing ? 'chief' : undefined"
+    :data-space="chief.crossing ? 'chief' : undefined"
     :role="chief.isCalled ? 'dialog' : 'group'"
     :style="box"
   >

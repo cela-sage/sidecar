@@ -12,7 +12,6 @@ const layout = $layout();
 const cover = $cover();
 const settings = $settings();
 const chief = $chief();
-const front = $frontProject();
 const stage = $face();
 const { flow } = $project();
 const leaving = $leaving();
@@ -29,9 +28,6 @@ const { width: limitsWidth } = useElementSize(limitsEl, undefined, { box: "borde
 // Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
 const dockHeight = ref(0);
 const isDown = computed(() => !!sidecar.failure);
-const projectSpace = computed(() =>
-  chief.isCrossing && !chief.isInFront ? `project:${front.project?.key}` : undefined,
-);
 const isCovered = computed(() => flow.covers || leaving.isShown || settings.isOpen);
 const isBehind = computed(() => isCovered.value || chief.isCalled);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
@@ -83,6 +79,7 @@ useResizeObserver(dockEl, ([entry]) => {
   <div
     ref="shellEl"
     class="shell"
+    :data-crossing="chief.crossing"
     :data-drags="frame.drags"
     :data-full="artifact.isFull"
     :data-lights="frame.hasLights"
@@ -94,7 +91,11 @@ useResizeObserver(dockEl, ([entry]) => {
       ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}),
     }"
   >
-    <div ref="projectEl" class="project" :data-space="projectSpace" data-space-move="zoom">
+    <div
+      ref="projectEl"
+      class="project"
+      :data-space="chief.crossing === 'in' && !chief.isInFront ? 'project' : undefined"
+    >
       <aside
         class="side"
         aria-label="Every team and conversation"
@@ -118,7 +119,7 @@ useResizeObserver(dockEl, ([entry]) => {
         <div
           v-show="!ticket.project"
           class="column"
-          :data-space="chief.isCrossing && chief.isInFront ? 'chief' : undefined"
+          :data-space="chief.crossing && chief.isInFront ? 'chief' : undefined"
           :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
         >
           <div class="body">
@@ -155,7 +156,7 @@ useResizeObserver(dockEl, ([entry]) => {
       </div>
 
       <footer class="edge" data-region="edge" :inert="isDown || isBehind">
-        <DockStrip v-if="!chief.isInFront" />
+        <DockStrip v-if="!chief.isInFront" class="settle" />
       </footer>
     </div>
 

@@ -17,6 +17,7 @@ const tree = useOrgTree();
 const isLoaded = useOrgTreeLoaded();
 const bar = $frontProject();
 const { waiting } = $notice();
+const chief = $chief();
 const cover = $cover();
 const ticket = $ticket();
 
@@ -32,6 +33,10 @@ const isAtRoom = computed(
   () => !nav.here || (!!projectLead.key && nav.isAt({ kind: "conversation", key: projectLead.key })),
 );
 const isAtBoard = computed(() => !cover.isOpen && (nav.here?.kind === "board" || nav.here?.kind === "ticket"));
+
+// A row the tree has scrolled away would fly in over the search field, since its picture is not cut by the tree.
+const spaceOf = (project: string): string | undefined =>
+  chief.crossing && !list.value?.scrollTop ? `project:${project}` : undefined;
 
 const openBoard = (): void => {
   if (ticket.project) return ticket.toBoard();
@@ -75,6 +80,8 @@ events.on("task.decided", heard);
           :mark="mark"
           :name="projectLead.look.name"
           data-region="lead-place"
+          :data-space="spaceOf(bar.project.key)"
+          data-space-move="carry"
           role="PL"
           @open="projectLead.open"
         />
@@ -126,6 +133,11 @@ events.on("task.decided", heard);
 
 .tree > * {
   @apply flex-none;
+}
+
+/* The veil over the project is no part of the row's own picture, which would light up as it leaves. */
+.shell[data-crossing="in"] .tree > [data-space] {
+  @apply opacity-50;
 }
 
 .tree[data-carry] {

@@ -22,7 +22,7 @@ const says = computed(() => {
     >
       <AgentAvatar
         class="face"
-        :data-space="chief.isCrossing ? 'chief:face' : undefined"
+        :data-space="chief.crossing ? 'chief:face' : undefined"
         data-space-move="carry"
         :size="22"
         v-bind="chief.face"

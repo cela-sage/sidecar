@@ -60,7 +60,7 @@ export const $chief = defineStore(() => {
     isCalled.value = false;
   };
 
-  const { cross, isCrossing, leave } = useChiefSpace({ dismiss, focus, isInFront: () => isInFront.value });
+  const { cross, crossing, leave } = useChiefSpace({ dismiss, focus, isInFront: () => isInFront.value });
 
   const enter = (): void => {
     if (key.value) $nav().go({ kind: "conversation", key: key.value });
@@ -86,13 +86,13 @@ export const $chief = defineStore(() => {
   return {
     call,
     cross,
+    crossing,
     dismiss,
     enter,
     face,
     focusAsked,
     fold,
     isCalled,
-    isCrossing,
     isHearing,
     isInFront,
     isIts,

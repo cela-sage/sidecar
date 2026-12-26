@@ -52,6 +52,12 @@
   transition: none !important;
 }
 
+/* Only a row and a face travel into a project, and not far. */
+:root:has(.shell[data-crossing="out"]) {
+  --duration-base: var(--duration-quick);
+  --duration-travel: var(--duration-slow);
+}
+
 html,
 body,
 #__nuxt {

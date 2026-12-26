@@ -17,7 +17,7 @@ watch(
 </script>
 
 <template>
-  <div class="side" data-region="side-rows" :data-space="chief.isCrossing && chief.isInFront ? 'projects' : undefined">
+  <div class="side" data-region="side-rows" :data-space="chief.crossing && chief.isInFront ? 'projects' : undefined">
     <ChromeSideTop />
     <button class="find plain-button focusable" data-region="side-find" type="button" @click="search.open()">
       <Icon name="search" />

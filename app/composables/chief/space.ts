@@ -6,6 +6,8 @@ export interface ChiefSpaceOptions {
   isInFront: () => boolean;
 }
 
+export type SpaceWay = "in" | "out";
+
 export interface SpaceCrossing {
   isInto: boolean;
   run: () => void;
@@ -13,12 +15,12 @@ export interface SpaceCrossing {
 
 export interface ChiefSpace {
   cross: (crossing: SpaceCrossing) => Promise<void>;
-  isCrossing: Readonly<Ref<boolean>>;
+  crossing: Readonly<Ref<SpaceWay | undefined>>;
   leave: () => void;
 }
 
 export const useChiefSpace = ({ dismiss, focus, isInFront }: ChiefSpaceOptions): ChiefSpace => {
-  const isCrossing = ref(false);
+  const crossing = ref<SpaceWay>();
   let isRunning = false;
   let turn = 0;
 
@@ -28,7 +30,7 @@ export const useChiefSpace = ({ dismiss, focus, isInFront }: ChiefSpaceOptions):
   const cross = async ({ isInto, run }: SpaceCrossing): Promise<void> => {
     if (isRunning || isInto === isInFront() || isUnderCover()) return run();
     const own = ++turn;
-    isCrossing.value = true;
+    crossing.value = isInto ? "in" : "out";
     await nextTick();
     await Space.move(() => {
       isRunning = true;
@@ -37,7 +39,7 @@ export const useChiefSpace = ({ dismiss, focus, isInFront }: ChiefSpaceOptions):
       isRunning = false;
       if (isInto) focus();
     });
-    if (own === turn) isCrossing.value = false;
+    if (own === turn) crossing.value = undefined;
   };
 
   const leave = (): void => {
@@ -47,5 +49,5 @@ export const useChiefSpace = ({ dismiss, focus, isInFront }: ChiefSpaceOptions):
     else $project().lead.open();
   };
 
-  return { cross, isCrossing: readonly(isCrossing), leave };
+  return { cross, crossing: readonly(crossing), leave };
 };
