@@ -53,15 +53,19 @@ const declaresFunction = (node?: EsNode | EsDefault): boolean => {
   return node.type === "FunctionDeclaration";
 };
 
-const leadsFunction = (sourceCode: SourceCode, comment: EsComment): boolean => {
+const nodesAfter = (sourceCode: SourceCode, comment: EsComment): EsNode[] => {
   const token = sourceCode.getTokenAfter(comment);
-  if (!token) return false;
+  if (!token) return [];
   const [start] = token.range;
   const node = sourceCode.getNodeByRangeIndex(start);
-  if (!node) return false;
-  const around = [...sourceCode.getAncestors(node), node];
-  return declaresFunction(around.find(({ range, type }) => type !== "Program" && range?.[0] === start));
+  if (!node) return [];
+  return [...sourceCode.getAncestors(node), node].filter(
+    ({ range, type }) => type !== "Program" && range?.[0] === start,
+  );
 };
+
+const leadsFunction = (sourceCode: SourceCode, comment: EsComment): boolean =>
+  declaresFunction(nodesAfter(sourceCode, comment)[0]);
 
 const commentInBody: Rule.RuleModule = {
   meta: {
@@ -85,6 +89,75 @@ const commentInBody: Rule.RuleModule = {
         });
         if (inBody && !leadsFunction(sourceCode, comment)) context.report({ loc: comment.loc, messageId: "inBody" });
       }
+    },
+  }),
+};
+
+const MAX_LINES = 2;
+const MAX_WORDS = 28;
+const FIELDS = new Set<string>(["TSPropertySignature", "TSMethodSignature", "PropertyDefinition"]);
+
+interface Block {
+  loc: AST.SourceLocation;
+  last: EsComment;
+  text: string;
+}
+
+const blocksIn = (lines: string[], comments: EsComment[]): Block[] => {
+  const blocks: Block[] = [];
+  for (const comment of comments) {
+    const { value, loc } = comment;
+    const line = loc && lines[loc.start.line - 1];
+    if (!line || isPragma(value) || line.startsWith("#!") || line.slice(0, loc.start.column).trim()) continue;
+    const above = blocks.at(-1);
+    if (above?.loc.end.line === loc.start.line - 1) {
+      above.loc = { start: above.loc.start, end: loc.end };
+      above.last = comment;
+      above.text += `\n${value}`;
+    } else blocks.push({ loc, last: comment, text: value });
+  }
+  return blocks;
+};
+
+const isLong = ({ loc, text }: Block): boolean =>
+  loc.end.line - loc.start.line >= MAX_LINES ||
+  text.split(/\s+/).filter((word) => /[^*/]/.test(word)).length > MAX_WORDS;
+
+const isHeader = ({ ast, lines }: SourceCode, { loc }: Block): boolean => {
+  const [first] = ast.body;
+  if (!first?.loc) return true;
+  const isAbove = loc.end.line < first.loc.start.line;
+  return isAbove && (first.type === "ImportDeclaration" || !lines[loc.end.line]?.trim());
+};
+
+const terseComment: Rule.RuleModule = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      header: "A file opens on code, never on a comment about the file.",
+      field: "A field's name says what it holds, so a why goes above the type.",
+      long: `A why fits in ${MAX_LINES} lines and ${MAX_WORDS} words.`,
+    },
+  },
+  create: (context) => ({
+    Program: () => {
+      const { sourceCode } = context;
+      const { lines } = sourceCode;
+      const template: { comments: EsComment[] } | undefined = sourceCode.parserServices.getDocumentFragment?.();
+      const script = blocksIn(lines, sourceCode.getAllComments());
+      const report = (messageId: string, blocks: Block[]): void => {
+        for (const { loc } of blocks) context.report({ loc, messageId });
+      };
+      report("long", [...blocksIn(lines, template?.comments ?? []), ...script].filter(isLong));
+      report(
+        "header",
+        script.filter((block) => isHeader(sourceCode, block)),
+      );
+      report(
+        "field",
+        script.filter(({ last }) => nodesAfter(sourceCode, last).some(({ type }) => FIELDS.has(type))),
+      );
     },
   }),
 };
@@ -165,4 +238,5 @@ export const Rules = {
   "max-params": maxParams,
   "no-absence-comparison": noAbsenceComparison,
   "no-null": noNull,
+  "terse-comment": terseComment,
 };
