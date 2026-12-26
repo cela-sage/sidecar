@@ -1,10 +1,12 @@
 import { Proposals } from "../../../shared/utils/edit/index.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import { Html, type HtmlDocument, type HtmlElement, type HtmlSpan } from "../html.ts";
 
-export type ArtifactEditFail = "ambiguous" | "invalid" | "not-found" | "stale";
-
-export type ArtifactEditOutcome = { html: string; id?: string; ok: true } | { ok: false; reason: ArtifactEditFail };
+export interface Edited {
+  id?: string;
+  text: string;
+}
 
 export interface ApplyEditInput {
   html: string;
@@ -72,30 +74,29 @@ const marksOf = (id: string): { close: string; next: string; open: string } => (
   open: `<del data-sc-edit="${id}">`,
 });
 
-export const applyArtifactEdit = ({ html, path, replacement, selection }: ApplyEditInput): ArtifactEditOutcome => {
+export const applyArtifactEdit = ({ html, path, replacement, selection }: ApplyEditInput): Edited => {
   const guard = oneLine(selection);
-  if (!path.trim() || !guard || !replacement) return { ok: false, reason: "invalid" };
+  if (!path.trim() || !guard || !replacement)
+    throw new Refusal("An edit needs an element, its words and what replaces them");
   const [el, twin] = elementsAt(Html.read(html), path.trim());
-  if (twin) return { ok: false, reason: "ambiguous" };
+  if (twin) throw new Refusal("That path matches more than one element");
   const inner = el && Html.innerOf(el);
-  if (!inner) return { ok: false, reason: "not-found" };
-  if (oneLine(Html.textOf(el)) !== guard) return { ok: false, reason: "stale" };
+  if (!inner) throw new Refusal("That element is not on the page");
+  if (oneLine(Html.textOf(el)) !== guard) throw new Refusal("The element's text has changed");
   const { from, to } = wordsIn(html, inner);
   const id = Proposals.mint();
   const { close, next, open } = marksOf(id);
   const proposal = `${open}${html.slice(from, to)}${next}${escapeText(replacement)}${close}`;
-  return { html: `${html.slice(0, from)}${proposal}${html.slice(to)}`, id, ok: true };
+  return { id, text: `${html.slice(0, from)}${proposal}${html.slice(to)}` };
 };
 
 // Found by the marks as they were written, because a browser reads some of them elsewhere, such as a <del> in a table row.
-export const resolveArtifactEdit = ({ action, html, id: rawId }: ResolveEditInput): ArtifactEditOutcome => {
-  const id = rawId.trim();
-  if (!id) return { ok: false, reason: "invalid" };
-  const { close, next, open } = marksOf(id);
+export const resolveArtifactEdit = ({ action, html, id }: ResolveEditInput): Edited => {
+  const { close, next, open } = marksOf(id.trim());
   const from = html.indexOf(open);
   const middle = html.indexOf(next, from);
   const to = html.indexOf(close, middle);
-  if (from < 0 || middle < 0 || to < 0) return { ok: false, reason: "not-found" };
+  if (from < 0 || middle < 0 || to < 0) throw new Refusal("That edit is not on the page");
   const kept = action === "accept" ? html.slice(middle + next.length, to) : html.slice(from + open.length, middle);
-  return { html: `${html.slice(0, from)}${kept}${html.slice(to + close.length)}`, ok: true };
+  return { text: `${html.slice(0, from)}${kept}${html.slice(to + close.length)}` };
 };

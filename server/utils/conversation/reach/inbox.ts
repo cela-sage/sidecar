@@ -24,6 +24,7 @@ const MOD_POLL_MS = 100;
 const BACK_POLL_MS = 100;
 
 interface SendOptions {
+  key: string;
   socketPath: string;
   token: string;
   text: string;
@@ -35,9 +36,9 @@ interface SendOptions {
   isMarked?: boolean;
 }
 
-type SendResult = { ok: true } | { ok: false; reason: "refused-by-inbox" | "dropped-as-repeat" };
+type Words = Omit<SendOptions, "key" | "socketPath" | "token">;
 
-type Words = Omit<SendOptions, "socketPath" | "token">;
+const REFUSED: Delivery = { delivered: false, reason: "refused-by-inbox" };
 
 export type DeliverOptions = Words & {
   key: string;
@@ -61,11 +62,10 @@ const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Pr
 
 export const sendTo = async (entry: RegistryEntry, words: Words): Promise<Delivery> => {
   const token = readTextSafe(keyFileOf(entry.pid))?.trim();
-  if (!entry.messagingSocketPath || !token) return { delivered: false, reason: "refused-by-inbox" };
+  if (!entry.messagingSocketPath || !token) return REFUSED;
   const { messagingSocketPath: socketPath } = entry;
   const key = keyOf(entry.id);
-  const result = await Arrivals.during(key, () => sendToInbox({ socketPath, token, ...words }));
-  return result.ok ? { delivered: true, session: key } : { delivered: false, reason: result.reason };
+  return Arrivals.during(key, () => sendToInbox({ key, socketPath, token, ...words }));
 };
 
 // A wake beside the one its restart makes would start it twice, so words wait until that is over.
@@ -107,9 +107,9 @@ const isControl = (text: string): boolean => {
   return isObject(value) && "do" in value && typeof value.do === "string";
 };
 
-const sendToInbox = async (options: SendOptions): Promise<SendResult> => {
+const sendToInbox = async (options: SendOptions): Promise<Delivery> => {
   const { text, slug, from, isRelay = true, isRaised = false } = options;
-  if (options.isMarked === false && claimsMarker(text)) return { ok: false, reason: "refused-by-inbox" };
+  if (options.isMarked === false && claimsMarker(text)) return REFUSED;
   const to = recipientOf(options.socketPath);
   const said = isRelay ? signed({ text, from }) : text;
   const isHeard = !!to && options.isMarked !== false;
@@ -118,31 +118,24 @@ const sendToInbox = async (options: SendOptions): Promise<SendResult> => {
     isHeard && !isControl(said)
       ? Landings.after({ key: keyOf(to.id), text: said.trim(), within: Env.message.verdictMs })
       : undefined;
-  const written = await write({ ...options, text: said });
-  if (written.ok && from && isRelay) recorded({ from, to: to && keyOf(to.id), text, slug });
-  if (!written.ok) return written;
-  return (await landing)?.isDropped ? { ok: false, reason: "dropped-as-repeat" } : written;
+  if (!(await write({ ...options, text: said }))) return REFUSED;
+  if (from && isRelay) recorded({ from, to: to && keyOf(to.id), text, slug });
+  return (await landing)?.isDropped
+    ? { delivered: false, reason: "dropped-as-repeat" }
+    : { delivered: true, session: options.key };
 };
 
 // With no marker the mod leaves a delivery alone so it never runs as a control, and a vanished listener's leftover socket gets the hang budget.
-const write = ({
-  socketPath,
-  token,
-  text,
-  slug,
-  from,
-  fromPlugin,
-  isMarked = true,
-}: SendOptions): Promise<SendResult> =>
+const write = ({ socketPath, token, text, slug, from, fromPlugin, isMarked = true }: SendOptions): Promise<boolean> =>
   new Promise((resolve) => {
     let settled = false;
     const socket = createConnection({ path: socketPath });
-    const finish = (ok: boolean): void => {
+    const finish = (isWritten: boolean): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      if (!ok) socket.destroy();
-      resolve(ok ? { ok: true } : { ok: false, reason: "refused-by-inbox" });
+      if (!isWritten) socket.destroy();
+      resolve(isWritten);
     };
     const timer = setTimeout(() => finish(false), HANG_BUDGET_MS);
     socket.on("error", () => finish(false));

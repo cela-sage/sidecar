@@ -64,6 +64,6 @@ export interface ArtifactUpload {
 }
 
 export interface ArtifactReviewReply {
-  thread?: ReviewThread;
+  thread: ReviewThread;
   threads: ReviewThread[];
 }
