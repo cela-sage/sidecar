@@ -25,6 +25,7 @@ import { notebook } from "~~/shared/api/notebook";
 import { notice } from "~~/shared/api/notice";
 import { permission } from "~~/shared/api/permission";
 import { person } from "~~/shared/api/person";
+import { power } from "~~/shared/api/power";
 import { press } from "~~/shared/api/press";
 import { project } from "~~/shared/api/project";
 import { proposal } from "~~/shared/api/proposal";
@@ -73,6 +74,7 @@ export const api = {
   notice,
   permission,
   person,
+  power,
   press,
   project,
   proposal,

@@ -145,6 +145,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `personality`: an agent's voice: the trait mix, the drafter at spawn and the drafts held until they land
 - `permission`: a tool call waiting on a yes, and the allow and deny rules in `settings.json`
 - `preview`: the overlay that shows a page or a picture large
+- `power`: the Mac staying awake while Sidecar is open
 - `press`: a card in a reply or a post you press: ask, question, route ask, ticket action, who may write it, what it did
 - `project`: a project, its folders, purpose and domains, the Project Lead who runs it and the prompt that ⌘K turns to them, and New project
 - `proposal`: the domains and rules Chief of Staff proposes for a new project

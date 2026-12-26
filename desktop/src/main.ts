@@ -10,6 +10,7 @@ import { Hello } from "./hello.ts";
 import { AppLog } from "./log.ts";
 import { Notices } from "./notices.ts";
 import { Popups, type Rect } from "./popup.ts";
+import { Power } from "./power.ts";
 import { Quitting } from "./quit.ts";
 import { OwnServer } from "./server/own.ts";
 import { Updates } from "./update.ts";
@@ -83,6 +84,7 @@ const launch = async (): Promise<void> => {
   void Hello.held();
   void Notices.listen(() => reopen([]));
   void Notices.goTo(opener);
+  void Power.follow();
 
   SidecarWindow.create();
   app.on("activate", () => {

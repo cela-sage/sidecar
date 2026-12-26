@@ -58,6 +58,12 @@ useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
           :read="api.notice.mac"
           :save="api.notice.setMac"
         />
+        <SettingsSwitch
+          detail="While Sidecar is open, until you close the lid"
+          name="Keep the Mac awake"
+          :read="api.power.awake"
+          :save="api.power.setAwake"
+        />
         <SettingsRow name="Agents' work in the chat">
           <Tabs label="Agents' work" :model-value="saved.chat.detail" :tabs="WORK" @update:model-value="pickWork" />
         </SettingsRow>
