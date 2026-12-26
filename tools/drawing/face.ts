@@ -44,15 +44,15 @@ export const faceSvg = ({ look, x, y, size }: Face, gaze: string): string => {
   const { InkAvatar } = globalThis;
   const head = InkAvatar.head(look.shape, look.wear);
   if (!head) throw new Error(`Drawing: Ink has no ${look.shape}`);
-  const { edge, wear } = InkAvatar.spec.rig;
+  const { wear } = InkAvatar.spec.rig;
+  const { leaf } = head;
   const [right, down] = head.wear ?? [0, wear];
   const worn = InkAvatar.parts(look.wear).filter((part) => part.at.fill !== "body");
-  const isChief = look.color === "ink";
-  const inside = `translate(16 16) scale(${edge}) translate(-16 -16)`;
+  const isLead = look.color.startsWith("#");
   return [
-    `<g class="face${isChief ? " chief" : ""}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 32})">`,
+    `<g class="face${isLead ? " lead" : ""}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 32})">`,
     `<path class="body" d="${head.path}"/>`,
-    ...(isChief ? [`<path class="skin" d="${head.path}" transform="${inside}"/>`] : []),
+    ...(leaf ? [`<path class="body" d="${leaf}"/>`] : []),
     `<g class="gaze" style="animation-name:${gaze}">${eyesOf(look)}</g>`,
     ...(worn.length ? [`<g transform="translate(${right} ${down})">${worn.map(partOf).join("")}</g>`] : []),
     `</g>`,
