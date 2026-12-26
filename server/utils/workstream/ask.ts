@@ -3,6 +3,7 @@ import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { AskKind, type AskThread, type TaskAsk, type Thread, Who } from "../../../shared/types/workstream/state.ts";
+import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 
 export interface AskAnswer {
   text: string;
@@ -17,6 +18,7 @@ const Schema = z.object({
   options: z.array(z.string()).default([]),
   verdict: z
     .object({
+      who: z.enum(["DL", "PL"]).optional(),
       from: z.string().optional(),
       text: z.string(),
       pick: z.number().int().positive().optional(),
@@ -56,7 +58,8 @@ const pending = (threads: Thread[], n?: string): AskThread => {
 
 const settledBy = (decision: TaskAsk["decision"]): string => {
   if (decision?.recordedBy) return ` on ${SidecarConfig.user()}'s word`;
-  return decision?.who === "DL" ? " by the Domain Lead" : "";
+  if (!decision || decision.who === "YOU") return "";
+  return ` by ${Workstreams.SETTLER_NAME[Workstreams.settlerOf(decision.who)]}`;
 };
 
 const pickOf = (options: string[], given?: number): number | undefined => {

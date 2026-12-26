@@ -49,7 +49,8 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              set or clear its one-line description, at most ${Workstreams.DESCRIPTION_MAX} characters, which the channel's topic and
                              the tree row's tip show
   escalate "<question>" [--options "first option" --options "second" | --options a,b] [--quote "the text it is about"]
-                             ask the user: a red thread on the task, blocked, and a notification on their Mac;
+                             ask what the task can't go on without: a red thread on it, blocked, which its Domain Lead
+                             answers, then its Project Lead, then the user;
                              each of several --options is one option whatever its commas, a,b splits only one-word
                              options, and one value holding a comma and a space is refused
   allocate <key> <tokens|400k>
@@ -60,9 +61,10 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
                              allocation ceiling, it hears one line saying so, and the team's history records it
   hire "<who, why, tier>"    propose a specialist, which the user approves or refuses like an escalation
   judge "<verdict>" [--pick <n>] [--thread <n>] [--settle]
-                             the Domain Lead's read of the open escalation and its pick, which waits on the user;
-                             --settle settles one within the Domain Lead's reach as its decision, and the
-                             conversation that asked hears it; judge --settle alone settles the standing verdict
+                             a lead's read of the open escalation and its pick, first the Domain Lead's and then the
+                             Project Lead's, before it reaches the user; --settle settles one within the lead's reach
+                             as its decision, and the conversation that asked hears it; judge --settle alone settles
+                             the standing verdict
   decide <n|"words"> [--thread <n>]
                              settle it, and the conversation that asked hears the decision
   decide --told "<their words>" [--thread <n>]

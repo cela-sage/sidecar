@@ -12,11 +12,13 @@ export interface TicketLine {
   id: string;
   at: string;
   text: string;
-  /** The ask on the ticket that these words put to you. */
+  /** The ask on the ticket that these words put to you, as a question or as what a lead would answer. */
   asks?: string;
   attachments?: TicketAttachment[];
   /** What can be pressed to answer it. */
   options?: string[];
+  /** Which of the ask's options a lead would take, counted from one. */
+  pick?: number;
   speaker?: Speaker;
   tip?: string;
   /** Written with the ticket's assistant, whose answers read as an agent's do. */
@@ -81,10 +83,21 @@ const reviewOf = ({ at, from, note, step, verdict, who }: EntryOf<"review">, { s
   return noted({ at, text: step === "pr" ? TESTED.pr : `${speaker.name} ${TESTED[step]}`, tip: note });
 };
 
+// An Individual Contributor can settle on what its lead already said, so a settled question is told and never drawn as its words.
+const judgedOf = (
+  { at, from, pick, settled, text, thread, who }: EntryOf<"judge">,
+  { speakerOf }: TicketTold,
+): TicketLine => {
+  const speaker = speakerOf({ from, who });
+  if (settled) return noted({ at, text: `${speaker.name} settled it: ${text}` });
+  return { asks: thread, at, id: `judge:${at}`, speaker, text, ...filled({ pick }) };
+};
+
 const entryOf = (entry: HistoryEntry, told: TicketTold): TicketLine[] => {
   const { placeOf, speakerOf } = told;
   if (entry.kind === "state") return stateOf(entry, told);
   if (entry.kind === "review") return [reviewOf(entry, told)];
+  if (entry.kind === "judge") return [judgedOf(entry, told)];
   if (entry.kind === "ask") {
     const { at, from, options, text, thread, who } = entry;
     return [{ asks: thread, at, id: `ask:${thread}`, options, speaker: speakerOf({ from, who }), text }];

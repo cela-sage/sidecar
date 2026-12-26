@@ -71,10 +71,11 @@ const lineOf = (entry: HistoryEntry): string => {
 const askLines = (thread: AskThread): string[] => {
   const { ask: asked } = thread;
   const pick = asked.verdict?.pick;
+  const judge = Workstreams.SETTLER_NAME[Workstreams.settlerOf(asked.verdict?.who)];
   return [
     `  #${String(thread.n)} ${asked.kind}${asked.from ? ` from ${asked.from}` : ""}: ${String(thread.body)}`,
-    ...(asked.verdict ? [`     the Domain Lead: ${asked.verdict.text}`] : []),
-    ...asked.options.map((one, i) => `     ${i + 1}. ${one}${pick === i + 1 ? "  (the Domain Lead's pick)" : ""}`),
+    ...(asked.verdict ? [`     ${judge}: ${asked.verdict.text}`] : []),
+    ...asked.options.map((one, i) => `     ${i + 1}. ${one}${pick === i + 1 ? `  (${judge}'s pick)` : ""}`),
   ];
 };
 
@@ -235,8 +236,8 @@ const VERBS: Record<string, (run: Run) => Promise<number>> = {
     const { file, settled }: LaneJudged = await ask({ run, verb: "judge", fields, reply: Judged });
     console.log(
       settled
-        ? `settled as the Domain Lead's: ${settled.text}\n${file.slug} is ${file.task.state}, and ${toldOf(settled)}`
-        : `your verdict is on ${file.slug}, which still waits on ${SidecarConfig.user()}`,
+        ? `settled: ${settled.text}\n${file.slug} is ${file.task.state}, and ${toldOf(settled)}`
+        : `your verdict is on ${file.slug}, and the Project Lead or ${SidecarConfig.user()} answers it`,
     );
     return 0;
   },
