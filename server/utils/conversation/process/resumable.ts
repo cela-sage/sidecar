@@ -137,7 +137,8 @@ const cachedRead = (ref: TranscriptRef): Read | undefined => {
 // A conversation that moved on hands its key to where it went, so its old row would open the wrong one.
 const allReads = async (): Promise<Read[]> => {
   const left = Moves.left();
-  const refs = [...allTranscripts().values()].filter((ref) => !left.has(ref.key));
+  const seats = Seating.all();
+  const refs = [...allTranscripts().values()].filter(({ key }) => seats.has(key) && !left.has(key));
   const out: Read[] = [];
   for (const [at, ref] of orderBy(refs, ["mtimeMs"], ["desc"]).entries()) {
     if (at % BREATHE_EVERY === 0) await breathe();

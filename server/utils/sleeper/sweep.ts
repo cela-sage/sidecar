@@ -30,10 +30,10 @@ const sweeping = Pace.shared();
 const nameOf = ({ key, agent }: LiveSession): string => agent?.name ?? Faces.nameOf(key);
 
 const sleepers = (): LiveSession[] =>
-  liveSessions({ scope: "seated" }).filter(
+  liveSessions().filter(
     ({ presence, lastActive, seat }) =>
       presence === "offline" &&
-      !!seat?.project &&
+      !!seat.project &&
       !seat.probe &&
       seat.role !== "PL" &&
       seat.role !== "OA" &&
@@ -102,7 +102,7 @@ const askAll = async (): Promise<void> => {
   const asleep = sleepers();
   await askKeep(asleep);
   for (const one of asleep) await measure(one);
-  for (const [project, theirs] of Map.groupBy(asleep, ({ seat }) => seat?.project ?? ""))
+  for (const [project, theirs] of Map.groupBy(asleep, ({ seat }) => seat.project ?? ""))
     await askFiles(project, theirs);
 };
 

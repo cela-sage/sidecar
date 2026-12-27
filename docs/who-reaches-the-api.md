@@ -9,7 +9,7 @@ and on a write. That includes `Origin: null`, because a sandboxed frame on any s
 A few writes answer the page alone, through `server/utils/artifact/own-page.ts`: a card's answer, the rules and `/config` writes,
 what the window tells the log through `POST /api/log`, the routes under `/api/tasks` that write as you, which are `POST /api/tasks` and `POST /api/tasks/:slug/channel`, `/react`, `/invite`,
 `/uninvite`, `/decide`, `/kill` and `/resume`, `PATCH` and `DELETE /api/tasks/:slug` and `PUT /api/tasks/:slug/description`,
-`POST` and `DELETE /api/tasks/:slug/lead`, `POST /api/spawn` and `POST /api/assistant`, which start a conversation whose first
+`POST /api/spawn` and `POST /api/assistant`, which start a conversation whose first
 prompt reads as yours, `POST /api/sessions/:key/review`, `POST /api/dock/session` and `/shell` and the terminal's websocket, and
 `POST /api/sessions/:key/command`, `/model`, `/stop`, `/reactions`, `/clear` and `/unclear`, while the mod's own `POST /api/sessions/:key/defaults` stays open, and
 `POST /api/sessions/:key/message` delivers anything else with no marker, so Claude Code stores
@@ -63,8 +63,7 @@ who asked and that you approved. A respawn is only a Domain Lead's, on an Indivi
 needs a reason and is refused while that member works on a turn, which the server checks before the prompt and again after
 your touch, as it checks the presence the other acts need. A Project Lead's tier is on any online conversation of its
 project: it sends the model and the effort the way the page's picker does, so the conversation keeps its context. A lead's tier runs with
-no prompt, because it reaches only the effort of an Individual Contributor of its own team or domain, only as low, medium or high, and ends with the task. Only a seated agent asks, so a call from a conversation with no
-role gets 403 and raises nothing, and your own terminal, a call with no session, respawns at once with no prompt and is
+no prompt, because it reaches only the effort of an Individual Contributor of its own team or domain, only as low, medium or high, and ends with the task. Only an agent asks, and your own terminal, a call with no session, respawns at once with no prompt and is
 refused the other acts. A Project Lead's `sidecar agent clean` takes one touch for all the sleeping agents it names, through
 `POST /api/cli/agent/clean`, on a prompt that names them and the size of what goes, and your own terminal cleans at once. The routes
 that speak or decide as you, an answer, a permission, a decision, a verdict, a reaction, a post as you and a removal, stay

@@ -2,7 +2,6 @@ import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import type { Layer } from "../../../lib/rule/layers.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
@@ -93,13 +92,9 @@ const drop = ({ n, reason }: Dropping): ProfileRead => {
   return read();
 };
 
-export interface ProfileLayerAsk {
-  seat?: Seat;
-}
-
-const layer = ({ seat }: ProfileLayerAsk): Layer | undefined => {
+const layer = (): Layer | undefined => {
   const { lines, at } = held();
-  if (!seat || !lines.length) return undefined;
+  if (!lines.length) return undefined;
   const user = SidecarConfig.userAtStart();
   return {
     level: "profile",

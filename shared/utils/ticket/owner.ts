@@ -17,7 +17,7 @@ const HOLDS: Partial<Record<Role, (seat: Seat, home: Home) => boolean>> = {
 };
 
 const seated = ({ home, role, sessions }: SeatAsked): LiveSession | undefined =>
-  Seated.latestFirst(sessions.filter(({ seat }) => seat?.role === role && HOLDS[role]?.(seat, home)))[0];
+  Seated.latestFirst(sessions.filter(({ seat }) => seat.role === role && HOLDS[role]?.(seat, home)))[0];
 
 const of = (home: Home, sessions: LiveSession[]): LiveSession | undefined =>
   seated({ home, role: "AL", sessions }) ?? seated({ home, role: "DL", sessions });

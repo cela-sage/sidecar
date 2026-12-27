@@ -31,13 +31,13 @@ const whoMay = (seats: Seat[]): string => {
 export interface SeatGate {
   caller: Caller;
   key: string;
+  was: Seat;
   seat: Seat;
 }
 
 // A seat carries its role's grants, so only whoever owns that place changes it, and never the conversation itself.
-const gate = ({ caller, key, seat }: SeatGate): void => {
-  const was = Seating.of(key);
-  const seats = was ? [was, seat] : [seat];
+const gate = ({ caller, key, was, seat }: SeatGate): void => {
+  const seats = [was, seat];
   const isSelf = Moves.latest(key) === caller.key;
   if (isSelf && seat.role !== caller.seat?.role)
     throw new Refusal(`a conversation never moves itself into another role, so ${whoMay(seats)} moves it`, 2);
@@ -47,16 +47,18 @@ const gate = ({ caller, key, seat }: SeatGate): void => {
   throw new Refusal(`only ${whoMay(seats)} moves ${key} there`, 2);
 };
 
-export interface SeatMoving extends Moving {
+export interface SeatMoving extends Omit<Moving, "was"> {
+  key: string;
   session: string;
 }
 
-const run = ({ session, ...moving }: SeatMoving): Seat => {
+const run = ({ key, session, ...moving }: SeatMoving): Seat => {
   const caller = TaskCaller.of(session);
-  if (caller.who === "UNSEATED") throw TaskCaller.seatless("moving a seat");
-  const seat = Places.placed(moving);
-  if (caller.who !== "YOU") gate({ caller, key: moving.key, seat });
-  Places.sit({ key: moving.key, seat });
+  const was = Seating.of(key);
+  if (!was) throw new Refusal(`${key} is no agent of Sidecar's. Start one there with \`sidecar relay --new\``, 2);
+  const seat = Places.placed({ was, ...moving });
+  if (caller.who !== "YOU") gate({ caller, key, was, seat });
+  Places.sit({ key, was, seat });
   return seat;
 };
 

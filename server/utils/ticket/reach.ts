@@ -30,7 +30,7 @@ const noteOf = ({ slug, title }: TaskFile, text: string): string =>
 
 const tell = async (file: TaskFile, text: string): Promise<string[]> => {
   const key = TicketKey.keyOf(file.slug);
-  const sessions = liveSessions({ scope: "seated" });
+  const sessions = liveSessions();
   const named = namedIn(text, sessions);
   const owner = TicketOwner.of(file.task, sessions);
   const hearers = named.length ? named : [owner].filter((one) => !!one);
@@ -49,7 +49,7 @@ const tell = async (file: TaskFile, text: string): Promise<string[]> => {
 
 const tellReactions = async (file: TaskFile): Promise<void> => {
   const key = TicketKey.keyOf(file.slug);
-  const owner = TicketOwner.of(file.task, liveSessions({ scope: "seated" }));
+  const owner = TicketOwner.of(file.task, liveSessions());
   if (!owner) return;
   const owed = Reactions.take(key);
   if (!owed.notes.length) return;

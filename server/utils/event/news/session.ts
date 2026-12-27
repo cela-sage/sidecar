@@ -34,6 +34,7 @@ const sweep = EventSweep.of({
     "message.landed",
     "projects.changed",
     "session.moved",
+    "session.spawned",
   ],
   run: tell,
   failure: "[sessions] could not look at the list of agents",

@@ -32,7 +32,5 @@ export const Desk = {
   askOf,
   asks,
   cancelHandoff: DeskHandoff.cancel,
-  cancelLead: DeskHandoff.cancelLead,
   handOff: DeskHandoff.schedule,
-  lead: DeskHandoff.lead,
 };

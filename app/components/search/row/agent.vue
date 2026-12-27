@@ -9,10 +9,10 @@ const sidecar = $sidecar();
 const task = $task();
 
 const session = computed(() => sidecar.sessionOf(result.key));
-const role = computed(() => Seated.tagOf(session.value?.seat?.role));
+const role = computed(() => Seated.tagOf(session.value?.seat.role));
 const isAsleep = computed(() => session.value?.presence === "offline");
 const where = computed(() => {
-  const project = session.value?.seat?.project;
+  const project = session.value?.seat.project;
   return project && !result.knows ? task.projects.find((one) => one.key === project)?.token : undefined;
 });
 </script>

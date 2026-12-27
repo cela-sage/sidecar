@@ -35,7 +35,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const knownAs = ({ from, key: by, who }: SaidBy): Speaker | undefined => {
     if (by) return cast.value.get(by);
     if (from) return [...cast.value.values()].find((one) => one.name === from || one.work === from);
-    if (who === "YOU" || who === "UNSEATED") return undefined;
+    if (who === "YOU") return undefined;
     return cast.value.get(
       TicketOwner.seated({ home: metaOf().task, role: who, sessions: sidecar.sessions })?.key ?? "",
     );
@@ -45,7 +45,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
     if (by.who === "YOU") return ChannelCast.you;
     const known = knownAs(by);
     if (known) return known;
-    const name = by.from ?? (by.who === "UNSEATED" ? "An agent" : ROLE_NAME[by.who]);
+    const name = by.from ?? ROLE_NAME[by.who];
     return { isMember: false, key: by.key ?? "", kind: "agent", name, presence: "removed", work: "" };
   };
 

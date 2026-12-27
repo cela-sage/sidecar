@@ -43,25 +43,20 @@ const heldKey = (key: string): string => {
   return held ? keyOf(held) : key;
 };
 
-// A model types every CLI call, so only no session is the user, a conversation with no role is UNSEATED and one nothing knows is refused.
+const strangerOf = (key: string): Refusal =>
+  new Refusal(
+    `the conversation ${key} is no agent of Sidecar's, so \`sidecar\` does nothing here. ${SidecarConfig.userAtStart()} can run it in a terminal of their own`,
+    2,
+  );
+
+// A model types every CLI call, so only no session is the user, and a conversation that is no agent's is refused.
 const of = (session: string): Caller => {
   if (!session) return { who: "YOU" };
   const key = heldKey(Moves.latest(keyOf(session)));
   const found = sessionOf(key, "live");
-  if (!found)
-    throw new Refusal(
-      `Sidecar knows no conversation ${key}, so it did nothing rather than act as ${SidecarConfig.user()}`,
-      2,
-    );
-  const { seat } = found;
-  return { who: seat?.role ?? "UNSEATED", ...filled({ from: found.name }), key, ...filled({ seat }) };
+  if (!found) throw strangerOf(key);
+  return { who: found.seat.role, ...filled({ from: found.name }), key, seat: found.seat };
 };
-
-const seatless = (act: string): Refusal =>
-  new Refusal(
-    `this conversation has no seat, so it never acts as ${SidecarConfig.user()}, and ${act} is theirs to do from their own shell or Sidecar's page`,
-    2,
-  );
 
 const demandChief = (session: string, what: string): void => {
   const { who } = of(session);
@@ -111,7 +106,7 @@ const outsideOf = ({ who, seated, asked }: Outside): string =>
 
 const projectOf = ({ caller, asked }: CallerProjectOptions): string | undefined => {
   const named = asked ? projectNamed(asked) : undefined;
-  if (caller.who === "YOU" || caller.who === "EA" || caller.who === "UNSEATED") return named;
+  if (caller.who === "YOU" || caller.who === "EA") return named;
   const seated = seatedOf(caller);
   if (asked && named && seated && named !== seated) throw new Refusal(outsideOf({ who: caller.who, seated, asked }), 2);
   return seated;
@@ -122,10 +117,11 @@ export const TaskCaller = {
   author,
   channelOf,
   demandChief,
+  heldKey,
   keyByTitle,
   of,
   projectOf,
   seatedOf,
-  seatless,
+  strangerOf,
   titleByKey,
 };

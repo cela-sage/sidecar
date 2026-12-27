@@ -5,6 +5,7 @@ import { readTextSafe } from "../file.ts";
 import { Sidecar } from "./paths.ts";
 
 const HEADER = "x-sidecar-cli";
+const SESSION = "x-sidecar-session";
 const SHAPE = /^[0-9a-f]{64}$/;
 
 // Made once and kept, and read from disk on every call, so a restart or a second process never holds a stale copy.
@@ -23,4 +24,4 @@ const matches = (given?: string): boolean => {
   return held.length === sent.length && timingSafeEqual(held, sent);
 };
 
-export const CliSecret = { HEADER, matches, read };
+export const CliSecret = { HEADER, SESSION, matches, read };

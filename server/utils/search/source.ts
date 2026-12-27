@@ -56,7 +56,7 @@ const channel = (slug: string): ChannelDocs => {
 };
 
 const agents = (): SearchDoc[] =>
-  liveSessions({ scope: "all" }).map((session): SearchDoc => {
+  liveSessions().map((session): SearchDoc => {
     const title = session.name ?? session.key;
     const { seat } = session;
     const name = Seated.nameOf(session);
@@ -66,7 +66,7 @@ const agents = (): SearchDoc[] =>
       by: session.key,
       who: name,
       title,
-      names: [name, seat?.role, Projects.find(seat?.project)?.token, seat?.team].filter(Boolean).join(" "),
+      names: [name, seat.role, Projects.find(seat.project)?.token, seat.team].filter(Boolean).join(" "),
       body: "",
     };
   });

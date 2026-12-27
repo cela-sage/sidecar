@@ -1,8 +1,6 @@
 import { partition } from "es-toolkit";
 import type { ChannelSummary } from "~~/shared/types/events";
-import type { LiveSession } from "~~/shared/types/conversation/status";
-import type { Project, TaskState } from "~~/shared/types/workstream/state";
-import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
+import type { TaskState } from "~~/shared/types/workstream/state";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Order } from "../order.ts";
 import { Tasks, type TaskMeta } from "../workstream/look.ts";
@@ -21,7 +19,7 @@ const TASK_MARK: Record<TaskState, Mark> = {
   archived: "archived",
 };
 
-const { byLead, byName, conversationOf, isTeamSeat, looseOf, onlineOf, placedOf, worst } = Rows;
+const { byLead, byName, conversationOf, isTeamSeat, onlineOf, placedOf, worst } = Rows;
 
 interface Seating {
   seats: Placed[];
@@ -90,9 +88,6 @@ const domainOf = ({ meta, teams, seating }: DomainOptions): OrgDomain => {
   return { meta, word, leads, teams: arranged, mark: worst([...leads, ...arranged].map((one) => one.mark)) };
 };
 
-const projectOf = (session: LiveSession, projects: Project[]): string | undefined =>
-  session.seat?.project ?? ProjectFolders.holding(projects, session.cwd)?.key;
-
 const treeOf = ({
   sessions,
   catalogue,
@@ -115,10 +110,9 @@ const treeOf = ({
   };
   const inView = sessions.some((session) => typeof session.inView === "boolean");
   const listed = sessions.filter(
-    (session) => !session.seat?.probe && (inView ? session.inView : !session.archived || session.presence === "online"),
+    (session) => !session.seat.probe && (inView ? session.inView : !session.archived || session.presence === "online"),
   );
   const seated = placedOf(listed);
-  const yours = listed.filter((session) => !session.seat?.role);
   const records = Tasks.withDomains(catalogue).sort(Tasks.order);
 
   const groups = projects.map((project): OrgProject => {
@@ -136,16 +130,7 @@ const treeOf = ({
       saved: order.domains[project.key],
       idOf: (one) => one.slug,
     }).map((meta) => domainOf({ meta, teams, seating }));
-    const conversations = yours
-      .filter((session) => projectOf(session, projects) === project.key)
-      .sort(Tasks.agentOrder)
-      .map((session) => looseOf({ session, heard, project: project.key }));
-    return {
-      project,
-      mark: worst([...domains.flatMap((one) => one.mark ?? []), ...conversations.map((one) => one.mark)]),
-      domains,
-      conversations,
-    };
+    return { project, mark: worst(domains.flatMap((one) => one.mark ?? [])), domains };
   });
 
   const assistants = seated

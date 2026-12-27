@@ -1,7 +1,6 @@
 import type { Refused } from "~~/shared/types/channel";
 import type { TaskState } from "~~/shared/types/workstream/state";
 import { Seated } from "~~/shared/utils/seated";
-import type { OrgConversation } from "~/utils/org/seat";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 export interface DeskShelveOptions {
@@ -27,12 +26,9 @@ export const $desk = defineStore(() => {
   const { run: nameAgent } = useAction(api.conversation.rename);
   const { run: retitle } = useAction(api.conversation.retitle);
   const { run: readHistory } = useAction(api.workstream.history);
-  const { run: join } = useAction(api.workstream.join);
-  const { run: leave } = useAction(api.workstream.leave);
   const { run: retitleTask } = useAction(api.workstream.rename);
   const { run: killWorkstream } = useAction(api.workstream.kill);
   const { run: unkillWorkstream } = useAction(api.workstream.resume);
-  const carrying = ref<string>();
   const renaming = ref<string>();
   let last: { undo: () => Promise<unknown>; until: number } | undefined;
 
@@ -49,19 +45,13 @@ export const $desk = defineStore(() => {
     toasts.notify({ text, action: "Undo", tip: "Undo · ⌘Z", open: () => void undo() });
   };
 
-  const named = (key: string, title: string): void => {
-    sidecar.sessions = sidecar.sessions.map((one) => (one.key === key ? { ...one, name: title } : one));
-  };
-
-  const rename = async (key: string, title: string): Promise<boolean> => {
-    const done = await retitle(key, title).catch(() => undefined);
-    if (done) named(key, title);
-    return !!done;
-  };
-
   const renameConversation = async ({ key, title, name }: DeskRenameOptions): Promise<void> => {
-    if (!(await rename(key, title)))
+    try {
+      await retitle(key, title);
+      sidecar.sessions = sidecar.sessions.map((one) => (one.key === key ? { ...one, name: title } : one));
+    } catch {
       toasts.show(withNextStep(`Could not rename ${name}`, "Rename it again from its menu."), "destructive");
+    }
   };
 
   const renameAgent = async ({ key, title, name }: DeskRenameOptions): Promise<void> => {
@@ -83,28 +73,6 @@ export const $desk = defineStore(() => {
       const said = failSentence(`Could not let ${name} go`, failReason(error) ?? "Sidecar refused it.");
       toasts.show(withNextStep(said, "Let them go again from their menu."), "destructive");
     }
-  };
-
-  const lead = async (row: OrgConversation, meta: TaskMeta): Promise<string | undefined> => {
-    const was = sidecar.sessionOf(row.key)?.name;
-    const joined = await join(meta.slug, row.key).catch(() => undefined);
-    if (!joined) return `Could not put ${row.name} on ${titleOf(meta)}.`;
-    named(row.key, joined.title);
-    offer(`${row.name} joined ${titleOf(meta)} as an Individual Contributor, and reads it next.`, async () => {
-      await leave(meta.slug, row.key).catch(() => undefined);
-      if (was && !(await rename(row.key, was)))
-        toasts.show(withNextStep(`Could not rename ${row.name} back`, "Rename it from its menu."), "destructive");
-    });
-  };
-
-  const carry = (event: DragEvent, row: OrgConversation): void => {
-    event.dataTransfer?.setData("text/plain", row.title);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-    requestAnimationFrame(() => (carrying.value = row.key));
-  };
-
-  const letGo = (): void => {
-    carrying.value = undefined;
   };
 
   const shelve = async ({ meta, state, what }: DeskShelveOptions): Promise<string | undefined> => {
@@ -191,10 +159,6 @@ export const $desk = defineStore(() => {
 
   return {
     asks,
-    carry,
-    carrying,
-    lead,
-    letGo,
     load,
     removeConversation,
     renameAgent,

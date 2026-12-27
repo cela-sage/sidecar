@@ -61,7 +61,7 @@ const latestFirst = (sessions: readonly LiveSession[]): LiveSession[] =>
 type Named = Pick<LiveSession, "agent" | "cwd" | "key" | "name" | "seat">;
 
 const nameOf = ({ agent, cwd, key, name, seat }: Named): string =>
-  (seat?.role && CALLED[seat.role]) ?? agent?.name ?? (name || cwd.split("/").findLast(Boolean) || key);
+  CALLED[seat.role] ?? agent?.name ?? (name || cwd.split("/").findLast(Boolean) || key);
 
 export const Seated = {
   CALLED,

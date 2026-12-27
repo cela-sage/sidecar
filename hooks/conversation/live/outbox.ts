@@ -1,6 +1,7 @@
 import type { EngineInterface } from "claude-code";
 
 import type { LiveEntry, LiveHeard, LivePost } from "../../../shared/types/conversation/turn/live";
+import { isStranger } from "../../agent";
 import { Draft } from "./draft";
 
 export interface Waiting {
@@ -70,9 +71,7 @@ async function send(
   return isHeard(said) ? said : undefined;
 }
 
-export async function flush($: EngineInterface, api: string): Promise<void> {
-  if (isSending || isDown) return;
-  isSending = true;
+async function sendAll($: EngineInterface, api: string): Promise<void> {
   for (let next = take(); next; next = take()) {
     const { post, rows } = next;
     const heard = await send($, { api, post });
@@ -91,6 +90,13 @@ export async function flush($: EngineInterface, api: string): Promise<void> {
     });
     break;
   }
+}
+
+export async function flush($: EngineInterface, api: string): Promise<void> {
+  if (isSending || isDown) return;
+  isSending = true;
+  if (await isStranger($, api)) waiting = [];
+  else await sendAll($, api);
   isSending = false;
 }
 

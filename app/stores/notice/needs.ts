@@ -1,6 +1,5 @@
 import z from "zod";
 import { AskState, type AskReply } from "~~/shared/types/asks";
-import { ProjectFolders } from "~~/shared/utils/project/folders";
 import { isApproving } from "~~/shared/types/permission";
 import type {
   BlockedCard,
@@ -50,7 +49,7 @@ export const $needs = defineStore(() => {
 
   const projectOf = ({ slug, session }: Home): string | undefined => {
     if (slug) return Tasks.withDomains(sidecar.catalogue).find((one) => one.slug === slug)?.task.project;
-    return session && (session.seat?.project ?? ProjectFolders.holding(task.projects, session.cwd)?.key);
+    return session?.seat.project;
   };
 
   const cards = computed(() =>

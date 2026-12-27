@@ -42,13 +42,13 @@ const USAGE = `usage: sidecar <command>
               --resume wakes them when the plan's limit starts again; Chief of Staff's, and a Project Lead's in its own
               project, when you want it
   relay [<key|name> "<text>" | --project <key> "<text>" | --domain <project-domain> "<text>" | --new "<text>" --team s|--domain <project-domain>|--ticket s [--agent a] [--cwd d]]
-              list the live conversations, message one, land an ask on a project's lead or a domain's Domain Lead,
+              list the live agents, message one, land an ask on a project's lead or a domain's Domain Lead,
               or start one in the background seated in a team, on a domain or on a ticket, and never outside both
   helper [start "<title>" "<brief>" | done ["<result>"] | home <post>]
               a Project Lead's little ones: list them, or give one long job to a new one, which works on it in a
               thread of its Project Lead's room; a little one says done, and goes home once you have seen the result
   seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]
-              print where a conversation sits, or move it, with the same refusals as relay --new
+              print where an agent sits, or move it, with the same refusals as relay --new
   probe -- <command> [args...]
               run a check in a throwaway folder outside every project, then remove every conversation
               it started there and the folder, whatever the exit

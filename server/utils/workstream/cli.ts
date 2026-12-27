@@ -79,7 +79,6 @@ interface DomainChange {
 const ownerOnly = ({ session, project }: DomainChange): Caller => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU") return caller;
-  if (caller.who === "UNSEATED") throw TaskCaller.seatless("opening or renaming a domain");
   if (caller.who !== "PL")
     throw new Refusal(
       `a domain is ${SidecarConfig.user()}'s, changed only by the Project Lead they ask, so a Domain Lead never opens or renames one`,

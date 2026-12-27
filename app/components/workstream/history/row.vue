@@ -16,7 +16,7 @@ const speaker = computed((): Speaker => {
   const key = row.who === "YOU" ? "YOU" : row.from;
   const known = key ? cast.value.get(key) : undefined;
   if (known) return known;
-  const name = row.who === "YOU" || row.who === "UNSEATED" ? "A conversation" : ROLE_NAME[row.who];
+  const name = row.who === "YOU" ? "A conversation" : ROLE_NAME[row.who];
   return { key: key ?? "", kind: "agent", name, work: "", isMember: false, presence: "removed" };
 });
 const hasKey = computed(() => speaker.value.kind !== "you" && !!speaker.value.key);

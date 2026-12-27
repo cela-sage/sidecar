@@ -6,8 +6,7 @@ import { ask, tell } from "./tell";
 const WAIT_MS = 3000;
 
 async function noteOf($: EngineInterface, api: string): Promise<SeatTexts | undefined> {
-  const body = { cwd: await $.session.cwd() };
-  const said = await ask($, { api, path: "seat-file", body, timeoutMs: WAIT_MS });
+  const said = await ask($, { api, path: "seat-file", body: {}, timeoutMs: WAIT_MS });
   return seatTextsOf(JSON.parse(said ?? "null"));
 }
 

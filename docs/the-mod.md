@@ -8,9 +8,24 @@ settings, so whatever needs one of those is a plain hook: the rules at the start
 a compaction keeps, a model switch and the end of a turn. With Sidecar down a plain hook says nothing, and Claude Code goes on
 as if it were not there.
 
+## The sessions it works in
+
+The plugin is loaded in every Claude Code session on your Mac, and works in Sidecar's agents alone. An agent is a conversation
+that holds a seat, which the server gives as it starts one. A session you start yourself holds none, so it gets no rule, no
+tool, no card and no notification, the app never lists it, and nothing of it is kept. `sidecar` is refused in it, while a terminal
+of your own, with no Claude Code around it, takes every command that is yours.
+
+The mod asks once, `GET /api/sessions/<key>/seat`, before it says or adds anything (`hooks/agent.ts`). A yes lasts as long as the
+process, because an agent keeps its seat through a `/clear` or a move, and a no lasts as long as the session's id. The server
+settles the same question for a plain hook and a `sidecar` command in `server/utils/team/own.ts`, which waits out a launch or a
+move in flight before it says no. With Sidecar down nobody knows, so the mod asks again every 15 seconds, and an agent begins
+once Sidecar answers.
+
+## What it does there
+
 Typing in a session's prompt points Sidecar there, at most once every two seconds, and never
 holds up a keystroke, and the page ignores that point, as the follow section below says. Each turn also leaves an empty `~/.claude/sidecar/conversations/<session key>`, which
-is how Sidecar still lists a conversation after it has ended. A turn that ends on the main loop with an
+is how Sidecar still lists an agent after it has ended. A turn that ends on the main loop with an
 answer, and a prompt you type, go to `sidecar task --heard turn` and `--heard message` on stdin, which keeps them
 only for an Individual Contributor's conversation, in its workstream's history. A subagent's or a teammate's turn
 start and end go to `POST /api/sessions/<key>/agents` as `{ id, state }`, `working`, then `idle`, or `offline` when the
@@ -51,7 +66,7 @@ a filter, so `hooks/conversation/live/register.ts` keeps `session.append` and `t
 `session.start`, `turn.step`, `turn.complete` and `session.compact` call into it. With Sidecar down the rows wait in the
 mod and go out in order once it answers, up to 1,000 of them, past which the chat reads the transcript again.
 
-The mod gives every conversation that is open to you a tool named `message`, `hooks/message.ts`, and an agent texts you with
+The mod gives every agent whose chat is open to you a tool named `message`, `hooks/message.ts`, and an agent texts you with
 it: words, a question with the answers you press, or pick from a menu where there are three or more, what stands under them, and emojis for your newest message. Its
 description says that you read these messages and nothing else, and what each part takes. A call runs without asking,
 checks its question, attachments and emojis at `POST /api/sessions/<key>/said`, and comes back with what to put right when

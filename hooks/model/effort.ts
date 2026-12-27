@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
+import { isStranger } from "../agent";
 import { tellBroken } from "../broken";
 import { Control, type EffortLevel } from "../conversation/control";
 import { writtenStep } from "../conversation/live/register";
@@ -92,6 +93,7 @@ export const registerEffort = (on: On, api: string): void => {
   });
 
   on("command.run", { command: "effort" }, async ($, e, next) => {
+    if (await isStranger($, api)) return next(e);
     const said = await answerEffort($, e.args);
     if (said) return { text: said };
     if (!e.args) await letGoOfLevels($);

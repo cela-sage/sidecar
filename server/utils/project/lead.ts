@@ -42,7 +42,7 @@ const seatIn = (project?: string): Seat => (project ? { role: "PL", project } : 
 
 const lasting = (project?: string, sessions = liveSessions()): LiveSession | undefined => {
   const { role } = seatIn(project);
-  return Seated.latestFirst(sessions.filter(({ seat }) => seat?.role === role && seat?.project === project))[0];
+  return Seated.latestFirst(sessions.filter(({ seat }) => seat.role === role && seat.project === project))[0];
 };
 
 const wakeAndTell = async (session: LiveSession, { text, slug }: StartInput): Promise<Started> => {

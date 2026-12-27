@@ -25,9 +25,8 @@ const start = (project = EVERY_PROJECT): string => {
 };
 
 const awakeIn = (held: string): LiveSession[] =>
-  liveSessions({ scope: "seated" }).filter(
-    ({ presence, seat }) =>
-      presence === "online" && seat?.role && !APART.includes(seat.role) && isWithin(held, seat.project),
+  liveSessions().filter(
+    ({ presence, seat }) => presence === "online" && !APART.includes(seat.role) && isWithin(held, seat.project),
   );
 
 const isWoken = (held: string, awake: string[]): boolean =>

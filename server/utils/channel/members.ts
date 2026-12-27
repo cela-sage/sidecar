@@ -77,7 +77,6 @@ const derive = (input: DeriveInput): Candidate[] =>
   input.sessions.flatMap((session) => {
     if (session.archived && session.presence !== "online") return [];
     const { seat } = session;
-    if (!seat?.role) return [];
     const isIn =
       input.isDomain && input.room
         ? joinsDomain({ seat, project: input.project, room: input.room })
@@ -95,20 +94,19 @@ const strays = ({ folded, sessions, project, room }: StrayInput): string[] => {
   const byKey = new Map(sessions.map((one) => [one.key, one]));
   return [...folded.joined.keys()].filter((key) => {
     const seat = byKey.get(key)?.seat;
-    return !folded.guests.has(key) && !!seat?.role && !isHome({ seat, project, room });
+    return !folded.guests.has(key) && !!seat && !isHome({ seat, project, room });
   });
 };
 
 const of = (folded: Folded, sessions: LiveSession[]): ChannelMember[] => {
   const byKey = new Map(sessions.map((one) => [one.key, one]));
-  const members = [...folded.joined.values()].flatMap(({ key, title, role, at }): ChannelMember[] => {
+  const members = [...folded.joined.values()].flatMap(({ key, title, at }): ChannelMember[] => {
     const session = byKey.get(key);
     if (!session) return [];
-    const now = session.seat?.role;
     return [
       {
         key,
-        role: now ?? role,
+        role: session.seat.role,
         title: session.name ?? title,
         presence: session.presence,
         ...filled({ status: session.status, agent: session.agent }),

@@ -78,7 +78,7 @@ const aimed = ({ file, folded, sessions, members, root }: Place, { author, text 
     members,
     left: Members.removedOf(folded, sessions).map(({ key, agent }) => ({ key, name: agent?.name })),
     everyone: sessions.flatMap(({ key, seat, agent }) =>
-      agent ? [{ key, name: agent.name, ...filled({ project: Projects.find(seat?.project)?.token }) }] : [],
+      agent ? [{ key, name: agent.name, ...filled({ project: Projects.find(seat.project)?.token }) }] : [],
     ),
     removed: removedOf(sessions),
     thread: root ? inThread(folded, root.id) : [],

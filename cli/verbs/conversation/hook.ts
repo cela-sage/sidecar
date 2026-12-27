@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import z from "zod";
 import { Env } from "../../../lib/env.ts";
 import { Json } from "../../../lib/json.ts";
-import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { HookReply } from "../../../shared/types/claude.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Args } from "../../args.ts";
@@ -36,7 +33,6 @@ const WAITS: Record<HookEvent, Pick<HookAsk<HookReply>, "waitMs" | "answerMs">> 
   start: { waitMs: 8000, answerMs: 25_000 },
   stop: { waitMs: 0, answerMs: 5000 },
 };
-const REPLAYS = new Set<unknown>(["resume", "fork"]);
 const PARENT_MS = 5000;
 
 const isEvent = (word = ""): word is HookEvent => Object.hasOwn(WAITS, word);
@@ -55,11 +51,6 @@ const hear = async ({ event, ...asked }: HookRun): Promise<HookReply | undefined
   }
 };
 
-const unanswered = ({ event, input, page }: HookRun): HookReply =>
-  event === "start" && page === 1 && !REPLAYS.has(input.source)
-    ? { output: readFileSync(join(Sidecar.root(), "rules", "sidecar.md"), "utf8") }
-    : {};
-
 const print = (output: string | object): Promise<void> =>
   new Promise((done) => {
     process.stdout.write(typeof output === "string" ? output : JSON.stringify(output), () => done());
@@ -73,8 +64,8 @@ const run = async (argv: string[]): Promise<number> => {
   const input = Json.recordOf(Args.textOf("-")) ?? {};
   const asked = { event, input, ...(page ? { page: Number(page), pages: Number(pages) } : {}) };
   endWithParent();
-  const { output } = (await hear(asked).catch(() => undefined)) ?? unanswered(asked);
-  if (output) await print(output);
+  const reply = await hear(asked).catch(() => undefined);
+  if (reply?.output) await print(reply.output);
   return 0;
 };
 

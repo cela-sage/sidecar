@@ -33,7 +33,6 @@ type Body = z.infer<typeof Body>;
 const demand = (session: string, key: string): void => {
   const caller = TaskCaller.of(session);
   if (caller.who === "YOU" || caller.who === "EA") return;
-  if (caller.who === "UNSEATED") throw TaskCaller.seatless("changing a project");
   if (caller.who !== "PL")
     throw new Refusal(
       `a project is ${SidecarConfig.user()}'s, changed only by Chief of Staff or its Project Lead when they ask`,

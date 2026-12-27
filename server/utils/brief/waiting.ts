@@ -86,7 +86,7 @@ const ofWorkstream = (file: TaskFile): BriefWaiting[] => {
 const promptsOf = (sessions: LiveSession[]): Map<string, BriefWaiting[]> => {
   const prompts = new Map<string, BriefWaiting[]>();
   const add = (session: LiveSession, text: string): void => {
-    const project = session.seat?.project ?? "";
+    const project = session.seat.project ?? "";
     const name = Seated.nameOf(session);
     prompts.set(project, [
       ...(prompts.get(project) ?? []),

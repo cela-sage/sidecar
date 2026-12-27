@@ -154,7 +154,7 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 | -------------------------------------------------- | -------------------------------------------------------------------- |
 | [Install](docs/install.md)                         | The download, what the first launch sets up, running from a checkout |
 | [Who is who](rules/roles.md)                       | What each role does, for people and agents alike                     |
-| [What Claude is told](docs/what-claude-is-told.md) | The rules Sidecar adds to every conversation                         |
+| [What Claude is told](docs/what-claude-is-told.md) | The rules Sidecar adds to every agent's conversation                 |
 | [The CLI](docs/cli.md)                             | Every `sidecar` command                                              |
 | [Artifacts](docs/artifacts.md)                     | Pages and documents, and the comments on them                        |
 | [Notebooks](docs/notebooks.md)                     | Notebooks the agents write and Sidecar runs                          |
@@ -162,7 +162,7 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 | [The desktop app](docs/desktop-app.md)             | The window, the shell and web pages inside it                        |
 | [Events](docs/events.md)                           | How Claude talks to Sidecar through events                           |
 | [Asking Claude](docs/asking-claude.md)             | Asking Chief of Staff from any screen, and Claude on a selection     |
-| [The mod](docs/the-mod.md)                         | The Claude Code hooks that keep Sidecar on your conversation         |
+| [The mod](docs/the-mod.md)                         | The Claude Code hooks that keep Sidecar on its agents                |
 | [A throwaway server](docs/throwaway-server.md)     | Trying a change without touching the running Sidecar                 |
 | [The log](docs/log.md)                             | What Sidecar records on your Mac, and sending it with an issue       |
 | [Who reaches the API](docs/who-reaches-the-api.md) | Which callers Sidecar's server answers                               |

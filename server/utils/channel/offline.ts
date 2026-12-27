@@ -236,7 +236,7 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   const mayConfirm =
     author.who === "YOU" ||
     author.who === "PL" ||
-    (author.who === "DL" && !!project && project === target.seat?.project) ||
+    (author.who === "DL" && !!project && project === target.seat.project) ||
     (author.who === "AL" && Seated.worksOn(lead?.seat, file));
   if (!mayConfirm)
     throw new Refusal(

@@ -10,6 +10,7 @@ import { cwdOf } from "../file/tree.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { liveEntries } from "../conversation/list/registry.ts";
+import { Seating } from "../team/seating.ts";
 
 export interface BlockedHeard {
   key: string;
@@ -65,10 +66,11 @@ const idOf = (key: string, command: string): string =>
 
 const list = (): BlockedRow[] => {
   const entries = liveEntries();
-  const rows = stored().map((row) => {
-    const key = Moves.latest(row.key);
-    return { ...row, key, ...(cwdOf(key, entries) ? {} : { isGone: true }) };
-  });
+  const seats = Seating.all();
+  const rows = stored()
+    .map((row) => ({ ...row, key: Moves.latest(row.key) }))
+    .filter(({ key }) => seats.has(key))
+    .map((row) => (cwdOf(row.key, entries) ? row : { ...row, isGone: true }));
   return orderBy(rows, ["at"], ["desc"]);
 };
 

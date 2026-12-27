@@ -21,8 +21,8 @@ const MOVES = {
   wake: { act: "wake up", done: "awake" },
 } as const;
 
-const spawnedText = ({ role, note, landed }: Spawned): string => {
-  const said = landed ? "It landed on the Domain Lead" : `Started ${role ? SEATS[role] : "a conversation"}`;
+const spawnedText = ({ role, note }: Spawned): string => {
+  const said = role ? `Started ${SEATS[role]}` : "It landed on the Domain Lead";
   return note ? `${said}. ${note}` : said;
 };
 

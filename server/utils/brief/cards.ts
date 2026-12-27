@@ -30,10 +30,10 @@ const leadOf = ({ key, lead }: Project, sessions: LiveSession[]): BriefLead | un
 const accountableOf = ({ key }: Project, sessions: LiveSession[]): BriefPerson[] =>
   sortBy(
     sessions
-      .filter((one) => isKept(one) && one.seat?.project === key)
+      .filter((one) => isKept(one) && one.seat.project === key)
       .flatMap((session) => {
-        const role = session.seat?.role;
-        return role && ACCOUNTABLE.has(role) ? [personOf(session, role)] : [];
+        const { role } = session.seat;
+        return ACCOUNTABLE.has(role) ? [personOf(session, role)] : [];
       }),
     [({ presence }) => presence === "offline", ({ seat }) => seat === "AL"],
   );

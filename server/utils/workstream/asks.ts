@@ -225,7 +225,6 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = fals
 };
 
 const decide = ({ given, caller, answer: words, thread: n, recordedBy }: DecideInput): Decided => {
-  if (caller.who === "UNSEATED") throw TaskCaller.seatless("deciding");
   if (caller.who !== "YOU" && !recordedBy)
     throw new Refusal(
       `only ${SidecarConfig.user()} decides, so this stays open. If they told you their answer, record their words with decide --told "<their words>". A lead settles what is within its reach with judge --settle`,

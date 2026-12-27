@@ -1,5 +1,6 @@
 import type { EngineInterface, Register, ToolCheckResult } from "claude-code";
 
+import { isAgent } from "../agent.ts";
 import { tellBroken } from "../broken.ts";
 
 type On = Parameters<Register>[0];
@@ -175,21 +176,13 @@ async function rootsOf($: EngineInterface): Promise<string[]> {
   return stat?.realPath ? [root, stat.realPath] : [root];
 }
 
-async function isSeated($: EngineInterface, api: string): Promise<boolean> {
-  const id = await $.session.id();
-  const reply = await $.http.fetch(`${api}/api/sessions/${id.slice(0, 8)}/seat`);
-  const said: unknown = reply.ok ? JSON.parse(reply.text) : undefined;
-  return !!said && typeof said === "object" && "seat" in said && !!said.seat;
-}
-
 export const registerAllow = (on: On, api: string): void => {
   on("tool.check", { tool: "Bash" }, async ($, e, next): Promise<ToolCheckResult> => {
     const verdict = await next(e);
     if (e.agentId) return verdict;
     const command = commandOf(e.input);
     if (verdict.decision !== "ask" || !command || !isSidecar({ command, roots: await rootsOf($) })) return verdict;
-    const isAllowed = await isSeated($, api).catch(() => false);
-    return isAllowed ? { decision: "allow", reason: REASON } : verdict;
+    return (await isAgent($, api)) ? { decision: "allow", reason: REASON } : verdict;
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.check", next }));
 };
 

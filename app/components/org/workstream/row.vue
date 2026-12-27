@@ -5,17 +5,9 @@ import type { OrgConversation, OrgTask } from "~/utils/org/seat";
 
 const NAMED_ASLEEP = 2;
 
-const {
-  depth,
-  failure,
-  isHot = false,
-  one,
-} = defineProps<{ depth: number; failure?: string; isHot?: boolean; one: OrgTask }>();
+const { depth, one } = defineProps<{ depth: number; one: OrgTask }>();
 const emit = defineEmits<{
   open: [row: OrgConversation];
-  over: [event: DragEvent];
-  drop: [event: DragEvent];
-  leave: [];
   menu: [event: MouseEvent];
 }>();
 
@@ -27,12 +19,11 @@ const desk = $desk();
 const raised = $raised();
 const folds = useOrgFolds();
 const { menu } = $conversation();
-const own = ref<string>();
-const line = computed(() => own.value ?? failure);
+const failure = ref<string>();
 
 const pressed = async (run: () => Promise<string | undefined>): Promise<void> => {
-  own.value = undefined;
-  own.value = await run();
+  failure.value = undefined;
+  failure.value = await run();
 };
 
 const isArchived = computed(() => Workstreams.isArchived(one.status));
@@ -86,9 +77,7 @@ const said = computed((): LatestMessage | undefined => {
   <OrgDescribe v-else-if="task.describing === one.meta.slug" :depth="depth" :meta="one.meta" />
   <OrgRow
     v-else
-    class="landing"
     data-grip="true"
-    :data-hot="isHot"
     :depth="depth"
     :fold-tip="foldTip"
     is-channel
@@ -98,20 +87,16 @@ const said = computed((): LatestMessage | undefined => {
     :mark="one.own ?? 'idle'"
     :name="one.meta.title || deslug(one.meta.slug)"
     @contextmenu.prevent="emit('menu', $event)"
-    @dragleave="emit('leave')"
-    @dragover="emit('over', $event)"
-    @drop="emit('drop', $event)"
     @fold="folds.toggle(asleepKey, isAsleepOpen)"
     @open="nav.go({ kind: 'channel', slug: one.meta.slug })"
     @pointerenter="channel.warm(one.meta.slug)"
   >
     <template #lead><Icon name="hash" /></template>
-    <span v-if="isHot" class="drop">joins here</span>
     <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay asleep">
       <Button class="restore" size="sm" @click.stop="pressed(() => desk.restore(one.meta))">Restore</Button>
     </Tooltip>
   </OrgRow>
-  <OrgFailure v-if="line" :depth="depth" :text="line" />
+  <OrgFailure v-if="failure" :depth="depth" :text="failure" />
   <OrgRow
     v-for="row in rows"
     :key="row.key"
@@ -140,14 +125,6 @@ const said = computed((): LatestMessage | undefined => {
 </template>
 
 <style scoped>
-.landing[data-hot="true"] {
-  @apply bg-surface-raised outline-2 outline-offset-1 outline-focus-ring outline-dashed;
-}
-
-.drop {
-  @apply flex-none ink-text-small text-ink;
-}
-
 .restore {
   @apply mr-0.5 flex-none;
 }

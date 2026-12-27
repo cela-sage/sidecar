@@ -7,7 +7,7 @@ import type { Mark, OrgConversation, OrgProject, OrgTask } from "./types.ts";
 
 export interface Placed {
   session: LiveSession;
-  seat: Seat & { role: Role };
+  seat: Seat;
 }
 
 export interface Heard {
@@ -53,11 +53,7 @@ const worst = (marks: Mark[]): Mark | undefined => {
   return was;
 };
 
-const placedOf = (sessions: LiveSession[]): Placed[] =>
-  sessions.flatMap((session) => {
-    const { seat } = session;
-    return seat?.role ? [{ session, seat: { ...seat, role: seat.role } }] : [];
-  });
+const placedOf = (sessions: LiveSession[]): Placed[] => sessions.map((session) => ({ session, seat: session.seat }));
 
 const isWorking = ({ state }: SessionAgent): boolean => state === "working";
 
@@ -107,31 +103,6 @@ const markOf = ({ session, heard, marks }: ConversationMarkOptions): Mark => {
 
 const titleOf = ({ name, cwd, key }: LiveSession): string => name || cwd.split("/").filter(Boolean).at(-1) || key;
 
-export interface Loose {
-  session: LiveSession;
-  heard: Heard;
-  project: string;
-}
-
-const looseOf = ({ session, heard, project }: Loose): OrgConversation => {
-  const title = titleOf(session);
-  const marks: Record<AgentState, Mark> = {
-    working: liveOf(session, heard),
-    "needs input": "waits",
-    idle: finishedOf(session, heard),
-  };
-  const doing = doingOf(session, heard);
-  return {
-    key: session.key,
-    title,
-    name: title,
-    mark: markOf({ session, heard, marks }),
-    presence: session.presence,
-    project,
-    ...filled({ agent: session.agent, doing, latest: session.latest }),
-  };
-};
-
 const conversationOf = ({ session, seat }: Placed, { slug, waiting = false, ...heard }: Placing): OrgConversation => {
   const isLead = isTeamSeat(seat.role);
   const marks: Record<AgentState, Mark> = {
@@ -172,7 +143,6 @@ const tasksOf = ({ domains }: OrgProject): OrgTask[] => domains.flatMap((one) =>
 const rowsOf = (group: OrgProject): OrgConversation[] => [
   ...group.domains.flatMap((one) => one.leads),
   ...tasksOf(group).flatMap((one) => one.leads),
-  ...group.conversations,
 ];
 
 export const Rows = {
@@ -183,7 +153,6 @@ export const Rows = {
   isForYou,
   isNews,
   isTeamSeat,
-  looseOf,
   onlineOf,
   placedOf,
   presenceOf,

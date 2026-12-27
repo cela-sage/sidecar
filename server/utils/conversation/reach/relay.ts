@@ -82,7 +82,12 @@ const rowOf = (entry: RegistryEntry, me: string): RelayRow => ({
   isSelf: keyOf(entry.id) === me,
 });
 
-const list = (me: string): RelayRow[] => newestFirst(liveEntries()).map((one) => rowOf(one, me));
+const agents = (): RegistryEntry[] => {
+  const seats = Seating.all();
+  return newestFirst(liveEntries()).filter(({ id }) => seats.has(keyOf(id)));
+};
+
+const list = (me: string): RelayRow[] => agents().map((one) => rowOf(one, me));
 
 const saidOf = (sent: Delivery): RelaySaid => {
   if (sent.delivered) return "delivered";
@@ -101,7 +106,7 @@ const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWak
   if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
   return {
     kind: "unmatched",
-    why: `no live session matches ${JSON.stringify(who)}:`,
+    why: `no live agent matches ${JSON.stringify(who)}:`,
     rows: all.map((one) => rowOf(one, me)),
   };
 };
@@ -112,19 +117,19 @@ const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Pr
 const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   const { me, who, text, isSelf } = asked;
   if (isSelf && !me) throw new Refusal("--self needs the conversation this runs in");
-  const all = newestFirst(liveEntries());
+  const all = agents();
   const needle = (isSelf ? me : who).toLowerCase();
   const live = all.filter((one) =>
     isSelf
       ? keyOf(one.id) === me
       : keyOf(one.id) !== me && (keyOf(one.id) === needle || (one.name || "").toLowerCase().includes(needle)),
   );
-  if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me)
+  if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me && Seating.of(needle))
     return sendWaking({ asked, key: needle, all });
   const [target] = live;
   if (live.length !== 1 || !text || !target) {
-    const unmatched = live.length ? "ambiguous, pick a key:" : `no live session matches ${JSON.stringify(who)}:`;
-    const why = live.length === 1 ? "nothing to send: pass the text after the session" : unmatched;
+    const unmatched = live.length ? "ambiguous, pick a key:" : `no live agent matches ${JSON.stringify(who)}:`;
+    const why = live.length === 1 ? "nothing to send: pass the text after the agent" : unmatched;
     return { kind: "unmatched", why, rows: (live.length ? live : all).map((one) => rowOf(one, me)) };
   }
   return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: false };

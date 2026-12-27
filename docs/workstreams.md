@@ -50,11 +50,11 @@ The menu begins with your plan and the email it is on. The chart of a limit runs
 
 The figures are the account's, so the server keeps one reading, the newest. A conversation says how far a limit moved as an answer moves it, and every 5 minutes the server has Claude Code ask the account again, without a model, so what another computer or a cloud session used shows without a message sent. A sign-in or a sign-out asks at once. It does so only while the window is on screen, which holds that stream open and is told each new reading there. A limit that started again since the reading counts from nothing until the next one. The estimate prices every message in this month's transcripts on this Mac at list prices, once each, though a fork copies them.
 
-The tree is built from the conversations agent view lists, which the server reads with
-`claude agents --json --all`, since without `--all` the CLI returns only the running ones, placed by their seats and never by their titles. Each project lists its domains,
+The tree is built from the conversations of Sidecar's agents, each of which holds a seat. The server reads them with
+`claude agents --json --all`, since without `--all` the CLI returns only the running ones, and places them by their seats and never by their titles. Each project lists its domains,
 each domain its Domain Lead, the conversation whose seat names that domain, and then its teams, each team the Accountable Lead and
-Individual Contributors seated in it. A seat with a role and no domain or team for it shows nowhere until it is
-placed, and a project with no domains shows only your own conversations. A running conversation takes the
+Individual Contributors seated in it. A seat with no domain or team for its role shows nowhere until it is
+placed. A running conversation takes the
 latest title in its transcript, because agent view keeps the name it started with, often its first prompt, until its
 turn ends, and the title is only what the row says.
 A ticket has no row, since it lives on its project's board and is talked about in its team's channel, where a
@@ -68,9 +68,7 @@ domain by its name, a team by its channel or an Individual Contributor by their 
 list, and the others make room as it passes. While you hold a domain or a team, each one in the list closes to one row
 with its faces at the end, and they open again where you let go. Escape puts it back. Domain, Solution and Accountable
 Leads always stand first, so they are not dragged. The order is kept in the browser as `sc:org-order`, and one it does
-not name yet follows the ones you placed. Your own
-conversations, whose seats hold no role, list under the project their seat names, or the one whose folder holds them
-when they have no seat, after its domains, and one that neither places shows nowhere. A row's face says how its agent is: it moves while a turn runs and its
+not name yet follows the ones you placed. A row's face says how its agent is: it moves while a turn runs and its
 eyes close once its process is gone. The one mark a row draws is a dot at its end, for something you have not seen, an ask
 that waits on you or a turn that ended until you open it, and a red one where a turn failed. Its tip says which. The state behind it is
 one of working, waiting on you, waiting on someone else, new, idle and asleep, and a raise in a workstream's channel wins over
@@ -277,8 +275,7 @@ Right-click on a conversation row, or on a conversation chip, opens the menu the
 is, its role and where it sits. Mention adds it to the prompt as `@<title> (<key>)`, Open in Terminal attaches an awake agent of a project
 in the terminal panel and opens the panel, Show in the sidebar opens its project,
 scrolls to its row and lights it, and Rename turns the menu into a field with the agent's name
-in it, where Enter gives it the new one through `PATCH /api/sessions/<key>` with `{ name }` and its face stays, or with `{ title }` for a
-conversation of your own. The head's menu also holds Details, with the branch, the folder, the pull request, the cost and what runs in the
+in it, where Enter gives it the new one through `PATCH /api/sessions/<key>` with `{ name }` and its face stays. The head's menu also holds Details, with the branch, the folder, the pull request, the cost and what runs in the
 background. Let go stops it through
 `DELETE /api/sessions/<key>` with the transcript staying on disk. A background session the daemon owns ends
 through `claude stop` and then `claude rm` on the job's own id, because the daemon resumes one that only got a signal,
@@ -355,16 +352,6 @@ row inline: the project's avatar, the row's mark, role, icon and name. Clicking 
 in front, and hovering it says its role. Every form resolves by key against every conversation the tree lists, so an
 ended one shows its check, while a key the tree does not list stays code or plain text, and a key inside a link
 or other code stays as it is.
-
-Your own conversations drag. Dropped on another project it is renamed `[<project token>] <subject>`, and on an
-open workstream it becomes one of its Individual Contributors, renamed `[<project token>] IC <slug> <subject>`, while a
-folded project opens as the row passes over it. Either keeps a leading deadline, and its tickets while the
-project stays the same, through `PATCH /api/sessions/<key>`. That appends a title record to the transcript and writes the name, marked as yours,
-into the job's state file, which is where the job list and the running process read it. A drop on a workstream goes
-through `POST /api/tasks/:slug/lead`, and eight seconds later the conversation is told it now leads that workstream,
-with the path of the individual-contributor agent's file to read as its role, since it was never started as that agent, and
-the message lands in the workstream's history. Undo, or ⌘Z, cancels that message with `DELETE` on the same route and
-puts the old title back when it had one.
 
 Moving to another conversation keeps the page, so the tree, its folds and every face already opened stay put
 while they follow the new key.
@@ -632,8 +619,7 @@ are in, the channel's or the one the conversation in front belongs to. It is an 
 model and effort, `opus` gives it the raised seat's and `al` makes it the team's Accountable Lead. Its title carries the slug, so it lands under
 the workstream and joins the channel with a line saying you spawned it. Your prompt is posted in the channel as your
 post, which is its handover, and the agent starts with that prompt wrapped in the workstream's slug, its document and
-its channel. Outside a workstream, from a loose conversation, it starts a plain conversation in that
-conversation's project, or its Project Lead's, and `al` is refused there. The project's live Domain Lead gets a note that
+its channel. Outside a workstream it is refused, since an agent it starts sits in a team. The project's live Domain Lead gets a note that
 asks nothing of it.
 
 `/offline @name` and `/online @name` put an agent to sleep or wake it up through `POST /api/sessions/<key>/kill` and
@@ -909,7 +895,7 @@ closes the list and opens that shell's tab, while its Stop is its own button and
 `/feedback` starts a headless `claude --safe-mode` on the server and sends it `submit_feedback`, so Claude Code's own credentials
 carry it and the report holds your words and no transcript.
 
-`/resume` and `/continue` open a sheet of your conversations, newest first, on this project or all of them, 50 at a time. A title is
+`/resume` and `/continue` open a sheet of your agents' conversations, newest first, on this project or all of them, 50 at a time. A title is
 the name from `/rename` or `--name`, then the model's title, then the last prompt, and the server reads it from each transcript's
 first 8 KB and last 64 KB, reading further back when a row holding a whole request leaves no turn in them, cached by size and time.
 Prompts are what you typed at the terminal or in the page, never an agent's note. `-p` and SDK conversations,
@@ -974,7 +960,7 @@ Where a conversation opens follows its seat (`ProjectHome` in `server/utils/proj
 
 Claude Code starts nobody in a folder that was never accepted in its trust prompt. Sidecar accepts its own `projects` folder, in Claude Code's `.claude.json` under the lock Claude Code itself takes, and never a folder of the user's: an added folder nobody accepted is left out of the start, and the Project Lead's project card names it with what to run. Where `~/.claude` is kept in git, Claude Code asks for that whole repo, so everyone opens in the project's first folder instead.
 
-Every conversation Sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own, and a seat with no role is one of yours, such as a plain `/spawn`. `/spawn`, `relay --new`, a Project Lead, a domain's or a team's lead, a QA agent and a conversation dropped on a workstream each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. The sessions list carries it as `seat`. `sidecar seat` with no place reads any conversation's seat, while a move with a place lands only from a call with no session, which is you, from a Domain Lead when both the seat and the place sit in its own domain, or from a Project Lead when both sit in its own project. No conversation moves itself into another role, a conversation with no seat moves none, and a refusal names who may.
+Every conversation Sidecar starts gets a seat in the database: the role it holds and the agent it runs, its project, and its domain for a Domain Lead or its team for anyone else, plus the ticket it was started for. A team seat keeps no domain, since the team names its own. `/spawn`, `relay --new`, a Project Lead, a domain's or a team's lead and a QA agent each write one, under the key `claude --bg` prints, since it picks its own key whatever `--session-id` says. A respawn writes none, because the seat follows a conversation through clears, rewinds and respawns along its moves, and a seat written again replaces the one its earlier keys held. A seat is what makes a conversation one of Sidecar's agents: the sessions list holds the conversations with one, each with its `seat`, and a Claude Code session you start yourself is yours alone, as [The mod](the-mod.md#the-sessions-it-works-in) tells. `sidecar seat` with no place reads an agent's seat, while a move with a place lands only from a call with no session, which is you, from a Domain Lead when both the seat and the place sit in its own domain, or from a Project Lead when both sit in its own project. No agent moves itself into another role, and a refusal names who may.
 
 A launch takes its model and effort from its seat's role and team, and a running conversation's line, a raise and an allocation read the same seat:
 
@@ -1248,8 +1234,8 @@ event bus, so an open workstream updates as it happens. An escalation is a threa
 holding its options, the Domain Lead's verdict and pick, and in the end the decision; it blocks the workstream, and
 deciding it puts the workstream back to running and tells the conversation that asked, under the `[[sidecar]]`
 marker. A hire is the same thread with Approve and Refuse, and blocks nothing. Who called is read off the
-conversation's seat: a role makes it that role, and a seat with no role makes it you. A decide is yours alone, so an agent, a
-the Project Lead included, is refused and the question stays open, while your terminal, a conversation with no role and the page
+conversation's seat, and a call from your own terminal is yours. A decide is yours alone, so an agent,
+the Project Lead included, is refused and the question stays open, while your terminal and the page
 decide. An agent you told your answer files it with `decide --told "<your words>"`, which settles the thread the
 way a decide does and is kept in your decisions, but is filed under the agent's own name as `Sol, on your word` in the
 history, on the card and on the step, so it never reads as you typing it. Your words, or an option's number, are the
@@ -1337,10 +1323,9 @@ page and a 200, so only JSON counts as an answer, and that same wait covers the 
 post that reached the server is never sent twice: when the connection drops mid-way, the CLI says it may have landed.
 
 Each call carries `session`, the CLI's `CLAUDE_CODE_SESSION_ID`, and the route refuses a call with no such field. The server turns
-it into the author. An empty session is your own terminal and a conversation whose seat holds no role is your own conversation, and both
-are you. A role in the seat is that agent, whether it is online or a leftover of one that stopped. A key a move left answers as
+it into the author. An empty session is your own terminal, so it is you. A session with a seat is that agent, whether it is online or a leftover of one that stopped. A key a move left answers as
 where it went, and a process on a new id the server is still following acts under the id it held, since that id has no seat yet.
-A session nothing on disk knows is refused, so it can never land as you.
+A session that holds no seat is refused, so it can never land as you.
 
 A post with no @ notifies no one. `@<name>` delivers it into that member's inbox, which interrupts its turn and, when the
 member is offline or its process is down, first wakes it, so it takes the post up in its next turn whoever wrote it. `@all` interrupts every member online but the one posting and wakes no one, since after Stop
@@ -1553,7 +1538,7 @@ waiting workstream says what it waits on, nothing for you to do, and a resumed o
 The projects are the `projects` list in `~/.claude/sidecar/config.json`, each
 `{ key, name, token, folders, image?, icon? }`, where `token` is the bracketed prefix its conversations' titles
 carry, `folders` one or more paths, the first of which is the `folder` everything reads for one place to start, `image` a path to a PNG, an SVG or any picture the tree shows for it through `GET /api/projects/:key/image`, never one Sidecar keeps for itself, and `icon` an
-emoji shown when there is no image. A conversation belongs to the project its seat names, and to the deepest project folder holding it when it has no seat. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `pnpm server:status` and any command that reads the list say which, and a write refuses to replace a broken file.
+emoji shown when there is no image. A conversation belongs to the project its seat names. With no list there are no projects. A config that is not valid JSON or a list that does not fit also means no projects, so the server log, `pnpm server:status` and any command that reads the list say which, and a write refuses to replace a broken file.
 
 `POST /api/projects` with `{ name, token?, folders, icon?, image?, rule?: { text, isDraft } }` creates one, deriving the key from the name, and answers with the whole project. `PUT /api/projects/:key` replaces the row with `{ name, token, folders, icon?, image? }`, so a folder is added or removed by sending the new list, and a face left out is cleared. Both answer 409 with a `message` for a new folder that is not there, the exact folder of another project, a key or token that is taken, or a new image that is not one. A folder nested inside another project's is allowed.
 

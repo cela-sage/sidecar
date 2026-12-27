@@ -21,9 +21,9 @@ const stoppedId = (key: string, at: number): string => `stopped:${key}:${at}`;
 const setupId = (since: number): string => `setup:${since}`;
 
 const whereOf = ({ seat, cwd }: LiveSession): string => {
-  const work = seat?.team ?? seat?.ticket;
+  const work = seat.team ?? seat.ticket;
   if (work) return `#${work}`;
-  return seat?.project ? `[${seat.project}]` : (cwd.split("/").filter(Boolean).at(-1) ?? cwd);
+  return seat.project ? `[${seat.project}]` : (cwd.split("/").filter(Boolean).at(-1) ?? cwd);
 };
 
 const raisedWords = (text: string): string => {

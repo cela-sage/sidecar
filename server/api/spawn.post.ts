@@ -8,7 +8,6 @@ const Body = z.object({
   text: z.string().optional(),
   isNew: z.literal(true).optional(),
   slug: z.string().min(1).optional(),
-  project: z.string().min(1).optional(),
   name: z.string().min(1).optional(),
   voice: Voices.Picked.optional(),
 }) satisfies z.ZodType<SpawnRequest>;

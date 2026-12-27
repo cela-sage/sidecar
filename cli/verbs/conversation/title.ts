@@ -1,4 +1,5 @@
 import { Host } from "../../../lib/claude.ts";
+import { CliSecret } from "../../../lib/sidecar/secret.ts";
 import { Args } from "../../args.ts";
 import { ServerCall } from "../../client.ts";
 
@@ -19,7 +20,11 @@ const run = async (argv: string[]): Promise<number> => {
   }
   const reply = await fetch(`${ServerCall.loopback}/api/sessions/${key}`, {
     method: "PATCH",
-    headers: { "content-type": "application/json", origin: ServerCall.loopback },
+    headers: {
+      "content-type": "application/json",
+      origin: ServerCall.loopback,
+      [CliSecret.SESSION]: Host.session(),
+    },
     body: JSON.stringify({ title }),
   });
   if (!reply.ok) {

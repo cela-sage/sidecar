@@ -9,11 +9,13 @@ const Body = z.object({
   input: ClaudeHook.input({ background_tasks: z.unknown().optional(), stop_hook_active: z.boolean().default(false) }),
 });
 
-export default route({ body: Body }, ({ body: { entrypoint, input } }): HookReply =>
-  TurnStop.hear({
-    key: ClaudeHook.key(input),
+export default route({ body: Body }, async ({ body: { entrypoint, input } }): Promise<HookReply> => {
+  const key = await ClaudeHook.agentOf(input);
+  if (!key) return {};
+  return TurnStop.hear({
+    key,
     tasks: input.background_tasks ?? [],
     isAskedOn: input.stop_hook_active,
     isHeadless: entrypoint.startsWith("sdk-"),
-  }),
-);
+  });
+});

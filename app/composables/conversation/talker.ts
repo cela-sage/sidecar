@@ -33,12 +33,12 @@ export const useTalker = (keyOf: () => string | undefined): ComputedRef<Talker> 
     const key = slug ? ownerOf(slug) : at;
     if ((slug && !key) || projectLead.isIts(key)) return front.value;
     const session = sidecar.sessionOf(key);
-    const role = session?.seat?.role;
+    const role = session?.seat.role;
     if (chief.isIts(key) || role === "EA") return { face: chief.face, name: ROLE_NAME.EA, role: "EA" };
     if (role === "OA") {
       const name = ROLE_NAME.OA;
       const isAsleep = helpers.isGone(key) || isOffline(sidecar.sessions, key);
-      const color = session?.seat?.project ? projectLead.look.color : undefined;
+      const color = session?.seat.project ? projectLead.look.color : undefined;
       return { face: faceOf({ name, role, ...filled({ color }) }), isAsleep, name, role };
     }
     const row = Org.placeOf(tree.value, key)?.row;

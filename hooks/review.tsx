@@ -82,7 +82,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
       await quietly(openTurn($, { api, turnId: e.turnId }));
       await quietly(review($, { api, step: { event: "turn" } }));
     }
-    await quietly(markSeen($));
+    await quietly(markSeen($, api));
     return next(e);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "turn.start", next }));
 

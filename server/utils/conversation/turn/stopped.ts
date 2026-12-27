@@ -14,6 +14,7 @@ import { deliver, type DeliverOptions } from "../reach/inbox.ts";
 import { jobs, jobStateOf, type JobEntry } from "../list/jobs.ts";
 import { Presences } from "../list/presence.ts";
 import { transcriptOf } from "../list/transcripts.ts";
+import { Seating } from "../../team/seating.ts";
 
 const TAIL_BYTES = 64 * 1024;
 const WORD = "continue";
@@ -63,7 +64,9 @@ const check = (key: string, { cause, presenceOf, turns, jobsByKey }: Seen): Stop
 
 const list = (cause: StoppedCause): StoppedRow[] => {
   const now = seen(cause);
+  const seats = Seating.all();
   return jobs()
+    .filter(({ key }) => seats.has(key))
     .map(({ key }) => check(key, now))
     .filter((one): one is StoppedRow => typeof one !== "string")
     .toSorted((one, other) => other.at - one.at);

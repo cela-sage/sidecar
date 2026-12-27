@@ -77,7 +77,7 @@ const attempt = async <T>(ask: ServerAsk<T>, timeoutMs: number): Promise<Outcome
   const { path, body = {}, isOnce } = ask;
   const reply = await fetch(`${address}${path}`, {
     method: "POST",
-    headers: { ...HEADERS, [CliSecret.HEADER]: CliSecret.read() },
+    headers: { ...HEADERS, [CliSecret.HEADER]: CliSecret.read(), [CliSecret.SESSION]: Host.session() },
     body: JSON.stringify(body),
     ...(isOnce ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
   }).catch((error: unknown) => {
