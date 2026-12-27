@@ -53,7 +53,7 @@ export const $chart = defineStore(() => {
 
   const refuse = (twin: DraftTeam): undefined => {
     const home = domains.value.find((one) => one.teams.includes(twin));
-    note.value = `${twin.name} is already ${home ? `in ${home.name}` : "here"}`;
+    note.value = `${twin.name} is already ${home ? `in ${home.name}` : "here"}.`;
   };
 
   // A team's channel is its name, so the project holds each name once, whichever domain it is under.
@@ -69,7 +69,7 @@ export const $chart = defineStore(() => {
     const twin = domainNamed(name);
     if (twin) return refuse(twin);
     if (!canAdd.value) {
-      note.value = `${countWord(MOST).toLowerCase()} is the most a project can have`;
+      note.value = `${countWord(MOST)} is the most a project can have.`;
       return undefined;
     }
     const made = ProjectDrafts.newDomain({ name, note: covers, taken: domains.value });
@@ -94,7 +94,7 @@ export const $chart = defineStore(() => {
       return ChartSaid.left(team.name);
     }
     if (!canRemove.value) {
-      note.value = "a project needs at least one";
+      note.value = "A project needs at least one.";
       return undefined;
     }
     const names = [domain, ...domain.teams].map(({ name }) => name);

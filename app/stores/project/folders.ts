@@ -30,10 +30,11 @@ export const $folders = defineStore(() => {
 
   const tell = async (told: string): Promise<string | undefined> => {
     const left = LEAVE_OUT.test(told) ? named(told) : undefined;
-    if (left) return `ok, ${await leave(left)} is out`;
+    const name = left && (await leave(left));
+    if (name) return ChartSaid.left(name);
     if (flow.step !== "folders") return undefined;
     const found = await find(told).catch(() => undefined);
-    return found && `got it, ${found} is in`;
+    return found && `Got it, ${found} is in.`;
   };
 
   return { find, leave, named, tell };

@@ -6,7 +6,7 @@ export const failWith = (message: string): never => {
   throw Object.assign(new Error(message), { data: { message } });
 };
 
-export const asSentence = (line: string): string => (/[.!?]$/.test(line) ? line : `${line}.`);
+export const asSentence = (line: string): string => (/[.!?…]$/.test(line) ? line : `${line}.`);
 
 export const failSentence = (head: string, reason: string): string => asSentence(`${head}. ${capital(reason)}`);
 

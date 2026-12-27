@@ -1,4 +1,5 @@
 export { ChartAsks } from "./ask";
+export { ChiefSaid } from "./chief";
 export { ChartCuts } from "./cut";
 export type { ChartCut } from "./cut";
 export { ProjectDrafts } from "./draft";
