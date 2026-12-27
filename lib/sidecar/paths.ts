@@ -55,4 +55,5 @@ export const Sidecar = {
   python: (): string => join(Sidecar.home(), "python"),
   root: (): string => Env.sidecar.root ?? resolveRoot(dirname(fileURLToPath(import.meta.url))),
   uploads: (): string => join(Sidecar.home(), "uploads"),
+  versions: (root = configRoot()): string => join(root, "sidecar", "versions"),
 };
