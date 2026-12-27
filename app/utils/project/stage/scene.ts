@@ -1,4 +1,4 @@
-import { FACE, floorOf, from, laneOf, rowOf, type Seat, type Size } from "./frame";
+import { FACE, from, laneOf, rowOf, type Room, type Seat, type Size } from "./frame";
 
 const CORNER = 26;
 const FOLDER = { gap: 6, h: 56 };
@@ -9,13 +9,12 @@ export interface FoldersPlaces {
   list: { h: number; y: number };
 }
 
-export const foldersOf = (room: Size, count: number): FoldersPlaces => {
+export const foldersOf = (room: Room, count: number): FoldersPlaces => {
   const [middle, rest] = from(room, [0, -110]);
   const full = (count + 1) * (FOLDER.h + FOLDER.gap) - FOLDER.gap;
-  const floor = floorOf(room);
-  const y = Math.max(FOLDERS.least, Math.min(rest, floor - full - FOLDERS.under));
+  const y = Math.max(FOLDERS.least, Math.min(rest, room.floor - full - FOLDERS.under));
   const top = y + FOLDERS.under;
-  return { chief: { at: [middle, y], size: FACE }, list: { h: Math.min(full, floor - top), y: top } };
+  return { chief: { at: [middle, y], size: FACE }, list: { h: Math.min(full, room.floor - top), y: top } };
 };
 
 export const readingOf = ({ height, width }: Size): Seat => ({ at: [width / 2, height * 0.665], size: 156 });

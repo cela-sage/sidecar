@@ -12,7 +12,7 @@ const field = useTemplateRef<HTMLInputElement>("field");
 const name = ref("");
 
 const isTyping = computed(() => hand.typing === team.id);
-const carried = computed(() => (hand.carried?.id === team.id ? hand.carried : undefined));
+const isCarried = computed(() => hand.carried?.id === team.id);
 const canMove = computed(() => chart.domains.length > 1 || chart.domains.some(({ teams }) => teams.length > 1));
 const hint = computed(() => (canMove.value ? "Click to rename, drag to move" : "Click to rename"));
 
@@ -26,7 +26,7 @@ watch(isTyping, async (now) => {
 </script>
 
 <template>
-  <li class="team" :data-carried="!!carried" :data-typing="isTyping" @contextmenu.prevent="emit('menu', $event)">
+  <li class="team" :data-carried="isCarried" :data-typing="isTyping" @contextmenu.prevent="emit('menu', $event)">
     <label v-if="isTyping" class="name">
       <i class="hash" aria-hidden="true">#</i>
       <input
@@ -63,16 +63,6 @@ watch(isTyping, async (now) => {
         <Icon name="x" :size="14" />
       </button>
     </template>
-    <span
-      v-if="carried"
-      class="lifted"
-      aria-hidden="true"
-      :data-landing="carried.isLanding"
-      :style="{ '--x': `${carried.by[0]}px`, '--y': `${carried.by[1]}px` }"
-    >
-      <i class="hash">#</i>
-      <span class="words">{{ team.name }}</span>
-    </span>
   </li>
 </template>
 
@@ -129,13 +119,5 @@ watch(isTyping, async (now) => {
 
 .team[data-carried="true"] .out {
   @apply ml-0 w-0 opacity-0;
-}
-
-.lifted {
-  @apply pointer-events-none absolute top-0 left-0 box-border flex h-(--pill) w-full translate-x-(--x) translate-y-(--y) -rotate-3 items-center gap-2 rounded-full bg-line px-4 shadow-float;
-}
-
-.lifted[data-landing="true"] {
-  @apply rotate-0 bg-surface-raised transition-[translate,rotate,background-color] duration-base ease-out;
 }
 </style>

@@ -13,7 +13,7 @@ export type { Move, Rise } from "./film";
 export { Opening } from "./opening";
 export { ChartSaid } from "./said";
 export { StagePlaces } from "./stage";
-export type { CastPlaces, ChartPlaces, FoldersPlaces, Seat, Size } from "./stage";
+export type { CastPlaces, ChartPlaces, FoldersPlaces, Room, Seat, Size } from "./stage";
 export { ChartSuggestions } from "./suggest";
 export { DraftTalk, type DraftText } from "./talk";
 export { DraftVoices, type VoiceTake } from "./voice";

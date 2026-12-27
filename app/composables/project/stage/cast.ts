@@ -1,10 +1,10 @@
 import type { ComputedRef, Ref } from "vue";
-import type { CastPlaces, ChartPlaces, DraftDomain, FlowStep, FoldersPlaces, Seat, Size } from "~/utils/project";
+import type { CastPlaces, ChartPlaces, DraftDomain, FlowStep, FoldersPlaces, Room, Seat } from "~/utils/project";
 
 export interface StageCastOptions {
   drawn: Ref<DraftDomain[]>;
   hung: Ref<Set<string>>;
-  room: () => Size;
+  room: () => Room;
 }
 
 export interface StageCast {
@@ -14,6 +14,7 @@ export interface StageCast {
   mark: ComputedRef<Seat & { corner: number }>;
   places: ComputedRef<CastPlaces>;
   running: ComputedRef<CastPlaces>;
+  scale: ComputedRef<number>;
   voices: ComputedRef<CastPlaces>;
 }
 
@@ -54,13 +55,16 @@ export const useStageCast = ({ drawn, hung, room }: StageCastOptions): StageCast
     voices: () => opened.value,
   };
 
+  const places = computed(() => PLACES[flow.step ?? "folders"]());
+
   return {
     chart,
     folders,
     lane: computed(() => (flow.step === "voices" ? opened.value.lane : chart.value.lane)),
     mark: computed(() => StagePlaces.nameOf(room(), count.value).mark),
-    places: computed(() => PLACES[flow.step ?? "folders"]()),
+    places,
     running,
+    scale: computed(() => (places.value === chart.value ? chart.value.scale : 1)),
     voices,
   };
 };

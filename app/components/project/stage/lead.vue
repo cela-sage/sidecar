@@ -4,7 +4,7 @@ import type { VoicePick } from "~~/shared/utils/project";
 import { vHug } from "~/utils/hug";
 import type { ChartPlaces, DraftDomain, Seat } from "~/utils/project";
 
-const { chart, cues, domain, isComing, isHung, lane, seat } = defineProps<{
+const { chart, cues, domain, isComing, isHung, lane, scale, seat } = defineProps<{
   at: number;
   chart: ChartPlaces;
   cues: Record<string, number>;
@@ -12,6 +12,7 @@ const { chart, cues, domain, isComing, isHung, lane, seat } = defineProps<{
   isComing: boolean;
   isHung: boolean;
   lane: number;
+  scale: number;
   seat: Seat;
 }>();
 const emit = defineEmits<{ lift: [event: PointerEvent, id: string]; menu: [event: MouseEvent, id: string] }>();
@@ -31,6 +32,7 @@ const MOVES: Record<VoicePick["name"], string> = {
 const { chart: leads, flow, hand, rules, voices } = $project();
 const root = useTemplateRef<HTMLElement>("root");
 
+const size = computed(() => seat.size / scale);
 const isRuled = computed(() => rules.open === domain.id);
 const isOpen = computed(() => voices.open === domain.id);
 const isAside = computed(() => !!voices.open && !isOpen.value);
@@ -89,8 +91,9 @@ watch(
     :style="{
       '--lane': `${lane}px`,
       '--n': at,
-      '--s': seat.size / FACE,
-      '--size': `${seat.size}px`,
+      '--s': size / FACE,
+      '--scale': scale,
+      '--size': `${size}px`,
       '--who': tone,
       '--x': `${seat.at[0]}px`,
       '--y': `${seat.at[1]}px`,
@@ -133,7 +136,7 @@ watch(
 .lead {
   --wide: --spacing(32);
 
-  @apply absolute top-0 left-0 size-0 translate-x-(--x) translate-y-(--y) transition-[translate,opacity] duration-travel ease-in-out motion-reduce:transition-none;
+  @apply absolute top-0 left-0 size-0 translate-x-(--x) translate-y-(--y) scale-(--scale) transition-[translate,opacity,scale] duration-travel ease-in-out motion-reduce:transition-none;
 }
 
 .lead[data-giving="true"],
@@ -229,7 +232,7 @@ watch(
 }
 
 .drop {
-  @apply absolute -top-21.5 left-0 h-8 w-px origin-top bg-line opacity-0 transition-[opacity,scale] duration-base ease-out;
+  @apply absolute -top-21.5 left-0 h-8 w-[calc(1px/var(--scale))] origin-top bg-line opacity-0 transition-[opacity,scale] duration-base ease-out;
 }
 
 .lead[data-step="chart"][data-ruling="false"] .drop {
