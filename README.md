@@ -31,9 +31,9 @@ https://github.com/user-attachments/assets/bbd453e0-9fcc-4ecd-b2f9-c4ff4e22cc4f
 
 You need an Apple silicon Mac and a Pro, Max, Ultra, Team or Enterprise plan for Claude Code, which Sidecar installs and signs in on the first open where the Mac has none.
 
-1. **Download** the disk image from [sidecar.madong.me/download](https://sidecar.madong.me/download) and drag Sidecar to Applications.
-2. **Open** Sidecar. The app has no Developer ID yet, so macOS refuses the first open.
-3. **Open Anyway** in System Settings, Privacy & Security, which lets it through once. The first launch does the install and opens the New project flow.
+1. **Download** the disk image from [sidecar.madong.me/download](https://sidecar.madong.me/download), open it and double-click Sidecar. The app has no Developer ID yet, so macOS refuses the first open.
+2. **Open Anyway** in System Settings, Privacy & Security, at the very bottom, lets it through. macOS asks once more, and there it is Open Anyway again.
+3. **Move in** when Sidecar asks, and it puts itself into Applications. The first launch does the install and opens the New project flow.
 4. **Run `claude` once** in each of your project's folders and accept its trust prompt, because Claude Code starts no agent in a folder it does not trust.
 
 Every later launch checks the install and repairs what moved, and a newer version downloads by itself and asks before it restarts Sidecar. The full steps, and how to run it from a checkout, are in [docs/install.md](docs/install.md).
