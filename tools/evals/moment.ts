@@ -7,6 +7,8 @@ export interface Texted {
   react?: string[];
 }
 
+export type Drawing = "html" | "mermaid" | "svg" | "table" | "timeline";
+
 export interface Room {
   messages: number;
   words: number;
@@ -29,7 +31,7 @@ export interface Moment {
   channel?: string;
   room?: Partial<Room>;
   files?: number;
-  draws?: "html" | "svg";
+  draws?: Drawing[];
   choices?: number;
   wants: string[];
   good: Texted[];
