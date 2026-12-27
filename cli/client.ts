@@ -16,6 +16,7 @@ export interface ServerAsk<T> {
   body?: object;
   reply: z.ZodType<T>;
   isOnce?: boolean;
+  signal?: AbortSignal;
 }
 
 export interface HookAsk<T> extends Omit<ServerAsk<T>, "isOnce"> {
@@ -74,12 +75,12 @@ const answered = async <T>({ path, reply: schema }: ServerAsk<T>, reply: Respons
 
 // An older build answers a path it does not know with its page and a 200, so only JSON counts as an answer.
 const attempt = async <T>(ask: ServerAsk<T>, timeoutMs: number): Promise<Outcome<T>> => {
-  const { path, body = {}, isOnce } = ask;
+  const { path, body = {}, isOnce, signal } = ask;
   const reply = await fetch(`${address}${path}`, {
     method: "POST",
     headers: { ...HEADERS, [CliSecret.HEADER]: CliSecret.read() },
     body: JSON.stringify(body),
-    ...(isOnce ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
+    signal: isOnce ? signal : AbortSignal.timeout(timeoutMs),
   }).catch((error: unknown) => {
     if (isOnce && !neverSent(error))
       throw new Refusal(

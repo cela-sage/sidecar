@@ -1,12 +1,13 @@
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join, relative } from "node:path";
 import { uniq } from "es-toolkit";
-import { homePath } from "../../../lib/file.ts";
+import { homePath, isInside } from "../../../lib/file.ts";
+import { Projects } from "../../../lib/project/store.ts";
 import { Pace } from "../../../lib/pace.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import { plural } from "../../../shared/utils/text.ts";
+import { andList, plural } from "../../../shared/utils/text.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { hasJob } from "../conversation/list/jobs.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -17,7 +18,7 @@ import { SleeperFiles } from "../sleeper/files.ts";
 import { Seating } from "../team/seating.ts";
 
 const ENDS_MS = 20_000;
-const MOST_NAMED = 3;
+const MOST_NAMED = 2;
 
 const awake = (): string[] => {
   const presenceOf = Presences.snapshot();
@@ -26,16 +27,21 @@ const awake = (): string[] => {
 
 const all = (): string[] => uniq([...awake(), ...[...Seating.all().keys()].filter(hasJob)]);
 
-const unsavedIn = async (dir: string): Promise<string[]> => {
-  const work = await SleeperFiles.unsavedIn(dir);
-  if (work.length > MOST_NAMED) return [`unsaved work in ${plural(work.length, "folder")} of ${homePath(dir)}`];
-  return work.map(({ path, what }) => `${what} in ${homePath(path)}`);
+const whoIs = (key: string): string => {
+  const project = Projects.find(Seating.of(key)?.project)?.name;
+  return project ? `${Faces.nameOf(key)} in ${project}` : Faces.nameOf(key);
 };
 
 const unsaved = async (key?: string): Promise<string[]> => {
-  if (!key) return unsavedIn(Sidecar.home());
-  const work = await Promise.all(SleeperFiles.scratchOf(key).map(unsavedIn));
-  return work.flat().map((line) => `${Faces.nameOf(key)}: ${line}`);
+  if (!key)
+    return (await SleeperFiles.unsavedIn(Sidecar.home())).map(({ path, what }) => `${what} in ${homePath(path)}`);
+  const work = await SleeperFiles.unsaved(key);
+  if (!work.length) return [];
+  if (work.length > MOST_NAMED) return [`${whoIs(key)}: unsaved work in ${plural(work.length, "folder")}`];
+  const scratch = SleeperFiles.scratchOf(key);
+  const folderOf = (path: string): string =>
+    relative(scratch.find((dir) => isInside(dir, path)) ?? "", path) || basename(path);
+  return [`${whoIs(key)}: ${andList(work.map(({ path, what }) => `${what} in ${folderOf(path)}`))}`];
 };
 
 const endPrograms = async (dir: string): Promise<void> => {
@@ -75,4 +81,4 @@ const remove = async (key: string): Promise<string> => {
   return name;
 };
 
-export const UninstallAgents = { all, awake, remove, unsaved };
+export const UninstallAgents = { all, awake, remove, unsaved, whoIs };

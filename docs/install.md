@@ -12,7 +12,7 @@ The first launch is the install. The app links `~/.claude/skills/sidecar` to the
 
 ## Uninstall
 
-Run `sidecar uninstall` in your own terminal, while the app is still in Applications. `~/.local/bin/sidecar uninstall` is the same command for a shell that does not find `sidecar`. It lists what goes and what stays, names the folders where an agent has work saved nowhere else, and asks which you want: everything, or everything but the app, which then opens like new. Your Touch ID starts it.
+Run `sidecar uninstall` in your own terminal, while the app is still in Applications. `~/.local/bin/sidecar uninstall` is the same command for a shell that does not find `sidecar`. It lists what goes and what stays, then looks through every agent's scratch files for work saved nowhere else, where S skips an agent that takes long, and asks which you want: everything, or everything but the app, which then opens like new. Your Touch ID starts it.
 
 | It removes | It leaves |
 | --- | --- |

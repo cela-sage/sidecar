@@ -54,7 +54,7 @@ const workIn = async (checkout: string): Promise<string> => {
   const changed = status.split("\n").filter(Boolean).length;
   return [
     ...(changed ? [plural(changed, "changed file")] : []),
-    ...(commits ? [`${plural(commits, "commit")} on no remote`] : []),
+    ...(commits ? [plural(commits, "unpushed commit")] : []),
   ].join(" and ");
 };
 

@@ -113,19 +113,17 @@ test("a conversation of the user's own is not taken for an agent", async () => {
 
 describe("work saved nowhere else", () => {
   const history = join("sidecar", "versions", "0b5e55ed", "tree");
-  const told = async (key?: string): Promise<string[]> =>
-    (await UninstallAgents.unsaved(key)).map((line) => line.replace(/^\w+: /, ""));
 
   test("is told by folder, and Sidecar's own histories are not", async () => {
     for (const dir of [at(".claude", history), join(scratch, "try", history), join(scratch, "idea")])
       await repository(dir);
-    assert.deepEqual(await told(), []);
-    assert.deepEqual(await told(AGENT), [`1 commit on no remote in ~/.claude/jobs/${AGENT}/tmp/idea`]);
+    assert.deepEqual(await UninstallAgents.unsaved(), []);
+    assert.deepEqual(await UninstallAgents.unsaved(AGENT), [`${AGENT}: 1 unpushed commit in idea`]);
   });
 
-  test("is told in one line for an agent with many such folders", async () => {
+  test("is told as a number for an agent with many such folders", async () => {
     for (const name of ["one", "two", "three"]) await repository(join(scratch, name));
-    assert.deepEqual(await told(AGENT), [`unsaved work in 4 folders of ~/.claude/jobs/${AGENT}/tmp`]);
+    assert.deepEqual(await UninstallAgents.unsaved(AGENT), [`${AGENT}: unsaved work in 4 folders`]);
   });
 });
 
