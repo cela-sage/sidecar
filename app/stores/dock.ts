@@ -1,6 +1,5 @@
 import type { DockSize, DockTab } from "~~/shared/types/dock";
 import type { Project } from "~~/shared/types/workstream/state";
-import type { OrgConversation } from "~/utils/org/seat";
 
 export type DockTool = "run" | "terminal";
 
@@ -20,6 +19,7 @@ export const $dock = defineStore(() => {
   const task = $task();
   const tree = useOrgTree();
   const router = useRouter();
+  const bar = $frontProject();
   const agents = $agentShells();
   const isListed = ref(false);
   const isReady = computed(() => isListed.value && sidecar.ready && task.projects.length > 0);
@@ -33,11 +33,8 @@ export const $dock = defineStore(() => {
 
   // Before both lists land, a conversation reads as No project, and its shell would open in the wrong folder.
   const projectOf = (key: string): DockProject => {
-    const group = Org.placeOf(tree.value, key)?.group;
-    if (group) {
-      const { project } = group;
-      return { key: project.key, name: project.name, folder: project.folder, project };
-    }
+    const project = bar.projectOf(key);
+    if (project) return groupOf(project);
     const cwd = sidecar.sessionOf(key)?.cwd;
     return { key: NO_PROJECT, name: "No project", ...filled({ folder: cwd }) };
   };
@@ -49,7 +46,6 @@ export const $dock = defineStore(() => {
     return { key: project, name, folder, project: group.project };
   };
 
-  const bar = $frontProject();
   const front = computed((): DockProject =>
     bar.project ? groupOf(bar.project.key) : projectOf(String(router.currentRoute.value.params.key ?? "")),
   );
@@ -106,9 +102,6 @@ export const $dock = defineStore(() => {
     open(tab);
   };
 
-  const sessionOf = (tab: DockTab): OrgConversation | undefined =>
-    tab.key ? Org.placeOf(tree.value, tab.key)?.row : undefined;
-
   // A shell keeps its number while others close, so its name never moves to another one.
   const shellNameOf = (tab: DockTab): string => {
     const { id, number = 1, project, title } = tab;
@@ -120,7 +113,7 @@ export const $dock = defineStore(() => {
   };
 
   const labelOf = (tab: DockTab): string => {
-    if (tab.kind === "session") return sessionOf(tab)?.name ?? tab.key ?? tab.title;
+    if (tab.kind === "session") return tab.key ? $conversation().presence.called(tab.key) : tab.title;
     return tab.kind === "shell" ? shellNameOf(tab) : tab.title;
   };
 
@@ -229,7 +222,6 @@ export const $dock = defineStore(() => {
     place,
     press,
     runs,
-    sessionOf,
     shellIn,
     shown,
     size,

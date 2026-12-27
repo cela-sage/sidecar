@@ -57,5 +57,5 @@ export const $frontProject = defineStore(() => {
     (): Project | undefined => task.projects.find((one) => one.key === saved.nav.project) ?? task.projects[0],
   );
 
-  return { follow, project, pick };
+  return { follow, project, projectOf: conversationOf, pick };
 });

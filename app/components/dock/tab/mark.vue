@@ -1,11 +1,11 @@
 <script lang="ts" setup>
+import { AgentAvatar } from "@cela/design";
 import type { DockTab } from "~~/shared/types/dock";
 
 const { tab } = defineProps<{ tab: DockTab }>();
 
-const dock = $dock();
 const shell = computed(() => (tab.task ? $agentShells().shellOf(tab) : undefined));
-const row = computed(() => dock.sessionOf(tab));
+const talker = useTalker(() => tab.key);
 </script>
 
 <template>
@@ -13,7 +13,7 @@ const row = computed(() => dock.sessionOf(tab));
     <OrgAgentIcon v-if="shell.face" :face="shell.face" :name="shell.agent" :role="shell.role" :size="14" />
     <span v-if="shell.isRunning" class="agent-live" role="img" aria-label="Running" />
   </span>
-  <OrgAgentIcon v-else-if="row?.agent" :face="row.agent" :name="row.agent.name" :role="row.role" :size="14" />
+  <AgentAvatar v-else-if="talker.face" :size="14" v-bind="talker.face" />
   <RunStatusMark v-else-if="tab.kind === 'run'" :status="tab.status" />
 </template>
 
