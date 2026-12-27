@@ -54,19 +54,19 @@ export const openStory = ({ acting, onIn }: StoryOptions): Story => {
     asks: async ({ held, version }) => {
       await acting.arrive();
       if (!held)
-        return tell({ offer: "Move in", says: ["hey, i'm your Chief of Staff", "can i move into Applications?"] });
+        return tell({ offer: "Move in", says: ["Hey, I'm your Chief of Staff.", "Can I move into Applications?"] });
       return tell({
         offer: "Replace it",
-        says: [`you have Sidecar ${held} already`, `can i put ${version} in its place?`],
+        says: [`You have Sidecar ${held} already.`, `Can I put ${version} in its place?`],
       });
     },
     failed: async ({ reason }) => {
       await comeOut();
-      await tell({ offer: "Try again", says: ["hmm, i couldn't move in", reason] });
+      await tell({ offer: "Try again", says: ["Hmm, I couldn't move in.", reason] });
     },
     in: async ({ hasDisk }) => {
       await comeOut();
-      await tell({ says: [hasDisk ? "i'm in, the disk goes away by itself" : "i'm in"] });
+      await tell({ says: [hasDisk ? "I'm in. The disk goes away by itself." : "I'm in."] });
       onIn();
     },
     leaves: async () => {
@@ -80,7 +80,7 @@ export const openStory = ({ acting, onIn }: StoryOptions): Story => {
       do await acting.peek();
       while (!waiting);
     },
-    stuck: () => tell({ offer: "Open again", says: ["i'm in, but i didn't open"] }),
+    stuck: () => tell({ offer: "Open again", says: ["I'm in, but I didn't open."] }),
   };
   const play = <K extends Kind>(scene: SceneOf<K> & { kind: K }): Promise<void> => plays[scene.kind](scene);
 
