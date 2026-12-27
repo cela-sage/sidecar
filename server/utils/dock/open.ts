@@ -6,10 +6,11 @@ import { Host } from "../../../lib/claude.ts";
 import { Env } from "../../../lib/env.ts";
 import { Pace } from "../../../lib/pace.ts";
 import { Pty } from "../../../lib/pty.ts";
+import { Refusal } from "../../../lib/refusal.ts";
 import type { DockSize, DockTab } from "../../../shared/types/dock.ts";
 import type { RunConfig } from "../../../shared/types/run.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { jobOf } from "../conversation/list/jobs.ts";
+import { hasJob, heldJobOf, jobOf } from "../conversation/list/jobs.ts";
 import { entryOf } from "../conversation/list/registry.ts";
 import { Terminals } from "./live.ts";
 
@@ -75,6 +76,7 @@ const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab =
     if (typed && !held.ended && !isWaiting(key)) held.pty.write(`${typed}\r`);
     return held.tab;
   }
+  if (!heldJobOf(key) && !hasJob(key)) throw new Refusal("It runs in a terminal of your own, so look for it there");
   const pty = Pty.spawn({ file: Host.binary(), args: ["attach", jobOf(key)], cwd: homedir(), cols, rows });
   if (typed) typeIn(pty, { key, typed });
   return Terminals.keep({ tab: { project, kind: "session", title: key, key }, pty });

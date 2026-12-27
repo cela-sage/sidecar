@@ -2,7 +2,7 @@ import type { ConversationTarget } from "~/stores/conversation/menu";
 import { Seated } from "~~/shared/utils/seated";
 
 export type ConversationActionId =
-  "fresh" | "mention" | "remove" | "rename" | "restart" | "resume" | "reveal" | "sleep";
+  "fresh" | "mention" | "remove" | "rename" | "restart" | "resume" | "reveal" | "sleep" | "terminal";
 
 export interface ConversationAction {
   id: ConversationActionId;
@@ -21,8 +21,10 @@ interface Actions {
 
 export const useConversationActions = (target: () => ConversationTarget | undefined, renaming: () => void): Actions => {
   const sidecar = $sidecar();
+  const chief = $chief();
   const claude = $claude();
   const desk = $desk();
+  const dock = $dock();
   const reset = $contextReset();
   const { draft } = $composer();
   const { menu, presence } = $conversation();
@@ -42,12 +44,19 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
     if (failure) toasts.show(next ? withNextStep(failure, next) : failure, "destructive");
   };
 
+  const openTerminal = ({ key, name }: { key: string; name: string }): Promise<string | undefined> =>
+    failureOf(
+      () => dock.attach(key),
+      (error) => failLine(error, `${name} didn't open in Terminal.`),
+    );
+
   const groups = computed((): ConversationAction[][] => {
     const one = target();
     if (!one) return [];
     const isAway = isOffline(sidecar.sessions, one.key);
     const isClearing = reset.clearing.includes(one.key);
     const isRestarting = claude.isRestarting(one.key);
+    const hasTerminal = !isAway && !chief.isIts(one.key);
     const named = { key: one.key, name: calledOf(one) };
     const live: ConversationAction[] = [
       {
@@ -77,6 +86,16 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
           label: "Mention",
           run: () => draft.mention({ key: one.key, title: calledOf(one) }),
         },
+        ...(hasTerminal
+          ? [
+              {
+                id: "terminal" as const,
+                label: "Open in Terminal",
+                disabled: isRestarting,
+                run: () => toasted(openTerminal(named)),
+              },
+            ]
+          : []),
         ...(one.isInTree
           ? []
           : [{ id: "reveal" as const, label: "Show in the sidebar", run: () => menu.reveal(one.key) }]),
