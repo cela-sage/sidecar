@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from "claude-code";
 
+import { isAgent, isAgentOnceHeard } from "./agent";
 import { tellBroken } from "./broken";
 import { openPoll, registerAsks } from "./question/register";
 import { offerChannel, registerChannel } from "./channel";
@@ -49,6 +50,50 @@ const reportUntilHeard = async ($: EngineInterface, api: string): Promise<void> 
   while (!(await send())) await $.clock.sleep(REPORT_AGAIN_MS);
 };
 
+interface Begin {
+  api: string;
+  cwd: string;
+  isInteractive: boolean;
+}
+
+async function begin($: EngineInterface, { api, cwd, isInteractive }: Begin): Promise<void> {
+  sidecar = {
+    point: async (id) => {
+      await $.http
+        .fetch(`${api}/api/follow`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ key: id.slice(0, 8) }),
+        })
+        .catch(() => undefined);
+    },
+    hear: ({ kind, text, sessionId }) =>
+      forward($, { api, path: "lane/heard", body: { session: sessionId, kind, text }, waitMs: HEARD_WAIT_MS }),
+    turned: async (turn, id) => {
+      await $.http
+        .fetch(`${api}/api/sessions/${id.slice(0, 8)}/agents`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(turn),
+        })
+        .catch(() => undefined);
+    },
+  };
+  void beginLive($, api).catch(() => undefined);
+  openPoll($, api);
+  startReview(cwd);
+  if (!isInteractive) return;
+  await offerMessage($).catch(() => undefined);
+  await offerChannel($).catch(() => undefined);
+  void tellRunning($, { api, turn: false, compact: false }).catch(() => undefined);
+  void reportUntilHeard($, api).catch(() => undefined);
+  void tellUsage($, { api }).catch(() => undefined);
+}
+
+async function beginOnceHeard($: EngineInterface, asked: Begin): Promise<void> {
+  if (await isAgentOnceHeard($, asked.api)) await begin($, asked);
+}
+
 // Chrome reads the named *.localhost; the mod's own calls take bare localhost, the loopback host it is known to reach.
 const loopbackOf = (url: string): string => url.replace(/^(https?:\/\/)[^/:]+\.localhost\b/, "$1localhost");
 
@@ -63,45 +108,16 @@ export const register: Register = (on, options) => {
   registerLogin(on, api);
 
   on("session.start", async ($, e, next) => {
-    sidecar = {
-      point: async (id) => {
-        await $.http
-          .fetch(`${api}/api/follow`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ key: id.slice(0, 8) }),
-          })
-          .catch(() => undefined);
-      },
-      hear: ({ kind, text, sessionId }) =>
-        forward($, { api, path: "lane/heard", body: { session: sessionId, kind, text }, waitMs: HEARD_WAIT_MS }),
-      turned: async (turn, id) => {
-        await $.http
-          .fetch(`${api}/api/sessions/${id.slice(0, 8)}/agents`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(turn),
-          })
-          .catch(() => undefined);
-      },
-    };
-    void beginLive($, api).catch(() => undefined);
-    openPoll($, api);
-    startReview(e.cwd);
-    if (e.isInteractive) {
-      await offerMessage($).catch(() => undefined);
-      await offerChannel($).catch(() => undefined);
-      void tellRunning($, { api, turn: false, compact: false }).catch(() => undefined);
-      void reportUntilHeard($, api).catch(() => undefined);
-      void tellUsage($, { api }).catch(() => undefined);
-    }
+    const begun = { api, cwd: e.cwd, isInteractive: e.isInteractive };
+    if (await isAgent($, api)) await begin($, begun);
+    else void beginOnceHeard($, begun).catch(() => undefined);
     return next(e);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "session.start", next }));
 
   registerUsage(on, api);
 
   on("session.end", async ($, e, next) => {
-    if (e.reason === "clear")
+    if (e.reason === "clear" && (await isAgent($, api)))
       await $.http
         .fetch(`${api}/api/sessions/${e.sessionId.slice(0, 8)}/clearing`, { method: "POST" })
         .catch(() => undefined);

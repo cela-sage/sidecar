@@ -26,7 +26,7 @@ export const SessionKey = z.string().toLowerCase().refine(isKey, "a session's 8-
 const invalid = (error: z.ZodError): Error =>
   createError({ statusCode: 400, statusMessage: "Validation Error", message: error.message, data: error });
 
-const refused = (error: unknown): never => {
+export const refused = (error: unknown): never => {
   if (error instanceof Refusal)
     throw createError({
       statusCode: 409,

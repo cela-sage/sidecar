@@ -1,5 +1,6 @@
 import type { EngineInterface, HttpResponse } from "claude-code";
 
+import { isStranger } from "./agent";
 import { configFolder } from "./config-folder";
 
 interface Asked {
@@ -52,6 +53,7 @@ export async function reach(
 }
 
 export async function forward($: EngineInterface, asked: Forwarded): Promise<string | undefined> {
+  if (await isStranger($, asked.api)) return undefined;
   const reply = await reach($, asked);
   return reply !== "refused" && reply?.ok ? reply.text : undefined;
 }

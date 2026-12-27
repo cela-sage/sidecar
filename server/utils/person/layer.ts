@@ -22,9 +22,7 @@ const memoryOf = (memory: Memory[]): string =>
   memory.length ? `Your memory:\n${People.textOf(memory)}` : "Your memory is empty.";
 
 const placeOf = ({ role, project, domain, team }: CareerStep["seat"]): string =>
-  [role ?? "no role", team && `in ${team}`, !team && domain && `on ${domain}`, project && `of ${project}`]
-    .filter(Boolean)
-    .join(" ");
+  [role, team && `in ${team}`, !team && domain && `on ${domain}`, project && `of ${project}`].filter(Boolean).join(" ");
 
 const careerOf = (career: CareerStep[]): string[] =>
   career.length
@@ -41,11 +39,11 @@ const textOf = ({ memory = [], career = [], ...voice }: Partial<Person> = {}): s
 
 export interface PersonLayerAsk {
   key: string;
-  seat?: Seat;
+  seat: Seat;
 }
 
 const of = ({ key, seat }: PersonLayerAsk): Layer | undefined => {
-  if (!seat || seat.role === "OA") return undefined;
+  if (seat.role === "OA") return undefined;
   const person = People.of(key);
   return {
     level: "agent",

@@ -9,7 +9,6 @@ import { RuleStore, type RuleAddress } from "./store.ts";
 import { Stamp } from "../artifact/stamp.ts";
 import type { Seat } from "../../shared/types/conversation/status.ts";
 import type { ArtifactTask, Project, Role } from "../../shared/types/workstream/state.ts";
-import { ProjectFolders } from "../../shared/utils/project/folders.ts";
 import { andList } from "../../shared/utils/text.ts";
 import { Workstreams } from "../../shared/utils/workstream/name.ts";
 
@@ -22,11 +21,6 @@ export interface Layer {
   edit?: string;
   text: string;
   at?: number;
-}
-
-export interface LayerAsk {
-  seat?: Seat;
-  cwd?: string;
 }
 
 interface Place {
@@ -81,24 +75,19 @@ const cardOf = (project: Project): Layer => {
   return { level: "project", of: project.name, text };
 };
 
-const onPath = ({ seat, cwd = "" }: LayerAsk): Layer[] => {
-  const projects = Projects.list();
-  const project = seat?.project
-    ? projects.find((one) => one.key === seat.project)
-    : ProjectFolders.holding(projects, cwd);
+const onPath = (seat: Seat): Layer[] => {
+  const { role } = seat;
+  const project = Projects.find(seat.project);
   if (!project) return [];
-  if (seat?.role === "PL") return [cardOf(project)];
-  const role = seat?.role;
-  const { domain, team } = seat && role ? placeOf(seat, project) : {};
+  if (role === "PL") return [cardOf(project)];
+  const { domain, team } = placeOf(seat, project);
   const address = { project: project.key };
   return [
     ...ruleOf({ level: "project", address, of: project.name }),
-    ...(domain && role && DOMAIN_SEATS.includes(role)
+    ...(domain && DOMAIN_SEATS.includes(role)
       ? ruleOf({ level: "domain", address: { ...address, domain }, of: domain })
       : []),
-    ...(team && role && TEAM_SEATS.includes(role)
-      ? ruleOf({ level: "team", address: { ...address, team }, of: team })
-      : []),
+    ...(team && TEAM_SEATS.includes(role) ? ruleOf({ level: "team", address: { ...address, team }, of: team }) : []),
   ];
 };
 

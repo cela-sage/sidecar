@@ -1,5 +1,6 @@
 import type { EngineInterface, Register, Timer } from "claude-code";
 
+import { isAgent } from "./agent";
 import { tellBroken } from "./broken";
 
 type On = Parameters<Register>[0];
@@ -44,7 +45,7 @@ export const registerLogin = (on: On, api: string): void => {
   }).catch(($, _e, next) => tellBroken($, { api, hook: "prompt.submit", next }));
 
   on("turn.complete", { reason: "error" }, async ($, e, next) => {
-    if (e.agentId || !asked || (await isSignedIn($))) return next(e);
+    if (e.agentId || !asked || (await isSignedIn($)) || !(await isAgent($, api))) return next(e);
     failed = asked;
     void tell($, { api, method: "POST" });
     waiting ??= $.clock.every(CHECK_EVERY_MS, () => {

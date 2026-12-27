@@ -8,8 +8,9 @@ const Body = z.object({
   input: ClaudeHook.input({ reason: z.string(), tool_input: z.unknown().optional(), tool_name: z.string() }),
 });
 
-export default route({ body: Body }, ({ body: { input } }): HookReply => {
+export default route({ body: Body }, async ({ body: { input } }): Promise<HookReply> => {
   const { reason, tool_input, tool_name } = input;
-  Blocked.heard({ key: ClaudeHook.key(input), tool: tool_name, input: tool_input, reason });
+  const key = await ClaudeHook.agentOf(input);
+  if (key) Blocked.heard({ key, tool: tool_name, input: tool_input, reason });
   return {};
 });

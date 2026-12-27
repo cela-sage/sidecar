@@ -4,21 +4,18 @@ import { join } from "node:path";
 import { Pace } from "../../../lib/pace.ts";
 import { type Layer, Layers } from "../../../lib/rule/layers.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
-import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { Moves } from "../conversation/list/move.ts";
-import { Roles } from "../conversation/process/role.ts";
 import { Scripted } from "../conversation/row/scripted.ts";
 import { PersonLayer } from "../person/layer.ts";
 import { Profile } from "../person/profile.ts";
 import { Personality } from "../personality/index.ts";
-import { Seating } from "../team/seating.ts";
+import { OwnAgents } from "../team/own.ts";
 import { Copies, CopyKind, type CopySeen } from "./copy.ts";
 import { HouseRule } from "./house.ts";
 import { type RulePage, RulePages, type RuleText } from "./page.ts";
 
 export interface StartAsk {
   key: string;
-  cwd: string;
   source: string;
 }
 
@@ -34,19 +31,11 @@ const TOLD: CopyKind[] = CopyKind.filter((kind) => kind !== "seat-file");
 // Claude Code runs the hook of every page at once, and the first one marked as read would change what the others hold.
 const starts = Pace.kept<Promise<RulePage[]>>(10_000);
 
-const seatOf = async (key: string): Promise<Seat | undefined> => {
-  const known = Seating.of(key);
-  if (known) return known;
-  await Roles.started();
-  return Seating.of(key);
-};
-
-const layers = async ({ key, cwd, source }: StartAsk): Promise<Layer[]> => {
-  const seat = await seatOf(key);
+const layers = async ({ key, source }: StartAsk): Promise<Layer[]> => {
+  const seat = await OwnAgents.seatOf(key);
+  if (!seat) return [];
   await Personality.awaitOf(key, source === "startup" ? DRAFT_MS : 0);
-  return [...Layers.onPath({ seat, cwd }), PersonLayer.of({ key, seat }), Profile.layer({ seat })].filter(
-    (one) => !!one,
-  );
+  return [...Layers.onPath(seat), PersonLayer.of({ key, seat }), Profile.layer()].filter((one) => !!one);
 };
 
 const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
@@ -72,7 +61,7 @@ const isHeld = (key: string, { kind, hash }: CopySeen): boolean =>
 
 const of = async (ask: StartAsk): Promise<RuleText[]> => {
   const own = (await layers(ask)).map(ruleOf);
-  const rules = [HouseRule.current(), ...(Seating.of(ask.key)?.role ? [roles()] : []), ...own, ...saidBefore(ask)];
+  const rules = [HouseRule.current(), roles(), ...own, ...saidBefore(ask)];
   return REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
 };
 
@@ -81,9 +70,9 @@ const page = async ({ page: at, pages, ...ask }: StartPageAsk): Promise<RulePage
   return all[at - 1];
 };
 
-const late = async (ask: Omit<StartAsk, "source">): Promise<RuleText[]> => {
-  if (TOLD.some((kind) => Copies.held(kind, ask.key))) return [];
-  return of({ ...ask, source: HouseRule.isHeld(ask.key) ? "resume" : "clear" });
+const late = async (key: string): Promise<RuleText[]> => {
+  if (TOLD.some((kind) => Copies.held(kind, key))) return [];
+  return of({ key, source: HouseRule.isHeld(key) ? "resume" : "clear" });
 };
 
 export const StartRules = { late, page };
