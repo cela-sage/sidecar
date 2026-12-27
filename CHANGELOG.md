@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.375.1
+
+### Fixed
+
+- A download that came back damaged is tried again after five minutes, and tests watch the update ([#159](../../pull/159))
+
 ## 0.375.0
 
 ### Added
