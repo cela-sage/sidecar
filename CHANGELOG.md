@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.380.0
+
+### Added
+
+- Attach a recording of any size, and it plays under your message ([#170](../../pull/170))
+
 ## 0.379.0
 
 ### Added
