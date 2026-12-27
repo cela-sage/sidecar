@@ -58,10 +58,12 @@ const usage = $usage();
     :cast="cast"
     :conversation="conversation"
   />
-  <div v-else-if="block.kind === 'pictures'" class="pictures">
-    <MarkdownMediaSet v-if="block.paths.length" :conversation="conversation" :paths="block.paths.join('\n')" />
-    <MarkdownPage v-for="path in block.pages" :key="path" :conversation="conversation" :path="path" />
-  </div>
+  <ConversationYouFiles
+    v-else-if="block.kind === 'pictures'"
+    :conversation="conversation"
+    :pages="block.pages"
+    :paths="block.paths"
+  />
   <div v-else-if="block.kind === 'ran'" class="ran">
     <p v-if="block.line" class="line">
       <Icon class="arrow" name="chevronRight" :size="12" />
@@ -112,10 +114,6 @@ const usage = $usage();
 </template>
 
 <style scoped>
-.pictures {
-  @apply flex w-full flex-col items-end gap-1.25;
-}
-
 .ran {
   @apply flex flex-col gap-1 ink-text-meta;
 }

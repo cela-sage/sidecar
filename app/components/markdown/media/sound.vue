@@ -32,7 +32,7 @@ const { clock, isPlaying, progress, read, seek, toggle } = usePlayer(player);
     <Tooltip class="tip" label="Open in Files">
       <a class="name" :href="media.path" @click.prevent="links.open(media.path)">{{ FileKind.nameOf(media.path) }}</a>
     </Tooltip>
-    <MarkdownMediaWave class="wave" :progress="progress" :src="media.src" @seek="seek" />
+    <MarkdownMediaWave class="wave" :progress="progress" :size="media.size" :src="media.src" @seek="seek" />
     <span class="time">{{ clock }}</span>
   </div>
 </template>

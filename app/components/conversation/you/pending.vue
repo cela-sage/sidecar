@@ -2,12 +2,16 @@
 import { Icon } from "@cela/design";
 import type { PromptSent } from "~/stores/composer/delivery";
 
-const { isArriving, sent } = defineProps<{ isArriving: (one: PromptSent) => boolean; sent: PromptSent[] }>();
+const { conversation, isArriving, sent } = defineProps<{
+  conversation: string;
+  isArriving: (one: PromptSent) => boolean;
+  sent: PromptSent[];
+}>();
 
 const shown = computed(() =>
   sent
-    .map((one) => ({ ...one, isNew: isArriving(one), text: QuoteReactions.without(one.text) }))
-    .filter(({ text }) => text.trim()),
+    .map((one) => ({ at: one.at, isNew: isArriving(one), ...AttachedFiles.mediaOf(QuoteReactions.without(one.text)) }))
+    .filter(({ pages, paths, text }) => text.trim() || paths.length || pages.length),
 );
 </script>
 
@@ -17,7 +21,13 @@ const shown = computed(() =>
       <Icon class="arrow" name="chevronRight" :size="12" />
       <span class="words">{{ one.text }}</span>
     </p>
-    <ConversationYouSent v-else :is-arriving="one.isNew" :text="one.text" />
+    <ConversationYouSent v-else-if="one.text" :is-arriving="one.isNew" :text="one.text" />
+    <ConversationYouFiles
+      v-if="one.paths.length || one.pages.length"
+      :conversation="conversation"
+      :pages="one.pages"
+      :paths="one.paths"
+    />
   </template>
 </template>
 

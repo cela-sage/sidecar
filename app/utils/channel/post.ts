@@ -3,7 +3,6 @@ import type { ReactionItem } from "@cela/design";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
 import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";
-import { UploadedFiles } from "../../../shared/utils/attachment/uploaded.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { andList, shorten } from "../../../shared/utils/text.ts";
@@ -52,11 +51,8 @@ const { namesOf, speaker, you } = ChannelCast;
 
 const CALL = new RegExp(String.raw`^\s*@${Handles.USER}[\s,:]+`, "iu");
 
-const shownOf = ({ by, reach, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>
-  AttachedFiles.mediaOf(
-    reach.user ? text.replace(CALL, "") : text,
-    (path) => by !== you.key || !!UploadedFiles.srcOf(path),
-  );
+const shownOf = ({ reach, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>
+  AttachedFiles.mediaOf(reach.user ? text.replace(CALL, "") : text);
 
 const plainOf = (post: ChannelPost): string => {
   const { text, paths, pages } = shownOf(post);

@@ -29,10 +29,13 @@ answers keyed by question text, and the mod hands them to the waiting call, so t
 reads the same result a pick in the terminal gives. The terminal stays a place to answer, and whichever answers first
 wins. A message typed in the prompt still waits in the queue behind the open question.
 
-A file pasted or dropped into a prompt, of any type, uploads to `POST /api/uploads?name=<file name>`, which saves
-it under `~/.claude/sidecar/uploads/prompt/` with its own name made safe and a `-2` when that name is taken, keeps the
-20 MB cap, and returns its absolute path. The message carries one `Attached: /path` line per file, never the file's
-content, so the agent reads it with its own tools. An image shows in the prompt as a thumbnail chip with its name and a ×.
+A file of up to 20 MB pasted, picked or dropped into a prompt, of any type, uploads to `POST /api/uploads?name=<file name>`,
+which saves it under `~/.claude/sidecar/uploads/prompt/` with its own name made safe and a `-2` when that name is taken, and
+returns its absolute path. A bigger one, such as a recording, stays where you keep it: the app sends its path to
+`POST /api/uploads/original`, which notes that you attached it, so every chat may show it. The message carries one
+`Attached: /path` line per file, never the file's content, so the agent reads it with its own tools. An image shows in the
+prompt as a thumbnail chip with its name and a ×, and once sent, an image, a video or a sound shows under your words, where
+a file you moved or deleted since is named instead.
 
 A selection's Ask Claude chip asks a blank Claude on the side: it opens a side question card where
 you picked, under the lines in Review and Files or in an artifact's margin, and posts to

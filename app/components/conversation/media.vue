@@ -16,6 +16,7 @@ const ICONS: Record<ChatMedia["kind"], IconName> = { audio: "fileAudio", image: 
 
 const links = useLinks();
 const openFailure = ref<string>();
+const isBroken = ref(false);
 
 const openPath = async (): Promise<void> => {
   openFailure.value = undefined;
@@ -51,7 +52,9 @@ const preview = (): void => overlay.open(Glances.of(media, byline?.value));
     </figcaption>
     <ErrorLine v-if="openFailure" class="open-failed" :text="openFailure" />
 
-    <div v-if="media.kind === 'video'" class="screen">
+    <p v-if="isBroken" class="broken">This {{ media.kind === "video" ? "video" : "sound" }} can't play here.</p>
+
+    <div v-else-if="media.kind === 'video'" class="screen">
       <video
         ref="player"
         class="video"
@@ -60,6 +63,7 @@ const preview = (): void => overlay.open(Glances.of(media, byline?.value));
         :src="`${media.src}#t=0.1`"
         @click="toggle"
         @ended="read"
+        @error="isBroken = true"
         @loadedmetadata="read"
         @pause="read"
         @play="read"
@@ -90,6 +94,7 @@ const preview = (): void => overlay.open(Glances.of(media, byline?.value));
         preload="metadata"
         :src="media.src"
         @ended="read"
+        @error="isBroken = true"
         @loadedmetadata="read"
         @pause="read"
         @play="read"
@@ -98,7 +103,7 @@ const preview = (): void => overlay.open(Glances.of(media, byline?.value));
       <Tooltip :label="isPlaying ? 'Pause' : 'Play'">
         <IconButton :icon="isPlaying ? 'pause' : 'play'" :label="isPlaying ? 'Pause' : 'Play'" @click="toggle" />
       </Tooltip>
-      <MarkdownMediaWave class="wave" :progress="progress" :src="media.src" @seek="seek" />
+      <MarkdownMediaWave class="wave" :progress="progress" :size="media.size" :src="media.src" @seek="seek" />
       <span class="time">{{ clock }}</span>
     </div>
   </figure>
@@ -107,6 +112,10 @@ const preview = (): void => overlay.open(Glances.of(media, byline?.value));
 <style scoped>
 .open-failed {
   @apply px-3 pb-2;
+}
+
+.broken {
+  @apply m-0 px-3 py-2.5 ink-text-small text-ink-secondary;
 }
 
 .media {

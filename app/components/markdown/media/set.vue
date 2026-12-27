@@ -1,7 +1,11 @@
 <script lang="ts" setup>
 import type { ChatMedia } from "~/components/conversation/media.vue";
 
-const { conversation: own, paths } = defineProps<{ conversation?: string; paths: string }>();
+const {
+  conversation: own,
+  isAttached = false,
+  paths,
+} = defineProps<{ conversation?: string; isAttached?: boolean; paths: string }>();
 
 const PACKS_FROM = 3;
 
@@ -10,7 +14,7 @@ const provided = inject(ProseKeys.files, undefined);
 const conversation = computed(() => own ?? provided);
 const folder = computed(() => sidecar.sessionOf(conversation.value)?.folder);
 const { run: readStat } = useAction(api.file.stat);
-const sizes = ref(new Map<string, number>());
+const sizes = ref<Map<string, number>>();
 
 const named = computed(() =>
   paths.split("\n").flatMap((path) => {
@@ -34,13 +38,16 @@ const named = computed(() =>
 
 const items = computed(() =>
   named.value.flatMap((one): ChatMedia[] => {
-    const size = sizes.value.get(one.absolute);
+    const size = sizes.value?.get(one.absolute);
     const media = { path: one.path, kind: one.kind, src: one.src, ...filled({ size }) };
     return size || one.isSaved ? [media] : [];
   }),
 );
 const pictures = computed(() => items.value.filter((one) => one.kind !== "audio"));
 const sounds = computed(() => items.value.filter((one) => one.kind === "audio"));
+const gone = computed(() =>
+  isAttached && sizes.value ? named.value.filter((one) => !one.isSaved && !sizes.value?.has(one.absolute)) : [],
+);
 const isPacked = computed(() => items.value.length >= PACKS_FROM);
 
 watch(
@@ -58,7 +65,7 @@ watch(
 </script>
 
 <template>
-  <div v-if="items.length" class="media-set">
+  <div v-if="items.length || gone.length" class="media-set">
     <MarkdownMediaGrid v-if="isPacked && pictures.length > 1" :pictures="pictures" />
     <div v-else-if="pictures.length" class="pictures">
       <ConversationMedia v-for="one in pictures" :key="one.path" :media="one" />
@@ -67,6 +74,7 @@ watch(
     <template v-else>
       <ConversationMedia v-for="one in sounds" :key="one.path" :media="one" />
     </template>
+    <p v-for="one in gone" :key="one.path" class="gone">{{ FileKind.nameOf(one.path) }} was moved or deleted</p>
   </div>
 </template>
 
@@ -77,5 +85,9 @@ watch(
 
 .pictures {
   @apply flex flex-col items-start gap-2.5;
+}
+
+.gone {
+  @apply m-0 ink-text-small wrap-anywhere text-ink-secondary;
 }
 </style>
