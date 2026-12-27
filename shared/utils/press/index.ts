@@ -9,4 +9,6 @@ export {
   type PressRouteCard,
   type PressStamp,
 } from "./card.ts";
+export { PressSays } from "./says.ts";
+export { PressTold } from "./told.ts";
 export { PressGates, type PressPlace, type PressSeats, type PressWriteCheck } from "./gate.ts";

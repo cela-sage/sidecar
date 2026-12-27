@@ -1,8 +1,9 @@
 import { renderMarkdown } from "comark/render";
+import { textContent } from "comark/utils";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRecord } from "../../../shared/types/press.ts";
-import type { PressRouteCard } from "../../../shared/utils/press/index.ts";
+import { PressSays, type PressRouteCard } from "../../../shared/utils/press/index.ts";
 import { Channels } from "../channel/index.ts";
 import { Desk } from "../desk/index.ts";
 import { Projects } from "../project/index.ts";
@@ -11,6 +12,7 @@ import { TaskFiles } from "../workstream/file.ts";
 import { PressPlaces } from "./places.ts";
 import { PressSettle, type PressContext, type PressMade } from "./settle.ts";
 import { PressStore } from "./store.ts";
+import { PressTell } from "./tell.ts";
 
 type Context = PressContext<PressRouteCard>;
 
@@ -28,6 +30,7 @@ const handover = (context: Context): Promise<PressRecord> => {
   if (!to) throw new Refusal("pick a place first", 2);
   return PressSettle.settle(spot, {
     slot: "card",
+    said: PressSays.HAND,
     run: async () => {
       const recipient = PressPlaces.recipientOf(to);
       const words = (await renderMarkdown({ nodes: card.handover })).trim();
@@ -68,7 +71,11 @@ const routeRow = (context: Context, row: number): Promise<PressRecord> => {
   if (!one) throw new Refusal("this card has no such row", 2);
   if (!to) throw new Refusal("pick a place first", 2);
   const caller = PressSettle.proposer(context);
-  return PressSettle.settle(context.spot, { slot: row, run: () => sendTicket({ ticket: one.ticket, to, caller }) });
+  return PressSettle.settle(context.spot, {
+    slot: row,
+    said: PressSays.HAND,
+    run: () => sendTicket({ ticket: one.ticket, to, caller }),
+  });
 };
 
 const rows = async (context: Context): Promise<PressRecord> => {
@@ -76,15 +83,23 @@ const rows = async (context: Context): Promise<PressRecord> => {
   if (ask.act === "no") return PressSettle.declined(spot);
   if (typeof ask.row === "number") return routeRow(context, ask.row);
   if (!ask.isAll) throw new Refusal("a card of rows takes one row or all of them", 2);
-  let record = PressStore.of(spot);
-  for (const row of card.rows.keys()) {
-    if (!PressSettle.isOpen(record, row) || !placeFor(context, row)) continue;
-    record = await routeRow(context, row);
-  }
-  return record;
+  const isLeft = (row: number): boolean => PressSettle.isOpen(PressStore.of(spot), row) && !!placeFor(context, row);
+  const left = [...card.rows.keys()].filter(isLeft);
+  for (const row of left) await routeRow(context, row);
+  const all = card.rows.length;
+  return PressSettle.all(spot, { rows: all, said: PressSays.handAllOf(all, left.length) });
 };
 
-const route = (context: Context): Promise<PressRecord> =>
-  context.card.rows.length ? rows(context) : handover(context);
+const namesOf = ({ handover: words, rows: tickets, to = "" }: PressRouteCard): string[] => {
+  const [opening] = words;
+  return tickets.length ? tickets.map(({ ticket }) => ticket) : [(opening && textContent(opening).trim()) || to];
+};
+
+const route = async (context: Context): Promise<PressRecord> => {
+  const was = PressStore.of(context.spot);
+  const record = await (context.card.rows.length ? rows(context) : handover(context));
+  PressTell.done(context, { names: namesOf(context.card), record, was });
+  return record;
+};
 
 export const PressRoutes = { route };
