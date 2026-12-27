@@ -22,6 +22,7 @@ export interface ChartPlaces {
   lane: number;
   leads: Seat[];
   pill: number;
+  reach: number;
   scale: number;
   step: number;
   teams: number;
@@ -35,6 +36,7 @@ const NAMED = 108;
 const HANG = 22;
 const STEP = { least: 38, most: 46 };
 const PILL_APART = 8;
+const SCALE_LEAST = 0.85;
 const SINK = 30;
 
 export const chartOf = ({ isBare = false, leads, linesOf, room }: ChartAsk): ChartPlaces => {
@@ -47,7 +49,7 @@ export const chartOf = ({ isBare = false, leads, linesOf, room }: ChartAsk): Cha
   const left = room.floor - top;
   const step = clamp((left - LEAD.over - teams + PILL_APART) / rows, STEP.least, STEP.most);
   const under = teams + rows * step - PILL_APART;
-  const scale = Math.min(1, left / (LEAD.over + under));
+  const scale = clamp(left / (LEAD.over + under), SCALE_LEAST, 1);
   const hung = clamp(room.floor - under * scale, top + LEAD.over * scale, middle + 14);
   const y = hung + (isBare ? SINK : 0);
   const bar = y - LEAD.size * scale;
@@ -60,8 +62,20 @@ export const chartOf = ({ isBare = false, leads, linesOf, room }: ChartAsk): Cha
     lane,
     leads: seats,
     pill: step - PILL_APART,
+    reach: (room.floor - hung) / scale - teams,
     scale,
     step,
     teams,
   };
+};
+
+// A list that scrolls ends halfway through a team, or it would look whole when it stops between two.
+export const listOf = (
+  { pill, reach, step }: ChartPlaces,
+  teams: { id: string }[],
+): { height: number; isLong: boolean } => {
+  const whole = (teams.length - 1) * step + pill;
+  if (whole <= Math.ceil(reach)) return { height: whole, isLong: false };
+  const rows = Math.max(1, Math.floor(reach / step - 0.5)) + 0.5;
+  return { height: Math.min(reach, rows * step), isLong: true };
 };

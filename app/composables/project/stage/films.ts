@@ -1,6 +1,7 @@
 import type { Ref, ShallowRef } from "vue";
 import type { DraftDomain, FlowStep, Room } from "~/utils/project";
 import { useStageCast, type StageCast } from "./cast";
+import { scrolledIn } from "./list";
 import { useStagePlayer, type StageShowing } from "./player";
 import { useStageSteps } from "./steps";
 
@@ -58,7 +59,7 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
   const playTeams = ({ domains, startOf, teams: moving }: Hanging): void => {
     const pours = domains.flatMap(({ id, teams }) => {
       const rows = teams.filter((one) => moving.has(one.id)).map((one) => teams.indexOf(one));
-      return rows.length ? [{ id, ids: teams.map((one) => one.id), of: teams.length, rows }] : [];
+      return rows.length ? [{ id, ids: teams.map((one) => one.id), of: teams.length, rows, teams }] : [];
     });
     const timeOf = (row: number): number => HANG.time + HANG.step * row;
     cues.value = Object.fromEntries(
@@ -70,18 +71,23 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
       kind: "teams",
       make: (root) => {
         const { leads, pill, scale, step, teams } = cast.chart.value;
-        const columns = pours.flatMap(({ id, of, rows }, column) => {
+        const columns = pours.flatMap(({ id, of, rows, teams: listed }, column) => {
           const seat = leads[drawn.value.findIndex((one) => one.id === id)];
           if (!seat) return [];
           const [x, y] = seat.at;
+          const { height } = StagePlaces.listOf(cast.chart.value, listed);
+          const scrolled = scrolledIn(scene(), id);
+          const topOf = (row: number): number => row * step - scrolled;
           return [
             {
               from: [x, y + (teams - TRUNK) * scale] as const,
-              rows: rows.map((row) => ({
-                at: [x, y + (teams + pill / 2 + row * step) * scale] as const,
-                start: startOf({ column, of, row }),
-                time: timeOf(row),
-              })),
+              rows: rows
+                .filter((row) => topOf(row) >= 0 && topOf(row) + pill <= Math.ceil(height))
+                .map((row) => ({
+                  at: [x, y + (teams + topOf(row) + pill / 2) * scale] as const,
+                  start: startOf({ column, of, row }),
+                  time: timeOf(row),
+                })),
             },
           ];
         });
