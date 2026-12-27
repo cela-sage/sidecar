@@ -177,9 +177,13 @@ const starts = async <T>(run: () => Promise<T>): Promise<T> => {
 
 const launch = (asked: Launch): Promise<Launched> => starts(() => seated(asked));
 
-// A new conversation's first hooks run before claude --bg prints its key, so a reader of its seat waits these out.
-const started = async (): Promise<void> => {
-  await Promise.allSettled(starting);
+// A new conversation's first hooks run before claude --bg prints its key, so a reader of its seat waits until it sits.
+const started = async (isSeated: () => boolean): Promise<void> => {
+  const sitting = [...starting].map(async (one) => {
+    await one.catch(() => undefined);
+    if (!isSeated()) throw new Error("it was another conversation's start");
+  });
+  await Promise.any(sitting).catch(() => undefined);
 };
 
 const relaunch = (given: Relaunch): Promise<Launched> => background(given);

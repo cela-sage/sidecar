@@ -29,7 +29,7 @@ const MOVES: Record<VoicePick["name"], string> = {
   straight: "nod",
 };
 
-const { chart: leads, flow, hand, rules, voices } = $project();
+const { chart: leads, creation, flow, hand, rules, voices } = $project();
 const root = useTemplateRef<HTMLElement>("root");
 
 const size = computed(() => seat.size / scale);
@@ -45,6 +45,7 @@ const state = computed(() => {
   return isBusy && (isRuled.value || flow.step === "voices") ? "thinking" : "idle";
 });
 const face = computed(() => leads.leadFace(domain, state.value));
+const isAsleep = computed(() => flow.step === "running" && !creation.awake.has(domain.id));
 const tone = computed(() => Agent.hue(Agent.colorOf(face.value)));
 
 const play = (move: string): void => {
@@ -65,6 +66,7 @@ const pick = (voice: VoicePick["name"]): void => {
 
 watch(job, (now) => now === "proposed" && play("nod"));
 watch(isTaking, (now) => now && play("nod"));
+watch(isAsleep, (now) => !now && play("hop"), { flush: "post" });
 watch(
   () => domain.outfit?.worn.id,
   (worn) => worn && play("hop"),
@@ -116,7 +118,7 @@ watch(
         </span>
       </Transition>
       <span class="spot">
-        <span class="face" :data-film="domain.lead"><AgentAvatar :size="FACE" v-bind="face" /></span>
+        <span class="face" :data-film="domain.lead"><AgentAvatar :asleep="isAsleep" :size="FACE" v-bind="face" /></span>
       </span>
       <ProjectStageTag :domain="domain" />
     </button>

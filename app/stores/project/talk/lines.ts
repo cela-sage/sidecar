@@ -109,7 +109,7 @@ export const $lines = defineStore(() => {
   };
 
   const ofRunning = (): StageLine[] => {
-    const { face, isMaking, isSettled, isUp, late, made, place, refusal } = creation;
+    const { face, isMaking, isSettled, isUp, late, place, refusal, waking } = creation;
     if (refusal) return [line("hmm, that didn't work"), line(refusal, 0.4)];
     const [first] = late;
     if (first) return [line(`${first.lead} didn't wake up`), line(first.failure ?? "want me to try again?", 0.4)];
@@ -120,8 +120,8 @@ export const $lines = defineStore(() => {
         talk("and we're live 🎉", at),
         ...(place === "away" ? [] : [talk(`${face.name} leads it from here`, at)]),
       ];
-    const starting = made?.leads.find(({ state }) => state === "starting");
-    if (starting) return [line(`waking up ${starting.lead}`, 1.2)];
+    const [woken, ...more] = waking;
+    if (woken) return [line(more.length ? "waking everyone up" : `waking up ${woken.lead}`, 1.2)];
     const [writing] = rules.coming;
     if (isMaking && writing) return [line(`one sec, writing the rules of ${writing}`, 1.2)];
     const [bare] = outfits.coming;
