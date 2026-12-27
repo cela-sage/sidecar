@@ -185,7 +185,7 @@ export const $dock = defineStore(() => {
   const attach = async (key: string, typed?: string): Promise<void> => {
     const where = projectOf(key);
     added(await startSession({ project: where.key, key, ...size.value, ...filled({ typed }) }));
-    if (where.key !== front.value.key) await navigateTo(`/c/${key}`);
+    if (where.key !== front.value.key || $chief().isInFront) $nav().go({ kind: "conversation", key });
   };
 
   const openAgentShell = async (key: string, id: string): Promise<string | undefined> => {

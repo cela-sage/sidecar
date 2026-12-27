@@ -274,7 +274,8 @@ history into `~/.claude/sidecar/trash/`. Undo, or ⌘Z, moves those two back thr
 remain but their processes are gone.
 
 Right-click on a conversation row, or on a conversation chip, opens the menu the chat's head has, headed by who the agent
-is, its role and where it sits. Mention adds it to the prompt as `@<title> (<key>)`, Show in the sidebar opens its project,
+is, its role and where it sits. Mention adds it to the prompt as `@<title> (<key>)`, Open in Terminal attaches an awake agent of a project
+in the terminal panel and opens the panel, Show in the sidebar opens its project,
 scrolls to its row and lights it, and Rename turns the menu into a field with the agent's name
 in it, where Enter gives it the new one through `PATCH /api/sessions/<key>` with `{ name }` and its face stays, or with `{ title }` for a
 conversation of your own. The head's menu also holds Details, with the branch, the folder, the pull request, the cost and what runs in the
@@ -740,7 +741,7 @@ what still runs. Once the last tab goes the panel hides. Drag a tab to reorder t
 `sc:dock-order`.
 
 A command that only works in a terminal attaches its conversation in a tab of its own, with the agent's face and name.
-Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, does the same while the panel is open, and with the panel hidden it copies `claude attach <key>`, for a terminal of your own. The server refuses to
+Attach, on the workstream's rail, on a question and beside a mode only a terminal can set, does the same while the panel is open, and with the panel hidden it copies `claude attach <key>`, for a terminal of your own. Open in Terminal, in the conversation's menu, always opens the panel. The server refuses to
 attach a conversation that runs in your own terminal, because it has no background job. One in another project takes Sidecar
 there, the way any pick does.
 
