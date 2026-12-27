@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.374.0
+
+### Added
+
+- `sidecar uninstall` removes Sidecar from the Mac, or everything but the app for a fresh start ([#156](../../pull/156))
+
 ## 0.373.1
 
 ### Fixed
