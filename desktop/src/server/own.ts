@@ -17,7 +17,7 @@ export interface ServerCopy {
 const LAUNCH_MS = 90_000;
 const REVIVE_MS = 30_000;
 const ENDS_MS = 5000;
-const POLL_MS = 500;
+const POLL_MS = 100;
 
 let copy: ServerCopy | undefined;
 let child: ChildProcess | undefined;
@@ -46,6 +46,7 @@ const spawned = ({ bundle, entry, root }: ServerCopy): ChildProcess => {
 // A server installed as a LaunchAgent is launchd's to run, so the app asks launchd for it rather than racing it for the port.
 const bring = async (ask: () => boolean, within: number): Promise<void> => {
   if (await SidecarServer.isUp()) return;
+  LaunchAgent.reopen();
   if (!(LaunchAgent.isInstalled() && ask())) {
     if (!copy) throw new Error("the app has not said which server is its own");
     await ended();
@@ -55,6 +56,10 @@ const bring = async (ask: () => boolean, within: number): Promise<void> => {
     throw new Error("Sidecar's server did not come up");
 };
 
+const wake = async (): Promise<void> => {
+  if (!(await SidecarServer.isUp())) LaunchAgent.reopen();
+};
+
 const start = async (own: ServerCopy): Promise<void> => {
   copy = own;
   await bring(LaunchAgent.start, LAUNCH_MS);
@@ -62,7 +67,10 @@ const start = async (own: ServerCopy): Promise<void> => {
 
 // A stop or a restart in a terminal holds the server down on purpose, and a start in the middle of one would run half a build.
 const isFree = (): Promise<boolean> =>
-  Pace.until(async () => !LaunchAgent.isHeld() || (await SidecarServer.isUp()), { every: POLL_MS, within: REVIVE_MS });
+  Pace.until(async () => !LaunchAgent.isStopped() || (await SidecarServer.isUp()), {
+    every: POLL_MS,
+    within: REVIVE_MS,
+  });
 
 const revived = async (isAsked: boolean): Promise<boolean> => {
   if (isAsked) LaunchAgent.release();
@@ -75,4 +83,4 @@ const revived = async (isAsked: boolean): Promise<boolean> => {
 const revive = (isAsked: boolean): Promise<boolean> =>
   (reviving ??= revived(isAsked).finally(() => (reviving = undefined)));
 
-export const OwnServer = { revive, start, stop };
+export const OwnServer = { revive, start, stop, wake };

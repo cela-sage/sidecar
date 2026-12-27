@@ -2,11 +2,13 @@ import { setTimeout as wait } from "node:timers/promises";
 import { app, BrowserWindow, dialog } from "electron";
 import { failureText } from "../../lib/text.ts";
 import { failReason } from "../../shared/api/refusal.ts";
+import type { StillNeeded } from "../../shared/types/desktop.ts";
 import { type AskedToQuit, Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
 import { api } from "./api.ts";
 
-const COUNT_MS = 2000;
+const COUNT_MS = 4000;
 const STOP_ALL_MS = 40_000;
+const CLOSE_MS = 15_000;
 const LAST_LOOK_MS = 700;
 
 let phase: QuitPhase = "open";
@@ -29,14 +31,19 @@ const toReturn = (leave: () => void): void => {
   step("unasked", leave);
 };
 
-const online = async (): Promise<string[]> => (await api.agent.online(AbortSignal.timeout(COUNT_MS))).keys;
-
-const stopAll = async (): Promise<AskedToQuit> => {
-  const { still } = await api.agent.stopAll(AbortSignal.timeout(STOP_ALL_MS));
-  return { keys: still, failed: {} };
-};
+const count = (): Promise<StillNeeded | undefined> =>
+  api.desktop.stillNeeded(AbortSignal.timeout(COUNT_MS)).catch(() => undefined);
 
 const reasonOf = (error: unknown): string => failReason(error) ?? failureText(error);
+
+const stopAll = async (awake: string[]): Promise<AskedToQuit> => {
+  const failed: AskedToQuit["failed"] = {};
+  const { still } = await api.agent.stopAll(AbortSignal.timeout(STOP_ALL_MS)).catch((error: unknown) => {
+    failed.reason = reasonOf(error);
+    return { still: awake };
+  });
+  return { needed: { awake: still, commands: 0, resuming: 0 }, failed };
+};
 
 const show = (keys: string[]): void => {
   for (const window of BrowserWindow.getAllWindows()) window.webContents.send("quit:stopping", keys);
@@ -49,22 +56,34 @@ const put = async (asked: AskedToQuit): Promise<number> => {
   return (await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options))).response;
 };
 
+const close = async (event: "stopped" | "unneeded"): Promise<void> => {
+  if (step(event) !== "closing") return;
+  await api.desktop
+    .close(AbortSignal.timeout(CLOSE_MS))
+    .catch((error: unknown) => console.error("[quit] Sidecar's server stays up", error));
+  step("closed");
+};
+
 const settle = async (asked: AskedToQuit): Promise<void> => {
-  const { keys } = asked;
+  const { awake } = asked.needed;
   const answered = step(Quit.answerOf(await put(asked)));
   if (answered === "open") show([]);
   if (answered !== "stopping") return;
-  show(keys);
-  const left = await stopAll().catch((error: unknown) => ({ keys, failed: { reason: reasonOf(error) } }));
-  if (left.keys.length && step("stop-failed") === "asking") return settle(left);
-  await wait(LAST_LOOK_MS);
-  step("stopped");
+  if (awake.length) {
+    show(awake);
+    const left = await stopAll(awake);
+    if (left.needed.awake.length && step("stop-failed") === "asking") return settle(left);
+    await wait(LAST_LOOK_MS);
+  }
+  await close("stopped");
 };
 
 const ask = async (): Promise<void> => {
   step("quit");
-  const keys = await online().catch(() => []);
-  if (step(keys.length ? "some-online" : "none-online") === "asking") await settle({ keys });
+  const needed = await count();
+  if (!needed) return void step("unasked");
+  if (!Quit.isNeeded(needed)) return close("unneeded");
+  if (step("needed") === "asking") await settle({ needed });
 };
 
 const guard = (): void => {

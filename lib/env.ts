@@ -93,9 +93,11 @@ export const Env = {
   },
   search: { delayMs: wait("SIDECAR_SEARCH_DELAY_MS", 30_000) },
   server: {
+    aloneMs: every("SIDECAR_ALONE_MS", 5 * 60_000),
     devPeerSecret: read("SIDECAR_DEV_PEER_SECRET"),
     holdWritesMs: wait("SIDECAR_HOLD_WRITES_MS", 0),
     host: read("NITRO_HOST", "HOST"),
+    launchdJob: read("XPC_SERVICE_NAME"),
     port: Port.parse(read("NITRO_PORT", "PORT")),
     /** The second name is how Claude Code hands a plugin's hook the plugin's own setting. */
     url: (read("SIDECAR_URL", "CLAUDE_PLUGIN_OPTION_URL") ?? "http://sidecar.localhost:4747").replace(/\/$/, ""),

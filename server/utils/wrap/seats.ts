@@ -56,6 +56,11 @@ const view = (): WrapView => {
   };
 };
 
+const wakes = (): number[] =>
+  WrapBook.all()
+    .flatMap(({ value: { back, isAsleep, isResumed } }) => (isAsleep && isResumed && back ? [back] : []))
+    .toSorted((one, other) => one - other);
+
 const ask = async (sessions: LiveSession[], isWoken: boolean): Promise<string> => {
   const back = TightLimits.next() ?? (isWoken ? TightLimits.soonest() : undefined);
   const isResumed = isWoken && !!back;
@@ -102,4 +107,4 @@ const settleAll = async (): Promise<void> => {
     await settle(key, value).catch((error: unknown) => console.error(`[wrap-up] could not settle ${key}`, error));
 };
 
-export const WrapSeats = { ask, settleAll, view, working };
+export const WrapSeats = { ask, settleAll, view, wakes, working };
