@@ -76,6 +76,7 @@ const importOnly = async (): Promise<void> => {
 };
 
 const launch = async (): Promise<void> => {
+  void OwnServer.wake();
   const [, opener] = await once(app, "ready");
   AppLog.start();
   powerMonitor.on("shutdown", Quitting.unasked);

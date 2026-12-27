@@ -129,7 +129,7 @@ const hook = async <T>({ path, waitMs, answerMs, ...rest }: HookAsk<T>): Promise
   for (const end = Date.now() + waitMs; ; await sleep(POLL_MS)) {
     const outcome = await attempt({ ...rest, path: `/api/cli/hook/${path}` }, answerMs);
     if (outcome.kind === "answer") return outcome.value;
-    if (Date.now() + POLL_MS > end) return undefined;
+    if (Date.now() + POLL_MS > end || LaunchAgent.isClosed()) return undefined;
   }
 };
 

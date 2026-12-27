@@ -36,6 +36,8 @@ const join = (show: Show): (() => void) => {
   return () => void shells.delete(show);
 };
 
+const isAppOpen = (): boolean => !!shells.size;
+
 const isOn = (): boolean => SidecarConfig.read().macNotices ?? true;
 
 // Always the app, running or not, since macOS names whoever shows a notification and opens that on a click.
@@ -43,10 +45,10 @@ const show = ({ body, ...said }: MacNotice): void => {
   if (!isOn()) return;
   const notice = { ...said, body: Handles.named(body) };
   keepPlace(notice);
-  if (!shells.size) return viaApp(notice);
+  if (!isAppOpen()) return viaApp(notice);
   for (const shell of shells) shell(notice);
 };
 
 const open = async (path: string): Promise<void> => void (await Command.run(["open", path]));
 
-export const Mac = { isOn, join, open, placeOf, show };
+export const Mac = { isAppOpen, isOn, join, open, placeOf, show };

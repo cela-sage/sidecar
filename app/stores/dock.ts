@@ -12,7 +12,6 @@ export interface DockProject {
 }
 
 const NO_PROJECT = "none";
-const PROMPTS = /^-?(bash|fish|sh|zsh)$/;
 const LOGIN = /^-/;
 
 // It is ready once the tabs the server holds are listed, or a window that loads would open a shell beside them.
@@ -117,7 +116,7 @@ export const $dock = defineStore(() => {
       (one) => one.id !== id && one.kind === "shell" && one.project === project && one.title === title,
     );
     const name = title.replace(LOGIN, "");
-    return number > 1 && (PROMPTS.test(title) || isTwin) ? `${name} ${number}` : name;
+    return number > 1 && (DockWork.isAtPrompt(tab) || isTwin) ? `${name} ${number}` : name;
   };
 
   const labelOf = (tab: DockTab): string => {
@@ -203,9 +202,7 @@ export const $dock = defineStore(() => {
     return undefined;
   };
 
-  const isBusy = ({ kind, status, title }: DockTab): boolean =>
-    kind === "run" ? status === "running" : kind === "shell" && !PROMPTS.test(title);
-  const busy = computed(() => held.value.filter(isBusy).length);
+  const busy = computed(() => held.value.filter(DockWork.isBusy).length);
 
   const holds = (key: string): boolean => held.value.some((one) => one.key === key);
 

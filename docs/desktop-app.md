@@ -20,12 +20,20 @@ so a session that expires is refreshed by importing again. A site's own sign-in 
 and the like, opens as a sheet centred over the page with the rest dimmed rather than a separate window,
 staying a real child window underneath so the sign-in still completes, though a fresh Google sign-in from
 scratch may still be refused inside any embedded browser, with an Open in Chrome item in the View menu as
-the escape hatch. A normal quit, ⌘Q or Quit from the menu or the Dock, asks when an agent is online, with Keep running and
-quit as the default, Stop all and quit, and Cancel, and it leaves with no question when none is. A logout or a shutdown never
-asks, and neither does `pnpm app:install`, which quits the running app by launching it with `--quit`. Force Quit ends the app at
-once, since no app can catch SIGKILL, so the agents keep running and Put everyone to sleep, in Settings, stops them. While
-they stop, the window shows every one of them and each shuts its eyes once its process is gone, and one that doesn't stop brings the
-question back with Quit anyway, Try again and Cancel.
+the escape hatch.
+
+A normal quit, ⌘Q or Quit from the menu or the Dock, closes all of Sidecar, its server and Claude Code's background service
+included, unless something still needs the server: an agent that is online, one that resumes by itself once a limit starts again, or a
+command running in a terminal, in Run or on its card in a chat. Then it asks first, says which of the three it is, and offers Keep
+running and quit as the default, Stop all and quit, and Cancel. Keep running leaves the server up, and a server nobody needs for
+5 minutes with the app closed (`SIDECAR_ALONE_MS`) ends by itself, as after a login or once the last agent goes to sleep. While
+agents stop, the window shows every one of them and each shuts its eyes once its process is gone, and one that doesn't stop brings
+the question back with Quit anyway, Try again and Cancel. Opening Sidecar starts the server again.
+
+A logout or a shutdown never asks and leaves the server alone, and so does `pnpm app:install`, which quits the running app by
+launching it with `--quit`. Force Quit ends the app at once, since no app can catch SIGKILL, so the agents keep running and Put
+everyone to sleep, in Settings, stops them.
+
 Keep the Mac awake, in Settings and off until you turn it on, keeps agents working on a Mac nobody touches, for as long as Sidecar is
 open, also with its window closed. The screen still turns off, and the Mac still sleeps when you close the lid or choose Sleep. Electron's
 `powerSaveBlocker` does it in `desktop/src/power.ts`, so macOS lets go of it when Sidecar ends, however it ends.

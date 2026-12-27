@@ -122,6 +122,8 @@ const stop = async (id: string): Promise<void> => {
   await one.process.stop();
 };
 
+const running = (): number => going.size;
+
 /** The server is going, and nothing would hear what they print. */
 const end = (): void => {
   for (const { process } of going.values()) void process.stop(true);
@@ -134,4 +136,4 @@ const recover = (): void => {
   }
 };
 
-export const ShellRuns = { end, of, press, recover, stop };
+export const ShellRuns = { end, of, press, recover, running, stop };

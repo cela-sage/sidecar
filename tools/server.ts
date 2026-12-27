@@ -120,6 +120,7 @@ const status = async (): Promise<number> => {
     return 0;
   }
   if (pid) console.log(`down, and port ${PORT} is held by pid ${pid}, which is not Sidecar: ${await Processes.commandOf(pid)}`);
+  else if (LaunchAgent.isClosed()) console.log("down, because Sidecar is closed. Opening Sidecar starts it");
   else console.log(`down. pnpm server:start brings it up at ${ADDRESS}`);
   return 1;
 };
@@ -192,7 +193,7 @@ const start = async (): Promise<number> => {
 
 // The held file goes first, so launchd does not start the server again the moment it exits.
 const stop = async (): Promise<number> => {
-  LaunchAgent.hold();
+  LaunchAgent.hold("stopped");
   const [pid] = listeners();
   if (!pid) {
     console.log("already down");

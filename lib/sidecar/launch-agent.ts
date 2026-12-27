@@ -16,6 +16,8 @@ export interface LaunchJob {
   log: string;
 }
 
+export type Holder = "closed" | "stopped";
+
 const LABEL = "local.sidecar.server";
 const Plist = z.object({
   EnvironmentVariables: z.record(z.string(), z.string()),
@@ -46,14 +48,20 @@ const plist = ({ program, root, env, log }: LaunchJob): string =>
     }),
   }).stdout;
 
-const hold = (): void => {
+const hold = (by: Holder): void => {
   mkdirSync(Sidecar.home(), { recursive: true });
-  writeFileSync(held(), "");
+  writeFileSync(held(), by);
 };
 
 const release = (): void => rmSync(held(), { force: true });
 
-const isHeld = (): boolean => existsSync(held());
+const isClosed = (): boolean => readTextSafe(held()) === "closed";
+
+const isStopped = (): boolean => existsSync(held()) && !isClosed();
+
+const reopen = (): void => {
+  if (isClosed()) release();
+};
 
 const isInstalled = (): boolean => existsSync(file());
 
@@ -101,12 +109,14 @@ export const LaunchAgent = {
   hold,
   install,
   installed,
+  isClosed,
   isCurrent,
-  isHeld,
   isInstalled,
   isReachable,
+  isStopped,
   label: LABEL,
   release,
+  reopen,
   restart,
   start,
   uninstall,

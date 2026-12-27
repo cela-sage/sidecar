@@ -76,19 +76,21 @@ Sidecar's server answers at `http://sidecar.localhost:4747` unless `SIDECAR_URL`
 on the port is left alone.
 
 The server runs as the LaunchAgent `local.sidecar.server` in `~/Library/LaunchAgents`, so launchd starts
-it in your login session at every login and stops it at logout. That matters because the server's
+it in your login session at every login, unless the last quit closed it, and stops it at logout. That matters because the server's
 terminals, its Run tabs and the Claude Code daemon it starts all inherit its session, and a process
 that outlives its login loses the user database, the Keychain and file watching, so `git fetch` says
 "No user exists for uid 501" and Sidecar stops updating live. `start` and `restart` never run the
 server as their own child: they build it and let launchd start it. `stop` writes
-`~/.claude/sidecar/server.held`, which launchd reads as keep it down, and `start` removes it, so a
+`stopped` to `~/.claude/sidecar/server.held`, which launchd reads as keep it down, and `start` removes it, so a
 conversation or a shell that outlived your login can still restart Sidecar even though launchd
 answers nothing there. The CLI reaches the server on `localhost` rather than `sidecar.localhost`, since
 such a shell cannot resolve a `.localhost` name. Only a process launchd answers can install or change the LaunchAgent, so the
 first `pnpm server:start` runs once in your own terminal, and the script prints that command when it is
 missing, or when the LaunchAgent on disk is out of date. The desktop app asks launchd for the server when
 the LaunchAgent is installed, and runs its own copy only when it is not. It does so when it opens and again when the server
-stops answering, except that it leaves a server held down by `stop` alone until you press Start it again.
+stops answering, except that it leaves a server held down by `stop` alone until you press Start it again. A quit after which
+[nothing needs the server](desktop-app.md) writes `closed` to the same file, and opening the app removes it. A `sidecar` command starts a
+closed server too, and a Claude Code of your own goes on at once without it.
 
 With the desktop app installed, launchd starts the server through `Sidecar Server`, a small helper inside
 `Sidecar.app/Contents/Helpers`, which runs the Node it carries, with `--disable-sigusr1`, through your interactive

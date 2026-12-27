@@ -24,6 +24,11 @@ async function secretOf($: EngineInterface): Promise<string> {
   return kept.trim();
 }
 
+async function isClosed($: EngineInterface): Promise<boolean> {
+  const held = await $.fs.read(`${await configFolder($)}/sidecar/server.held`).catch(() => "");
+  return held === "closed";
+}
+
 async function post(
   $: EngineInterface,
   { api, path, body, timeoutMs }: Asked & { timeoutMs: number },
@@ -41,7 +46,7 @@ export async function reach(
   const end = (await $.clock.now()) + waitMs;
   for (let left = waitMs; ; left = end - (await $.clock.now())) {
     const reply = await post($, { ...asked, timeoutMs: Math.max(left, answerMs) });
-    if (reply !== "refused" || left <= AGAIN_MS) return reply;
+    if (reply !== "refused" || left <= AGAIN_MS || (await isClosed($))) return reply;
     await $.clock.sleep(AGAIN_MS);
   }
 }
