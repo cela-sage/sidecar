@@ -53,6 +53,20 @@ export const route = <Asks extends z.ZodRawShape, Answer>(asks: Asks, handle: Ha
   return defineEventHandler((event) => answer(event).catch(refused));
 };
 
+const LIFE_MS = 60_000;
+
+// The CLI gives up on an answer after five minutes of silence, and each 102 starts them again.
+export const slowRoute = <Asks extends z.ZodRawShape, Answer>(
+  asks: Asks,
+  handle: Handle<Asks, Answer>,
+): Route<Answer> => {
+  const answer = route(asks, handle);
+  return defineEventHandler((event) => {
+    const life = setInterval(() => event.node.res.writeProcessing(), LIFE_MS);
+    return answer(event).finally(() => clearInterval(life));
+  });
+};
+
 export const ownRoute = <Asks extends z.ZodRawShape, Answer>(
   asks: Asks,
   handle: Handle<Asks, Answer>,

@@ -55,7 +55,7 @@ Every call is a function in `shared/api`, one file per domain, and a fetch is wr
 
 ## Answering the app and the CLI · fires: on every file in `server/api`
 
-A route is `route(asks, handler)` from `server/utils/route.ts`, or `ownRoute` where only Sidecar's signed page may call. `asks` holds a zod schema for each name in the path, for the `body` and for the `query`, `route({ slug: Param, body: Body }, ({ slug, body }) => …)`, so the handler gets them read and typed, and a bad request is a 400 before it runs. A conversation's key is `SessionKey`, any other name `Param`. A route on a conversation's folder is `gitRoute`, which hands over `cwd` and `onChange`. What the domain refuses is a thrown `Refusal`, which becomes a 409 with its words, so a handler catches nothing. A route that asks for nothing is a plain `defineEventHandler`.
+A route is `route(asks, handler)` from `server/utils/route.ts`, or `ownRoute` where only Sidecar's signed page may call. `asks` holds a zod schema for each name in the path, for the `body` and for the `query`, `route({ slug: Param, body: Body }, ({ slug, body }) => …)`, so the handler gets them read and typed, and a bad request is a 400 before it runs. A conversation's key is `SessionKey`, any other name `Param`. A route on a conversation's folder is `gitRoute`, which hands over `cwd` and `onChange`, and one that can take longer than the five minutes the CLI waits is `slowRoute`. What the domain refuses is a thrown `Refusal`, which becomes a 409 with its words, so a handler catches nothing. A route that asks for nothing is a plain `defineEventHandler`.
 
 ## Design · fires: on every component, style or animation in `app/`
 
