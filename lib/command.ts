@@ -28,6 +28,7 @@ const Failed = z.object({
   stdout: z.string().default(""),
 });
 
+// `claude --bg` waits 3 seconds for words on an input left open, so it is closed also where there is nothing to say.
 const run = (
   [program = "", ...args]: readonly string[],
   { input, timeoutMs, ...options }: CommandOptions = {},
@@ -38,10 +39,8 @@ const run = (
     maxBuffer: MOST_BYTES,
     timeout: timeoutMs,
   });
-  if (typeof input === "string") {
-    running.child.stdin?.on("error", () => undefined);
-    running.child.stdin?.end(input);
-  }
+  running.child.stdin?.on("error", () => undefined);
+  running.child.stdin?.end(input);
   return running;
 };
 

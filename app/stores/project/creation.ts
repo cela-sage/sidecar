@@ -14,7 +14,7 @@ export interface LeadStart {
   lead: string;
   look: AgentLook;
   slug: string;
-  state: "failed" | "started" | "starting" | "waiting";
+  state: "failed" | "started" | "starting";
   title: string;
   failure?: string;
   key?: string;
@@ -38,6 +38,7 @@ export const $creation = defineStore(() => {
   const projectLead = $lead();
   const front = $frontProject();
   const made = ref<Creation>();
+  const called = ref<LeadStart[]>([]);
   const isMaking = ref(false);
   const isDressed = ref(false);
   const place = ref<LeadPlace>("away");
@@ -47,6 +48,12 @@ export const $creation = defineStore(() => {
   const { run: keepTalk } = useAction(api.project.keepTalk);
 
   const isSettled = computed(() => !!made.value?.leads.every(({ state }) => state === "failed" || state === "started"));
+
+  const waking = computed(() => (made.value && !isSettled.value ? called.value : []));
+
+  const awake = computed(
+    () => new Set(made.value?.leads.filter(({ state }) => state === "started").map(({ id }) => id)),
+  );
 
   const late = computed(() => (isSettled.value && made.value?.leads.filter(({ state }) => state === "failed")) || []);
 
@@ -75,8 +82,8 @@ export const $creation = defineStore(() => {
   };
 
   const startAll = async (leads: LeadStart[]): Promise<void> => {
-    for (const lead of leads) lead.state = "waiting";
-    for (const lead of leads) await startLead(lead);
+    called.value = leads;
+    await Promise.all(leads.map(startLead));
   };
 
   const post = async (): Promise<ProjectCreated> => {
@@ -109,7 +116,7 @@ export const $creation = defineStore(() => {
       const { id, lead } = from;
       const voice = DraftVoices.pickOf(from);
       const look = DraftLeads.lookOf(from, drafted);
-      return [{ id, lead, look, slug, state: "waiting" as const, title, ...filled({ voice }) }];
+      return [{ id, lead, look, slug, state: "starting" as const, title, ...filled({ voice }) }];
     });
 
   const create = async (): Promise<void> => {
@@ -146,6 +153,7 @@ export const $creation = defineStore(() => {
 
   const clear = (): void => {
     made.value = undefined;
+    called.value = [];
     refusal.value = undefined;
     isDressed.value = false;
     place.value = "away";
@@ -153,5 +161,5 @@ export const $creation = defineStore(() => {
 
   const retry = (): Promise<void> => startAll(late.value);
 
-  return { clear, create, face, isMaking, isSettled, isUp, land, late, made, place, refusal, retry };
+  return { awake, clear, create, face, isMaking, isSettled, isUp, land, late, made, place, refusal, retry, waking };
 });

@@ -31,6 +31,7 @@ export interface CreateFilm {
 const FILL = 0.06;
 const UP = 0.38;
 const THROW = 0.52;
+const ASLEEP = { lid: 0, pitch: -6 };
 
 export const create = (root: HTMLElement, { chief: top, leads, mark, scene }: CreateFilm): Film => {
   const stage = openStage(root);
@@ -117,18 +118,7 @@ export const create = (root: HTMLElement, { chief: top, leads, mark, scene }: Cr
       one.act({
         ...waking(born - 0.06),
         opacity: born >= 0 ? 1 : 0,
-        pose: {
-          ...glance(
-            [
-              [0, 0, 0],
-              [land + 0.2, (top.at[0] - home[0]) / 9, 20],
-              [land + 0.7, 0, 0],
-            ],
-            now,
-          ),
-          lid: blink(now, length - 0.12),
-          squash: splat,
-        },
+        pose: { ...ASLEEP, squash: splat },
         size,
         x: home[0],
         y: home[1],

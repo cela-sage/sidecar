@@ -11,7 +11,7 @@ const seatNow = (key: string): Seat | undefined => Seating.of(key) ?? Seating.of
 const seatOf = async (key: string): Promise<Seat | undefined> => {
   const known = seatNow(key);
   if (known) return known;
-  await Promise.allSettled([Follows.going(key), Roles.started()]);
+  await Promise.allSettled([Follows.going(key), Roles.started(() => !!seatNow(key))]);
   return seatNow(key);
 };
 

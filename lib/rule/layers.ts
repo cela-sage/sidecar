@@ -1,7 +1,6 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { readTextSafe } from "../file.ts";
-import { realOf, Sidecar } from "../sidecar/paths.ts";
+import { Sidecar } from "../sidecar/paths.ts";
 import { Projects } from "../project/store.ts";
 import { ProjectPurpose } from "../project/purpose.ts";
 import { FolderTrust } from "../project/trust.ts";
@@ -62,24 +61,24 @@ const ruleOf = ({ level, address, of }: LayerRuleOptions): Layer[] => {
 };
 
 // Claude Code starts nobody in a folder the user has not accepted, and the Project Lead is the one who can ask for it.
-const untrustedIn = ({ folders }: Project): string => {
-  const shut = folders.filter((one) => existsSync(one) && !FolderTrust.isGiven(realOf(one)));
+const untrustedIn = async ({ folders }: Project): Promise<string> => {
+  const shut = await FolderTrust.shutOf(folders);
   return shut.length
     ? `\nClaude Code does not trust ${andList(shut)} yet, so no agent reaches ${shut.length === 1 ? "it" : "them"}. Tell the user to run \`claude\` there once in a terminal and accept its question.`
     : "";
 };
 
-const cardOf = (project: Project): Layer => {
+const cardOf = async (project: Project): Promise<Layer> => {
   const purpose = ProjectPurpose.of(project)?.text;
-  const text = `${project.name} [${project.token}], ${project.folders.join(", ")}${purpose ? `: ${purpose}` : ""}${untrustedIn(project)}`;
+  const text = `${project.name} [${project.token}], ${project.folders.join(", ")}${purpose ? `: ${purpose}` : ""}${await untrustedIn(project)}`;
   return { level: "project", of: project.name, text };
 };
 
-const onPath = (seat: Seat): Layer[] => {
+const onPath = async (seat: Seat): Promise<Layer[]> => {
   const { role } = seat;
   const project = Projects.find(seat.project);
   if (!project) return [];
-  if (role === "PL") return [cardOf(project)];
+  if (role === "PL") return [await cardOf(project)];
   const { domain, team } = placeOf(seat, project);
   const address = { project: project.key };
   return [

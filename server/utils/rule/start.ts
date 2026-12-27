@@ -35,7 +35,8 @@ const layers = async ({ key, source }: StartAsk): Promise<Layer[]> => {
   const seat = await OwnAgents.seatOf(key);
   if (!seat) return [];
   await Personality.awaitOf(key, source === "startup" ? DRAFT_MS : 0);
-  return [...Layers.onPath(seat), PersonLayer.of({ key, seat }), Profile.layer()].filter((one) => !!one);
+  const ruled = await Layers.onPath(seat);
+  return [...ruled, PersonLayer.of({ key, seat }), Profile.layer()].filter((one) => !!one);
 };
 
 const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
