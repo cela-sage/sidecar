@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import { styleText } from "node:util";
+import { When } from "../../shared/utils/when.ts";
 
 export interface Transfer {
   body: (file: string) => ReadableStream<Uint8Array>;
@@ -27,12 +28,6 @@ const percent = new Intl.NumberFormat("en", { style: "percent" });
 
 const sizeOf = (bytes: number): string => megabytes.format(bytes / MEGABYTE);
 
-const span = (ms: number): string => {
-  const seconds = Math.max(1, Math.round(ms / 1000));
-  const minutes = Math.floor(seconds / 60);
-  return minutes ? `${minutes}m ${String(seconds % 60).padStart(2, "0")}s` : `${seconds}s`;
-};
-
 const FRAMES = ["◒", "◐", "◓", "◑"];
 const WIDTH = 24;
 
@@ -52,7 +47,7 @@ const start = ({ name, size, to }: TransferStart): Transfer => {
   let frame = 0;
   let said = `${name} · connecting to ${to}`;
 
-  const elapsed = (): string => `[${span(performance.now() - started)}]`;
+  const elapsed = (): string => `[${When.timer(performance.now() - started)}]`;
 
   const status = (): string => {
     const now = performance.now();
@@ -63,7 +58,7 @@ const start = ({ name, size, to }: TransferStart): Transfer => {
     const share = `${name} · ${percent.format(sent / size)} · ${sizeOf(sent)} of ${sizeOf(size)}`;
     if (sent >= size) return `${share} · all sent, waiting for ${to} to confirm`;
     if (now - started < 1000 || !perMs) return `${share} · measuring speed`;
-    return `${share} · ${speed.format(perMs / 1000)} · ${span((size - sent) / perMs)} left`;
+    return `${share} · ${speed.format(perMs / 1000)} · ${When.timer((size - sent) / perMs)} left`;
   };
 
   const draw = (): void => {
