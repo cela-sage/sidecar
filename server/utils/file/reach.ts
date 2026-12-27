@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import type { FileContent, FileSave } from "../../../shared/types/file.ts";
 import { isInside } from "../../../lib/file.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { Originals } from "../attachment/original.ts";
 import { reviewEdited } from "../review/edited.ts";
 import { ReviewKeep } from "../review/keep/index.ts";
 import { ReviewShown } from "../review/snapshot.ts";
@@ -21,7 +22,7 @@ const isReachable = (at: FileReach.At): boolean => {
 
 const isReadable = (at: FileReach.At): boolean => {
   if (Sidecar.isPrivate(at.path)) return false;
-  return isInWorkspace(at) || Mentioned.has(at) || ReviewShown.isTracked(at);
+  return Originals.has(at.path) || isInWorkspace(at) || Mentioned.has(at) || ReviewShown.isTracked(at);
 };
 
 const contentOf = ({ key, path }: FileReach.At): FileContent => {

@@ -1,3 +1,4 @@
+import { uniqBy } from "es-toolkit";
 import type { ComposerPieceItem } from "~/components/composer/input.vue";
 import type { AttachedFile } from "~~/shared/types/file";
 
@@ -13,8 +14,15 @@ const release = (files: Attachment[]): void => {
 };
 
 const { run: save } = useAction(api.attachment.upload);
+const { run: point } = useAction(api.attachment.point);
 
-const upload = async (file: File): Promise<Attachment> => ({ ...(await save(file)), preview: previewOf(file) });
+const upload = async (file: File): Promise<Attachment> => {
+  const original = file.size > UploadedFiles.maxBytes && ShellPicks.pathOf(file);
+  const got = await (original ? point(original) : save(file));
+  return { ...got, preview: previewOf(file) };
+};
+
+const added = (files: Attachment[], got: Attachment): Attachment[] => uniqBy([...files, got], (one) => one.path);
 
 const pieceOf = ({ name, path, preview }: Attachment): ComposerPieceItem => ({
   id: path,
@@ -24,4 +32,4 @@ const pieceOf = ({ name, path, preview }: Attachment): ComposerPieceItem => ({
   tip: path,
 });
 
-export const Attachments = { pieceOf, release, upload };
+export const Attachments = { added, pieceOf, release, upload };

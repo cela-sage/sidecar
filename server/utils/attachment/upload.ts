@@ -18,13 +18,12 @@ const LINK = "../uploads/";
 const PROMPT = "prompt";
 const NAME_MAX = 120;
 
-const maxBytes = 20 * 1024 * 1024;
 const MAX_RECEIPT_BYTES = 50 * 1024 * 1024;
 
 const extensionOf = (contentType: string | undefined): string | undefined =>
   EXTENSIONS[(contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? ""];
 
-const { isSafe } = UploadedFiles;
+const { isSafe, maxBytes } = UploadedFiles;
 
 const folderOf = (slug: string): string | undefined => (isSafe(slug) ? join(Sidecar.uploads(), slug) : undefined);
 
