@@ -1,5 +1,7 @@
 import {
+  accessSync,
   closeSync,
+  constants,
   mkdirSync,
   openSync,
   readdirSync,
@@ -73,6 +75,15 @@ export const isDir = (path?: string): boolean => {
   if (!path) return false;
   try {
     return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
+export const canWrite = (path: string): boolean => {
+  try {
+    accessSync(path, constants.W_OK);
+    return true;
   } catch {
     return false;
   }

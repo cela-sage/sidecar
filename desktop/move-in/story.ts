@@ -1,5 +1,5 @@
 import { ref, type Ref } from "vue";
-import type { MoveInScene } from "../../shared/types/move-in";
+import type { MoveInHome, MoveInScene } from "../../shared/types/move-in";
 import type { Acting } from "./acting";
 
 export interface Story {
@@ -21,6 +21,12 @@ type Kind = MoveInScene["kind"];
 type SceneOf<K extends Kind> = Extract<MoveInScene, { kind: K }>;
 
 const APART_MS = 900;
+const READ_MS = 2500;
+const AT_HOME = "I'm in the Applications folder of your home folder.";
+const HOME: Record<MoveInHome, string[]> = {
+  alone: [AT_HOME],
+  "beside the older one": [AT_HOME, "I can't replace the older one in the main folder, so don't open that."],
+};
 
 /** Plays the shell's scenes one after another, so a copy that lands early waits for the jump to end. */
 export const openStory = ({ acting, onIn }: StoryOptions): Story => {
@@ -60,13 +66,14 @@ export const openStory = ({ acting, onIn }: StoryOptions): Story => {
         says: [`You have Sidecar ${held} already.`, `Can I put ${version} in its place?`],
       });
     },
-    failed: async ({ reason }) => {
+    failed: async ({ why }) => {
       await comeOut();
-      await tell({ offer: "Try again", says: ["Hmm, I couldn't move in.", reason] });
+      await tell({ offer: "Try again", says: ["Hmm, I couldn't move in.", ...why] });
     },
-    in: async ({ hasDisk }) => {
+    in: async ({ hasDisk, home }) => {
       await comeOut();
-      await tell({ says: [hasDisk ? "I'm in. The disk goes away by itself." : "I'm in."] });
+      await tell({ says: home ? HOME[home] : [hasDisk ? "I'm in. The disk goes away by itself." : "I'm in."] });
+      if (home) await wait(READ_MS);
       onIn();
     },
     leaves: async () => {

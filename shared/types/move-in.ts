@@ -1,9 +1,11 @@
+export type MoveInHome = "alone" | "beside the older one";
+
 export type MoveInScene =
   | { kind: "asks"; held?: string; version: string }
   | { kind: "moves" }
-  | { hasDisk: boolean; kind: "in" }
+  | { hasDisk: boolean; home?: MoveInHome; kind: "in" }
   | { kind: "leaves" }
-  | { kind: "failed"; reason: string }
+  | { kind: "failed"; why: string[] }
   | { kind: "stuck" };
 
 export interface MoveInShell {

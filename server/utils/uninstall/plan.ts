@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { dirname } from "node:path";
 import { Desktop } from "../../../lib/desktop.ts";
 import { homePath, isInside } from "../../../lib/file.ts";
 import { Projects } from "../../../lib/project/store.ts";
@@ -17,6 +18,8 @@ const agents = (count: number): string[] => {
   return count ? [`${plural(count, "agent")} and their chats${awake ? `, ${awake} of them awake now` : ""}`] : [];
 };
 
+const isOthers = (app: string): boolean => existsSync(app) && !Desktop.isMine(app);
+
 const isPagesOutside = (): boolean => !isInside(Sidecar.home(), Sidecar.artifacts());
 
 const of = (): UninstallPlan => {
@@ -29,13 +32,14 @@ const of = (): UninstallPlan => {
       `Chief of Staff, your profile, rules${isPagesOutside() ? "" : ", pages"} and settings`,
       "The sidecar command and the Claude Code plugin",
     ],
-    hasApp: existsSync(Desktop.app()),
+    hasApp: Desktop.places.some(Desktop.isMine),
     server: process.pid,
     stays: [
       "Your project folders and their git history",
       "Your own Claude Code chats",
       ...(isPagesOutside() ? [`Your pages, in ${homePath(Sidecar.artifacts())}`] : []),
       ...(existsSync(Sidecar.backups()) ? [`Your backups, in ${homePath(Sidecar.backups())}`] : []),
+      ...Desktop.places.filter(isOthers).map((app) => `The app in ${homePath(dirname(app))}, which is another user's`),
       ...(Desktop.isInApp(Sidecar.root()) ? [] : [`Sidecar's repo, in ${homePath(Sidecar.root())}`]),
     ],
   };

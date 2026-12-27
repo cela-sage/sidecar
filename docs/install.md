@@ -18,7 +18,7 @@ Run `sidecar uninstall` in your own terminal, while the app is still in Applicat
 | --- | --- |
 | The projects in Sidecar, their rules and pages, your profile and the settings, all in `~/.claude/sidecar` | Your project folders, with their code and git history |
 | Every agent, with its chats in `~/.claude/projects`, its folder in `~/.claude/jobs` and the programs it left running there | Your own Claude Code conversations and settings |
-| The LaunchAgent, the plugin link, the `sidecar` command, the app and what macOS keeps for it in `~/Library` | A checkout of Sidecar, and the backups in `~/.claude/sidecar-backups` |
+| The LaunchAgent, the plugin link, the `sidecar` command, the app and what macOS keeps for it in `~/Library` | A checkout of Sidecar, the backups in `~/.claude/sidecar-backups`, and an app that another user of the Mac put in `/Applications` |
 
 An agent's worktree inside your repository goes when it is clean and its commits are on a branch. The command names each one git kept. Ctrl+C stops it between two agents, and running it again goes on from there. The agents' scratch files, which can be millions, move to the Mac's temporary folder and are deleted from there in the background, so your disk goes on emptying for some minutes after the command is done. An agent that runs it is refused.
 

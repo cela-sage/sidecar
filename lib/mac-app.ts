@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Command } from "./command.ts";
 import { Desktop } from "./desktop.ts";
 import { Pace } from "./pace.ts";
-import { Processes } from "./processes.ts";
+import { Processes, type RunningProcess } from "./processes.ts";
 import { Quit } from "../shared/utils/quit.ts";
 
 const ON_DISK = new RegExp(`/Volumes/${Desktop.name}(?: \\d+)?(?=/)`);
@@ -30,9 +30,12 @@ const open = async (app: string): Promise<void> => void (await Command.run(["/us
 const openBehind = async (app: string, ...args: string[]): Promise<boolean> =>
   (await Command.answer(["/usr/bin/open", "-g", "-n", app, "--args", ...args])).isOk;
 
+// Another user of the Mac can have the same app open, and theirs is not this one's to quit.
 const running = async (app: string): Promise<number[]> => {
   const programs = join(app, "Contents", "MacOS");
-  return (await Processes.list()).flatMap(({ command, pid }) => (command.startsWith(programs) ? [pid] : []));
+  const mine = process.getuid?.();
+  const isIt = ({ command, user }: RunningProcess): boolean => user === mine && command.startsWith(programs);
+  return (await Processes.list()).filter(isIt).map(({ pid }) => pid);
 };
 
 // A running app keeps its old code, so it is quit by the flag, because any other quit asks about the agents.
