@@ -21,6 +21,7 @@
   "include": [
     "cli/**/*.ts",
     "lib/**/*.ts",
+    "tests/*.ts",
     "tools/*.ts",
     "tools/backup/*.ts",
     "tools/drawing/*.ts",
