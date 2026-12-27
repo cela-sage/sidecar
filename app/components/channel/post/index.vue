@@ -82,8 +82,13 @@ const copyLink = (): void => {
         :value="item.text"
       />
       <ConversationReveal v-if="isBrief" v-model:open="isOpen" label="The brief" />
-      <MarkdownMediaSet v-if="item.pictures.length" :conversation="files" :paths="item.pictures.join('\n')" />
-      <MarkdownPage v-for="path in item.pages" :key="path" :conversation="files" :path="path" />
+      <MarkdownMediaSet
+        v-if="item.pictures.length"
+        :conversation="item.speaker.key"
+        is-attached
+        :paths="item.pictures.join('\n')"
+      />
+      <MarkdownPage v-for="path in item.pages" :key="path" :conversation="item.speaker.key" :path="path" />
       <ConversationAttached
         v-if="item.attached.length"
         class="attached"

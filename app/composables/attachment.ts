@@ -31,7 +31,7 @@ export const useAttached = (): AttachedDraft => {
     pending.value -= 1;
     if (!got) return;
     if (isGone) Attachments.release([got]);
-    else files.value.push(got);
+    else files.value = Attachments.added(files.value, got);
   };
 
   const attach = (list: File[]): void => {

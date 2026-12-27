@@ -170,7 +170,7 @@ export const $draft = defineStore(() => {
       await before;
       const got = await asked;
       const draft = of(at);
-      if (got) draft.files = [...draft.files, got];
+      if (got) draft.files = Attachments.added(draft.files, got);
     };
     uploads = land();
     return uploads;

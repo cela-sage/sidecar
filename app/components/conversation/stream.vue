@@ -88,7 +88,7 @@ const stepOut = (el: Element): void => {
       @pick="emit('pick', block.key, $event)"
     />
   </template>
-  <ConversationYouPending :is-arriving="isSending" :sent="talk.pending.value" />
+  <ConversationYouPending :conversation="talk.conversation.value" :is-arriving="isSending" :sent="talk.pending.value" />
   <Transition :css="isLive" name="line" @before-leave="stepOut">
     <ConversationNow
       v-if="hasLine"

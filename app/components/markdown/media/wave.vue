@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useElementSize } from "@vueuse/core";
 
-const { progress, src } = defineProps<{ progress: number; src: string }>();
+const { progress, size = 0, src } = defineProps<{ progress: number; size?: number; src: string }>();
 const emit = defineEmits<{ seek: [event: MouseEvent] }>();
 
 const BAR_PX = 3;
@@ -15,8 +15,10 @@ const peaks = ref<readonly number[]>([]);
 const bars = computed(() => SoundWave.fit(peaks.value, Math.floor((width.value + GAP_PX) / (BAR_PX + GAP_PX))));
 const played = computed(() => Math.round(progress * bars.value.length));
 
+// Drawing the wave decodes the whole sound in memory, which hours of it would fill.
 onMounted(async () => {
-  peaks.value = await SoundWave.of(() => readBytes(src)).catch(() => SoundWave.FLAT);
+  const isLong = size > UploadedFiles.maxBytes;
+  peaks.value = isLong ? SoundWave.FLAT : await SoundWave.of(() => readBytes(src)).catch(() => SoundWave.FLAT);
 });
 </script>
 
