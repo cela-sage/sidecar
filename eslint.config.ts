@@ -97,7 +97,7 @@ export default withNuxt(
   },
   // GitHub runs the mod's check before any install, so its files import no package, and Env needs zod.
   {
-    files: ["lib/env.ts", "tests/home.ts", "tools/mod/validate.ts"],
+    files: ["lib/env.ts", "tests/**", "tools/mod/validate.ts"],
     rules: { "no-restricted-properties": "off" },
   },
   // Past an import the engine follows $ only into a function declaration, and pnpm check runs its validate.

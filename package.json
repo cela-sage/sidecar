@@ -20,7 +20,7 @@
     "lint:prune": "eslint --prune-suppressions .",
     "lint:move": "node tools/move.ts",
     "check": "node tools/component-list.ts --check && node tools/check-step.ts lint && pnpm check:structure && pnpm format:check && node tools/check-step.ts typecheck && pnpm typecheck:plugin && pnpm typecheck:mod && pnpm check:mod && pnpm typecheck:desktop && pnpm check:dead && pnpm test",
-    "test": "node --disable-warning=ExperimentalWarning --experimental-test-module-mocks --test \"tests/*.test.ts\"",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-test-module-mocks --test-force-exit --test \"tests/*.test.ts\"",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "check:structure": "node tools/structure.ts",
     "evals": "node --disable-warning=ExperimentalWarning tools/evals/run.ts",
