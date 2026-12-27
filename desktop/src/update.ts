@@ -31,6 +31,7 @@ const hear = (event: UpdateEvent): void => {
 const broke = (error: unknown): void => {
   console.error("[update] the download broke off", error);
   hear({ kind: "broke", reason: failureText(error) });
+  lookIn(Env.update.againMs);
 };
 
 const folder = (): string => join(Sidecar.home(), "update");
@@ -62,7 +63,6 @@ const follow = (release: AppRelease, item: DownloadItem): void => {
     if (state === "progressing")
       return hear({ kind: "received", bytes: item.getReceivedBytes(), leftMs: leftMs(release, item) });
     broke(new Refusal("The connection broke"));
-    lookIn(Env.update.againMs);
   });
   item.once("done", (_event, state) => {
     if (going?.item === item) void ended(release, state).catch(broke);
