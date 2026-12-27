@@ -21,7 +21,7 @@ const openProject = (key: string): void => {
 
 const leave = ({ name, path }: FolderScan): void => {
   editor.removeFolder(path);
-  ask.made(`ok, ${name} is out`);
+  ask.made(ChartSaid.left(name));
 };
 
 const add = (): void => {

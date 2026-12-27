@@ -41,13 +41,13 @@ export const $lines = defineStore(() => {
     if (!domain) return [];
     const { lead, name } = domain;
     const job = rules.jobOf(id);
-    if (job?.kind === "proposed") return [line("like this?")];
-    if (job?.kind === "failed") return [line("i couldn't write my rules, sorry"), line(job.failure, 0.4)];
+    if (job?.kind === "proposed") return [line("Like this?")];
+    if (job?.kind === "failed") return [line("Sorry, I couldn't write my rules."), line(job.failure, 0.4)];
     if (job?.kind === "writing" || !rules.storedOf(id).trim())
-      return [line(`i'm ${lead}`, 0.15), line(`still writing how i'll run ${name}`, 0.9)];
+      return [line(`I'm ${lead}.`, 0.15), line(`I'm still writing how I'll run ${name}.`, 0.9)];
     const miss = rules.missOf(id);
     if (miss) return [line(miss)];
-    return [line(`i'm ${lead}. here's how i'll run ${name}`, 0.15), line("click any line to change it", 0.9)];
+    return [line(`I'm ${lead}. Here's how I'll run ${name}.`, 0.15), line("Click any line to change it.", 0.9)];
   };
 
   const isPoured = ref(false);
@@ -74,22 +74,23 @@ export const $lines = defineStore(() => {
 
   const isReadable = computed(() => chart.domains.some(({ rule }) => !!rule.trim()));
   const ofChart = (): StageLine[] => {
-    if (!chart.domains.length) return [talk("ok, you name them"), talk("what's the first one? like add product", 0.6)];
+    if (!chart.domains.length)
+      return [talk("OK, you name them."), talk('What\'s the first one? Say "add product", for example.', 0.6)];
     const [here, tap] = isPoured.value ? [1.1, 3.6] : [0, 0.8];
     return [
-      talk("love it. here's who i'd put on it", here),
-      ...(isReadable.value ? [line("tap one to see how they work", tap)] : []),
+      talk("Love it. Here's who I'd put on it.", here),
+      ...(isReadable.value ? [line("Tap one to see how they work.", tap)] : []),
     ];
   };
 
-  const hello = computed(() => talk(flow.isFirst ? "hey, i'm your Chief of Staff" : "ooh, a new project", 0.5));
+  const hello = computed(() => talk(flow.isFirst ? "Hey, I'm your Chief of Staff." : "Ooh, a new project.", 0.5));
 
   const ofFolders = (): StageLine[] => {
     const isOne = editor.toFix === 1;
-    const fix = isOne ? "one of these needs a fix first" : "a few of these need a fix first";
-    const asks = editor.scanned.length ? "is this everything?" : "what are we working on?";
+    const fix = isOne ? "One of these needs a fix first." : "A few of these need a fix first.";
+    const asks = editor.scanned.length ? "Is this everything?" : "What are we working on?";
     const opens = isMet.value ? [] : [hello.value];
-    const before = isSetUp.value ? [talk("all set", 0.5)] : opens;
+    const before = isSetUp.value ? [talk("All set.", 0.5)] : opens;
     const at = before.length ? SECOND : 0.5;
     return [...before, editor.toFix ? line(fix, at) : talk(asks, at)];
   };
@@ -134,20 +135,20 @@ export const $lines = defineStore(() => {
     name: ofName,
     reading: () =>
       proposal.phase === "failed"
-        ? [line("the reading stopped, sorry"), line(proposal.failure ?? "want me to try again?", 0.4)]
+        ? [line("Sorry, the reading stopped."), line(proposal.failure ?? "Should I try again?", 0.4)]
         : [],
     running: ofRunning,
     setup: ofSetup,
     voices: () => [
       voices.opened
-        ? line(`how should ${voices.opened.lead} text?`)
-        : talk("they're in! tap one to change how they text"),
+        ? line(`How should ${voices.opened.lead} text?`)
+        : talk("They're in! Tap one to change how they text."),
     ],
   };
 
   const list = computed((): StageLine[] => {
     if (!flow.step) return [];
-    if (chief.saying) return [line(chief.saying)];
+    if (chief.saying) return [line(ChiefSaid.written(chief.saying, flow.step))];
     if (ask.said) return [line(ask.said), ...ofDownload()];
     return rules.open ? ofRules(rules.open) : LINES[flow.step]();
   });

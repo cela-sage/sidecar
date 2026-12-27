@@ -28,7 +28,6 @@ const spoken = ({ replies: offers = [], text }: Extract<ChiefLine, { kind: "say"
   return { text, ...(isAsking ? { replies: offers.map((say): Reply => ({ pace: "typed", say })) } : {}) };
 };
 
-const DONE = "there you go";
 const DOING_MS = 900;
 
 export const $chiefTalk = defineStore(() => {
@@ -84,7 +83,7 @@ export const $chiefTalk = defineStore(() => {
     await jsonLines(stream, { onLine, shape: Chief.Line, signal });
     await acts.filmed();
     const spoke = own.filter(({ replies, text }) => replies ?? text);
-    return spoke.length === 1 ? { text: DONE, ...answer, ...spoke[0] } : answer;
+    return spoke.length === 1 ? { text: ChiefSaid.at(editor.draft.step).done, ...answer, ...spoke[0] } : answer;
   };
 
   const findLogo = async (asked: ChiefAsked): Promise<ChiefAnswer | undefined> =>

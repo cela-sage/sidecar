@@ -19,7 +19,6 @@ export interface ProjectMine {
 type Work = (signal: AbortSignal) => Promise<ChiefAnswer | undefined>;
 
 const BEAT = { answer: 2000, read: 380, start: 1100, typing: 1000 };
-const LOST = "that didn't go through. send it again?";
 
 export const $ask = defineStore(() => {
   const editor = $editor();
@@ -41,6 +40,12 @@ export const $ask = defineStore(() => {
   const nods = ref(0);
   const caret = ref<{ at: number }>();
   let stopper = new AbortController();
+
+  const stock = computed(() => ChiefSaid.at(flow.step));
+  const reasonOf = (failure: unknown): string => {
+    const reason = failReason(failure);
+    return reason ? ChiefSaid.written(reason, flow.step) : stock.value.lost;
+  };
 
   const settle = (answer?: ChiefAnswer): void => {
     if (mine.value) mine.value = { ...mine.value, isGone: true };
@@ -93,7 +98,7 @@ export const $ask = defineStore(() => {
     kept.tell(told);
     const answer = work(signal).catch((failure: unknown): ChiefAnswer => {
       if (!signal.aborted) text.value ||= told;
-      return { isLost: true, text: failReason(failure) ?? LOST };
+      return { isLost: true, text: reasonOf(failure) };
     });
     const [heard] = await Promise.all([answer, delay(BEAT.answer)]);
     if (signal.aborted) return;
@@ -178,11 +183,11 @@ export const $ask = defineStore(() => {
     if (job?.kind === "failed") {
       text.value ||= told;
       rules.forget(id);
-      return settle({ text: LOST });
+      return settle({ text: stock.value.lost });
     }
     if (job?.kind !== "proposed" || job.text.trim() !== rules.storedOf(id).trim()) return settle();
     rules.forget(id);
-    settle({ text: "that's how i work already" });
+    settle({ text: "That's how I work already." });
   };
 
   const tellVoice = async (id: string, told: string): Promise<void> => {
@@ -191,7 +196,7 @@ export const $ask = defineStore(() => {
     await voices.change(told, id).catch(() => {
       if (signal.aborted) return;
       text.value ||= told;
-      said.value = LOST;
+      said.value = stock.value.lost;
     });
   };
 
@@ -207,7 +212,7 @@ export const $ask = defineStore(() => {
   };
 
   const redo = (say: string, work: NonNullable<Reply["again"]>): Promise<void> =>
-    have(say, async (signal) => ({ text: "there you go", ...(await work(signal)) }));
+    have(say, async (signal) => ({ text: stock.value.done, ...(await work(signal)) }));
 
   const act = (reply: Reply): Promise<void> => {
     const { again, does, say } = reply;

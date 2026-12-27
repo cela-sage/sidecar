@@ -9,4 +9,5 @@ export {
 export { FaceIcon, type DrawnIcon, type IconLine } from "./face-icon.ts";
 export { ProjectFolders } from "./folders.ts";
 export { PROJECT_ICONS } from "./icons.ts";
+export { Texting } from "./texting.ts";
 export { Voices, type VoiceLine, type VoiceName, type VoicePick } from "./voice.ts";
