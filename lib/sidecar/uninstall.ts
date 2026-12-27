@@ -35,14 +35,14 @@ const demandTerminal = async (server: number): Promise<void> => {
 const isOurs = (name: string): boolean =>
   [Desktop.bundleId, Desktop.launcher.id].some((id) => name === id || name.startsWith(`${id}.`));
 
-const appFiles = (): string[] => {
+const files = (): string[] => {
   const library = join(homedir(), "Library");
   const named = BY_BUNDLE_ID.map((folder) => join(library, folder)).flatMap((folder) =>
     listDir(folder)
       .filter(isOurs)
       .map((name) => join(folder, name)),
   );
-  return [join(library, "Application Support", Desktop.name), ...named];
+  return [Sidecar.home(), join(library, "Application Support", Desktop.name), ...named];
 };
 
 const endServer = async (pid: number): Promise<void> => {
@@ -63,9 +63,9 @@ const finish = async ({ isAppKept, server }: Uninstalling): Promise<string[]> =>
   await MacApp.forgetPermissions();
   if (!isAppKept) await MacApp.uninstall(app);
   SidecarLinks.remove();
-  const files = [Sidecar.home(), ...appFiles()];
-  for (const path of files) await MacApp.remove(path);
-  return [...(isAppKept ? [] : [app]), ...files].filter((path) => existsSync(path));
+  const going = files();
+  for (const path of going) await MacApp.remove(path);
+  return [...(isAppKept ? [] : [app]), ...going].filter((path) => existsSync(path));
 };
 
-export const Uninstall = { demandTerminal, finish };
+export const Uninstall = { demandTerminal, files, finish };
