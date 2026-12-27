@@ -19,6 +19,7 @@
     "noEmit": true
   },
   "include": [
+    ".nuxt/types/sidecar-build.d.ts",
     "cli/**/*.ts",
     "lib/**/*.ts",
     "tests/*.ts",
