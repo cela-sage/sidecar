@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.373.0
+
+### Added
+
+- Press ⌘K again and Chief of Staff has the whole window, with all your projects beside the chat ([#151](../../pull/151))
+
 ## 0.372.0
 
 ### Added
