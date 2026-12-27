@@ -2,9 +2,11 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import z from "zod";
 import { Desktop } from "../desktop.ts";
 import { Pace } from "../pace.ts";
 import { readTextSafe } from "../file.ts";
+import { Json } from "../json.ts";
 import { Sidecar } from "./paths.ts";
 
 export interface LaunchJob {
@@ -15,6 +17,12 @@ export interface LaunchJob {
 }
 
 const LABEL = "local.sidecar.server";
+const Plist = z.object({
+  EnvironmentVariables: z.record(z.string(), z.string()),
+  ProgramArguments: z.array(z.string()),
+  StandardOutPath: z.string(),
+  WorkingDirectory: z.string(),
+});
 
 const file = (): string => join(homedir(), "Library", "LaunchAgents", `${LABEL}.plist`);
 const held = (): string => join(Sidecar.home(), "server.held");
@@ -49,11 +57,12 @@ const isHeld = (): boolean => existsSync(held());
 
 const isInstalled = (): boolean => existsSync(file());
 
-const root = (): string | undefined => {
-  const { stdout, status } = spawnSync("plutil", ["-extract", "WorkingDirectory", "raw", "-o", "-", file()], {
-    encoding: "utf8",
-  });
-  return status === 0 ? stdout.trim() : undefined;
+const installed = (): LaunchJob | undefined => {
+  const { stdout } = spawnSync("plutil", ["-convert", "json", "-o", "-", file()], { encoding: "utf8" });
+  const read = Json.parse(Plist, stdout);
+  if (!read) return undefined;
+  const { EnvironmentVariables: env, ProgramArguments: program, StandardOutPath: log, WorkingDirectory: root } = read;
+  return { env, log, program, root };
 };
 
 const isCurrent = (job: LaunchJob): boolean => readTextSafe(file()) === plist(job);
@@ -85,6 +94,7 @@ const install = async (job: LaunchJob): Promise<boolean> => {
 export const LaunchAgent = {
   hold,
   install,
+  installed,
   isCurrent,
   isHeld,
   isInstalled,
@@ -92,6 +102,5 @@ export const LaunchAgent = {
   label: LABEL,
   release,
   restart,
-  root,
   start,
 };
