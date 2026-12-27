@@ -33,14 +33,17 @@ useShortcuts(
 // ⌃R stays the shell's history search inside the terminal.
 const isInTerminal = (): boolean => !!document.activeElement?.closest(".xterm");
 
-useShortcuts({
-  "Ctrl+R": {
-    run: () => run(),
-    when: () => !!config.value && !isRunning.value && !isInTerminal() && !areBrowserKeysLive(),
+useShortcuts(
+  {
+    "Ctrl+R": {
+      run: () => run(),
+      when: () => !!config.value && !isRunning.value && !isInTerminal() && !areBrowserKeysLive(),
+    },
+    "Mod+Shift+R": { run: () => run(), when: isRunning },
+    "Mod+F2": { run: stop, when: isRunning },
   },
-  "Mod+Shift+R": { run: () => run(), when: isRunning },
-  "Mod+F2": { run: stop, when: isRunning },
-});
+  { when: () => !chief.isInFront },
+);
 useShortcuts(
   { "Mod+Comma": { inInput: true, run: settings.toggle } },
   { when: () => !sidecar.failure && !flow.covers && !leaving.isShown },
@@ -52,7 +55,7 @@ void task.loadProjects();
 <template>
   <header class="top window-head" data-region="side-top">
     <div ref="bar" class="bar">
-      <div class="chief"><ChiefCall /></div>
+      <div v-if="!chief.isInFront" class="chief"><ChiefCall /></div>
       <Tooltip kbd="⌘," label="Settings" side="bottom">
         <IconButton
           :aria-expanded="settings.isOpen"
@@ -63,7 +66,13 @@ void task.loadProjects();
         />
       </Tooltip>
     </div>
-    <Popover align="start" placement="bottom">
+    <div v-if="chief.isInFront" class="level">
+      <span class="name">Projects</span>
+      <Tooltip label="New project" side="bottom">
+        <IconButton icon="plus" label="New project" size="sm" @click="flow.openNew()" />
+      </Tooltip>
+    </div>
+    <Popover v-else align="start" placement="bottom">
       <template #trigger="{ open }">
         <button
           class="project plain-button focusable"
@@ -115,7 +124,7 @@ void task.loadProjects();
   @apply mr-auto;
 }
 
-.shell[data-narrow="true"][data-lights="true"] .bar {
+.shell[data-narrow="true"][data-lights="true"] .bar:has(.chief) {
   @apply relative mb-9;
 }
 
@@ -133,6 +142,10 @@ void task.loadProjects();
 
 .project[aria-expanded="true"] {
   @apply bg-surface-raised;
+}
+
+.level {
+  @apply flex h-9 w-full min-w-0 items-center justify-between pr-1 pl-2 ink-text-subheading text-ink;
 }
 
 .project > svg {
@@ -161,8 +174,13 @@ void task.loadProjects();
 
 @container side (max-width: 9rem) {
   .bar > :not(.chief),
+  .level > .name,
   .project > :not(.face) {
     @apply hidden;
+  }
+
+  .level {
+    @apply justify-center px-0;
   }
 
   .project {

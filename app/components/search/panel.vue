@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Button, Grow, Icon, IconButton, Tabs, Tooltip } from "@cela/design";
+import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import type { SearchKind } from "~/utils/search";
 
 const search = $search();
@@ -92,10 +93,7 @@ const emptyText = computed(() => {
 const hasWiden = computed(() => !!emptyText.value && !!search.chips.length);
 
 const onKey = (event: KeyboardEvent): void => {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    search.close();
-  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     event.preventDefault();
     search.move(event.key === "ArrowDown" ? 1 : -1);
   } else if (event.key === "Enter") {
@@ -110,6 +108,8 @@ const onKey = (event: KeyboardEvent): void => {
     search.dropChip();
   }
 };
+
+useShortcuts({}, { dismiss: search.close, layer: Layer.Overlay, when: () => search.isOpen });
 </script>
 
 <template>

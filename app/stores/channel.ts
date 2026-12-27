@@ -174,13 +174,13 @@ export const $channel = defineStore(() => {
 
   const land = (to: Landing): void => {
     if (ChannelKind.isOfChief(sidecar.catalogue, to.slug)) return landAtChief(to);
-    if (ticket.isTicket(to.slug)) {
-      ticket.open(to.slug);
-      return;
-    }
-    landing = to;
-    if (task.slug === to.slug) arrive(to.slug);
-    else task.show({ slug: to.slug });
+    const run = (): void => {
+      if (ticket.isTicket(to.slug)) return ticket.open(to.slug);
+      landing = to;
+      if (task.slug === to.slug) arrive(to.slug);
+      else task.show({ slug: to.slug });
+    };
+    void $chief().cross({ isInto: false, run });
   };
 
   const postFailure = ref<string>();

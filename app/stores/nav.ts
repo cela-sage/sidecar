@@ -59,8 +59,12 @@ export const $nav = defineStore(() => {
   const goTo = <K extends Kind>(kind: K, place: PlaceOf<K>): void => GO[kind](place);
 
   const go = (place: Place): void => {
-    $settings().close();
-    goTo(place.kind, place);
+    const chief = $chief();
+    const run = (): void => {
+      $settings().close();
+      goTo(place.kind, place);
+    };
+    void chief.cross({ isInto: place.kind === "conversation" && chief.isIts(place.key), run });
   };
 
   const LABEL: { [K in Kind]: (place: PlaceOf<K>) => string } = {

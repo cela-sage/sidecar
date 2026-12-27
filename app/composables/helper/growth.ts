@@ -5,6 +5,7 @@ const WAIT_MS = 200;
 type Holder = "chat" | "thread";
 
 export interface ThreadGrowthOptions {
+  cards: () => HTMLElement | undefined;
   chat: () => HTMLElement | undefined;
   isPlaced: () => boolean;
   isRead: () => boolean;
@@ -19,6 +20,7 @@ export interface ThreadGrowth {
 }
 
 interface Pair {
+  cards: HTMLElement;
   chat: HTMLElement;
   id: string;
   thread: HTMLElement;
@@ -61,8 +63,8 @@ const carried = ({ card, name, thread }: Carried): Move[] => {
   ];
 };
 
-const movesOf = ({ chat, id, thread }: Pair): Move[] => {
-  const card = chat.querySelector(`[data-helper="${id}"]`)?.closest('[data-thread="card"]');
+const movesOf = ({ cards, chat, id, thread }: Pair): Move[] => {
+  const card = cards.querySelector(`[data-helper="${id}"]`)?.closest('[data-thread="card"]');
   const from = card?.getBoundingClientRect();
   const under = fieldOf(chat);
   const over = fieldOf(thread);
@@ -109,7 +111,13 @@ const optionsOf = (isOpening: boolean, isExtra = false): KeyframeAnimationOption
   return { delay, duration: isOpening ? whole.duration - delay : Motion.duration("instant"), fill: "both" };
 };
 
-export const useThreadGrowth = ({ chat: chatOf, isPlaced, isRead, key }: ThreadGrowthOptions): ThreadGrowth => {
+export const useThreadGrowth = ({
+  cards: cardsOf,
+  chat: chatOf,
+  isPlaced,
+  isRead,
+  key,
+}: ThreadGrowthOptions): ThreadGrowth => {
   const holder = ref<Holder>(key() ? "thread" : "chat");
   const isMoving = ref(false);
   let moves: Animation[] = [];
@@ -117,10 +125,11 @@ export const useThreadGrowth = ({ chat: chatOf, isPlaced, isRead, key }: ThreadG
   let runs = 0;
 
   const pairOf = (thread: Element): Pair | undefined => {
-    const chat = chatOf();
+    const [cards, chat] = [cardsOf(), chatOf()];
     const id = opened;
-    if (!chat || !id || !(thread instanceof HTMLElement) || !isPlaced() || Motion.isReduced()) return undefined;
-    return { chat, id, thread };
+    if (!cards || !chat || !id || !(thread instanceof HTMLElement) || !isPlaced() || Motion.isReduced())
+      return undefined;
+    return { cards, chat, id, thread };
   };
 
   const play = (pair: Pair): Animation[] => {

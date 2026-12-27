@@ -79,6 +79,7 @@ useResizeObserver(dockEl, ([entry]) => {
   <div
     ref="shellEl"
     class="shell"
+    :data-crossing="chief.crossing"
     :data-drags="frame.drags"
     :data-full="artifact.isFull"
     :data-lights="frame.hasLights"
@@ -90,7 +91,11 @@ useResizeObserver(dockEl, ([entry]) => {
       ...(dockHeight ? { '--dock-h': `${dockHeight}px` } : {}),
     }"
   >
-    <div ref="projectEl" class="project">
+    <div
+      ref="projectEl"
+      class="project"
+      :data-space="chief.crossing === 'in' && !chief.isInFront ? 'project' : undefined"
+    >
       <aside
         class="side"
         aria-label="Every team and conversation"
@@ -111,7 +116,12 @@ useResizeObserver(dockEl, ([entry]) => {
       />
 
       <div class="panes" data-region="panes" :inert="isBehind">
-        <div v-show="!ticket.project" class="column" :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }">
+        <div
+          v-show="!ticket.project"
+          class="column"
+          :data-space="chief.crossing && chief.isInFront ? 'chief' : undefined"
+          :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
+        >
           <div class="body">
             <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
             <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
@@ -146,7 +156,7 @@ useResizeObserver(dockEl, ([entry]) => {
       </div>
 
       <footer class="edge" data-region="edge" :inert="isDown || isBehind">
-        <DockStrip />
+        <DockStrip v-if="!chief.isInFront" class="settle" />
       </footer>
     </div>
 
@@ -169,7 +179,7 @@ useResizeObserver(dockEl, ([entry]) => {
 }
 
 .project {
-  @apply relative col-span-full row-span-full grid origin-top grid-cols-subgrid grid-rows-subgrid;
+  @apply relative col-span-full row-span-full grid origin-top grid-cols-subgrid grid-rows-subgrid bg-canvas;
 }
 
 .edge {

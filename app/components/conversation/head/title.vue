@@ -5,6 +5,7 @@ import type { LiveSession } from "~~/shared/types/conversation/status";
 const { session } = defineProps<{ session: LiveSession }>();
 
 const tree = useOrgTree();
+const chief = $chief();
 const claude = $claude();
 const restartFailure = ref<string>();
 
@@ -27,7 +28,13 @@ const face = computed(() => talker.value.face && { ...talker.value.face, state: 
 
 <template>
   <div class="conversation-title">
-    <ConversationHeadName :face="face" :is-asleep="talker.isAsleep" :name="talker.name" :seat="seat" />
+    <ConversationHeadName
+      :face="face"
+      :is-asleep="talker.isAsleep"
+      :name="talker.name"
+      :seat="seat"
+      :space="chief.crossing && chief.isInFront ? 'chief:face' : undefined"
+    />
     <span v-if="line" class="restarts">
       <ErrorLine v-if="restartFailure" :text="restartFailure" />
       <template v-else>{{ line }}</template>

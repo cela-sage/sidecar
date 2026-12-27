@@ -3,11 +3,13 @@ const sidecar = $sidecar();
 const shell = $shell();
 const { lead: projectLead } = $project();
 const { waiting } = $notice();
+const chief = $chief();
 
 const key = computed(() => sidecar.sessionKey ?? projectLead.talk);
 const talk = useTalk({ key });
 const talker = useTalker(() => key.value);
 
+const section = useTemplateRef<HTMLElement>("section");
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const column = useTemplateRef<HTMLElement>("column");
 const top = useTemplateRef<HTMLElement>("top");
@@ -39,7 +41,7 @@ watch(
 </script>
 
 <template>
-  <section class="conversation" data-region="conversation" :style="{ '--ink-who': talker.color }">
+  <section ref="section" class="conversation" data-region="conversation" :style="{ '--ink-who': talker.color }">
     <ChiefWaiting v-if="isLeads" />
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
@@ -49,7 +51,9 @@ watch(
         <ConversationStream has-times :is-at-end="isAtEnd" :talk="talk" />
       </div>
     </div>
-    <ConversationPrompt :asked="asked" :talk="talk" />
+    <ChiefThread :cards="section ?? undefined" :is-shown="chief.isInFront">
+      <ConversationPrompt :asked="asked" :talk="talk" />
+    </ChiefThread>
   </section>
 </template>
 

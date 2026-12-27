@@ -20,7 +20,13 @@ const says = computed(() => {
       type="button"
       @click="chief.call"
     >
-      <AgentAvatar class="face" :size="22" v-bind="chief.face" />
+      <AgentAvatar
+        class="face"
+        :data-space="chief.crossing ? 'chief:face' : undefined"
+        data-space-move="carry"
+        :size="22"
+        v-bind="chief.face"
+      />
       <ChiefHint class="hint" />
     </button>
   </Tooltip>

@@ -6,6 +6,7 @@ import type { Mark } from "~/utils/org/seat";
 
 const {
   agent,
+  called,
   conversation,
   count = 0,
   depth = 0,
@@ -21,6 +22,7 @@ const {
   tip,
 } = defineProps<{
   agent?: AgentFace;
+  called?: string;
   conversation?: string;
   count?: number;
   depth?: number;
@@ -48,7 +50,7 @@ const away = computed(() => Org.presenceOf({ mark, presence }));
 const isNews = computed(() => Org.isNews(mark));
 const said = computed(() => (saved.org.hasLatest ? latest : undefined));
 const words = computed(() => (said.value?.by === "you" ? `You: ${said.value.text}` : said.value?.text));
-const called = computed(() => agent?.name ?? name);
+const title = computed(() => called ?? agent?.name ?? name);
 
 onBeforeUnmount(() => {
   if (root.value && conversation && agent)
@@ -91,7 +93,7 @@ onBeforeUnmount(() => {
         </span>
         <span class="words">
           <span class="line">
-            <span class="name">{{ called }}</span>
+            <span class="name">{{ title }}</span>
             <time v-if="said" class="at">{{ When.brief(said.at) }}</time>
           </span>
           <span v-if="said" class="line latest">

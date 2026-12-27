@@ -1,17 +1,26 @@
 <script lang="ts" setup>
 import { AgentAvatar, type Agent } from "@cela/design";
 
-const { face, isAsleep, name, seat } = defineProps<{
+const { face, isAsleep, name, seat, space } = defineProps<{
   name: string;
   face?: Agent;
   isAsleep?: boolean;
   seat?: string;
+  space?: string;
 }>();
 </script>
 
 <template>
   <span class="who">
-    <AgentAvatar v-if="face" :asleep="isAsleep" class="face" :size="36" v-bind="face" />
+    <AgentAvatar
+      v-if="face"
+      :asleep="isAsleep"
+      class="face"
+      :data-space="space"
+      data-space-move="carry"
+      :size="36"
+      v-bind="face"
+    />
     <span class="words">
       <span class="subject">{{ name }}</span>
       <span v-if="seat" class="seat">{{ seat }}</span>

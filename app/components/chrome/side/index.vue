@@ -5,6 +5,7 @@ const nav = $nav();
 const search = $search();
 const cover = $cover();
 const settings = $settings();
+const chief = $chief();
 
 watch(
   () => nav.here,
@@ -16,14 +17,15 @@ watch(
 </script>
 
 <template>
-  <div class="side" data-region="side-rows">
+  <div class="side" data-region="side-rows" :data-space="chief.crossing && chief.isInFront ? 'projects' : undefined">
     <ChromeSideTop />
     <button class="find plain-button focusable" data-region="side-find" type="button" @click="search.open()">
       <Icon name="search" />
       <span class="words">Search</span>
       <kbd class="ink-kbd">⌘⇧F</kbd>
     </button>
-    <OrgTree />
+    <ChiefProjects v-if="chief.isInFront" />
+    <OrgTree v-else />
     <OrgRises />
     <UpdateRow />
   </div>

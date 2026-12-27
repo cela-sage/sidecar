@@ -40,10 +40,14 @@ export const $chief = defineStore(() => {
     if (now && !isUnseen.value) hour.value = Date.now() - HOUR_MS;
   });
 
+  const focus = (): void => {
+    focusAsked.value += 1;
+  };
+
   const call = (): void => {
     jobId.value = undefined;
     if (!isHearing.value && !isInFront.value) isCalled.value = true;
-    focusAsked.value += 1;
+    focus();
   };
 
   const openJob = (id: string): void => {
@@ -56,7 +60,14 @@ export const $chief = defineStore(() => {
     isCalled.value = false;
   };
 
-  const toggle = (): void => (isCalled.value ? dismiss() : call());
+  const { cross, crossing, leave } = useChiefSpace({ dismiss, focus, isInFront: () => isInFront.value });
+
+  const enter = (): void => {
+    if (key.value) $nav().go({ kind: "conversation", key: key.value });
+    else dismiss();
+  };
+
+  const toggle = (): void => (isCalled.value ? enter() : call());
 
   const fold = (): void => {
     if (news.value) chat.foldedAt = news.value.endedAt;
@@ -74,12 +85,16 @@ export const $chief = defineStore(() => {
 
   return {
     call,
+    cross,
+    crossing,
     dismiss,
+    enter,
     face,
     focusAsked,
     fold,
     isCalled,
     isHearing,
+    isInFront,
     isIts,
     isOut,
     isRecalled,
@@ -88,6 +103,7 @@ export const $chief = defineStore(() => {
     isWaitedFor,
     job,
     key,
+    leave,
     openJob,
     place,
     recall,

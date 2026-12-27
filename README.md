@@ -116,7 +116,7 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 
 ### One Chief of Staff for every project
 
-⌘K brings Chief of Staff over whatever you are on. Ask it what needs you today, have it start a project, add a folder to one or change a setting, and it hands the work in a project to the lead of that project.
+⌘K brings Chief of Staff over whatever you are on. Ask it what needs you today, have it start a project, add a folder to one or change a setting, and it hands the work in a project to the lead of that project. Press ⌘K again and it has the whole window, with all your projects beside it and what waits in each.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/chief-of-staff-dark.png" />
