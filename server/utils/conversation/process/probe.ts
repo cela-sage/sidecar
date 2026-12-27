@@ -31,10 +31,10 @@ const stopped = async (key: string): Promise<boolean> => {
 };
 
 // Every probe folder sits under one root outside every project, which the user trusts once, since a check can put anything in it.
-const start = (): string => {
+const start = async (): Promise<string> => {
   const root = join(Sidecar.home(), "probes");
   mkdirSync(root, { recursive: true });
-  if (!FolderTrust.isGiven(realpathSync(root)))
+  if (!(await FolderTrust.isGiven(realpathSync(root))))
     throw new Refusal(
       `Claude Code does not trust ${root} yet, so run claude there once from your terminal and accept`,
       2,

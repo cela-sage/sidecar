@@ -1,10 +1,13 @@
 import { existsSync } from "node:fs";
+import { difference } from "es-toolkit";
 import { Host } from "../../../lib/claude.ts";
 import { Projects } from "../../../lib/project/store.ts";
+import { FolderTrust } from "../../../lib/project/trust.ts";
 import { realOf } from "../../../lib/sidecar/paths.ts";
 import { failureText } from "../../../lib/text.ts";
 import { CLAUDE_GONE } from "../../../shared/utils/claude.ts";
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
+import { andList } from "../../../shared/utils/text.ts";
 import { UninstallPass } from "../uninstall/pass.ts";
 import { ClaudeDaemon } from "./daemon.ts";
 
@@ -33,7 +36,17 @@ const flagsOf = (folders: string[]): string[] =>
 // The "--" keeps a prompt that opens with a dash, such as a bullet list, from reading as an option.
 const wordsOf = (words?: string): string[] => (words ? ["--", words] : []);
 
-// Claude Code starts nothing over one folder the user never accepted, so that one is left out and the start tried again.
+const leaveOut = (cwd: string, shut: string[]): void =>
+  console.warn(`[launch] opens in ${cwd} without ${andList(shut)}, which claude does not trust yet`);
+
+// Claude Code starts nothing over one folder the user never accepted, and each refusal costs a whole start of it.
+const openOf = async (ask: JobAsk): Promise<string[]> => {
+  const reach = reachOf(ask);
+  const shut = await FolderTrust.shutOf(reach);
+  if (shut.length) leaveOut(ask.cwd, shut);
+  return difference(reach, shut);
+};
+
 const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
   const { cwd, args, words } = ask;
   const ran = await Host.run(["--bg", ...args, ...flagsOf(reach), ...wordsOf(words)], {
@@ -45,7 +58,7 @@ const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
   if (!("failed" in ran)) return { key: Host.printedKey(ran.stdout) };
   const refused = UNTRUSTED.exec(ran.failed)?.[1];
   if (!refused || !reach.length) return ran;
-  console.warn(`[launch] opens in ${cwd} without ${refused}, which claude does not trust yet`);
+  leaveOut(cwd, [refused]);
   const left = reach.filter((one) => realOf(one) !== realOf(refused));
   return attempt(ask, left.length < reach.length ? left : []);
 };
@@ -53,8 +66,8 @@ const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
 const start = async (ask: JobAsk): Promise<JobStart> => {
   if (!Host.installed()) return { failed: CLAUDE_GONE };
   if (UninstallPass.isOpen()) return { failed: "Sidecar is being uninstalled" };
-  await ClaudeDaemon.own();
-  return attempt(ask, reachOf(ask));
+  const [reach] = await Promise.all([openOf(ask), ClaudeDaemon.own()]);
+  return attempt(ask, reach);
 };
 
 export const Job = { reachOf, start };

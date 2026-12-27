@@ -1,15 +1,20 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import { omitBy } from "es-toolkit";
+import { basename, dirname, join } from "node:path";
+import { filterAsync, omitBy } from "es-toolkit";
 import { readTextSafe, writeAtomic } from "../file.ts";
+import { Git } from "../git.ts";
 import { Json } from "../json.ts";
+import { Pace } from "../pace.ts";
 import { Lock } from "../server/lock.ts";
+import { realOf } from "../sidecar/paths.ts";
 import { Env } from "../env.ts";
 
 type Folders = Record<string, unknown>;
 
 const PATIENCE_S = 10;
+
+const giving = Pace.shared();
 
 // Claude Code keeps its global config beside CLAUDE_CONFIG_DIR when set.
 const file = (): string => join(Env.claude.configDir ?? homedir(), ".claude.json");
@@ -17,14 +22,26 @@ const file = (): string => join(Env.claude.configDir ?? homedir(), ".claude.json
 const isAccepted = (projects: Folders | undefined, dir: string): boolean =>
   Json.record(projects?.[dir])?.hasTrustDialogAccepted === true;
 
-/** Claude Code trusts a folder when the user accepted it or one above it. */
-const isGiven = (dir: string): boolean => {
+const repoAt = async (dir: string): Promise<{ root?: string; main?: string }> => {
+  const read = await Git.ask(dir, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir");
+  const [root, common] = read?.split("\n") ?? [];
+  if (!root || !common) return {};
+  return { root, main: basename(common) === ".git" ? dirname(common) : common };
+};
+
+/** Claude Code takes trust from above a folder only up to its repository's root, and a worktree's from its main checkout. */
+const isGiven = async (dir: string): Promise<boolean> => {
+  const { main, root } = await repoAt(dir);
   const projects = Json.record(Json.record(Json.of(readTextSafe(file())))?.projects);
+  if (main && isAccepted(projects, main)) return true;
   for (let at = dir; ; at = dirname(at)) {
     if (isAccepted(projects, at)) return true;
-    if (dirname(at) === at) return false;
+    if (at === root || dirname(at) === at) return false;
   }
 };
+
+const shutOf = (folders: string[]): Promise<string[]> =>
+  filterAsync(folders, async (one) => existsSync(one) && !(await isGiven(realOf(one))));
 
 const write = (change: (folders: Folders) => Folders): void => {
   const path = realpathSync(file());
@@ -40,13 +57,14 @@ const rewrite = async (change: (folders: Folders) => Folders): Promise<void> => 
 };
 
 /** The lock is the one Claude Code takes to write the same file, and a folder of the user's is theirs to accept. */
-const give = async (dir: string): Promise<void> => {
-  if (isGiven(dir)) return;
-  await rewrite((folders) => ({ ...folders, [dir]: { ...Json.record(folders[dir]), hasTrustDialogAccepted: true } }));
-};
+const give = (dir: string): Promise<void> =>
+  giving(dir, async () => {
+    if (await isGiven(dir)) return;
+    await rewrite((folders) => ({ ...folders, [dir]: { ...Json.record(folders[dir]), hasTrustDialogAccepted: true } }));
+  });
 
 const forget = async (isGone: (dir: string) => boolean): Promise<void> => {
   if (existsSync(file())) await rewrite((folders) => omitBy(folders, (_held, dir) => isGone(dir)));
 };
 
-export const FolderTrust = { forget, give, isGiven };
+export const FolderTrust = { forget, give, isGiven, shutOf };
