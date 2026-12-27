@@ -12,7 +12,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { app } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
-import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
+import { LaunchAgent, type LaunchJob } from "../../lib/sidecar/launch-agent.ts";
 import { Sidecar, configRoot } from "../../lib/sidecar/paths.ts";
 
 export interface Bundle {
@@ -50,21 +50,26 @@ const linkCli = (): void => {
 };
 
 // The version makes the job another one after an update, so launchd ends the old server and starts the one the new app holds.
-const installServer = async ({ app: bundle, plugin, server, port }: Bundle): Promise<void> => {
-  const root = LaunchAgent.root();
-  if (root && !Desktop.isInApp(root)) return;
-  await LaunchAgent.install({
-    program: Desktop.serverProgram(bundle, server),
-    root: plugin,
-    env: {
-      NITRO_HOST: "localhost",
-      NITRO_PORT: port,
-      SIDECAR_OWNER_CHECK: join(dirname(server), "..", "native", "Sidecar"),
-      SIDECAR_ROOT: plugin,
-      SIDECAR_VERSION: app.getVersion(),
-    },
-    log: join(Sidecar.home(), "server.log"),
-  });
+const ownJob = ({ app: bundle, plugin, server, port }: Bundle): LaunchJob => ({
+  program: Desktop.serverProgram(bundle, server),
+  root: plugin,
+  env: {
+    NITRO_HOST: "localhost",
+    NITRO_PORT: port,
+    SIDECAR_OWNER_CHECK: join(dirname(server), "..", "native", "Sidecar"),
+    SIDECAR_ROOT: plugin,
+    SIDECAR_VERSION: app.getVersion(),
+  },
+  log: join(Sidecar.home(), "server.log"),
+});
+
+// A checkout's server is left alone, except that it runs on the app's launcher, which goes missing once the app moves.
+const installServer = async (bundle: Bundle): Promise<void> => {
+  const job = LaunchAgent.installed();
+  if (!job || Desktop.isInApp(job.root)) return void (await LaunchAgent.install(ownJob(bundle)));
+  const [launcher = "", entry = ""] = [job.program.at(0), job.program.at(-1)];
+  if (existsSync(launcher)) return;
+  await LaunchAgent.install({ ...job, program: Desktop.serverProgram(bundle.app, entry) });
 };
 
 const install = async (bundle: Bundle): Promise<void> => {
