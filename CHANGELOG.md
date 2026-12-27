@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.378.1
+
+### Fixed
+
+- Every team on the chart stays above the prompt, and a long list of them scrolls ([#164](../../pull/164))
+
 ## 0.378.0
 
 ### Fixed
