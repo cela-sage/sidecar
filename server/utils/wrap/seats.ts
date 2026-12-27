@@ -30,9 +30,9 @@ const lastWords = (isResumed: boolean): string => {
 
 const working = (): LiveSession[] => {
   const busy = liveSessions({ scope: "live" }).flatMap((session) => {
-    const role = session.seat?.role;
+    const { role } = session.seat;
     const isAtWork = session.presence === "online" && role !== "EA" && !isIdle(session);
-    return role && isAtWork ? [{ place: Role.indexOf(role), session }] : [];
+    return isAtWork ? [{ place: Role.indexOf(role), session }] : [];
   });
   return sortBy(busy, ["place", ({ session }) => session.key]).map(({ session }) => session);
 };

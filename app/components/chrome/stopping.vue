@@ -8,9 +8,10 @@ const stage = useTemplateRef<HTMLDialogElement>("stage");
 
 const agents = computed(() =>
   keys.value.map((key) => {
-    const { agent, presence, seat, ...session } = sidecar.sessionOf(key) ?? {};
-    const name = "key" in session ? Seated.nameOf({ ...session, agent, seat }) : key;
-    return { key, name, isUp: presence === "online", face: faceOf({ ...agent, name, role: seat?.role }) };
+    const session = sidecar.sessionOf(key);
+    const name = session ? Seated.nameOf(session) : key;
+    const face = faceOf({ ...session?.agent, name, role: session?.seat.role });
+    return { key, name, isUp: session?.presence === "online", face };
   }),
 );
 const left = computed(() => agents.value.filter(({ isUp }) => isUp).length);

@@ -166,14 +166,16 @@ const seated = async ({ seat, probe, face, voice, ...start }: Launch): Promise<L
   return ran;
 };
 
-const starting = new Set<Promise<Launched>>();
+const starting = new Set<Promise<unknown>>();
 
-const launch = (asked: Launch): Promise<Launched> => {
-  const running = seated(asked);
+/** Runs a start that ends once its key holds the seat, so a reader of that seat can wait for it. */
+const starts = async <T>(run: () => Promise<T>): Promise<T> => {
+  const running = run();
   starting.add(running);
-  void running.finally(() => starting.delete(running));
-  return running;
+  return running.finally(() => starting.delete(running));
 };
+
+const launch = (asked: Launch): Promise<Launched> => starts(() => seated(asked));
 
 // A new conversation's first hooks run before claude --bg prints its key, so a reader of its seat waits these out.
 const started = async (): Promise<void> => {
@@ -182,4 +184,17 @@ const started = async (): Promise<void> => {
 
 const relaunch = (given: Relaunch): Promise<Launched> => background(given);
 
-export const Roles = { agentFor, agentOf, bareOf, fileOf, flagOf, isGone, launch, leadOf, relaunch, seatOf, started };
+export const Roles = {
+  agentFor,
+  agentOf,
+  bareOf,
+  fileOf,
+  flagOf,
+  isGone,
+  launch,
+  leadOf,
+  relaunch,
+  seatOf,
+  started,
+  starts,
+};

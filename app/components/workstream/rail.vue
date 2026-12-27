@@ -26,7 +26,7 @@ const rows = computed(() =>
     return {
       key: session.key,
       name,
-      isLead: session.seat?.role === "IC",
+      isLead: session.seat.role === "IC",
       isHeld,
       state: isHeld ? `${state} · in the terminal` : state,
       look: LOOK[state],

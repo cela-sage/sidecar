@@ -22,7 +22,7 @@ const seatOf = ({ who, key, title: from }: DismissAsker): DismissSeat => {
 };
 
 const nameOf = ({ key, seat, agent }: LiveSession): string => {
-  if (seat?.role === "PL") return "the Project Lead";
+  if (seat.role === "PL") return "the Project Lead";
   return agent?.name ?? Faces.nameOf(key);
 };
 
@@ -37,7 +37,7 @@ const callerOf = (asker: DismissAsker, asked?: string): DismissSeat => {
     caller: { who: asker.who, ...filled({ seat: seated.seat }) },
     asked,
   });
-  if (!project && asker.who !== "EA" && asker.who !== "YOU" && asker.who !== "UNSEATED")
+  if (!project && asker.who !== "EA" && asker.who !== "YOU")
     throw new Refusal("your seat is in no project, so you dismiss nothing", 2);
   return { ...seated, project };
 };
@@ -46,7 +46,7 @@ const agentOf = (given: string, project?: string): LiveSession => {
   const sessions = liveSessions();
   const faces = Faces.all();
   const members = sessions
-    .filter((one) => !project || one.seat?.project === project)
+    .filter((one) => !project || one.seat.project === project)
     .map(({ key, agent }) => ({ key, name: agent?.name ?? faces.get(key)?.name }));
   const found = Reach.resolve(given.replace(/^@/, ""), { members, left: [], everyone: [], removed: [] });
   if (found.length > 1)
@@ -70,13 +70,14 @@ const RESOLVE: { [K in DismissKind]: (given: string, project?: string) => Dismis
     const session = agentOf(given, project);
     const seat = session.seat;
     const label = nameOf(session);
+    const { project: at, role } = seat;
     const target: DismissSeat = {
-      who: seat?.role ?? "UNSEATED",
+      who: role,
       key: session.key,
-      ...filled({ from: session.name }),
-      ...(seat ? { seat, project: seat.project } : {}),
+      ...filled({ from: session.name, project: at }),
+      seat,
     };
-    return { kind: "agent", session, label, ...filled({ project: seat?.project }), seat: target };
+    return { kind: "agent", session, label, ...filled({ project: at }), seat: target };
   },
   project: (given) => {
     const found = Projects.named(given);
@@ -102,12 +103,12 @@ const countOf = (count: number): string => {
 const placeOf = ({ seat }: LiveSession): string => {
   const team = Teams.inside(seat);
   if (team) return `#${team.slug}`;
-  return Projects.find(seat?.project)?.name ?? "Sidecar";
+  return Projects.find(seat.project)?.name ?? "Sidecar";
 };
 
 // The asker goes last, so a Project Lead removing its own project sees every other conversation stop first.
 const projectRowOf = ({ key, label }: DismissableOf<"project">, asker?: string): DismissRow => {
-  const sessions = liveSessions().filter((one) => one.seat?.project === key);
+  const sessions = liveSessions().filter((one) => one.seat.project === key);
   const goes = [...sessions.filter((one) => one.key !== asker), ...sessions.filter((one) => one.key === asker)].map(
     (one) => one.key,
   );
@@ -133,8 +134,7 @@ const rowOf = (target: Dismissable, asker?: string): DismissRow => {
   if (target.kind === "domain") return domainRowOf(target);
   if (target.kind === "agent") {
     const { session } = target;
-    const role = target.seat.seat?.role;
-    const sub = [role, placeOf(session)].filter(Boolean).join(" · ");
+    const sub = `${session.seat.role} · ${placeOf(session)}`;
     return { key: session.key, name: target.label, sub, isPlace: false, goes: [session.key] };
   }
   const goes = Teams.seatedIn(target.file, liveSessions()).map((one) => one.key);
@@ -151,7 +151,7 @@ const namesOf = (keys: string[]): string[] => {
 
 const actorOf = ({ who, key }: DismissAsker): string => {
   if (who === "PL") return "the Project Lead";
-  if (who === "YOU" || who === "UNSEATED" || !key) return "one of your conversations";
+  if (who === "YOU" || !key) return "one of your conversations";
   return Faces.nameOf(key);
 };
 

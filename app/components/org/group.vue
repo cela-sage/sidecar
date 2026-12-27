@@ -9,7 +9,6 @@ const emit = defineEmits<{ menu: [event: MouseEvent, meta: TaskMeta] }>();
 
 const sidecar = $sidecar();
 const task = $task();
-const desk = $desk();
 const nav = $nav();
 const channel = $channel();
 const { menu } = $conversation();
@@ -151,28 +150,6 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
           />
         </template>
       </div>
-
-      <OrgRow
-        v-for="row in group.conversations"
-        :key="row.key"
-        class="carry"
-        :agent="row.agent"
-        :conversation="row.key"
-        :data-ghost="desk.carrying === row.key"
-        :depth="base"
-        draggable="true"
-        :is-front="isAt(row)"
-        :latest="row.latest"
-        :mark="row.mark"
-        :presence="row.presence"
-        :name="row.name"
-        :role="row.role"
-        :tip="row.title"
-        @contextmenu.prevent="menuFor($event, row)"
-        @dragend="desk.letGo"
-        @dragstart="desk.carry($event, row)"
-        @open="openConversation(row)"
-      />
     </template>
     <ProjectMenu ref="placeMenu" />
   </div>
@@ -189,13 +166,5 @@ const renameDomain = async (slug: string, title: string): Promise<void> => {
 
 .domain {
   @apply relative flex flex-col;
-}
-
-.carry {
-  @apply cursor-grab;
-}
-
-.carry[data-ghost="true"] {
-  @apply border-dashed border-line-strong opacity-50;
 }
 </style>

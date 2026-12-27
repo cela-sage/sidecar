@@ -60,7 +60,7 @@ const briefOf = ({ slug, title, path }: TaskFile): string => {
 };
 
 const leadOf = (team: TaskFile, sessions: LiveSession[]): LiveSession | undefined =>
-  Seated.latestFirst(sessions.filter(({ seat }) => seat?.role === "AL" && Seated.worksOn(seat, team)))[0];
+  Seated.latestFirst(sessions.filter(({ seat }) => seat.role === "AL" && Seated.worksOn(seat, team)))[0];
 
 const isFree = (lead: LiveSession): boolean => lead.presence !== "online" || isIdle(lead);
 
@@ -117,7 +117,7 @@ const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
 
 const handAll = async (): Promise<void> => {
   const files = TaskFiles.all();
-  const sessions = liveSessions({ scope: "seated" });
+  const sessions = liveSessions();
   const isHeld = WrapHold.look(files.filter(({ task }) => task.state === "todo"));
   const teams = files.filter(
     (one) => Workstreams.isTeam(one.task) && Workstreams.isLive(one) && !isHeld(one.task.project),

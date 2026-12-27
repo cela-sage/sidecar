@@ -100,7 +100,7 @@ export const $nav = defineStore(() => {
   };
 
   const PROJECT: { [K in Kind]: (place: PlaceOf<K>) => string | undefined } = {
-    conversation: ({ key }) => sidecar.sessionOf(key)?.seat?.project,
+    conversation: ({ key }) => sidecar.sessionOf(key)?.seat.project,
     channel: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
     board: ({ project }) => project,
     ticket: ({ slug }) => sidecar.metaOf(slug)?.task?.project,

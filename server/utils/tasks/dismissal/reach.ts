@@ -43,8 +43,7 @@ const RESPAWNS = "only a Domain Lead respawns, and only an Individual Contributo
 const TIERS = "only a Project Lead changes what a conversation runs on";
 const EFFORTS = "a lead turns the effort only of an Individual Contributor in its own team or domain";
 
-const seatWord = (role?: Role | "UNSEATED"): string =>
-  role && role !== "UNSEATED" ? SEAT_WORDS[role] : "a conversation with no role";
+const seatWord = (who?: Who): string => (who && who !== "YOU" ? SEAT_WORDS[who] : "no agent");
 
 const homeOf = ({ seat }: DismissSeat): string | undefined => Seated.leadDomainOf(seat);
 
@@ -117,7 +116,6 @@ const tierOf = (caller: DismissSeat, { seat, label }: DismissableOf<"agent">): s
 
 const REACH: Record<Who, Row> = {
   YOU: { team: allowed, domain: allowed, agent: allowed, project: allowed },
-  UNSEATED: { team: allowed, domain: allowed, agent: allowed, project: allowed },
   PL: { team: allowed, domain: allowed, agent: allowed, project: allowed },
   EA: { ...nothing("Chief of Staff"), project: allowed },
   DL: {

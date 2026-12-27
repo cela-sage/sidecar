@@ -23,13 +23,13 @@ const spokenOf = ({ catalogue }: PressWorld, slug: string): string => {
 };
 
 const faceOfSession = (session: LiveSession): Agent =>
-  faceOf({ ...session.agent, name: Seated.nameOf(session), role: session.seat?.role });
+  faceOf({ ...session.agent, name: Seated.nameOf(session), role: session.seat.role });
 
 const domainLeadOf = ({ sessions }: PressWorld, { task }: TaskMeta): LiveSession | undefined =>
-  sessions.find(({ seat }) => seat?.role === "DL" && seat.project === task.project && seat.domain === task.domain);
+  sessions.find(({ seat }) => seat.role === "DL" && seat.project === task.project && seat.domain === task.domain);
 
 const teamLeadOf = ({ sessions }: PressWorld, { slug }: TaskMeta): LiveSession | undefined =>
-  sessions.find(({ seat }) => seat?.role === "AL" && seat.team === slug);
+  sessions.find(({ seat }) => seat.role === "AL" && seat.team === slug);
 
 const find = (world: PressWorld, to: string): Found | undefined => {
   const given = to.toLowerCase();
@@ -48,7 +48,7 @@ const placeOf =
     if (found.kind !== "agent")
       return { kind: found.kind, project: found.meta.task.project, domain: found.meta.task.domain };
     const { seat } = found.session;
-    return { kind: "agent", project: seat?.project, domain: Seated.domainOf(seat, Seated.homesOf(metasOf(world))) };
+    return { kind: "agent", project: seat.project, domain: Seated.domainOf(seat, Seated.homesOf(metasOf(world))) };
   };
 
 const seatsOf = (world: PressWorld, author?: Seat): PressSeats => ({
@@ -71,15 +71,12 @@ const teamTarget = (world: PressWorld, meta: TaskMeta): AskTarget => {
   return { id: meta.slug, label: spokenOf(world, meta.slug), note: lead ? Seated.nameOf(lead) : "no lead yet" };
 };
 
-const agentTarget = (session: LiveSession): AskTarget => {
-  const role = session.seat?.role;
-  return {
-    id: session.key,
-    label: Seated.nameOf(session),
-    agent: faceOfSession(session),
-    ...(role ? { note: ROLE_NAME[role] } : {}),
-  };
-};
+const agentTarget = (session: LiveSession): AskTarget => ({
+  id: session.key,
+  label: Seated.nameOf(session),
+  agent: faceOfSession(session),
+  note: ROLE_NAME[session.seat.role],
+});
 
 const targetOf = (world: PressWorld, to?: string): AskTarget | undefined => {
   const found = to ? find(world, to) : undefined;
@@ -111,7 +108,6 @@ const groupsOf = (world: PressWorld, { hasAgents, project }: PressGroupsOptions)
         ? world.sessions
             .filter(
               (one) =>
-                one.seat?.role &&
                 one.seat.role !== "PL" &&
                 !Seated.isCalled(one.seat) &&
                 one.presence === "online" &&
@@ -161,19 +157,19 @@ export interface PressHand {
   face?: Agent;
 }
 
-const LEADS = new Set<Role | undefined>(["AL", "DL"]);
+const LEADS = new Set<Role>(["AL", "DL"]);
 
 const handOfAgent = (world: PressWorld, session: LiveSession): PressHand => {
   const { seat } = session;
   const name = Seated.nameOf(session);
   const where = whereOf(world, seat);
-  const role = seat?.role ? ROLE_NAME[seat.role] : "An agent";
+  const role = ROLE_NAME[seat.role];
   const says = where ? `${role} in ${where}` : role;
   return {
     ids: [session.key],
     name,
     face: faceOfSession(session),
-    says: where && LEADS.has(seat?.role) ? `${name} leads ${where}` : says,
+    says: where && LEADS.has(seat.role) ? `${name} leads ${where}` : says,
   };
 };
 

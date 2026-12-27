@@ -20,7 +20,7 @@ export const gitCrewOf = (me: string): GitCrew => ({
       isOnline: presence === "online",
       key,
       name: agent?.name ?? name,
-      role: seat?.role,
+      role: seat.role,
     })),
 });
 

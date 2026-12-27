@@ -67,7 +67,7 @@ export interface SessionLane {
 }
 
 export interface Seat {
-  role?: Role;
+  role: Role;
   agent?: string;
   project?: string;
   domain?: string;
@@ -147,7 +147,7 @@ export interface LiveSession {
   agent?: AgentFace;
   restartsOn?: string;
   canRewind?: true;
-  seat?: Seat;
+  seat: Seat;
 }
 
 export interface AgentRenamed {

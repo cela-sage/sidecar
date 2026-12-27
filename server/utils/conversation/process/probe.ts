@@ -7,8 +7,9 @@ import { Refusal } from "../../../../lib/refusal.ts";
 import { Documents } from "../../../db/documents.ts";
 import { FolderTrust } from "../../../../lib/project/trust.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
-import { liveSessions } from "../list/index.ts";
-import { entryOf } from "../list/registry.ts";
+import { jobs } from "../list/jobs.ts";
+import { keyOf } from "../list/paths.ts";
+import { entryOf, liveEntries } from "../list/registry.ts";
 import { removeSession } from "./removal.ts";
 import { Seating } from "../../team/seating.ts";
 import { Processes } from "../../../../lib/processes.ts";
@@ -52,8 +53,9 @@ const ownerOf = ({ probe, me }: { probe?: string; me: string }): string | undefi
 };
 
 const ownedBy = (dir: string): string[] => {
-  const listed = liveSessions().filter((one) => one.seat?.probe === dir || holds(dir, one.cwd));
-  return uniq([...listed.map((one) => one.key), ...Seating.ofProbe(dir)]);
+  const started = [...jobs(), ...liveEntries().map(({ cwd, id }) => ({ cwd, key: keyOf(id) }))];
+  const inside = started.flatMap(({ cwd, key }) => (cwd && holds(dir, cwd) ? [key] : []));
+  return uniq([...inside, ...Seating.ofProbe(dir)]);
 };
 
 // Only a probe this server made is swept, so a mistyped path can never take real conversations with it.

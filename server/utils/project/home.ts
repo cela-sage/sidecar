@@ -24,7 +24,7 @@ const open = async (home: string): Promise<string | undefined> => {
 /** Claude Code starts nobody in the user's home, so Chief of Staff and its little ones get the folder over every project's. */
 const ownFor = ({ role, project }: Seat): string | undefined => {
   const seats = project ? AT_HOME : OF_NO_PROJECT;
-  return role && seats.includes(role) ? join(root(), project ?? "") : undefined;
+  return seats.includes(role) ? join(root(), project ?? "") : undefined;
 };
 
 const folderFor = async (seat: Seat): Promise<string | undefined> => {

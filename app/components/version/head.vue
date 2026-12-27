@@ -13,7 +13,7 @@ const face = computed(() =>
   faceOf({
     name: "Claude",
     ...sidecar.session?.agent,
-    role: sidecar.session?.seat?.role,
+    role: sidecar.session?.seat.role,
   }),
 );
 

@@ -54,12 +54,12 @@ const placeOf = (to: string): PressPlace | undefined => {
   if (found.kind !== "agent")
     return { kind: found.kind, project: found.file.task.project, domain: found.file.task.domain };
   const { seat } = found.session;
-  return { kind: "agent", project: seat?.project, domain: Seated.domainOf(seat, teams()) };
+  return { kind: "agent", project: seat.project, domain: Seated.domainOf(seat, teams()) };
 };
 
 const agent = (session: LiveSession): Recipient => {
   const { seat } = session;
-  const channel = seat?.team ?? Domains.seatOf(seat);
+  const channel = seat.team ?? Domains.seatOf(seat);
   if (!channel)
     throw new Refusal(`${Seated.nameOf(session)} sits in no channel, so the handover has nowhere to land`, 2);
   return { key: session.key, name: Seated.nameOf(session), channel };
@@ -69,7 +69,7 @@ const leadOf = (sessions: LiveSession[]): LiveSession | undefined =>
   Seated.latestFirst(sessions.filter((one) => one.presence === "online" || !one.archived))[0];
 
 const team = (file: TaskFile): Recipient => {
-  const lead = leadOf(Teams.seatedIn(file, liveSessions({ scope: "seated" })).filter((one) => one.seat?.role === "AL"));
+  const lead = leadOf(Teams.seatedIn(file, liveSessions()).filter((one) => one.seat.role === "AL"));
   if (!lead) throw new Refusal(`no Accountable Lead sits in #${file.slug}, so nobody would own the handover`, 2);
   return { key: lead.key, name: Seated.nameOf(lead), channel: file.slug };
 };
@@ -77,8 +77,8 @@ const team = (file: TaskFile): Recipient => {
 const domain = (file: TaskFile): Recipient => {
   const project = Projects.find(file.task.project)?.key;
   const lead = leadOf(
-    liveSessions({ scope: "seated" }).filter(
-      ({ seat }) => seat?.role === "DL" && !!project && seat.project === project && seat.domain === file.task.domain,
+    liveSessions().filter(
+      ({ seat }) => seat.role === "DL" && !!project && seat.project === project && seat.domain === file.task.domain,
     ),
   );
   if (!lead) throw new Refusal(`no Domain Lead sits on #${file.slug}, so nobody would own the handover`, 2);

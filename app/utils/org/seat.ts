@@ -45,7 +45,7 @@ const everyone = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...t
 
 const mentionable = (tree: OrgTree, key: string): OrgConversation[] => {
   const group = placeOf(tree, key)?.group;
-  const rows = group ? [...reachableIn(group), ...group.conversations] : everyone(tree);
+  const rows = group ? reachableIn(group) : everyone(tree);
   return rows.filter((row) => row.key !== key);
 };
 
@@ -94,7 +94,7 @@ const cardOf = (tree: OrgTree, key: string): AgentCardInfo | undefined => {
     work: row.title,
     mark: row.mark,
     presence: row.presence,
-    ...filled({ role: row.role }),
+    role: row.role,
     ...filled({ project: home?.project.name }),
     ...filled({ domain, team, step: row.doing }),
   };

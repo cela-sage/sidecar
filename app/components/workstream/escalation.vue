@@ -38,7 +38,7 @@ interface Speaking {
 
 const speaker = ({ title, nobody }: Speaking): { badge: string; name: string } => {
   const session = title ? sidecar.sessions.find((one) => one.name === title) : undefined;
-  return { badge: session?.seat?.role ?? "IC", name: session?.agent?.name ?? title ?? nobody };
+  return { badge: session?.seat.role ?? "IC", name: session?.agent?.name ?? title ?? nobody };
 };
 
 const asker = computed(() => speaker({ title: ask.value?.from, nobody: "The Individual Contributor" }));

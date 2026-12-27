@@ -41,14 +41,14 @@ const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => 
   const name = job.name ?? startFlagOf(job.job, "--name");
   if (!name || !job.cwd) throw new Refusal("its job holds no title or folder to start again in");
   const held = Seating.of(key);
-  const seat = held?.role;
-  const team = held?.team;
-  const terms = seat ? Seats.termsOf(seat, team) : undefined;
+  if (!held) throw new Refusal("it holds no seat");
+  const { probe, project, role, team } = held;
+  const terms = Seats.termsOf(role, team);
   const began = startFlagOf(job.job, "--agent");
   const agent = began && !Roles.isGone(began) ? began : Roles.agentFor(held)?.agent;
-  const model = tier.model ?? startFlagOf(job.job, "--model") ?? terms?.model;
-  const effort = tier.effort ?? startFlagOf(job.job, "--effort") ?? terms?.effort;
-  const isOnTerms = seat === "IC" && model === terms?.model && effort === terms?.effort;
+  const model = tier.model ?? startFlagOf(job.job, "--model") ?? terms.model;
+  const effort = tier.effort ?? startFlagOf(job.job, "--effort") ?? terms.effort;
+  const isOnTerms = role === "IC" && model === terms.model && effort === terms.effort;
   const told = isOnTerms ? Seats.toldAtStart(team) : undefined;
   const opening = Follows.fresh(who);
   const note = Follows.noteOf(key, opening) ?? opening;
@@ -57,13 +57,13 @@ const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => 
     job,
     name,
     prompt: told ? `${note}\n\n${told}` : note,
-    cwd: held?.probe ? job.cwd : await ProjectHome.folderAgain(held ?? {}, job.cwd),
-    ...(held?.project && !held.probe ? { project: held.project } : {}),
+    cwd: probe ? job.cwd : await ProjectHome.folderAgain(held, job.cwd),
+    ...(project && !probe ? { project } : {}),
     ...filled({ agent, model, effort }),
   };
 };
 
-const run = async ({ plan, by, kind }: FreshRun): Promise<Moved> => {
+const begin = async ({ plan, by, kind }: FreshRun): Promise<Moved> => {
   const { key } = plan;
   const ran = await Roles.relaunch({ ...omit(plan, ["job", "key"]), by });
   if ("failed" in ran) throw new Refusal(`it stopped and did not start again, because ${ran.failed}`);
@@ -72,5 +72,7 @@ const run = async ({ plan, by, kind }: FreshRun): Promise<Moved> => {
   Follows.moved({ ...moved, kind, ...(kind === "respawn" ? { by } : {}) });
   return moved;
 };
+
+const run = (asked: FreshRun): Promise<Moved> => Roles.starts(() => begin(asked));
 
 export const FreshStart = { planOf, run };

@@ -9,11 +9,6 @@ export interface HandoffInput {
   project: Project;
 }
 
-export interface LeadInput extends HandoffInput {
-  key: string;
-  title: string;
-}
-
 export interface Handed {
   lead?: string;
   starts?: true;
@@ -87,27 +82,4 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
   return { starts: true };
 };
 
-const leadId = (slug: string, key: string): string => `${slug}:${key}`;
-
-// A conversation made an Individual Contributor by a drop was never started as that agent, so the message hands it the file that defines the role.
-const lead = ({ file, project, key, title }: LeadInput): void => {
-  const role = Roles.fileOf("IC");
-  const text = [
-    `You're now an Individual Contributor of ${file.title} on ${project.name}.`,
-    role
-      ? `Your role is ${role}: read it first and work by it from here.`
-      : "Work as its Individual Contributor from here.",
-    `The task is ${file.path}, and sidecar task ${file.slug} has its history and the verbs that move it.`,
-  ].join(" ");
-  later(leadId(file.slug, key), async () => {
-    TaskNotes.heard({ caller: { who: "YOU", from: title }, kind: "message", text, slug: file.slug });
-    await send({ key, name: title, text, slug: file.slug });
-  });
-};
-
-export const DeskHandoff = {
-  cancel,
-  cancelLead: (slug: string, key: string): void => cancel(leadId(slug, key)),
-  lead,
-  schedule,
-};
+export const DeskHandoff = { cancel, schedule };

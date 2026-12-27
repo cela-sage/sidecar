@@ -14,7 +14,6 @@ import { Domains } from "../../project/domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { Raises } from "../../tasks/raises.ts";
 import { Teams } from "../../tasks/teams.ts";
-import { ProjectLeads } from "../../project/lead.ts";
 import { Places } from "../../team/place.ts";
 import { liveSessions } from "../list/index.ts";
 import { refreshJobs } from "../list/jobs.ts";
@@ -79,7 +78,7 @@ interface Note {
   what: string;
   key: string;
   prompt: string;
-  slug?: string;
+  slug: string;
   domain?: string;
 }
 
@@ -87,7 +86,7 @@ const tellLead = async ({ project, what, key, prompt, slug, domain }: Note): Pro
   const lead = Roles.leadOf(project, domain);
   if (!lead) return;
   const text = `I just spawned ${what} (${key}) with /spawn from Sidecar. This is only a note, there is nothing for you to do. My ask to it:\n\n${prompt}`;
-  const sent = await deliver({ key: lead.key, text, ...filled({ slug }), canWake: false });
+  const sent = await deliver({ key: lead.key, text, slug, canWake: false });
   if (!sent.delivered) console.error(`[spawn] ${lead.name} did not take the note on ${key}: ${sent.reason}`);
 };
 
@@ -103,7 +102,7 @@ const landOnDomain = async ({ file, prompt, name, voice }: DomainLanding): Promi
   if (!home?.folder) throw new Refusal(`#${file.slug} has no project folder to start a Domain Lead in`, 2);
   const lead = Roles.leadOf(home, file.task.domain);
   if (prompt) await Channels.post({ given: file.slug, author: YOU, text: lead ? `@${lead.key} ${prompt}` : prompt });
-  if (lead) return { key: lead.key, landed: true };
+  if (lead) return { key: lead.key };
   const { slug, title, description: covers } = file;
   const ran = await Roles.launch({
     seat: { role: "DL", ...Seating.placeOf(file, "DL") },
@@ -116,39 +115,35 @@ const landOnDomain = async ({ file, prompt, name, voice }: DomainLanding): Promi
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
   if (ran.key) void joined(file.slug, ran.key);
-  return { ...filled({ key: ran.key }), landed: true };
+  return filled({ key: ran.key });
 };
 
-const start = async ({ text = "", isNew, slug, project, name, voice }: SpawnRequest): Promise<Spawned> => {
-  const file = slug ? TaskFiles.open(slug) : undefined;
-  if (file && Workstreams.isArchived(file.task.state))
-    throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
-  if (file && Workstreams.isDomain(file.task) && isNew) return landOnDomain({ file, ...filled({ name, voice }) });
+const start = async ({ text = "", isNew, slug, name, voice }: SpawnRequest): Promise<Spawned> => {
+  if (!slug) throw new Refusal("/spawn starts an agent in a team, so send it from a chat or a channel of that team", 2);
+  const file = TaskFiles.open(slug);
+  if (Workstreams.isArchived(file.task.state)) throw new Refusal(`${file.slug} is archived, so restore it first`, 2);
+  if (Workstreams.isDomain(file.task) && isNew) return landOnDomain({ file, ...filled({ name, voice }) });
   const { tier, prompt } = parse(text);
   const { role, isRaised } = TIERS[tier];
-  if (file && Workstreams.isDomain(file.task)) return landOnDomain({ file, prompt, ...filled({ name, voice }) });
-  if (file) Domains.demand(file);
-  if (!file && role !== "IC")
-    throw new Refusal(`${SEATS[role]} belongs to a workstream, so /spawn ${tier} needs one`, 2);
-  const key = file?.task.project ?? project;
-  const home = key ? Projects.find(key) : ProjectLeads.home();
-  if (!home?.folder) throw new Refusal(`no project to start it in${key ? `: ${key}` : ""}`, 2);
+  if (Workstreams.isDomain(file.task)) return landOnDomain({ file, prompt, ...filled({ name, voice }) });
+  Domains.demand(file);
+  const home = Projects.find(file.task.project);
+  if (!home?.folder) throw new Refusal(`#${file.slug} has no project folder to start an agent in`, 2);
 
-  const seat = file ? Places.seatOf({ where: file, agent: Roles.agentOf(role) }) : { project: home.key };
+  const seat = Places.seatOf({ where: file, agent: Roles.agentOf(role) });
   const { team } = seat;
   const raised = isRaised ? Seats.raised(team) : undefined;
   const { model, effort } = raised ?? Seats.termsOf(role, team);
-  const told = raised ? Seats.toldRaised(raised) : seat.role === "IC" && Seats.toldAtStart(team);
-  const room = file && ChannelSync.homeOf(file);
-  const asked = file && room ? handover({ role, file, room, project: home, prompt }) : prompt;
+  const told = raised ? Seats.toldRaised(raised) : role === "IC" && Seats.toldAtStart(team);
+  const room = ChannelSync.homeOf(file);
+  const asked = room ? handover({ role, file, room, project: home, prompt }) : prompt;
   if (room) await Channels.post({ given: room, author: YOU, text: prompt });
-  const capped = file && Workstreams.isTeam(file.task) && Teams.isCapped(role) ? role : undefined;
   const note =
-    file && capped
+    Workstreams.isTeam(file.task) && Teams.isCapped(role)
       ? Teams.noteOf({
           team: file,
-          seat: capped,
-          held: Teams.heldBy({ team: file, sessions: liveSessions(), seat: capped }) + 1,
+          seat: role,
+          held: Teams.heldBy({ team: file, sessions: liveSessions(), seat: role }) + 1,
         })
       : undefined;
   const ran = await Roles.launch({
@@ -161,21 +156,19 @@ const start = async ({ text = "", isNew, slug, project, name, voice }: SpawnRequ
     ...filled({ face: name }),
   });
   if ("failed" in ran) throw new Refusal(ran.failed);
-  if (!ran.key) return {};
-  if (raised && file) Raises.record({ file, caller: { who: "YOU" }, key: ran.key, ...filled({ team }) });
+  if (!ran.key) return { role };
+  if (raised) Raises.record({ file, caller: { who: "YOU" }, key: ran.key, ...filled({ team }) });
 
-  const where = file ? `in the workstream ${file.slug}` : `in ${home.name}`;
-  const what = `${file ? SEATS[role] : "a conversation"} on ${model} ${effort} ${where}`;
   if (room) void joined(room, ran.key);
   await tellLead({
     project: home,
-    what,
+    what: `${SEATS[role]} on ${model} ${effort} in the workstream ${file.slug}`,
     key: ran.key,
     prompt,
-    ...(file ? { slug: file.slug } : {}),
-    ...filled({ domain: file?.task.domain }),
+    slug: file.slug,
+    ...filled({ domain: file.task.domain }),
   });
-  return { key: ran.key, ...(file ? { role } : {}), ...filled({ note }) };
+  return { key: ran.key, role, ...filled({ note }) };
 };
 
 export const Spawn = { start };

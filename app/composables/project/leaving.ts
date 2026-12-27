@@ -45,7 +45,7 @@ const whoLeads = ({ lead }: Project): Who => projectLeadFace(lead);
 const columnsOf = (group: OrgProject, home: LeaveSeat): LeaveColumn[] => {
   const list = one(document, TREE);
   const rowOf = (slug = ""): HTMLElement | undefined => list && one(list, `[data-id="${CSS.escape(slug)}"] .lead`);
-  const leaverOf = (row: OrgConversation, domain?: string): LeaveColumn["people"][number] => {
+  const leaverOf = (row: OrgConversation, domain: string): LeaveColumn["people"][number] => {
     const face = seatOf(list && one(list, faceOfRow(row.key)), list);
     const folded = seatOf(rowOf(row.slug) ?? rowOf(domain), list) ?? home;
     return {
@@ -58,8 +58,7 @@ const columnsOf = (group: OrgProject, home: LeaveSeat): LeaveColumn[] => {
     name: meta.title,
     people: [...leads, ...teams.flatMap((team) => team.leads)].map((row) => leaverOf(row, meta.slug)),
   }));
-  const loose = { name: "", people: group.conversations.map((row) => leaverOf(row)) };
-  return [...domains, loose].filter(({ people }) => people.length);
+  return domains.filter(({ people }) => people.length);
 };
 
 export const useProjectLeaving = ({ aside, panel }: ProjectLeavingOptions): ProjectLeaving => {

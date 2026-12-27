@@ -1,5 +1,5 @@
 import type { Confirmed, Killed, OfflineStates, Resumed } from "../types/channel.ts";
-import type { LeadJoined, TaskAssigned, TaskDescribed } from "../types/desk.ts";
+import type { TaskAssigned, TaskDescribed } from "../types/desk.ts";
 import type { HistoryEntry, TaskDecided, TaskStands } from "../types/workstream/history.ts";
 import type { TaskState } from "../types/workstream/state.ts";
 import { request, route } from "./request.ts";
@@ -13,13 +13,9 @@ export const workstream = {
     request(route`/api/tasks/${slug}/description`, { body: { description }, method: "PUT" }),
   history: async (slug: string): Promise<HistoryEntry[]> =>
     (await request<{ entries: HistoryEntry[] }>(route`/api/tasks/${slug}/history`)).entries,
-  join: (slug: string, key: string): Promise<LeadJoined> =>
-    request(route`/api/tasks/${slug}/lead`, { body: { key }, method: "POST" }),
   keepAwake: (slug: string, key: string): Promise<void> =>
     request(route`/api/tasks/${slug}/offline`, { body: { key }, method: "DELETE" }),
   kill: (slug: string): Promise<Killed> => request(route`/api/tasks/${slug}/kill`, { method: "POST" }),
-  leave: (slug: string, key: string): Promise<void> =>
-    request(route`/api/tasks/${slug}/lead`, { method: "DELETE", query: { key } }),
   move: (slug: string, state: TaskState): Promise<TaskAssigned> =>
     request(route`/api/tasks/${slug}`, { body: { state }, method: "PATCH" }),
   offline: (slug: string): Promise<OfflineStates> => request(route`/api/tasks/${slug}/offline`),

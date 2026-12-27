@@ -27,7 +27,7 @@ export const useLastingChat = (projectOf: () => string | undefined = () => undef
   const session = computed(
     () =>
       sidecar.sessions
-        .filter(({ seat }) => seat?.role === (project.value ? "PL" : "EA") && (seat.project ?? "") === project.value)
+        .filter(({ seat }) => seat.role === (project.value ? "PL" : "EA") && (seat.project ?? "") === project.value)
         .sort(byLatest)[0],
   );
   const key = computed(

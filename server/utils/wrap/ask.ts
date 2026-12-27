@@ -26,7 +26,7 @@ const run = async ({ session, targets, project, isResumed = false }: WrapAsking)
     throw new Refusal("only Chief of Staff and a Project Lead ask agents to wrap up, when the user wants it", 2);
   const within = TaskCaller.projectOf({ caller, asked: project });
   const atWork = WrapSeats.working().filter(
-    ({ key, seat }) => key !== caller.key && (!within || seat?.project === within),
+    ({ key, seat }) => key !== caller.key && (!within || seat.project === within),
   );
   const named = targets.map((one) => DismissTargets.resolve.agent(one, within).session);
   const idle = named.filter(({ key }) => !atWork.some((one) => one.key === key)).map(Seated.nameOf);

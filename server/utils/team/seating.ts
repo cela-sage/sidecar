@@ -9,7 +9,7 @@ import { Moves } from "../conversation/list/move.ts";
 const KIND = "seat";
 
 const Held = z.object({
-  role: z.enum(Role).optional(),
+  role: z.enum(Role),
   agent: z.string().optional(),
   project: z.string().optional(),
   domain: z.string().optional(),

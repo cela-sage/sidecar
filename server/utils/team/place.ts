@@ -59,14 +59,11 @@ const builderAt = ({ task }: TaskFile): string | undefined =>
 
 const seatOf = ({ where, agent }: Placing): Seat => {
   const bare = agent ? Roles.bareOf(agent) : undefined;
-  const isQa = bare === QaSeat.AGENT;
-  const role = isQa ? "IC" : Roles.seatOf(bare ?? "");
-  if (isQa && !QaSeat.isTeam(where))
+  if (bare === QaSeat.AGENT && !QaSeat.isTeam(where))
     throw new Refusal(`a QA agent tests in its domain's QA team, and ${where.slug} is not one`, 2);
-  if (role && !FITS[role](where)) throw new Refusal(`${REFUSED[role]}, and ${where.slug} is not one`, 2);
-  const place = Seating.placeOf(where, role);
-  if (!place.team && !place.domain) throw new Refusal(`${where.slug} is in no team or domain, so pass ${PLACES}`, 2);
-  return { ...filled({ role, agent: bare }), ...place };
+  const role = Roles.seatOf(bare ?? "") ?? "IC";
+  if (!FITS[role](where)) throw new Refusal(`${REFUSED[role]}, and ${where.slug} is not one`, 2);
+  return { role, ...filled({ agent: bare }), ...Seating.placeOf(where, role) };
 };
 
 const PLACE = ["project", "domain", "team", "ticket", "agent"] as const;
@@ -78,26 +75,22 @@ const eventOf = (was: Seat, now: Seat): CareerEvent | undefined => {
 
 export interface Sitting {
   key: string;
+  was: Seat;
   seat: Seat;
 }
 
-const sit = ({ key, seat }: Sitting): void => {
-  const was = Seating.of(key);
+const sit = ({ key, was, seat }: Sitting): void => {
   Seating.sit(key, seat);
-  const event = was && eventOf(was, seat);
+  const event = eventOf(was, seat);
   if (event) People.step({ key, event });
 };
 
 export interface Moving extends Where {
-  key: string;
+  was: Seat;
   agent?: string;
 }
 
-const placed = ({ key, agent, ...given }: Moving): Seat => {
-  const where = workstreamOf(given);
-  const was = Seating.of(key);
-  const held = agent ?? was?.agent ?? (was?.role ? Roles.agentOf(was.role) : builderAt(where));
-  return seatOf({ where, ...filled({ agent: held }) });
-};
+const placed = ({ was, agent, ...given }: Moving): Seat =>
+  seatOf({ where: workstreamOf(given), agent: agent ?? was.agent ?? Roles.agentOf(was.role) });
 
 export const Places = { builderAt, placed, seatOf, sit, workstreamOf };

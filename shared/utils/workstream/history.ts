@@ -31,7 +31,6 @@ const toldWhom = (to: string, role?: Role): string => (role ? ROLE_NAME[role] : 
 
 const mentioner = (who: Who): string => {
   if (who === "YOU") return "You";
-  if (who === "UNSEATED") return "A conversation with no seat";
   return upperFirst(ROLE_NAME[who]);
 };
 

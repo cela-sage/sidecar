@@ -13,7 +13,7 @@ export interface SignOffCardOptions {
 const cardOf = ({ meta, name, sessions }: SignOffCardOptions): SignOffCard => {
   const { project, team } = meta.task;
   const [lead] = team
-    ? sessions.filter(({ seat }) => seat?.role === "AL" && seat.team === team).sort(Tasks.agentOrder)
+    ? sessions.filter(({ seat }) => seat.role === "AL" && seat.team === team).sort(Tasks.agentOrder)
     : [];
   const speaker = lead && ChannelCast.speakerIn({ key: lead.key, sessions });
   return {

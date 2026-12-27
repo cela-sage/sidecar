@@ -2,7 +2,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
-import { TaskCaller, type Caller } from "./caller.ts";
+import type { Caller } from "./caller.ts";
 import { Domains } from "../project/domain.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
 import { Renames } from "../tasks/renames.ts";
@@ -69,8 +69,6 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
       `${opened.slug} is on no project, so it cannot be ${asked}. Give it one: sidecar task ${opened.slug} assign <project>`,
       2,
     );
-  if (caller.who === "UNSEATED" && (Workstreams.isArchived(asked) || Workstreams.isArchived(opened.task.state)))
-    throw TaskCaller.seatless(`archiving ${opened.slug} or bringing it back`);
   if (Workstreams.isArchived(opened.task.state) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
     throw new Refusal(
       `${opened.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`,
@@ -125,8 +123,7 @@ const create = ({ title, description = "", kind, bug = false, parent, caller }: 
 
 const leadsOf = (sessions: LiveSession[], ticket: string | NamedWork): LiveSession[] =>
   sessions.filter(
-    (one) =>
-      (!one.archived || one.presence === "online") && one.seat?.role === "IC" && Seated.worksOn(one.seat, ticket),
+    (one) => (!one.archived || one.presence === "online") && one.seat.role === "IC" && Seated.worksOn(one.seat, ticket),
   );
 
 const remove = async ({ given, caller }: { given: string; caller: Caller }): Promise<{ stopped: string[] }> => {

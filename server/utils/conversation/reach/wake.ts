@@ -15,7 +15,6 @@ import { UninstallPass } from "../../uninstall/pass.ts";
 import { WorktreeBook } from "../../worktree/book.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { FolderMoves } from "../../project/moves.ts";
-import { Seating } from "../../team/seating.ts";
 import { hasTurn, transcriptOf } from "../list/transcripts.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { FreshStart } from "./fresh.ts";
@@ -47,7 +46,7 @@ const resumeArgs = ({ id, name, seat }: LiveSession): string[] => {
   return ["--resume", id, ...(name ? ["-n", name] : []), ...(picked?.file ? ["--agent", picked.agent] : [])];
 };
 
-const folderOf = async ({ key, cwd }: LiveSession): Promise<string> => {
+const folderOf = async ({ cwd, seat }: LiveSession): Promise<string> => {
   if (existsSync(cwd)) return cwd;
   const moved = FolderMoves.placeOf(cwd);
   if (moved) {
@@ -56,7 +55,7 @@ const folderOf = async ({ key, cwd }: LiveSession): Promise<string> => {
   }
   const base = WorktreeBook.baseOf(cwd);
   if (base && existsSync(base)) return base;
-  const folder = await ProjectHome.folderFor(Seating.of(key) ?? {});
+  const folder = await ProjectHome.folderFor(seat);
   if (folder && existsSync(folder)) return folder;
   throw new Error(`its folder ${cwd} is gone and its seat names no project folder to start in`);
 };
@@ -81,16 +80,18 @@ const start = async (session: LiveSession): Promise<string> => {
     await Host.run(["respawn", job], { cwd, timeoutMs: START_MS });
     return session.key;
   }
-  const { project, probe } = session.seat ?? {};
-  const ran = await Job.start({ cwd, args: resumeArgs(session), ...(project && !probe ? { project } : {}) });
-  if ("failed" in ran) throw new Error(ran.failed);
-  const to = isHome && !isRoleGone ? undefined : ran.key;
-  if (!to || to === session.key) return session.key;
-  Follows.moved({ from: session.key, to, kind: "move" });
-  console.info(
-    `[wake] ${session.name ?? session.key} woke in ${cwd} as ${to}, since ${isHome ? "its role" : session.cwd} is gone`,
-  );
-  return to;
+  const { project, probe } = session.seat;
+  return Roles.starts(async () => {
+    const ran = await Job.start({ cwd, args: resumeArgs(session), ...(project && !probe ? { project } : {}) });
+    if ("failed" in ran) throw new Error(ran.failed);
+    const to = isHome && !isRoleGone ? undefined : ran.key;
+    if (!to || to === session.key) return session.key;
+    Follows.moved({ from: session.key, to, kind: "move" });
+    console.info(
+      `[wake] ${session.name ?? session.key} woke in ${cwd} as ${to}, since ${isHome ? "its role" : session.cwd} is gone`,
+    );
+    return to;
+  });
 };
 
 // A job keeps its first id, so only `respawn` wakes it without a fork, and jobs are read again because the last read still says done.

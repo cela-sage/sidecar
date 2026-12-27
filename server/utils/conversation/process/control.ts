@@ -1,4 +1,3 @@
-import { createError } from "h3";
 import z from "zod";
 import { Control } from "../../../../hooks/conversation/control.ts";
 import { SidecarConfig } from "../../../../lib/config.ts";
@@ -205,8 +204,6 @@ const approve = async ({ aimed, act, key, by, actor }: Approval): Promise<void> 
 
 const run = async ({ session, act, target, project, reason, model, effort }: ControlAsk): Promise<Controlled> => {
   const asker = DismissTargets.askerOf(session);
-  if (asker.who === "UNSEATED")
-    throw createError({ statusCode: 403, statusMessage: "Only Sidecar's own page or a seated agent can do this" });
   const seated = DismissTargets.seatOf(asker);
   const within = TaskCaller.projectOf({
     caller: { who: asker.who, ...filled({ seat: seated.seat }) },

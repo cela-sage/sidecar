@@ -29,7 +29,7 @@ export interface OrgConversation {
   key: string;
   title: string;
   name: string;
-  role?: Role;
+  role: Role;
   project?: string;
   mark: Mark;
   presence: Presence;
@@ -61,7 +61,6 @@ export interface OrgProject {
   project: Project;
   mark?: Mark;
   domains: OrgDomain[];
-  conversations: OrgConversation[];
 }
 
 export interface OrgTree {

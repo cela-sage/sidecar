@@ -68,8 +68,8 @@ const castOf = (channel: Pick<Channel, "members" | "removed">, sessions: LiveSes
     return project ? { project } : {};
   };
   for (const { key, name = "", agent, presence, seat } of sessions) {
-    const face = { key, title: name, presence, isMember: false, ...filled({ project: seat?.project }) };
-    cast.set(key, speakerOf({ ...face, ...filled({ role: seat?.role, agent }) }));
+    const face = { key, title: name, presence, isMember: false, ...filled({ project: seat.project }) };
+    cast.set(key, speakerOf({ ...face, role: seat.role, ...filled({ agent }) }));
   }
   for (const { key, title, role, agent } of channel.removed) {
     const face = { key, title, role, presence: "removed" as const, isMember: false, ...projectOf(key) };

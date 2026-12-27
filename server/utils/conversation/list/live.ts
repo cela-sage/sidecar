@@ -1,4 +1,4 @@
-import type { AgentFace, LiveSession } from "../../../../shared/types/conversation/status.ts";
+import type { AgentFace, LiveSession, Seat } from "../../../../shared/types/conversation/status.ts";
 import { Seated } from "../../../../shared/utils/seated.ts";
 import { sessionOrder } from "../../../../shared/utils/conversation/order.ts";
 import { ClaudeVersion } from "../../../../shared/utils/claude.ts";
@@ -45,10 +45,11 @@ interface Sources {
   ref?: TranscriptRef;
   view?: Set<string>;
   agent?: AgentFace;
+  seat: Seat;
 }
 
 // A running process lists the name it started with until its turn ends, so its transcript holds the title in force.
-const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSession | undefined => {
+const build = (key: string, { entry, job, ref, view, agent, seat }: Sources): LiveSession | undefined => {
   const id = job?.id || entry?.id || ref?.id;
   if (!id) return undefined;
   const identity: TranscriptIdentity = ref ? identityOf(ref) : { names: [] };
@@ -86,18 +87,19 @@ const build = (key: string, { entry, job, ref, view, agent }: Sources): LiveSess
     ...filled({ agent }),
     ...(isBehind ? { restartsOn: installed } : {}),
     ...(Rewindable.is(job) ? { canRewind: true as const } : {}),
+    seat,
   };
 };
 
 const withFace = (session: LiveSession): LiveSession => {
   const { seat } = session;
-  if (session.agent || !seat || Seated.isCalled(seat)) return session;
+  if (session.agent || Seated.isCalled(seat)) return session;
   if (session.presence !== "online" && seat.role !== "PL") return session;
   const token = Projects.find(seat.project)?.token ?? "";
   return { ...session, agent: Faces.draw({ key: session.key, project: token }) };
 };
 
-type Scope = "all" | "live" | "seated";
+type Scope = "all" | "live";
 
 export interface SessionsQuery {
   scope?: Scope;
@@ -111,24 +113,19 @@ export const liveSessions = ({ scope = "all", key, only }: SessionsQuery = {}): 
   const view = agentView();
   const faces = Faces.all();
   const seats = Seating.all();
-  const known = (): Set<string> => new Set([...keysWithArtifacts(), ...seenKeys()]);
-  const beyond: Record<Scope, () => Iterable<string>> = {
-    all: known,
-    live: () => [],
-    seated: () => [...known()].filter((one) => seats.has(one)),
-  };
-  const keys = new Set<string>(only ?? [...running.keys(), ...entries.keys(), ...beyond[scope]()]);
+  const beyond = scope === "all" ? [...keysWithArtifacts(), ...seenKeys()] : [];
+  const keys = new Set<string>(only ?? [...running.keys(), ...entries.keys(), ...beyond]);
   if (key) keys.add(key);
   const left = Moves.left();
   const out: LiveSession[] = [];
   for (const one of keys) {
-    if (left.has(one) && !entries.has(one)) continue;
+    const seat = seats.get(one);
+    if (!seat || (left.has(one) && !entries.has(one))) continue;
     const job = running.get(one) ?? (entries.has(one) ? jobOnDisk(one) : undefined);
     const sources = { entry: entries.get(one), job, ref: transcriptOf(one), view };
-    const session = build(one, { ...sources, agent: faces.get(one) });
-    const seat = seats.get(one);
-    const latest = seat && sources.ref ? Latest.of(sources.ref) : undefined;
-    if (session) out.push(withFace({ ...session, ...filled({ seat, latest }) }));
+    const session = build(one, { ...sources, agent: faces.get(one), seat });
+    const latest = sources.ref ? Latest.of(sources.ref) : undefined;
+    if (session) out.push(withFace({ ...session, ...filled({ latest }) }));
   }
   return out.sort(sessionOrder);
 };

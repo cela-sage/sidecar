@@ -30,9 +30,7 @@ const begin = (seat: Seat, voice?: VoicePick): Drafting => {
   drawing.add(mix);
   return Drafter.draft({ role, mix, vibes: vibesOf(seat.project) })
     .catch((error: unknown) => {
-      console.error(
-        `[personality] no draft for ${seat.role ?? "a conversation"} in ${seat.project}: ${errorText(error)}`,
-      );
+      console.error(`[personality] no draft for ${seat.role} in ${seat.project}: ${errorText(error)}`);
       return undefined;
     })
     .finally(() => drawing.delete(mix));
@@ -65,7 +63,7 @@ const after = async (before: Promise<unknown>, seat: Seat): Drafting => {
 // One at a time, because a run of resumes would otherwise start a model call for every agent at once.
 const ensure = (key: string): void => {
   const seat = Seating.of(key);
-  if (!seat?.role) return;
+  if (!seat) return;
   const drafting = after(queued, seat);
   queued = drafting;
   hold(key, drafting);
