@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.381.0
+
+### Added
+
+- Chief of Staff writes in whole sentences until you pick how your agents text ([#169](../../pull/169))
+
 ## 0.380.0
 
 ### Added
