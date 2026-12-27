@@ -10,6 +10,18 @@ The first launch is the install. The app links `~/.claude/skills/sidecar` to the
 
 `pnpm release` ships the commit at HEAD in one command. It stops before building when that commit is not on GitHub's `main`, when its version, the one in `package.json`, already has a GitHub release, or when the keychain holds no Apple identity of the newest team in `lib/signers.json`. Then it builds the disk image and the update's zip in a copy of that commit, as a restart does, checks that the app is signed by that team, publishes the image to [sidecar.madong.me/download](https://sidecar.madong.me/download) and the zip to the installed apps through the `pnpm release` of a fresh clone of the landing repo, and makes the GitHub release `v<version>` with `Sidecar.dmg` attached. It needs `gh` signed in, and wrangler signed in to the Cloudflare account that holds the site. Right after cloning the landing repo it asks wrangler for the bucket behind /download, so a missing login opens wrangler's sign-in in the browser, and any other failure stops it in seconds rather than after the build. Only a file past the 315 MB that Cloudflare's API takes also needs the three R2 keys the landing repo's README names under Downloads and updates. Each step prints one line, and a step's own output, such as the build's, scrolls in a few lines and prints in full only when it fails. Each upload, to Cloudflare and then to GitHub, shows a live bar with the share sent, the speed and the time left, and a broken connection tries the file again, up to three tries. The GitHub release stays a draft until `Sidecar.dmg` is up.
 
+## Uninstall
+
+Run `sidecar uninstall` in your own terminal, while the app is still in Applications. `~/.local/bin/sidecar uninstall` is the same command for a shell that does not find `sidecar`. It lists what goes and what stays, names each folder of an agent with work saved nowhere else, and asks which you want: everything, or everything but the app, which then opens like new. Your Touch ID starts it.
+
+| It removes | It leaves |
+| --- | --- |
+| The projects in Sidecar, their rules and pages, your profile and the settings, all in `~/.claude/sidecar` | Your project folders, with their code and git history |
+| Every agent, with its chats in `~/.claude/projects`, its folder in `~/.claude/jobs` and the programs it left running there | Your own Claude Code conversations and settings |
+| The LaunchAgent, the plugin link, the `sidecar` command, the app and what macOS keeps for it in `~/Library` | A checkout of Sidecar, and the backups in `~/.claude/sidecar-backups` |
+
+An agent's worktree inside your repository goes when it is clean and its commits are on a branch. The command names each one git kept. Ctrl+C stops it between two agents, and running it again goes on from there. An agent that runs it is refused.
+
 ## Signing with a paid Apple account
 
 Today's releases are signed with an Apple Development certificate, which a free Apple account gives. The paid Apple Developer Program adds a Developer ID certificate, whose apps Apple notarizes, so they open with no Open Anyway. Make one in Xcode, Settings, Accounts, Manage Certificates, + Developer ID Application, keep the old certificate in the keychain, and run `pnpm release` as always. It finds the new certificate by itself and:

@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Command } from "./command.ts";
 import { Desktop } from "./desktop.ts";
@@ -8,6 +11,7 @@ import { Quit } from "../shared/utils/quit.ts";
 const ON_DISK = new RegExp(`/Volumes/${Desktop.name}(?: \\d+)?(?=/)`);
 const QUITS_MS = 8000;
 const EJECTS_MS = 10_000;
+const MOVE = `require("node:fs").renameSync(...process.argv.slice(1))`;
 
 // Without the mark of a download, or macOS would ask about the copy again.
 const copy = async (from: string, to: string): Promise<void> =>
@@ -39,6 +43,19 @@ const quit = async (app: string): Promise<void> => {
   for (const pid of await running(app)) process.kill(pid);
 };
 
+// The app moves itself out, because macOS asks about whoever takes an app away and lets its own signer do it.
+const uninstall = async (app: string): Promise<void> => {
+  if (!existsSync(app)) return;
+  const scratch = await mkdtemp(join(tmpdir(), "sidecar-uninstall-"));
+  const node = Desktop.launcher.node(app);
+  await Command.answer(Desktop.asItself(app, node, "--eval", MOVE, app, join(scratch, "gone")));
+  await remove(scratch);
+  await remove(app);
+};
+
+const forgetPermissions = async (): Promise<void> =>
+  void (await Command.answer(["/usr/bin/tccutil", "reset", "All", Desktop.bundleId]));
+
 // macOS runs a download from a stand-in path, and only `security` says where it really lies.
 const diskOf = async (app: string): Promise<string | undefined> => {
   const original = await Command.ask(["/usr/bin/security", "translocate-original-path", app]);
@@ -50,4 +67,15 @@ const eject = async (disk: string): Promise<void> => {
   await Pace.until(isOut, { every: 500, within: EJECTS_MS });
 };
 
-export const MacApp = { copy, diskOf, eject, open, openBehind, quit, remove, versionOf };
+export const MacApp = {
+  copy,
+  diskOf,
+  eject,
+  forgetPermissions,
+  open,
+  openBehind,
+  quit,
+  remove,
+  uninstall,
+  versionOf,
+};

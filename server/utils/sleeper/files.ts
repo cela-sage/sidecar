@@ -77,6 +77,14 @@ const unlink = async (entry: string): Promise<boolean> => {
   return true;
 };
 
+const unlinkAll = async (dir: string): Promise<void> => {
+  for (const checkout of (await Disk.checkoutsIn(dir)).filter(isLinked)) {
+    const args = ["-C", checkout, "worktree", "remove", "--force", "--force", checkout];
+    const { isOk, stderr } = await Git.answer({ args, timeoutMs: LONG_MS });
+    if (!isOk) console.error(`[sleeper] git still lists ${checkout}: ${stderr.trim()}`);
+  }
+};
+
 const deleted = async (entry: string): Promise<boolean> => {
   const failure: unknown = await rm(entry, { recursive: true, force: true }).catch((error: unknown) => error);
   if (failure) console.error(`[sleeper] ${entry} stays`, failure);
@@ -102,4 +110,4 @@ const remove = async (key: string): Promise<string[]> => {
   return failed;
 };
 
-export const SleeperFiles = { bytesOf, remove, scratchOf, unsaved, unsavedIn };
+export const SleeperFiles = { bytesOf, remove, scratchOf, unlinkAll, unsaved, unsavedIn };

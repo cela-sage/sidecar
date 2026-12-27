@@ -164,6 +164,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `text`: words and numbers formatted for the reader
 - `ticket`: a temporary workstream on a project as its board shows it: label, testers, review, chat, subtasks and blocks
 - `title`: the conversation title grammar the tree and the channels read
+- `uninstall`: Sidecar leaving the Mac: what goes and what stays, the Touch ID that starts it, and each step the server takes before the CLI removes the server itself
 - `update`: Sidecar's own next version: looking for it, its download, and putting it in place
 - `usage`: a conversation's context and cost, and the plan's limits
 - `version`: each version of a file a conversation wrote, and restoring one

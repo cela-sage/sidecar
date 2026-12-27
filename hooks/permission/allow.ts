@@ -121,11 +121,12 @@ const isQuiet = ({ op, target }: Command["redirects"][number]): boolean =>
 const flagged = (words: string[], names: string[]): boolean =>
   words.some((one) => names.some((name) => one === name || one.startsWith(`${name}=`)));
 
-// Each runs any command or page as the user, speaks as Claude Code, moves a seat or spends on a start, so the classifier keeps them.
+// Each runs any command or page as the user, speaks as Claude Code, moves a seat, spends on a start or removes Sidecar, so the classifier keeps them.
 const HELD: Record<string, (words: string[]) => boolean> = {
   hook: () => true,
   probe: () => true,
   check: () => true,
+  uninstall: () => true,
   seat: (words) => flagged(words, ["--team", "--domain", "--ticket"]),
   relay: (words) => flagged(words, ["--new"]) && flagged(words, ["--cwd", "--model", "--effort"]),
 };

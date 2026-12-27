@@ -11,6 +11,7 @@ import { ClaudeDaemon } from "../../claude/daemon.ts";
 import { Job } from "../../claude/job.ts";
 import { Roles } from "../process/role.ts";
 import { AgentLog } from "../../log/index.ts";
+import { UninstallPass } from "../../uninstall/pass.ts";
 import { WorktreeBook } from "../../worktree/book.ts";
 import { ProjectHome } from "../../project/home.ts";
 import { FolderMoves } from "../../project/moves.ts";
@@ -99,7 +100,7 @@ const resume = async (key: string): Promise<boolean> => {
   const session = sessionOf(key, "live");
   if (!session) return false;
   const isAsleep = session.presence === "offline";
-  if (isAsleep && !canWake(key)) return false;
+  if (isAsleep && (UninstallPass.isOpen() || !canWake(key))) return false;
   const from = Date.now();
   const now = isAsleep ? await start(session) : key;
   await Pace.until(() => isReady(now), { every: POLL_MS, within: READY_MS });

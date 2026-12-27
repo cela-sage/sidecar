@@ -55,6 +55,12 @@ export interface CleanChoice {
   why?: string;
 }
 
+export interface UninstallChoice {
+  projects: number;
+  agents: number;
+  isAppKept: boolean;
+}
+
 const PLURALS: Record<DismissKind, string> = {
   team: "teams",
   domain: "domains",
@@ -151,6 +157,15 @@ const acted = ({ actor, seat, act, name, why, model, effort }: ActChoice): strin
   return `let ${seat ? `${actor}, ${seat},` : actor} ${AgentActs[act].ask(name)}${tier}${why ? `: ${why}` : ""}`;
 };
 
+const uninstalled = ({ projects, agents, isAppKept }: UninstallChoice): string => {
+  const held = [
+    ...(projects ? [plural(projects, "project")] : []),
+    ...(agents ? [`${plural(agents, "agent")} and their chats`] : []),
+  ];
+  const what = isAppKept ? "remove everything but the app" : "uninstall itself";
+  return held.length ? `${what}, with ${held.join(", ")}` : what;
+};
+
 export const OwnerAsks = {
   acted,
   card,
@@ -163,4 +178,5 @@ export const OwnerAsks = {
   ruleBack,
   ruleRemoved,
   saying,
+  uninstalled,
 };

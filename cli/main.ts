@@ -84,6 +84,9 @@ const USAGE = `usage: sidecar <command>
               change a project or its lead, or ask to remove it; a Project Lead changes only its own
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
+  uninstall
+              remove Sidecar from this Mac, or everything but the app: it lists what goes and what stays, then
+              asks for the user's Touch ID; only the user runs it, in their own terminal
   hook <event>
               answer a hook of Claude Code, which runs this from the plugin's hooks/hooks.json
 
@@ -114,6 +117,7 @@ const COMMANDS = {
   profile: async () => (await import("./verbs/conversation/profile.ts")).ProfileCommand.run(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),
+  uninstall: async () => (await import("./verbs/uninstall.ts")).UninstallCommand.run(args),
   help: async () => (console.log(USAGE), 0),
 } satisfies Record<string, () => Promise<number>>;
 

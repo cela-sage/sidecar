@@ -39,4 +39,9 @@ const lay = (wanted: string): void => {
   layCommand();
 };
 
-export const SidecarLinks = { lay, target };
+const remove = (): void => {
+  if (target()) rmSync(plugin());
+  if (readTextSafe(command())?.includes(MARK)) rmSync(command());
+};
+
+export const SidecarLinks = { lay, remove, target };

@@ -5,6 +5,7 @@ import { realOf } from "../../../lib/sidecar/paths.ts";
 import { failureText } from "../../../lib/text.ts";
 import { CLAUDE_GONE } from "../../../shared/utils/claude.ts";
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
+import { UninstallPass } from "../uninstall/pass.ts";
 import { ClaudeDaemon } from "./daemon.ts";
 
 export interface JobAsk {
@@ -51,6 +52,7 @@ const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {
 
 const start = async (ask: JobAsk): Promise<JobStart> => {
   if (!Host.installed()) return { failed: CLAUDE_GONE };
+  if (UninstallPass.isOpen()) return { failed: "Sidecar is being uninstalled" };
   await ClaudeDaemon.own();
   return attempt(ask, reachOf(ask));
 };
