@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.378.0
+
+### Fixed
+
+- `sidecar uninstall` takes seconds, lists only work you would lose, and shows what it waits on ([#165](../../pull/165))
+
 ## 0.377.0
 
 ### Added
