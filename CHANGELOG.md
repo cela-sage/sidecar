@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.377.0
+
+### Added
+
+- Sidecar shows only its agents and leaves the Claude Code sessions you start yourself alone ([#167](../../pull/167))
+
 ## 0.376.0
 
 ### Added
