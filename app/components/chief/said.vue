@@ -42,7 +42,7 @@ watch(
   >
     <div ref="column" class="column">
       <div v-if="chief.isRecalled" ref="top" />
-      <ConversationStream has-times :is-at-end="isAtEnd" :talk="talk" />
+      <ConversationStream has-days :is-at-end="isAtEnd" :talk="talk" />
     </div>
   </div>
 </template>
@@ -77,7 +77,7 @@ watch(
   @apply px-2 pt-4.5 pb-2;
 }
 
-.said[data-recalled="false"] .column > :deep(.stamp:first-child) {
+.said[data-recalled="false"] .column > :deep(.day:first-child) {
   @apply hidden;
 }
 </style>

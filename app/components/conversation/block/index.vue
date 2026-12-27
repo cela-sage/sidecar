@@ -60,9 +60,13 @@ const usage = $usage();
   />
   <ConversationYouFiles
     v-else-if="block.kind === 'pictures'"
+    :at="block.at"
     :conversation="conversation"
+    :has-above="hasAbove"
+    :has-below="hasBelow"
     :pages="block.pages"
     :paths="block.paths"
+    :tick="block.isQueued ? 'sent' : 'read'"
   />
   <div v-else-if="block.kind === 'ran'" class="ran">
     <p v-if="block.line" class="line">
@@ -99,11 +103,20 @@ const usage = $usage();
   />
   <ConversationBlockShell
     v-else-if="block.kind === 'shell'"
+    :above="hasAbove"
+    :at="block.at"
+    :below="hasBelow"
     :conversation="conversation"
     :run="block.run"
     :shown="block.shown"
   />
-  <ConversationBlockHelper v-else-if="block.kind === 'helper'" :helper="block.helper" />
+  <ConversationBlockHelper
+    v-else-if="block.kind === 'helper'"
+    :above="hasAbove"
+    :at="block.at"
+    :below="hasBelow"
+    :helper="block.helper"
+  />
   <QuestionAsk v-else-if="block.kind === 'asking'" :ask="block.ask" />
   <ConversationBlockTools
     v-else-if="block.kind === 'tools'"

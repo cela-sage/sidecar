@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Bubble, Button, Icon, Quote, type ReactionItem } from "@cela/design";
+import { Button, Quote, type ReactionItem } from "@cela/design";
 import type { ImagePart } from "~~/shared/utils/pasted-images";
 
 interface SentRow {
@@ -11,6 +11,7 @@ interface SentRow {
 const SHOWN = 2;
 
 const {
+  at,
   hasAbove = false,
   hasBelow = false,
   images = [],
@@ -21,6 +22,7 @@ const {
   spot,
   text,
 } = defineProps<{
+  at?: number;
   hasAbove?: boolean;
   hasBelow?: boolean;
   images?: string[];
@@ -60,17 +62,19 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
 </script>
 
 <template>
-  <Bubble
+  <ConversationBubble
     class="bubble"
     :above="hasAbove"
     :arriving="isArriving"
+    :at="at"
     :below="hasBelow"
     :data-spot="spot"
     :marked="isMarked"
     :reactions="reactions"
     side="mine"
+    :tick="isRead ? 'read' : 'sent'"
   >
-    <template v-for="(row, at) in rows" :key="at">
+    <template v-for="(row, nth) in rows" :key="nth">
       <Quote
         v-if="row.kind === 'quote'"
         class="quote"
@@ -88,21 +92,12 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
           <ConversationYouImageRef v-if="part.kind === 'image'" :number="part.number" :path="part.path" />
           <template v-else>{{ part.text }}</template>
         </template>
-        <span
-          v-if="at === rows.length - 1"
-          class="tick"
-          role="img"
-          :aria-label="isRead ? 'Read' : 'Sent'"
-          :data-read="isRead"
-        >
-          <Icon :name="isRead ? 'checks' : 'check'" />
-        </span>
       </p>
     </template>
     <template v-if="$slots.aside" #aside>
       <slot name="aside" />
     </template>
-  </Bubble>
+  </ConversationBubble>
 </template>
 
 <style scoped>
@@ -114,12 +109,8 @@ const partsOf = (words: string): (ImagePart & { path?: string })[] =>
   @apply m-0;
 }
 
-.tick {
-  @apply ml-1.5 inline-block align-[-3px] text-ink-tertiary;
-}
-
-.tick[data-read="true"] {
-  color: var(--ink-who, var(--ink-secondary));
+.words:last-of-type {
+  @apply stamp-room;
 }
 
 .quote:not(:first-child),

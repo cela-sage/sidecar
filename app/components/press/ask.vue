@@ -1,28 +1,33 @@
 <script lang="ts" setup>
-import type { PressStamp } from "~~/shared/utils/press/index.ts";
+import { PressSays, type PressStamp } from "~~/shared/utils/press/index.ts";
+import type { PressPick } from "~/utils/press";
 
 defineOptions({ inheritAttrs: false });
 
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const card = computed(() => (press?.card.kind === "ask" ? press.card : undefined));
-const { face, kickerOf, lookOf, outcome, send } = usePressCard(() => press);
+const { kickerOf, lookOf, outcome, send } = usePressCard(() => press);
+const picks = computed((): PressPick[] =>
+  card.value
+    ? [
+        { act: "no", label: PressSays.NO },
+        { act: "go", label: card.value.action, tone: card.value.isDanger ? "danger" : "primary" },
+      ]
+    : [],
+);
 </script>
 
 <template>
   <PressCard
     v-if="card"
     v-bind="lookOf(outcome)"
-    :error="PressWorlds.failedOf(outcome, 'Not sent.')"
-    :face="face"
-    :go="card.action"
-    :is-danger="card.isDanger"
     :label="kickerOf('asks')"
     :line="card.reason"
+    :picks="picks"
     :risk="card.risk"
     :title="card.title"
-    @go="send({ act: 'go' })"
-    @no="send({ act: 'no' })"
+    @pick="send"
   />
   <slot v-else />
 </template>

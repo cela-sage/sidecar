@@ -7,7 +7,9 @@ import type { ShellRun } from "~~/shared/types/shell";
 import type { WorkedTurn } from "~~/shared/types/conversation/turn/state";
 import type { Helper } from "~~/shared/types/helper";
 import type { QuestionOption } from "~~/shared/types/question";
-import { QuoteReactions } from "~~/shared/utils/quote";
+import { PressTold } from "~~/shared/utils/press/index.ts";
+import { When } from "~~/shared/utils/when";
+import { QuoteNotes, QuoteReactions } from "~~/shared/utils/quote";
 import { Asides, type Aside } from "./aside.ts";
 import { atOf } from "./at.ts";
 import { bareOf } from "./bare.ts";
@@ -28,6 +30,7 @@ export interface SaidBlock {
   isNamed?: true;
   isBare?: true;
   isMarked?: true;
+  isUnheard?: true;
   worked?: WorkedTurn;
 }
 
@@ -35,15 +38,23 @@ export type ConversationBlock =
   | SaidBlock
   | { kind: "note"; key: string; turn: ConversationTurn; tip?: string }
   | { kind: "lead" | "summary" | "fault"; key: string; turn: ConversationTurn }
-  | { kind: "you"; key: string; turn: ConversationTurn; text: string; images: string[]; isBare?: true }
+  | {
+      kind: "you";
+      key: string;
+      turn: ConversationTurn;
+      text: string;
+      images: string[];
+      isBare?: true;
+      told?: PressTold;
+    }
   | { kind: "aside"; key: string; at: number; aside: Aside; isJoined?: true }
   | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[] }
-  | { kind: "pictures"; key: string; paths: string[]; pages: string[] }
+  | { kind: "pictures"; key: string; at: number; isQueued: boolean; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
   | { kind: "tools" | "group"; key: string; turns: ConversationTurn[] }
   | { kind: "helper"; key: string; at: number; helper: Helper }
-  | { kind: "shell"; key: string; shown?: ShellShown; run?: ShellRun };
+  | { kind: "shell"; key: string; at: number; shown?: ShellShown; run?: ShellRun };
 
 export interface BlocksOf {
   key: string;
@@ -77,7 +88,13 @@ const placesOf = ({ stream, runs }: Pick<BlocksOf, "stream" | "runs">): ShellPla
   );
 };
 
-const placed = ({ id, run, shown }: ShellPlace): ConversationBlock => ({ kind: "shell", key: `ran-${id}`, run, shown });
+const placed = ({ id, run, shown, startedAt }: ShellPlace): ConversationBlock => ({
+  kind: "shell",
+  key: `ran-${id}`,
+  at: startedAt,
+  run,
+  shown,
+});
 
 export interface ConversationBlocksShellOptions {
   out: ConversationBlock[];
@@ -87,16 +104,19 @@ export interface ConversationBlocksShellOptions {
 
 const typedOf = ({ out, turn, id }: ConversationBlocksShellOptions): void => {
   if (turn.kind === "shell-input") {
-    out.push({ kind: "shell", key: id, shown: { command: turn.text } });
+    out.push({ kind: "shell", key: id, at: turn.at, shown: { command: turn.text } });
     return;
   }
   const output = { stdout: turn.text, exit: turn.shell?.exit };
   const last = out.findLast((one) => one.kind === "shell" && !!one.shown && !one.shown.output);
   if (last?.kind === "shell" && last.shown) last.shown.output = output;
-  else out.push({ kind: "shell", key: id, shown: { output } });
+  else out.push({ kind: "shell", key: id, at: turn.at, shown: { output } });
 };
 
 const workedBlock = (one: WorkedTurn): ConversationBlock => ({ kind: "worked", key: `worked-${one.at}`, worked: one });
+
+const quoted = ({ about, said }: PressTold): string =>
+  QuoteNotes.textOf([{ source: "About your card:", quote: about, note: said }]);
 
 const keyOf = ({ at, begunAt, isWriting, row }: ConversationTurn, nth: number): string => {
   if (begunAt || isWriting) return `written-${begunAt ?? at}`;
@@ -175,12 +195,15 @@ const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf
           (turn.picked ?? []).flatMap((one) => one.picture ?? []),
         ),
       );
-      const text = QuoteReactions.without(attached.text).trim();
+      const told = PressTold.parse(attached.text);
+      const text = told ? quoted(told) : QuoteReactions.without(attached.text).trim();
       if (pasted.length && last?.kind === "you") last.images.push(...pasted);
       const isNod = !turn.joined && !turn.queued && QuoteReactions.isAlone(turn.text);
-      if (!pasted.length && (text || isNod)) out.push({ kind: "you", key: id, turn, text, images: [] });
+      if (!pasted.length && (text || isNod))
+        out.push({ kind: "you", key: id, turn, text, images: [], ...filled({ told }) });
       const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];
-      if (paths.length || pages.length) out.push({ kind: "pictures", key: `${id}-pictures`, paths, pages });
+      if (paths.length || pages.length)
+        out.push({ kind: "pictures", key: `${id}-pictures`, at: turn.at, isQueued: !!turn.queued, paths, pages });
     } else if (turn.kind === "lead") out.push({ kind: "lead", key: id, turn });
     else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });
     else if (turn.kind === "fault" && turn.fault) out.push({ kind: "fault", key: id, turn });
@@ -197,18 +220,16 @@ const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf
   return out;
 };
 
-const QUIET_MS = 60 * 60 * 1000;
-
-const timesOf = (blocks: ConversationBlock[]): Map<string, number> => {
-  const times = new Map<string, number>();
-  let before = 0;
+const daysOf = (blocks: ConversationBlock[]): Map<string, string> => {
+  const days = new Map<string, string>();
+  let before = "";
   for (const block of blocks) {
     const at = atOf(block);
-    if (!at) continue;
-    if (at - before > QUIET_MS) times.set(block.key, at);
-    before = at;
+    const day = at ? When.named(at) : before;
+    if (day !== before) days.set(block.key, day);
+    before = day;
   }
-  return times;
+  return days;
 };
 
-export const ConversationBlocks = { bareOf, fold, join, of, timesOf, withHelpers };
+export const ConversationBlocks = { bareOf, daysOf, fold, join, of, withHelpers };

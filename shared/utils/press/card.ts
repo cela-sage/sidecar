@@ -236,6 +236,7 @@ interface CardWalk {
 }
 
 export interface CardsOptions {
+  above?: number;
   isSeated: boolean;
 }
 
@@ -248,7 +249,7 @@ const withCardsFrom = (nodes: Node[], { next, isInert }: CardWalk): Node[] =>
   });
 
 // Until the seats load a route ask the server counts can still read as text, so no card acts on a count it would not share.
-const withCards = (nodes: Node[], { isSeated }: CardsOptions): Node[] =>
-  withCardsFrom(nodes, { next: { n: 0 }, isInert: !isSeated });
+const withCards = (nodes: Node[], { above = 0, isSeated }: CardsOptions): Node[] =>
+  withCardsFrom(nodes, { next: { n: above }, isInert: !isSeated });
 
-export const PressCards = { cardOf, cardsOf, idOf, isElement, isNamed, withCards };
+export const PressCards = { cardOf, cardsOf, idOf, isAsk, isElement, isNamed, withCards };

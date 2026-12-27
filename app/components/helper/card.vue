@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import type { ComponentPublicInstance } from "vue";
 import type { Helper } from "~~/shared/types/helper";
 import { HelperSays } from "~/utils/helper/says";
 
@@ -11,7 +11,8 @@ const emit = defineEmits<{ open: [] }>();
 
 const helpers = $helper();
 const sidecar = $sidecar();
-const card = useTemplateRef<HTMLElement>("card");
+const bubble = useTemplateRef<ComponentPublicInstance>("bubble");
+const card = computed((): HTMLElement | undefined => bubble.value?.$el);
 const face = useTemplateRef<HTMLElement>("face");
 const { end, film, hasFace, isOpen } = useHelperParting({ at: () => at, card, face, helper: () => helper });
 
@@ -30,7 +31,7 @@ const ended = computed(() => {
 </script>
 
 <template>
-  <div ref="card" class="card" :data-open="isOpen" data-thread="card">
+  <ConversationBubble ref="bubble" :at="at" class="card" :data-open="isOpen" data-thread="card">
     <button class="open plain-button focusable" type="button" @click="open">
       <span ref="face" class="face" :data-away="!hasFace" :data-helper="helper.id" data-thread="face">
         <HelperFace
@@ -53,21 +54,21 @@ const ended = computed(() => {
         </span>
         <span v-if="room && !isWaiting" class="room">{{ room }}</span>
       </span>
-      <Icon v-if="!isWaiting" class="turn" name="chevronRight" />
     </button>
     <HelperSendHome v-if="isWaiting" class="home" :helper="helper" />
     <HelperParting v-if="film" v-bind="film" :is-of-chief="!helper.project" @end="end" />
-  </div>
+  </ConversationBubble>
 </template>
 
 <style scoped>
 .card {
-  @apply relative box-border flex h-16 w-full min-w-0 items-center text-ink;
+  @apply h-14 w-110 flex-row items-center bg-transparent p-0;
 }
 
 .card::before {
-  @apply absolute inset-0 rounded-lg bg-(--ink-fill,var(--surface-raised)) content-[""];
-  clip-path: circle(0 at --spacing(8) 50%);
+  @apply absolute inset-0 rounded-[inherit] content-[""];
+  background-color: color-mix(in oklab, var(--ink-who, var(--surface-raised)) 20%, var(--surface-raised));
+  clip-path: circle(0 at --spacing(7.5) 50%);
   transition:
     clip-path var(--duration-travel) var(--ease-out),
     background-color var(--duration-quick) var(--ease-out);
@@ -75,23 +76,27 @@ const ended = computed(() => {
 }
 
 .card[data-open="true"]::before {
-  clip-path: circle(140% at --spacing(8) 50%);
+  clip-path: circle(140% at --spacing(7.5) 50%);
 }
 
 .card:has(> .open:hover)::before {
-  @apply bg-line;
+  background-image: linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 0 0);
 }
 
 .open {
-  @apply relative box-border flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg border-0 bg-transparent pr-3 pl-5 text-left text-ink;
+  @apply relative box-border flex h-full min-w-0 flex-1 items-center gap-3 rounded-[inherit] border-0 bg-transparent px-4 text-left text-ink;
+}
+
+.card:has(.home) {
+  @apply h-15;
 }
 
 .home {
-  @apply relative mr-3 flex-none [--ink-fill:var(--helper-press,var(--surface-raised))];
+  @apply relative mt-1.75 mr-3 flex-none self-start [--ink-fill:var(--helper-press,var(--surface-raised))];
 }
 
 .face {
-  @apply relative grid size-5.5 flex-none place-items-center;
+  @apply relative grid size-7 flex-none place-items-center;
 }
 
 .face[data-away="true"] {
@@ -107,12 +112,13 @@ const ended = computed(() => {
 }
 
 .about,
-.turn,
-.home {
+.home,
+.card :deep(.stamp) {
   @apply transition-opacity delay-150 duration-slow ease-out;
 }
 
-.card[data-open="false"] :is(.about, .turn, .home) {
+.card[data-open="false"] :is(.about, .home),
+.card[data-open="false"] :deep(.stamp) {
   @apply opacity-0;
 }
 
@@ -121,11 +127,10 @@ const ended = computed(() => {
 }
 
 .line {
-  @apply w-0 min-w-full truncate ink-text-small text-ink-secondary;
+  @apply w-0 min-w-full truncate pr-(--stamp-width,0px) ink-text-small text-ink-secondary;
 }
 
-.room,
-.turn {
-  @apply relative flex-none ink-text-small text-ink-tertiary;
+.room {
+  @apply relative flex-none self-start ink-text-small text-ink-tertiary;
 }
 </style>

@@ -1,6 +1,7 @@
 import type { Agent, AskTarget, AskTargetGroup } from "@cela/design";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
-import type { PressOutcome } from "~~/shared/types/press";
+import type { PressOutcome, PressRequest } from "~~/shared/types/press";
+import type { QuestionOption } from "~~/shared/types/question";
 import type { LiveSession, Seat } from "~~/shared/types/conversation/status";
 import type { Role } from "~~/shared/types/workstream/state";
 import type { PressPlace, PressSeats } from "~~/shared/utils/press/index.ts";
@@ -11,6 +12,13 @@ import type { TaskMeta } from "~/utils/workstream/look";
 export interface PressWorld {
   catalogue: ArtifactMeta[];
   sessions: LiveSession[];
+}
+
+export interface PressPick extends Omit<PressRequest, "conversation" | "turn" | "channel" | "card" | "name"> {
+  label: string;
+  asks?: string;
+  detail?: string;
+  tone?: "danger" | "primary";
 }
 
 type Found = { kind: "agent"; session: LiveSession } | { kind: "team" | "domain"; meta: TaskMeta };
@@ -194,24 +202,36 @@ const kickerOf = ({ world, seat, said }: PressKicker): string => {
   return where ? `${said}, in ${where}` : said;
 };
 
-const failedOf = (outcome: PressOutcome | undefined, lead?: string): string | undefined => {
-  if (outcome?.state === "returned") return outcome.line;
-  return outcome?.state === "failed" ? asSentence([lead, capital(outcome.line)].filter(Boolean).join(" ")) : undefined;
-};
+const failedOf = (outcome?: PressOutcome): string | undefined =>
+  outcome?.state === "failed" || outcome?.state === "returned" ? asSentence(capital(outcome.line)) : undefined;
 
-const sentOf = (outcome?: PressOutcome): string | undefined =>
-  outcome?.state === "done" || outcome?.state === "declined" ? outcome.line : undefined;
+const isAnswered = (outcome?: PressOutcome): boolean => !!outcome?.said && !failedOf(outcome);
 
 export const PressWorlds = {
   failedOf,
-  faceOfSession,
+  isAnswered,
   kickerOf,
   groupsOf,
   handOf,
   homeOf,
   seatsOf,
-  sentOf,
   spokenOf,
   targetOf,
   ticketOf,
 };
+
+const INLINE = { chars: 32, picks: 2 };
+
+const isStacked = (picks: PressPick[]): boolean =>
+  picks.length > INLINE.picks || picks.some(({ detail, label }) => !!detail || label.length > INLINE.chars);
+
+// An agent writes the answer it would pick first.
+const ofOptions = (options: QuestionOption[]): PressPick[] =>
+  options.map(({ description, label, reason }, at) => ({
+    act: "go",
+    label,
+    pick: label,
+    ...filled({ detail: description ?? reason, tone: at ? undefined : ("primary" as const) }),
+  }));
+
+export const PressChoices = { isStacked, ofOptions };

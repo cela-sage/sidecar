@@ -9,7 +9,7 @@ const { pick, steps, talk } = useTicketTalk({ metaOf: () => meta, ownerOf: () =>
 
 <template>
   <div aria-label="What was said on this ticket" class="talk" role="log">
-    <ConversationStream has-times :is-at-end="isAtEnd" :talk="talk" @pick="pick">
+    <ConversationStream has-days :is-at-end="isAtEnd" :talk="talk" @pick="pick">
       <template #doing><TicketSteps :steps="steps" /></template>
     </ConversationStream>
   </div>

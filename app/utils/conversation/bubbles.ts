@@ -1,10 +1,16 @@
-export interface Bubble {
+import { PressPieces } from "~~/shared/utils/press/index.ts";
+
+interface Words {
   text: string;
   isRich: boolean;
 }
 
+export interface Bubble extends Words {
+  above: string;
+  isCard: boolean;
+}
+
 interface SpokenTurn {
-  attached?: readonly unknown[];
   kind?: string;
   text: string;
 }
@@ -35,18 +41,27 @@ const chunksOf = (text: string): string[] => {
 
 const isPlain = (chunk: string): boolean => !RICH.test(chunk) && !FENCE.test(chunk);
 
-const wholeOf = (text: string): Bubble => ({ text, isRich: !chunksOf(text).every(isPlain) });
+const wholeOf = (text: string): Words => ({ text, isRich: !chunksOf(text).every(isPlain) });
 
-const of = (text: string): Bubble[] => {
+const of = (text: string): Words[] => {
   const chunks = chunksOf(text);
   if (chunks.every(isPlain) && chunks.length <= APART && chunks.every((chunk) => chunk.length <= SHORT_CHARS))
     return chunks.map((chunk) => ({ text: chunk, isRich: false }));
   return [wholeOf(text)];
 };
 
-const ofTurn = ({ attached, kind, text }: SpokenTurn): Bubble[] => {
-  if (kind !== "message") return of(text);
-  return text || attached?.length ? [wholeOf(text)] : [];
+const ofTurn = ({ kind, text }: SpokenTurn): Bubble[] => {
+  const wordsOf = kind === "message" ? (words: string): Words[] => [wholeOf(words)] : of;
+  return PressPieces.of(text).flatMap((piece): Bubble[] =>
+    piece.isCard
+      ? [{ ...piece, isRich: false }]
+      : wordsOf(piece.text).map((words) => ({ ...words, above: piece.above, isCard: false })),
+  );
 };
 
-export const Bubbles = { ofTurn };
+const endCardOf = ({ text }: SpokenTurn): number | undefined => {
+  const pieces = PressPieces.of(text);
+  return pieces.at(-1)?.isCard ? pieces.filter(({ isCard }) => isCard).length - 1 : undefined;
+};
+
+export const Bubbles = { endCardOf, ofTurn };

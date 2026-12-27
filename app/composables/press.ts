@@ -1,46 +1,44 @@
-import type { Agent } from "@cela/design";
+import { omit } from "es-toolkit";
 import type { ComputedRef, MaybeRefOrGetter } from "vue";
-import type { PressRequest, PressOutcome, PressRecord, PressState } from "~~/shared/types/press";
+import type { BubbleTick } from "~/components/conversation/bubble/index.vue";
+import type { PressOutcome, PressRecord } from "~~/shared/types/press";
 import type { Seat } from "~~/shared/types/conversation/status";
 import type { PressStamp } from "~~/shared/utils/press/index.ts";
-import type { PressWorld } from "~/utils/press";
-
-export type PressSend = Omit<PressRequest, "conversation" | "turn" | "channel" | "card" | "name">;
-
-export type PressShown = "asked" | "failed" | "pressing" | "returned" | "sent" | "replaced";
+import type { PressPick, PressWorld } from "~/utils/press";
 
 export interface PressLook {
-  state: PressShown;
-  pressed: "action" | "dismiss";
+  at?: string;
   earlier?: string;
   error?: string;
-  sent?: string;
-  when?: string;
+  isBusy: boolean;
+  said?: string;
+  state?: string;
+  tick: BubbleTick;
+}
+
+export interface PressSending extends PressPick {
+  at: string;
 }
 
 export interface PressCardState {
   record: ComputedRef<PressRecord>;
   outcome: ComputedRef<PressOutcome | undefined>;
-  face: ComputedRef<Agent | undefined>;
   seat: ComputedRef<Seat | undefined>;
-  name: ComputedRef<string>;
   kickerOf: (does: string) => string;
   world: ComputedRef<PressWorld>;
-  pressing: Ref<PressSend | undefined>;
-  pickedOf: (options: string[]) => number | undefined;
-  send: (more: PressSend) => Promise<void>;
-  shownOf: (outcome?: PressOutcome) => PressShown;
-  whenOf: (outcome?: PressOutcome) => string | undefined;
-  lookOf: (outcome?: PressOutcome, state?: PressShown) => PressLook;
+  pressing: Ref<PressSending | undefined>;
+  send: (pick: PressPick) => Promise<void>;
+  lookOf: (outcome?: PressOutcome) => PressLook;
 }
 
-const clockOf = (at?: string): string | undefined => (at ? When.clock(at) : undefined);
+const isKept = (outcome?: PressOutcome): boolean => !!outcome && outcome.state !== "failed";
 
 export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>): PressCardState => {
   const reply = inject(ProseKeys.reply, undefined);
+  const frame = useChatFrame();
   const press = $press();
   const sidecar = $sidecar();
-  const pressing = ref<PressSend>();
+  const pressing = ref<PressSending>();
   const refused = ref<PressOutcome>();
   const spot = computed(() => {
     const at = reply?.value;
@@ -51,65 +49,55 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     if (reply?.value) press.load(reply.value.conversation);
   });
   const author = computed(() => sidecar.sessionOf(reply?.value?.conversation));
+  const name = computed(() => (author.value ? Seated.nameOf(author.value) : "An agent"));
   const world = computed<PressWorld>(() => ({ catalogue: sidecar.catalogue, sessions: sidecar.sessions }));
   const version = computed(() => (spot.value ? press.versionOf(spot.value) : {}));
-  const isReplaced = computed(() => !!version.value.replaced);
   const refuse = (line?: string): void => {
     refused.value = line ? { state: "failed", at: new Date().toISOString(), line } : undefined;
   };
-  const send = async (more: PressSend): Promise<void> => {
+  const send = async (pick: PressPick): Promise<void> => {
     const stamp = toValue(stamped);
     if (!stamp || pressing.value) return;
     if (!spot.value) return refuse("this copy of the card cannot act, so press it where its agent wrote it");
-    pressing.value = more;
-    refuse(await press.press({ ...spot.value, name: stamp.name, ...more }));
+    pressing.value = { ...pick, at: new Date().toISOString() };
+    const asked = omit(pick, ["asks", "detail", "label", "tone"]);
+    refuse(await press.press({ ...spot.value, name: stamp.name, ...asked }));
     pressing.value = undefined;
-  };
-  const shownOf = (outcome?: PressOutcome): PressShown => {
-    if (pressing.value && typeof pressing.value.row !== "number") return "pressing";
-    const shownBy: Record<PressState, PressShown> = {
-      done: "sent",
-      declined: "sent",
-      failed: "failed",
-      returned: "returned",
-    };
-    const shown = outcome ? shownBy[outcome.state] : "asked";
-    return shown !== "sent" && isReplaced.value ? "replaced" : shown;
   };
   const record = computed((): PressRecord => {
     const got = spot.value ? press.of(spot.value) : { rows: {} };
     return refused.value ? { ...got, card: refused.value } : got;
   });
-  const whenOf = (outcome?: PressOutcome): string | undefined =>
-    clockOf(shownOf(outcome) === "replaced" ? version.value.replaced : outcome?.at);
-  const lookOf = (outcome?: PressOutcome, state = shownOf(outcome)): PressLook => ({
-    state,
-    pressed: pressing.value?.act === "no" ? "dismiss" : "action",
-    ...filled({
-      earlier: clockOf(version.value.earlier),
-      error: PressWorlds.failedOf(outcome),
-      sent: outcome?.line,
-      when: whenOf(outcome),
-    }),
-  });
+  const stateOf = (outcome?: PressOutcome): string | undefined => {
+    if (!isKept(outcome)) return version.value.replaced ? "Asked again below" : undefined;
+    const isTold = toValue(stamped)?.card.kind === "question" && outcome?.line !== outcome?.said;
+    return !outcome?.said || isTold ? outcome?.line : undefined;
+  };
+  const lookOf = (outcome?: PressOutcome): PressLook => {
+    const now = pressing.value;
+    if (now)
+      return { isBusy: true, tick: "sent", ...(typeof now.row === "number" ? {} : { at: now.at, said: now.label }) };
+    return {
+      isBusy: false,
+      tick: frame?.value.tick ?? "read",
+      ...filled({
+        at: outcome?.at,
+        earlier: version.value.earlier && When.clock(version.value.earlier),
+        error: PressWorlds.failedOf(outcome),
+        said: isKept(outcome) ? outcome?.said : undefined,
+        state: stateOf(outcome),
+      }),
+    };
+  };
   const seat = computed(() => author.value?.seat);
-  const name = computed(() => (author.value ? Seated.nameOf(author.value) : "An agent"));
   return {
     record,
     outcome: computed(() => record.value.card),
-    face: computed(() => (author.value ? PressWorlds.faceOfSession(author.value) : undefined)),
     seat,
-    name,
     kickerOf: (does) => PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} ${does}` }),
     world,
     pressing,
-    pickedOf: (options) => {
-      const at = pressing.value?.pick ? options.indexOf(pressing.value.pick) : -1;
-      return at < 0 ? undefined : at;
-    },
     send,
-    shownOf,
-    whenOf,
     lookOf,
   };
 };
