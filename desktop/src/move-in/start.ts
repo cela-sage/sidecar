@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { app, BrowserWindow, ipcMain, Menu } from "electron";
 import { Desktop } from "../../../lib/desktop.ts";
 import { MacApp } from "../../../lib/mac-app.ts";
@@ -17,15 +17,10 @@ const BUILT = join(process.resourcesPath, "..", "..");
 const OPENS_MS = 60_000;
 const SAID_MS = 10_000;
 
-const BY_HAND = [
-  "macOS won't let me write in Applications.",
-  "Drag Sidecar from its disk to Applications. Finder can ask for a password.",
-];
-
-const whyOf = (error: unknown): string[] => {
-  if (AppPlace.isRefused(error)) return BY_HAND;
+const failure = (error: unknown): MoveInScene => {
+  if (AppPlace.isRefused(error)) return { kind: "refused" };
   const text = failureText(error);
-  return [/no space left/i.test(text) ? "There's no room left on this Mac." : text];
+  return { kind: "failed", reason: /no space left/i.test(text) ? "There's no room left on this Mac." : text };
 };
 
 const isNeeded = (): boolean => app.isPackaged && !app.isInApplicationsFolder();
@@ -50,7 +45,11 @@ interface Asking {
 
 const ask = ({ disk, held, target }: Asking): void => {
   let place = target;
-  let scene: MoveInScene = { held: held || undefined, kind: "asks", version: app.getVersion() };
+  const homeOf = (): MoveInHome | undefined => {
+    if (place !== Desktop.own || (held && place === target)) return undefined;
+    return existsSync(Desktop.everyones) ? "beside the older one" : "alone";
+  };
+  let scene: MoveInScene = { held: held || undefined, home: homeOf(), kind: "asks", version: app.getVersion() };
   const tell = (next: MoveInScene): void => {
     scene = next;
     win.webContents.send("move-in:told", next);
@@ -61,9 +60,9 @@ const ask = ({ disk, held, target }: Asking): void => {
     const isLeft = (): boolean => scene.kind === "leaves";
     if (!isOpening || !(await Pace.until(isLeft, { every: 250, within: OPENS_MS }))) tell({ kind: "stuck" });
   };
-  const homeOf = (): MoveInHome | undefined => {
-    if (place !== Desktop.own || (held && place === target)) return undefined;
-    return existsSync(Desktop.everyones) ? "beside the older one" : "alone";
+  const showFolders = async (): Promise<void> => {
+    for (const folder of [dirname(Desktop.everyones), disk ?? dirname(BUILT)]) await MacApp.show(folder);
+    tell({ kind: "refused" });
   };
   const moveIn = async (): Promise<void> => {
     tell({ kind: "moves" });
@@ -74,12 +73,13 @@ const ask = ({ disk, held, target }: Asking): void => {
       await once(ipcMain, "move-in:said", { signal: AbortSignal.timeout(SAID_MS) }).catch(() => undefined);
       await comeBack();
     } catch (error) {
-      tell({ kind: "failed", why: whyOf(error) });
+      tell(failure(error));
     }
   };
   const presses: Partial<Record<MoveInScene["kind"], () => Promise<void>>> = {
     asks: moveIn,
     failed: moveIn,
+    refused: showFolders,
     stuck: comeBack,
   };
 

@@ -45,8 +45,9 @@ The disk image holds Sidecar alone. Opened from anywhere but an Applications fol
 no server, no plugin link, and its own browser data in a temporary folder. Chief of Staff asks in a page of its own, `desktop/move-in/`,
 which Vite builds beside the shell because no server runs yet. On a yes `desktop/app-place.ts` copies the app out of sight and swaps it in, so
 nothing ever sees half of it, and no password is needed: it goes over the Sidecar that is there, else to `/Applications`, or to
-`~/Applications` where macOS refuses that, as for someone who may not write there or where another user of the Mac put an older Sidecar, and
-then it says so. When `~/Applications` is refused too, it asks you to drag Sidecar in yourself, since the Finder can ask for a password.
+`~/Applications` where macOS refuses that, as for someone who may not write there or where another user of the Mac put an older Sidecar. The
+question then names the home folder, and where the refusal only comes with the swap, the answer does. When `~/Applications` is refused too, it
+asks you to drag Sidecar in yourself, since Finder can ask for a password, and its button opens `/Applications` and the disk.
 An older Sidecar is replaced on a yes too and quits first, while its agents go on. The same version or a newer one just opens.
 
 So two can stand side by side, another user's in `/Applications` and your own in `~/Applications`. `Desktop.app()` in `lib/desktop.ts` says

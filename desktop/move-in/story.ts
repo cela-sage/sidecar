@@ -22,10 +22,14 @@ type SceneOf<K extends Kind> = Extract<MoveInScene, { kind: K }>;
 
 const APART_MS = 900;
 const READ_MS = 2500;
-const AT_HOME = "I'm in the Applications folder of your home folder.";
-const HOME: Record<MoveInHome, string[]> = {
-  alone: [AT_HOME],
-  "beside the older one": [AT_HOME, "I can't replace the older one in the main folder, so don't open that."],
+const AT_HOME = "I'm in your home folder's Applications.";
+const TO_HOME = "Can I move into your home folder's Applications?";
+const HOME: Record<MoveInHome, { asks: string[]; in: string[] }> = {
+  alone: { asks: [TO_HOME], in: [AT_HOME] },
+  "beside the older one": {
+    asks: ["I can't replace the older Sidecar in Applications.", TO_HOME],
+    in: [AT_HOME, "Don't open the older one in the main folder."],
+  },
 };
 
 /** Plays the shell's scenes one after another, so a copy that lands early waits for the jump to end. */
@@ -57,22 +61,24 @@ export const openStory = ({ acting, onIn }: StoryOptions): Story => {
   };
 
   const plays: { [K in Kind]: (scene: SceneOf<K>) => Promise<void> } = {
-    asks: async ({ held, version }) => {
+    asks: async ({ held, home, version }) => {
       await acting.arrive();
-      if (!held)
-        return tell({ offer: "Move in", says: ["Hey, I'm your Chief of Staff.", "Can I move into Applications?"] });
+      if (!held) {
+        const asks = home ? HOME[home].asks : ["Can I move into Applications?"];
+        return tell({ offer: "Move in", says: ["Hey, I'm your Chief of Staff.", ...asks] });
+      }
       return tell({
         offer: "Replace it",
         says: [`You have Sidecar ${held} already.`, `Can I put ${version} in its place?`],
       });
     },
-    failed: async ({ why }) => {
+    failed: async ({ reason }) => {
       await comeOut();
-      await tell({ offer: "Try again", says: ["Hmm, I couldn't move in.", ...why] });
+      await tell({ offer: "Try again", says: ["Hmm, I couldn't move in.", reason] });
     },
     in: async ({ hasDisk, home }) => {
       await comeOut();
-      await tell({ says: home ? HOME[home] : [hasDisk ? "I'm in. The disk goes away by itself." : "I'm in."] });
+      await tell({ says: home ? HOME[home].in : [hasDisk ? "I'm in. The disk goes away by itself." : "I'm in."] });
       if (home) await wait(READ_MS);
       onIn();
     },
@@ -86,6 +92,17 @@ export const openStory = ({ acting, onIn }: StoryOptions): Story => {
       isInside = true;
       do await acting.peek();
       while (!waiting);
+    },
+    refused: async () => {
+      await comeOut();
+      await tell({
+        offer: "Open Applications",
+        says: [
+          "Hmm, macOS won't let me into Applications.",
+          "Drag Sidecar there yourself, then open it.",
+          "Finder can ask for a password.",
+        ],
+      });
     },
     stuck: () => tell({ offer: "Open again", says: ["I'm in, but I didn't open."] }),
   };

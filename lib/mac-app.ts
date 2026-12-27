@@ -30,6 +30,8 @@ const open = async (app: string): Promise<void> => void (await Command.run(["/us
 const openBehind = async (app: string, ...args: string[]): Promise<boolean> =>
   (await Command.answer(["/usr/bin/open", "-g", "-n", app, "--args", ...args])).isOk;
 
+const show = async (folder: string): Promise<void> => void (await Command.answer(["/usr/bin/open", folder]));
+
 // Another user of the Mac can have the same app open, and theirs is not this one's to quit.
 const running = async (app: string): Promise<number[]> => {
   const programs = join(app, "Contents", "MacOS");
@@ -79,6 +81,7 @@ export const MacApp = {
   openBehind,
   quit,
   remove,
+  show,
   uninstall,
   versionOf,
 };
