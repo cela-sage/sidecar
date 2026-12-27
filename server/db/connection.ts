@@ -7,7 +7,7 @@ import { Sidecar } from "../../lib/sidecar/paths.ts";
 
 type Connection = NodeSQLiteDatabase & { $client: DatabaseSync };
 
-const open = (): Connection => {
+export const open = (): Connection => {
   mkdirSync(Sidecar.home(), { recursive: true });
   const client = new DatabaseSync(join(Sidecar.home(), "sidecar.db"), { allowExtension: true });
   client.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;");
