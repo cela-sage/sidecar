@@ -11,6 +11,7 @@ import { Pace } from "../../../lib/pace.ts";
 import { Processes } from "../../../lib/processes.ts";
 import { configRoot, isLiveRoot } from "../../../lib/sidecar/paths.ts";
 import { Watched } from "../file/watch.ts";
+import { UninstallPass } from "../uninstall/pass.ts";
 
 const Lock = z.object({ origin: z.string(), pid: z.number(), startedAt: z.number() });
 type Daemon = z.infer<typeof Lock>;
@@ -29,10 +30,15 @@ const running = (): Daemon | undefined => {
   return lock && Processes.isAlive(lock.pid) ? lock : undefined;
 };
 
-/** Claude Code leaves the launcher at each of its updates, and each of Sidecar's replaces the file macOS checks that launcher against. */
-const isOurs = async ({ pid, startedAt }: Daemon, launcher: string): Promise<boolean> =>
-  statSync(launcher).ctimeMs < startedAt &&
+const isUnderSidecar = async ({ pid }: Daemon): Promise<boolean> =>
   (await Processes.commandOf(await Processes.parentOf(pid))).includes(Desktop.launcher.name);
+
+/** Claude Code leaves the launcher at each of its updates, and each of Sidecar's replaces the file macOS checks that launcher against. */
+const isOurs = async (daemon: Daemon, launcher: string): Promise<boolean> =>
+  statSync(launcher).ctimeMs < daemon.startedAt && (await isUnderSidecar(daemon));
+
+const stop = async (): Promise<void> =>
+  void (await Host.run(["daemon", "stop", "--any", "--keep-workers"], { timeoutMs: STARTS_MS }));
 
 const start = async (launcher: string, args: string[]): Promise<void> => {
   const before = running()?.pid;
@@ -54,12 +60,11 @@ const start = async (launcher: string, args: string[]): Promise<void> => {
 const claim = async (): Promise<void> => {
   const app = Desktop.app();
   const claude = Host.link();
-  if (!claude || !isLiveRoot() || !existsSync(Desktop.launcher.program(app))) return;
+  if (UninstallPass.isOpen() || !claude || !isLiveRoot() || !existsSync(Desktop.launcher.program(app))) return;
   const [launcher, ...args] = Desktop.asItself(app, claude, "daemon", "run");
   const daemon = running();
   if (daemon && (daemon.origin === LAUNCHD || (await isOurs(daemon, launcher)))) return;
-  if (daemon && daemon.origin !== ON_DEMAND)
-    await Host.run(["daemon", "stop", "--any", "--keep-workers"], { timeoutMs: STARTS_MS });
+  if (daemon && daemon.origin !== ON_DEMAND) await stop();
   await start(launcher, args);
 };
 
@@ -69,6 +74,11 @@ const own = (): Promise<void> =>
     claim().catch((error: unknown) => console.error("[claude] its background service is not Sidecar's", error)),
   );
 
+const release = async (): Promise<void> => {
+  const daemon = running();
+  if (daemon && (await isUnderSidecar(daemon))) await stop();
+};
+
 const keep = (): (() => void) => {
   const take = (): void => {
     if (running()) void own();
@@ -77,4 +87,4 @@ const keep = (): (() => void) => {
   return Watched.hold(lockFile(), take);
 };
 
-export const ClaudeDaemon = { keep, own };
+export const ClaudeDaemon = { keep, own, release };

@@ -40,6 +40,7 @@ sidecar project rename|tag|icon|image|color <key> <value>  # change a project's 
 sidecar project draw <key> "<what it shows>"  # have Claude draw the project an icon of its own in Ink's style, or change the one it drew
 sidecar project folder <key> [--add|--remove <path>]  # add or remove one of a project's folders, which keeps at least one; with both, the new one takes the old one's place, for a folder that was renamed or moved; with no path, open the folder picker in the window
 sidecar project remove <key> --reason "<why>"  # ask you to remove a project on one Touch ID, which opens at once: its conversations stop, its lanes and rules go to the trash, its folders stay
+sidecar uninstall  # remove Sidecar from this Mac, or everything but the app, after a list of what goes and your Touch ID; only yours, in your own terminal
 sidecar search "<words>" [in:#channel] [from:@name] [--json]  # agents, channels and threads, by their words and what they mean; --rebuild refills the index
 ```
 

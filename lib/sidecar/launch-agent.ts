@@ -91,6 +91,12 @@ const install = async (job: LaunchJob): Promise<boolean> => {
   return launchctl("bootstrap", domain(), file()) === 0;
 };
 
+const uninstall = async (): Promise<void> => {
+  if (!isInstalled()) return;
+  await unload();
+  rmSync(file(), { force: true });
+};
+
 export const LaunchAgent = {
   hold,
   install,
@@ -103,4 +109,5 @@ export const LaunchAgent = {
   release,
   restart,
   start,
+  uninstall,
 };

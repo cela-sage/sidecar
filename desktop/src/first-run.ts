@@ -1,19 +1,10 @@
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  readlinkSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
-import { homedir } from "node:os";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
 import { LaunchAgent, type LaunchJob } from "../../lib/sidecar/launch-agent.ts";
-import { Sidecar, configRoot } from "../../lib/sidecar/paths.ts";
+import { SidecarLinks } from "../../lib/sidecar/links.ts";
+import { Sidecar } from "../../lib/sidecar/paths.ts";
 
 export interface Bundle {
   app: string;
@@ -21,33 +12,6 @@ export interface Bundle {
   server: string;
   port: string;
 }
-
-const SHIM_MARK = "# written by Sidecar";
-
-const pluginLink = (): string => join(configRoot(), "skills", "sidecar");
-
-const linkedTo = (link: string): string | undefined =>
-  lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink() ? readlinkSync(link) : undefined;
-
-// A link into a checkout is someone working on Sidecar, so only a missing link or one into an app moves.
-const linkPlugin = ({ plugin }: Bundle): void => {
-  const link = pluginLink();
-  const target = linkedTo(link);
-  const isHeld = !!lstatSync(link, { throwIfNoEntry: false });
-  if (target === plugin || (isHeld && !(target && Desktop.isInApp(target)))) return;
-  rmSync(link, { force: true });
-  mkdirSync(dirname(link), { recursive: true });
-  symlinkSync(plugin, link);
-};
-
-const linkCli = (): void => {
-  const shim = join(homedir(), ".local", "bin", "sidecar");
-  const wanted = `#!/bin/sh\n${SHIM_MARK}\nexec "${join(pluginLink(), "bin", "sidecar")}" "$@"\n`;
-  const had = existsSync(shim) ? readFileSync(shim, "utf8") : undefined;
-  if (had === wanted || (had && !had.includes(SHIM_MARK))) return;
-  mkdirSync(dirname(shim), { recursive: true });
-  writeFileSync(shim, wanted, { mode: 0o755 });
-};
 
 // The version makes the job another one after an update, so launchd ends the old server and starts the one the new app holds.
 const ownJob = ({ app: bundle, plugin, server, port }: Bundle): LaunchJob => ({
@@ -74,12 +38,10 @@ const installServer = async (bundle: Bundle): Promise<void> => {
 
 const install = async (bundle: Bundle): Promise<void> => {
   if (!app.isPackaged) return;
-  linkPlugin(bundle);
-  linkCli();
+  SidecarLinks.lay(bundle.plugin);
   await installServer(bundle).catch((error: unknown) => console.error("[first-run] the LaunchAgent", error));
 };
 
-const isInstalled = ({ plugin }: Pick<Bundle, "plugin">): boolean =>
-  app.isPackaged && linkedTo(pluginLink()) === plugin;
+const isInstalled = ({ plugin }: Pick<Bundle, "plugin">): boolean => app.isPackaged && SidecarLinks.target() === plugin;
 
 export const FirstRun = { install, isInstalled };

@@ -144,6 +144,8 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 
 **Does it run on an Intel Mac, Windows or Linux?** Not today. Sidecar needs an Apple silicon Mac.
 
+**How do I remove it?** Run `sidecar uninstall` in a terminal. It lists what goes, asks for your Touch ID, and leaves your project folders and your own Claude Code conversations alone. [Uninstall](docs/install.md#uninstall) says what it removes.
+
 **Why does macOS refuse the first open?** Sidecar is signed with an Apple Development certificate and not yet with a Developer ID, so Gatekeeper asks you once. Open Anyway in Privacy & Security lets it through.
 
 ## Docs

@@ -42,7 +42,7 @@ export const holderOf = async (dir: string): Promise<number | undefined> => {
     ?.pid;
 };
 
-const kill = async (pid: number): Promise<boolean> => {
+export const endProcess = async (pid: number): Promise<boolean> => {
   try {
     process.kill(pid, "SIGTERM");
   } catch {
@@ -87,7 +87,7 @@ export const stopSession = async (key: string): Promise<Stopped> => {
   }
   if (!job?.pid || !Processes.isAlive(job.pid)) return { job };
   if (!(await ours(job.pid))) return { job, refused: `pid ${job.pid} is not a Claude process; refusing to signal it` };
-  const killed = await kill(job.pid);
+  const killed = await endProcess(job.pid);
   return killed ? { job, killed } : { job, killed, refused: `pid ${job.pid} did not stop` };
 };
 

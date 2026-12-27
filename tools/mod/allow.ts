@@ -69,6 +69,8 @@ const CASES: [command: string, isAllowed: boolean][] = [
   ["sidecar probe -- rm -rf ~", false],
   ["sidecar check auto-mode-blocks-the-sidecar", false],
   ["cat event.json | sidecar hook permission", false],
+  ["sidecar uninstall", false],
+  ["cd /tmp && /plugins/sidecar/bin/sidecar uninstall 2>&1 | tail -3", false],
   ["sidecar seat abcd1234 --team cli --agent project-lead", false],
   ["sidecar seat abcd1234 --domain=cela-engineering", false],
   ['sidecar relay --new "x" --team cli --cwd /', false],

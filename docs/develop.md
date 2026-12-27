@@ -37,4 +37,4 @@ What a restore does not bring back:
 - a worktree Sidecar removed since. Its agent wakes in the repository, where the branch still is unless `main` has its work.
 - a change to your Claude Code settings.
 
-To delete a backup, delete its folder.
+`sidecar uninstall` leaves the backups. To delete one, delete its folder.
