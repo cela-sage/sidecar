@@ -17,8 +17,8 @@ const OPENS_MS = 60_000;
 const SAID_MS = 6000;
 
 const PLAIN = [
-  { says: /no space left/i, why: "there's no room left on this Mac" },
-  { says: /EACCES|EPERM|permission denied|not permitted/i, why: "macOS won't let me write in Applications" },
+  { says: /no space left/i, why: "There's no room left on this Mac." },
+  { says: /EACCES|EPERM|permission denied|not permitted/i, why: "macOS won't let me write in Applications." },
 ];
 
 const reasonOf = (error: unknown): string => {
