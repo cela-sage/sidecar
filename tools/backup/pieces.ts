@@ -6,15 +6,15 @@ import { drizzle } from "drizzle-orm/node-sqlite";
 import { minBy, uniq } from "es-toolkit";
 import z from "zod";
 import { Disk } from "../../lib/disk.ts";
-import { isDir, isInside, listDir, stemOf } from "../../lib/file.ts";
+import { isDir, isInside, listDir } from "../../lib/file.ts";
 import { Git } from "../../lib/git.ts";
 import { configRoot, realOf, Sidecar } from "../../lib/sidecar/paths.ts";
 import { documents, entries } from "../../server/db/schema.ts";
 import { Moves } from "../../server/utils/conversation/list/move.ts";
 import {
+  chatsOf,
   filesOf,
   folderSlug,
-  isSessionId,
   jobsHome,
   keyOf,
   projectsHome,
@@ -78,16 +78,12 @@ const recordsOf = (key: string): string[] => {
   return [...kept.map((name) => join(job, name)), ...beside];
 };
 
-const chatsOf = (keys: Set<string>): string[] => {
+const memoriesOf = (): string[] => {
   const leads = folderSlug(realOf(join(Sidecar.home(), "projects")));
-  return listDir(projectsHome()).flatMap((slug) =>
-    listDir(join(projectsHome(), slug))
-      .filter((name) => {
-        const id = stemOf(name);
-        return isSessionId(id) ? keys.has(keyOf(id)) : name === MEMORY && slug.startsWith(leads);
-      })
-      .map((name) => join(projectsHome(), slug, name)),
-  );
+  return listDir(projectsHome())
+    .filter((slug) => slug.startsWith(leads))
+    .map((slug) => join(projectsHome(), slug, MEMORY))
+    .filter((path) => existsSync(path));
 };
 
 const repositoryOf = async (checkout: string, scratch: string): Promise<string[]> => {
@@ -118,7 +114,7 @@ const find = async (keys: string[]): Promise<Pieces> => {
   return {
     own: own(),
     records: under(keys.flatMap(recordsOf)),
-    chats: under(chatsOf(new Set(keys))),
+    chats: under([...chatsOf(new Set(keys)), ...memoriesOf()]),
     unsaved: under(unsaved),
   };
 };

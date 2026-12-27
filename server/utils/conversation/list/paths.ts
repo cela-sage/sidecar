@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { listDir, stemOf } from "../../../../lib/file.ts";
 import { Sidecar, configRoot } from "../../../../lib/sidecar/paths.ts";
 import { Env } from "../../../../lib/env.ts";
 
@@ -63,4 +64,13 @@ export const isKey = (value: string): boolean => {
 
 export const isSessionId = (value: string): boolean => {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+};
+
+export const chatsOf = (keys: Set<string>): string[] => {
+  const isTheirs = (id: string): boolean => isSessionId(id) && keys.has(keyOf(id));
+  return listDir(projectsHome()).flatMap((slug) =>
+    listDir(join(projectsHome(), slug))
+      .filter((name) => isTheirs(stemOf(name)))
+      .map((name) => join(projectsHome(), slug, name)),
+  );
 };
