@@ -1,6 +1,7 @@
 import { isCancel, select } from "@clack/prompts";
 import { forEachAsync } from "es-toolkit";
 import { Host } from "../../lib/claude.ts";
+import { Disk } from "../../lib/disk.ts";
 import { homePath } from "../../lib/file.ts";
 import { Refusal } from "../../lib/refusal.ts";
 import { Uninstall } from "../../lib/sidecar/uninstall.ts";
@@ -26,7 +27,7 @@ interface Counting {
   each: (key: string) => Promise<void>;
 }
 
-const AT_ONCE = 4;
+const AT_ONCE = 8;
 
 const listed = (lines: string[]): string => lines.map((line) => `  • ${line}`).join("\n");
 
@@ -127,7 +128,11 @@ const run = async (argv: string[]): Promise<number> => {
   if (worktrees.length)
     console.log(`\nGit kept these worktrees of your agents, which may hold unsaved work:\n${listed(worktrees)}`);
   if (left.length) console.log(`\nmacOS kept these, so move them to the Trash:\n${listed(left.map(homePath))}`);
-  console.log("\nRestart any Claude Code you have open, since it still looks for Sidecar.");
+  if (await Disk.isDiscarding())
+    console.log("\nThe agents' scratch files are still being deleted, which goes on by itself for some minutes.");
+  console.log(
+    "\nA Claude Code you have open still looks for Sidecar. Type `/exit` in it, then run `claude --continue` to go on with the same chat.",
+  );
   return left.length ? 1 : 0;
 };
 

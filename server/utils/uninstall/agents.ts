@@ -6,6 +6,7 @@ import { homePath } from "../../../lib/file.ts";
 import { Pace } from "../../../lib/pace.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import { plural } from "../../../shared/utils/text.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { hasJob } from "../conversation/list/jobs.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -16,6 +17,7 @@ import { SleeperFiles } from "../sleeper/files.ts";
 import { Seating } from "../team/seating.ts";
 
 const ENDS_MS = 20_000;
+const MOST_NAMED = 3;
 
 const awake = (): string[] => {
   const presenceOf = Presences.snapshot();
@@ -24,10 +26,16 @@ const awake = (): string[] => {
 
 const all = (): string[] => uniq([...awake(), ...[...Seating.all().keys()].filter(hasJob)]);
 
+const unsavedIn = async (dir: string): Promise<string[]> => {
+  const work = await SleeperFiles.unsavedIn(dir);
+  if (work.length > MOST_NAMED) return [`unsaved work in ${plural(work.length, "folder")} of ${homePath(dir)}`];
+  return work.map(({ path, what }) => `${what} in ${homePath(path)}`);
+};
+
 const unsaved = async (key?: string): Promise<string[]> => {
-  const work = await (key ? SleeperFiles.unsaved(key) : SleeperFiles.unsavedIn(Sidecar.home()));
-  const whose = key ? `${Faces.nameOf(key)}: ` : "";
-  return work.map(({ path, what }) => `${whose}${what} in ${homePath(path)}`);
+  if (!key) return unsavedIn(Sidecar.home());
+  const work = await Promise.all(SleeperFiles.scratchOf(key).map(unsavedIn));
+  return work.flat().map((line) => `${Faces.nameOf(key)}: ${line}`);
 };
 
 const endPrograms = async (dir: string): Promise<void> => {
@@ -59,7 +67,7 @@ const remove = async (key: string): Promise<string> => {
   if (stopped.refused) throw new Refusal(`${name} did not stop, so the rest of Sidecar stays: ${stopped.refused}`);
   for (const job of jobs) {
     await endPrograms(job);
-    await SleeperFiles.unlinkAll(job);
+    await SleeperFiles.discard(join(job, "tmp"));
   }
   const refused = await forget(key, jobs);
   if (refused) throw new Refusal(`${name} could not be removed, so the rest of Sidecar stays: ${refused}`);
