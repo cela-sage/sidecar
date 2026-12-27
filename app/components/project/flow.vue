@@ -8,11 +8,11 @@ const emit = defineEmits<{ open: [stage: HTMLElement] }>();
 const { creation, editor, flow, outfits, proposal, rules, voices } = $project();
 const { status } = $setup();
 const root = useTemplateRef<HTMLElement>("root");
-const dock = useTemplateRef<{ answerFirst: () => void }>("dock");
+const dock = useTemplateRef<{ answerFirst: () => void; height: number }>("dock");
 
 const { height, width } = useElementSize(root, { height: 0, width: 0 }, { box: "border-box" });
 const size = computed(() => ({ height: height.value, width: width.value }));
-const room = computed(() => StagePlaces.roomOf(size.value));
+const room = computed(() => StagePlaces.roomOf(size.value, dock.value?.height ?? 0));
 const fit = computed(() => StagePlaces.fitOf(size.value));
 
 const BEFORE_CHART = new Set(["folders", "reading", "setup"]);
@@ -66,7 +66,7 @@ watch(
       class="room"
       :style="{ '--fit': fit, '--flow': `${room.width}px`, '--h': `${room.height}px`, '--w': `${room.width}px` }"
     >
-      <ProjectStage :room="room" @send="dock?.answerFirst()" />
+      <ProjectStage v-if="dock?.height" :room="room" @send="dock?.answerFirst()" />
       <ProjectDock ref="dock" />
     </div>
     <Tooltip v-if="!flow.isFirst && !flow.isDone" class="close" label="Close, and the draft stays in the sidebar">

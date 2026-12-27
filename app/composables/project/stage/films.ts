@@ -1,11 +1,11 @@
 import type { Ref, ShallowRef } from "vue";
-import type { DraftDomain, FlowStep, Size } from "~/utils/project";
+import type { DraftDomain, FlowStep, Room } from "~/utils/project";
 import { useStageCast, type StageCast } from "./cast";
 import { useStagePlayer, type StageShowing } from "./player";
 import { useStageSteps } from "./steps";
 
 export interface StageFilmsOptions {
-  room: () => Size;
+  room: () => Room;
   scene: () => HTMLElement | undefined;
 }
 
@@ -69,21 +69,19 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
     play({
       kind: "teams",
       make: (root) => {
-        const { leads, most, pill, step, teams } = cast.chart.value;
+        const { leads, pill, scale, step, teams } = cast.chart.value;
         const columns = pours.flatMap(({ id, of, rows }, column) => {
           const seat = leads[drawn.value.findIndex((one) => one.id === id)];
           if (!seat) return [];
           const [x, y] = seat.at;
           return [
             {
-              from: [x, y + teams - TRUNK] as const,
-              rows: rows
-                .filter((row) => row < most)
-                .map((row) => ({
-                  at: [x, y + teams + pill / 2 + row * step] as const,
-                  start: startOf({ column, of, row }),
-                  time: timeOf(row),
-                })),
+              from: [x, y + (teams - TRUNK) * scale] as const,
+              rows: rows.map((row) => ({
+                at: [x, y + (teams + pill / 2 + row * step) * scale] as const,
+                start: startOf({ column, of, row }),
+                time: timeOf(row),
+              })),
             },
           ];
         });

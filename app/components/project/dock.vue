@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { AgentAvatar, Button } from "@cela/design";
+import { useElementSize } from "@vueuse/core";
+import type { Ref } from "vue";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import type { Reply } from "~/stores/project/talk/replies";
 import { vHug } from "~/utils/hug";
@@ -9,6 +11,8 @@ const PRESSED = "a, button, [role='button'], [role='menu']";
 const { ask, chart, creation, editor, flow, hand, replies, rules, voices } = $project();
 const { scene, status } = $setup();
 const field = useTemplateRef<HTMLTextAreaElement>("field");
+const foot = useTemplateRef<HTMLElement>("foot");
+const tray = useTemplateRef<HTMLElement>("tray");
 
 const offered = computed(() => (ask.isBusy || flow.filming ? [] : replies.list));
 const shown = ref<Reply[]>([]);
@@ -77,11 +81,19 @@ watch([() => flow.step, () => rules.open, () => voices.open, () => hand.typing],
   if (!ruled && !typing) void nextTick(focus);
 });
 onMounted(focus);
-defineExpose({ answerFirst });
+
+const heightOf = (box: () => HTMLElement | undefined): Ref<number> =>
+  useElementSize(box, undefined, { box: "border-box" }).height;
+const whole = heightOf(() => foot.value ?? undefined);
+const folded = heightOf(() => tray.value?.closest<HTMLElement>(".ink-fold") ?? undefined);
+const offers = heightOf(() => tray.value ?? undefined);
+// The replies fold away with every ask, and the chart above would move with them if their place were not kept.
+const height = computed(() => Math.round(whole.value - folded.value + offers.value));
+defineExpose({ answerFirst, height });
 </script>
 
 <template>
-  <div class="foot" data-region="onboarding-prompt">
+  <div ref="foot" class="foot" data-region="onboarding-prompt">
     <div v-if="ask.mine" :key="ask.mine.told" class="mine" :data-gone="ask.mine.isGone">
       <p v-hug class="told">{{ ask.mine.told }}</p>
       <span v-if="ask.mine.isRead" class="seen" aria-label="Seen" role="img">👀</span>
@@ -94,7 +106,7 @@ defineExpose({ answerFirst });
       @send="send"
     >
       <template #tray>
-        <div class="replies" :inert="!offered.length">
+        <div ref="tray" class="replies" :inert="!offered.length">
           <Button
             v-for="(one, at) in shown"
             :key="one.say"
@@ -128,7 +140,7 @@ defineExpose({ answerFirst });
 }
 
 .replies {
-  @apply flex flex-wrap gap-2 px-1 pt-1 pb-2;
+  @apply flex min-h-12 flex-wrap gap-2 px-1 pt-1 pb-2;
 }
 
 .replies :deep(.ink-btn) {

@@ -5,6 +5,10 @@ export interface Size {
   width: number;
 }
 
+export interface Room extends Size {
+  floor: number;
+}
+
 export interface Seat {
   at: Point;
   size: number;
@@ -13,18 +17,15 @@ export interface Seat {
 export const FACE = 96;
 
 const LEAST: Size = { height: 780, width: 920 };
-const PROMPT = 64;
-const REPLIES = 50;
-const APART = 16;
+const FADE = 24;
 
 export const fitOf = ({ height, width }: Size): number => Math.min(1, height / LEAST.height, width / LEAST.width);
 
-export const roomOf = (size: Size): Size => {
+export const roomOf = (size: Size, prompt: number): Room => {
   const fit = fitOf(size);
-  return { height: size.height / fit, width: size.width / fit };
+  const height = size.height / fit;
+  return { floor: height - prompt - FADE, height, width: size.width / fit };
 };
-
-export const floorOf = ({ height }: Size): number => height - PROMPT - REPLIES - APART;
 
 export const from = ({ height, width }: Size, [x, y]: Point): Point => [width / 2 + x, height / 2 - 30 + y];
 

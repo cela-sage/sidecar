@@ -1,5 +1,6 @@
 import type { Point } from "@cela/design/film";
-import { floorOf, from, laneOf, rowOf, type Seat, type Size } from "./frame";
+import { clamp } from "es-toolkit";
+import { from, laneOf, rowOf, type Room, type Seat } from "./frame";
 
 export interface ChartLead {
   id: string;
@@ -9,7 +10,7 @@ export interface ChartLead {
 
 export interface ChartAsk {
   leads: ChartLead[];
-  room: Size;
+  room: Room;
   isBare?: boolean;
   linesOf: (note: string, width: number) => number;
 }
@@ -20,15 +21,15 @@ export interface ChartPlaces {
   drops: Point[];
   lane: number;
   leads: Seat[];
-  most: number;
   pill: number;
+  scale: number;
   step: number;
   teams: number;
 }
 
 const LANE = 250;
-const CHIEF = { over: 164, size: 72, top: 190 };
-const LEAD = { beside: 24, size: 86 };
+const CHIEF = { size: 72, top: 190, under: 46 };
+const LEAD = { beside: 24, over: 118, size: 86 };
 const COVERS = { line: 22, most: 2, side: 18 };
 const NAMED = 108;
 const HANG = 22;
@@ -41,22 +42,25 @@ export const chartOf = ({ isBare = false, leads, linesOf, room }: ChartAsk): Cha
   const lines = Math.max(1, ...leads.map(({ note }) => Math.min(COVERS.most, linesOf(note, lane - COVERS.side))));
   const teams = NAMED + COVERS.line * lines + HANG;
   const rows = Math.max(1, ...leads.map((one) => one.teams.length));
-  const floor = floorOf(room);
   const [, middle] = from(room, [0, 0]);
-  const hung = Math.max(CHIEF.top + CHIEF.over, Math.min(middle + 14, floor - teams - rows * STEP.most));
-  const left = floor - hung - teams;
+  const top = CHIEF.top + CHIEF.under;
+  const left = room.floor - top;
+  const step = clamp((left - LEAD.over - teams + PILL_APART) / rows, STEP.least, STEP.most);
+  const under = teams + rows * step - PILL_APART;
+  const scale = Math.min(1, left / (LEAD.over + under));
+  const hung = clamp(room.floor - under * scale, top + LEAD.over * scale, middle + 14);
   const y = hung + (isBare ? SINK : 0);
-  const step = Math.max(STEP.least, Math.min(STEP.most, left / rows));
-  const size = Math.min(LEAD.size, lane - LEAD.beside);
+  const bar = y - LEAD.size * scale;
+  const size = Math.min(LEAD.size, lane - LEAD.beside) * scale;
   const seats = rowOf(room, { apart: lane, count: leads.length, size, y: y - middle });
   return {
-    bar: y - LEAD.size,
-    chief: { at: [room.width / 2, y - CHIEF.over], size: CHIEF.size },
-    drops: seats.map(({ at: [x] }): Point => [x, y - LEAD.size]),
+    bar,
+    chief: { at: [room.width / 2, y - LEAD.over * scale - CHIEF.under], size: CHIEF.size },
+    drops: seats.map(({ at: [x] }): Point => [x, bar]),
     lane,
     leads: seats,
-    most: Math.max(1, Math.floor(left / step)),
     pill: step - PILL_APART,
+    scale,
     step,
     teams,
   };

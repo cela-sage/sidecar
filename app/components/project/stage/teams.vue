@@ -17,11 +17,6 @@ const slot = computed(() => {
   const isHere = carried?.into ? carried.into === domain.id : homeAt.value >= 0;
   return isHere ? carried : undefined;
 });
-const shown = computed(() => {
-  const { teams } = domain;
-  return teams.length > chart.most ? teams.slice(0, chart.most - 1) : teams;
-});
-const more = computed(() => domain.teams.length - shown.value.length);
 
 const grown = computed(() => {
   if (!hand.carried) return 0;
@@ -48,7 +43,7 @@ const shiftOf = (row: number): number => {
     tag="ul"
   >
     <ProjectStageTeam
-      v-for="(team, row) in shown"
+      v-for="(team, row) in domain.teams"
       :key="team.id"
       class="row"
       :data-pours="team.id in cues"
@@ -57,7 +52,6 @@ const shiftOf = (row: number): number => {
       @lift="emit('lift', $event, team.id)"
       @menu="emit('menu', $event, team.id)"
     />
-    <li v-if="more" key="more" class="row more" :style="{ '--shift': shiftOf(shown.length) }">{{ more }} more</li>
     <li
       v-if="slot"
       key="slot"
@@ -74,7 +68,7 @@ const shiftOf = (row: number): number => {
 }
 
 .teams::before {
-  @apply absolute -top-3.5 bottom-[calc(var(--pill)/2-var(--grown)*var(--step))] left-1/2 w-px origin-top scale-y-0 bg-line transition-transform duration-arrive ease-in-out content-[""];
+  @apply absolute -top-3.5 bottom-[calc(var(--pill)/2-var(--grown)*var(--step))] left-1/2 w-[calc(1px/var(--scale))] origin-top scale-y-0 bg-line transition-transform duration-arrive ease-in-out content-[""];
 }
 
 .teams[data-hung="true"]::before {
@@ -114,10 +108,6 @@ const shiftOf = (row: number): number => {
   animation:
     team-shape 420ms var(--ease-out) var(--at) backwards,
     team-show 120ms linear var(--at) backwards;
-}
-
-.more {
-  @apply flex h-(--pill) flex-none items-center rounded-full bg-surface-raised px-4 ink-text-body-lg text-ink-secondary;
 }
 
 .slot {

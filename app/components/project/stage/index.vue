@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { Film } from "@cela/design";
-import type { Size } from "~/utils/project";
+import type { Room } from "~/utils/project";
 
-const { room } = defineProps<{ room: Size }>();
+const { room } = defineProps<{ room: Room }>();
 const emit = defineEmits<{ send: [] }>();
 
 const { creation, flow, proposal, rules, voices } = $project();
@@ -13,7 +13,7 @@ const { cast, coming, cues, drawn, end, hung, isReadingOver, showing } = useStag
   room: () => room,
   scene: () => scene.value ?? undefined,
 });
-const { chart, folders, lane, mark, places } = cast;
+const { chart, folders, lane, mark, places, scale } = cast;
 const { lift } = useTeamCarry({
   places: () => chart.value,
   room: () => room,
@@ -48,6 +48,7 @@ const fold = (): void => {
       :is-coming="coming === domain.id"
       :is-hung="hung.has(domain.id)"
       :lane="lane"
+      :scale="scale"
       :seat="places.leads[at] ?? places.chief"
       @lift="lift"
       @menu="(event, id) => menu?.openFor(event, id)"

@@ -1,5 +1,6 @@
 import type { Point } from "@cela/design/film";
 import { useEventListener } from "@vueuse/core";
+import { clamp } from "es-toolkit";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import type { TeamPlace } from "~/stores/project/hand";
 import type { ChartPlaces, Size } from "~/utils/project";
@@ -35,14 +36,13 @@ export const useTeamCarry = ({ places, room, scene }: TeamCarryOptions): TeamCar
   const homeOf = (id: string): TeamPlace => ({ at: chart.find(id)?.teamAt ?? 0 });
 
   const placeOf = ([x, y]: Point, id: string): TeamPlace => {
-    const { lane, leads, most, pill, step, teams } = places();
+    const { lane, leads, pill, scale, step, teams } = places();
     const on = leads.findIndex(({ at: [middle, face], size }) => Math.abs(x - middle) <= lane / 2 && y > face - size);
     const [lead, domain] = [leads[on], chart.domains[on]];
     if (!lead || !domain) return homeOf(id);
     const others = domain.teams.filter((one) => one.id !== id).length;
-    const row = Math.round((y - lead.at[1] - teams - pill / 2) / step);
-    const last = others > most ? most - 1 : others;
-    return { at: Math.max(0, Math.min(row, last)), into: domain.id };
+    const row = Math.round(((y - lead.at[1]) / scale - teams - pill / 2) / step);
+    return { at: clamp(row, 0, others), into: domain.id };
   };
 
   const lift = (event: PointerEvent, id: string): void => {
@@ -54,21 +54,23 @@ export const useTeamCarry = ({ places, room, scene }: TeamCarryOptions): TeamCar
     if (!held) return;
     const { from, id, pill } = held;
     const now = pointOf(event);
-    const by: Point = [now[0] - from[0], now[1] - from[1]];
+    const moved: Point = [now[0] - from[0], now[1] - from[1]];
     if (!hand.carried) {
-      if (Math.hypot(...by) < STARTS_PX) return;
+      if (Math.hypot(...moved) < STARTS_PX) return;
       pill.setPointerCapture(event.pointerId);
       hand.isDragging = true;
     }
+    const { scale } = places();
+    const by: Point = [moved[0] / scale, moved[1] / scale];
     hand.carried = { ...placeOf(now, id), by, id, isLanding: false, width: pill.offsetWidth };
   };
 
   const awayFrom = (id: string, { at, into = id }: TeamPlace): Point => {
-    const { leads, step } = places();
+    const { leads, scale, step } = places();
     const [from, to] = [chart.find(id), chart.find(into)];
     const [home, next] = [leads[from?.at ?? -1], leads[to?.at ?? -1]];
     if (!from || !home || !next) return [0, 0];
-    return [next.at[0] - home.at[0], (at - from.teamAt) * step];
+    return [(next.at[0] - home.at[0]) / scale, (at - from.teamAt) * step];
   };
 
   const land = (place?: TeamPlace): void => {
