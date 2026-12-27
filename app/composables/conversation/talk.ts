@@ -6,7 +6,7 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { FoldedBlocks } from "~/utils/conversation/fold";
 import { MASCOT_STATE } from "~/utils/conversation/turn/phase";
 import { QuoteReactions } from "~~/shared/utils/quote";
-import type { SpotReactions } from "./spots.ts";
+import type { SpotReactions } from "./bubble/spots.ts";
 import type { Conversation } from "./view.ts";
 
 export interface TalkOptions {

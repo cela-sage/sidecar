@@ -6,7 +6,7 @@ import { ChatSpot } from "~~/shared/utils/conversation";
 import { Emoji } from "~~/shared/utils/emoji";
 import { Plain } from "~~/shared/utils/plain";
 import { QuoteNotes, QuoteReactions } from "~~/shared/utils/quote";
-import type { Talk } from "./talk.ts";
+import type { Talk } from "../talk.ts";
 
 export interface ChatBubble {
   message: string;

@@ -6,7 +6,7 @@ export { loadSidecar, type Maybe, type MaybeComputed } from "./list.ts";
 export { useModelPick, useModePick, type ModelPick } from "./model-pick.ts";
 export { usePlayer, type Player } from "./player.ts";
 export { scrollerOf, useScrollAnchor, type ScrollAnchor, type ScrollAnchorOptions } from "./scroll/anchor.ts";
-export { provideChatSpots, useChatSpots, type ChatBubble, type ChatSpots, type SpotReactions } from "./spots.ts";
+export { provideChatSpots, useChatSpots, type ChatBubble, type ChatSpots, type SpotReactions } from "./bubble/spots.ts";
 export { hasLanded, talkOf, useTalk, type AgentTalk, type Talk, type TalkOptions } from "./talk.ts";
 export { useTalker, type Talker } from "./talker.ts";
 export { useConversation, type Conversation } from "./view.ts";
