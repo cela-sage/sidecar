@@ -49,7 +49,7 @@ export const filesOf = (key: string, job: string = key): string[] => {
     join(canvasHome(), `session-${key}`),
     join(configRoot(), "tasks", `session-${key}`),
     join(teamsHome(), `session-${key}`),
-    join(Sidecar.home(), "versions", key),
+    join(Sidecar.versions(), key),
     join(conversationsHome(), key),
   ];
 };

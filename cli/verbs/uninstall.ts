@@ -1,88 +1,134 @@
+import { styleText } from "node:util";
 import { isCancel, select } from "@clack/prompts";
 import { forEachAsync } from "es-toolkit";
 import { Host } from "../../lib/claude.ts";
+import { Disk } from "../../lib/disk.ts";
 import { homePath } from "../../lib/file.ts";
 import { Refusal } from "../../lib/refusal.ts";
 import { Uninstall } from "../../lib/sidecar/uninstall.ts";
 import {
+  type UninstallAgent,
   UninstallEnd,
   UninstallGone,
   UninstallPlan,
+  UninstallSize,
   UninstallUnsaved,
   UninstallYes,
 } from "../../shared/types/uninstall.ts";
+import { Count } from "../../shared/utils/count.ts";
 import { plural } from "../../shared/utils/text.ts";
 import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
+import { Live } from "../live.ts";
 
 const USAGE = `usage: sidecar uninstall
 Removes Sidecar from this Mac: its projects, every agent with its chats, the settings, the server in the background and the app, or everything but the app, which then opens like new. It lists what goes and asks for your Touch ID first. Your project folders and your own Claude Code conversations stay. Only you run it, in your own terminal.`;
 
 type Choice = "all" | "data" | "nothing";
 
-interface Counting {
-  says: string;
-  keys: string[];
-  each: (key: string) => Promise<void>;
+interface Agent extends UninstallAgent {
+  since?: number;
+  size?: string;
 }
 
-const AT_ONCE = 4;
+interface Round {
+  agents: Agent[];
+  each: (agent: Agent) => Promise<void>;
+  hint?: (slow?: Agent) => string;
+  says: () => string;
+}
 
-const listed = (lines: string[]): string => lines.map((line) => `  • ${line}`).join("\n");
+const AT_ONCE = 8;
+const SLOW_MS = 3000;
+const GIGABYTE = 1024 ** 3;
 
-const show = (text: string): void => {
-  process.stdout.cursorTo(0);
-  process.stdout.write(text);
-  process.stdout.clearLine(1);
+const heading = (text: string): string => styleText("bold", text);
+
+const listed = (title: string, lines: string[]): void => {
+  if (lines.length) console.log(`${heading(title)}\n${lines.map((line) => `  • ${line}`).join("\n")}\n`);
 };
 
-const counted = async ({ says, keys, each }: Counting): Promise<void> => {
-  let done = 0;
-  const tell = (): void => show(`${says}, ${done} of ${keys.length}`);
-  tell();
-  const step = async (key: string): Promise<void> => {
-    await each(key);
-    done += 1;
-    tell();
+const sizeOf = async (key: string): Promise<string> => {
+  const { bytes } = await ServerCall.ask({ path: "uninstall/size", body: { key }, reply: UninstallSize, isOnce: true });
+  return bytes < GIGABYTE ? Count.loaded(bytes) : Count.gigabytes(bytes);
+};
+
+const slowest = (agents: Agent[]): Agent | undefined =>
+  agents.find(({ since }) => !!since && Date.now() - since > SLOW_MS);
+
+const waitingOn = ({ size, who }: Agent): string => (size ? `${who} has ${size} to look through` : `Still on ${who}`);
+
+const goThrough = async ({ agents, each, hint, says }: Round): Promise<void> => {
+  const below = (): string[] => {
+    const slow = slowest(agents);
+    return [...(slow ? [waitingOn(slow)] : []), ...(hint ? [hint(slow)] : [])];
   };
-  await forEachAsync(keys, step, { concurrency: AT_ONCE }).finally(() => show(""));
+  const step = async (agent: Agent): Promise<void> => {
+    agent.since = Date.now();
+    await each(agent);
+    agent.since = undefined;
+  };
+  await Live.during({ below, says }, () => forEachAsync(agents, step, { concurrency: AT_ONCE }));
 };
 
-const findUnsaved = async (keys: string[]): Promise<string[]> => {
-  const look = async (key?: string): Promise<string[]> =>
-    (await ServerCall.ask({ path: "uninstall/unsaved", body: { key }, reply: UninstallUnsaved, isOnce: true })).unsaved;
-  const found = await look();
-  const each = async (key: string): Promise<void> => void found.push(...(await look(key)));
-  await counted({ says: "Looking for work saved nowhere else", keys, each });
-  return found;
+const unsavedOf = async (key?: string, signal?: AbortSignal): Promise<string[]> => {
+  const asked = { path: "uninstall/unsaved", body: { key }, reply: UninstallUnsaved, isOnce: true, signal };
+  return (await ServerCall.ask(asked)).unsaved;
+};
+
+const findUnsaved = async (agents: Agent[]): Promise<string[]> => {
+  const skips = new Map(agents.map((agent) => [agent, new AbortController()]));
+  const found: string[] = [];
+  let done = 0;
+  const each = async (agent: Agent): Promise<void> => {
+    const signal = skips.get(agent)?.signal;
+    const measure = async (): Promise<void> => void (agent.size = await sizeOf(agent.key).catch(() => undefined));
+    const measuring = setTimeout(measure, SLOW_MS);
+    const lines = await unsavedOf(agent.key, signal).catch((error: unknown) => {
+      if (!signal?.aborted) throw error;
+      return [`${agent.who}: not checked, you skipped it`];
+    });
+    clearTimeout(measuring);
+    found.push(...lines);
+    done += 1;
+  };
+  const says = (): string => `Checking for unsaved work, ${done} of ${agents.length}`;
+  const hint = (slow?: Agent): string => `Nothing is deleted yet. ${slow ? "S to skip, " : ""}Ctrl+C to stop`;
+  const press = (key: string): void => {
+    const slow = slowest(agents);
+    if (key === "s" && slow) skips.get(slow)?.abort();
+  };
+  const [own] = await Live.withKeys(press, () => Promise.all([unsavedOf(), goThrough({ agents, each, hint, says })]));
+  return [...own, ...found];
 };
 
 const choose = async (hasApp: boolean): Promise<Choice> => {
   const choice = await select<Choice>({
-    message: "What should go?",
+    message: heading("What should go?"),
+    initialValue: hasApp ? "data" : "all",
     options: [
       { value: "all", label: "Everything" },
-      ...(hasApp
-        ? [{ value: "data" as const, label: "Everything but the app", hint: "Sidecar then opens like new" }]
-        : []),
+      ...(hasApp ? [{ value: "data" as const, label: "Everything but the app, for a fresh start" }] : []),
       { value: "nothing", label: "Nothing" },
     ],
+    withGuide: false,
   });
   return isCancel(choice) ? "nothing" : choice;
 };
 
 // On Ctrl+C no other agent goes, and the ones already going finish, so the count told is what is gone.
-const removeAgents = async (keys: string[], pass: string): Promise<boolean> => {
+const removeAgents = async (agents: Agent[], pass: string): Promise<boolean> => {
   let gone = 0;
   let isStopped = false;
   const stop = (): void => void (isStopped = true);
-  const each = async (key: string): Promise<void> => {
+  const each = async ({ key }: Agent): Promise<void> => {
     if (isStopped) return;
     await ServerCall.ask({ path: "uninstall/agent", body: { key, pass }, reply: UninstallGone, isOnce: true });
     gone += 1;
   };
+  const says = (): string => `${isStopped ? "Stopping" : "Removing agents"}, ${gone} of ${agents.length}`;
   process.once("SIGINT", stop);
-  await counted({ says: "Removing the agents", keys, each }).finally(() => process.off("SIGINT", stop));
+  await goThrough({ agents, each, says }).finally(() => process.off("SIGINT", stop));
   if (isStopped) console.log(`Stopped with ${plural(gone, "agent")} gone. The rest of Sidecar stays.`);
   return !isStopped;
 };
@@ -97,14 +143,15 @@ const run = async (argv: string[]): Promise<number> => {
     reply: UninstallPlan,
   });
   await Uninstall.demandTerminal(server);
-  console.log(`This goes, and can't be undone:\n${listed(goes)}\n\nThis stays:\n${listed(stays)}\n`);
-  const unsaved = await findUnsaved(agents);
-  if (unsaved.length) console.log(`This work is saved nowhere else, so it is lost too:\n${listed(unsaved)}\n`);
+  console.log(`\n${heading("Remove Sidecar from this Mac")}\n`);
+  listed("Goes for good", goes);
+  listed("Stays", stays);
+  listed("Unsaved work that would be lost", await findUnsaved(agents));
 
   const choice = await choose(hasApp);
-  if (choice === "nothing") return (console.log("Nothing was removed."), 0);
+  if (choice === "nothing") return (console.log("\nNothing was removed."), 0);
   const isAppKept = choice === "data";
-  console.log("Waiting for your Touch ID…");
+  console.log("\nConfirm with Touch ID…");
   const { pass } = await ServerCall.ask({
     path: "uninstall/ask",
     body: { isAppKept },
@@ -113,21 +160,17 @@ const run = async (argv: string[]): Promise<number> => {
   });
 
   if (!(await removeAgents(agents, pass))) return 130;
-  show("Removing the chats…");
   const last = { path: "uninstall/end", body: { pass }, reply: UninstallEnd, isOnce: true };
-  const { worktrees } = await ServerCall.ask(last).finally(() => show(""));
-  show("Removing the rest…");
-  const left = await Uninstall.finish({ isAppKept, server }).finally(() => show(""));
+  const { worktrees } = await Live.during({ says: () => "Removing the chats" }, () => ServerCall.ask(last));
+  const left = await Live.during({ says: () => "Removing the rest" }, () => Uninstall.finish({ isAppKept, server }));
 
-  console.log(
-    isAppKept
-      ? "Sidecar is like new. Open the app to start again."
-      : "Sidecar is gone from this Mac, and so is the app.",
-  );
-  if (worktrees.length)
-    console.log(`\nGit kept these worktrees of your agents, which may hold unsaved work:\n${listed(worktrees)}`);
-  if (left.length) console.log(`\nmacOS kept these, so move them to the Trash:\n${listed(left.map(homePath))}`);
-  console.log("\nRestart any Claude Code you have open, since it still looks for Sidecar.");
+  console.log(`\n${heading(`Done. ${isAppKept ? "Open Sidecar to start fresh." : "Sidecar is gone from this Mac."}`)}`);
+  if (await Disk.isDiscarding())
+    console.log("Your disk frees up over the next minutes, as old files are still being deleted.");
+  console.log();
+  listed("Git kept these worktrees, which may hold unsaved work", worktrees);
+  listed("macOS kept these, so move them to the Trash", left.map(homePath));
+  console.log("Is Claude Code still open somewhere? Type /exit there, then run claude --continue.");
   return left.length ? 1 : 0;
 };
 

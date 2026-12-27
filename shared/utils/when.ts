@@ -82,6 +82,12 @@ const elapsed = (ms: number): string => {
   return `${Math.floor(ms / HOUR)} hr${minutes ? ` ${minutes} min` : ""}`;
 };
 
+const timer = (ms: number): string => {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return minutes ? `${minutes}m ${String(seconds % 60).padStart(2, "0")}s` : `${seconds}s`;
+};
+
 const span = (ms: number): string => {
   const units = { day: DAY, hour: HOUR, minute: MINUTE };
   const [unit, size] = Object.entries(units).find(([, one]) => ms >= one) ?? ["minute", MINUTE];
@@ -89,4 +95,4 @@ const span = (ms: number): string => {
   return plural(count, unit);
 };
 
-export const When = { age, brief, clock, coming, day, elapsed, file, full, isToday, isoDay, named, span, stamp };
+export const When = { age, brief, clock, coming, day, elapsed, file, full, isToday, isoDay, named, span, stamp, timer };

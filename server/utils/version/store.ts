@@ -77,8 +77,7 @@ const Index = z.object({
   ),
 }) satisfies z.ZodType<StoreIndex>;
 
-const home = (): string => join(Sidecar.home(), "versions");
-const dirOf = (key: string): string => join(home(), key);
+const dirOf = (key: string): string => join(Sidecar.versions(), key);
 const treeOf = (key: string): string => join(dirOf(key), "tree");
 const indexOf = (key: string): string => join(dirOf(key), "index.json");
 
@@ -187,8 +186,8 @@ const contentOf = ({ key, sha, file }: StoredAt): string | undefined => {
 const bytesOf = (key: string): number => Disk.bytesOfSync(treeOf(key));
 
 const prune = (keep: number): Pruned => {
-  if (!existsSync(home())) return { kept: [], dropped: [], bytes: 0 };
-  const stores = readdirSync(home()).map((key) => ({ key, at: mtimeOf(indexOf(key)) ?? 0 }));
+  if (!existsSync(Sidecar.versions())) return { kept: [], dropped: [], bytes: 0 };
+  const stores = readdirSync(Sidecar.versions()).map((key) => ({ key, at: mtimeOf(indexOf(key)) ?? 0 }));
   const ranked = orderBy(stores, ["at"], ["desc"]).map(({ key }) => key);
   const kept = ranked.slice(0, keep);
   const dropped = ranked.slice(keep);

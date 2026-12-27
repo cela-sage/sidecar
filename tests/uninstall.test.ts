@@ -40,6 +40,12 @@ const chatOf = (key: string, folder: string): string =>
   at(".claude", "projects", folderSlug(folder), `${key}${ID}.jsonl`);
 const treeOf = (name: string): string => join(maps, ".claude", "worktrees", name);
 
+const repository = async (dir: string): Promise<void> => {
+  mkdirSync(dir, { recursive: true });
+  await Git.read(dir, "init", "-b", "main");
+  await commit(dir, "first.md");
+};
+
 const commit = async (dir: string, name: string): Promise<void> => {
   put(join(dir, name));
   await Git.read(dir, "add", name);
@@ -105,6 +111,22 @@ test("a conversation of the user's own is not taken for an agent", async () => {
   assert.ok(existsSync(jobOf(MINE)));
 });
 
+describe("work saved nowhere else", () => {
+  const history = join("sidecar", "versions", "0b5e55ed", "tree");
+
+  test("is told by folder, and Sidecar's own histories are not", async () => {
+    for (const dir of [at(".claude", history), join(scratch, "try", history), join(scratch, "idea")])
+      await repository(dir);
+    assert.deepEqual(await UninstallAgents.unsaved(), []);
+    assert.deepEqual(await UninstallAgents.unsaved(AGENT), [`${AGENT}: 1 unpushed commit in idea`]);
+  });
+
+  test("is told as a number for an agent with many such folders", async () => {
+    for (const name of ["one", "two", "three"]) await repository(join(scratch, name));
+    assert.deepEqual(await UninstallAgents.unsaved(AGENT), [`${AGENT}: unsaved work in 4 folders`]);
+  });
+});
+
 describe("once Sidecar's agents and chats are gone", () => {
   let worktrees: string[] = [];
 
@@ -127,6 +149,7 @@ describe("once Sidecar's agents and chats are gone", () => {
     assert.ok(existsSync(join(maps, "map.md")));
     assert.ok(existsSync(join(myTree, "unsaved.md")));
     assert.ok(await Git.holds(maps, "cat-file", "-e", "route:route.md"));
+    assert.ok(!(await Git.read(maps, "worktree", "list")).includes(scratch));
   });
 
   test("a worktree with work saved nowhere else stays, and is told", () => {

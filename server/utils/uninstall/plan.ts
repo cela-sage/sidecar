@@ -4,7 +4,7 @@ import { homePath, isInside } from "../../../lib/file.ts";
 import { Projects } from "../../../lib/project/store.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { UninstallPlan } from "../../../shared/types/uninstall.ts";
-import { andList, does, plural } from "../../../shared/utils/text.ts";
+import { andList, plural } from "../../../shared/utils/text.ts";
 import { UninstallAgents } from "./agents.ts";
 
 const projects = (): string[] => {
@@ -13,34 +13,30 @@ const projects = (): string[] => {
 };
 
 const agents = (count: number): string[] => {
-  if (!count) return [];
   const awake = UninstallAgents.awake().length;
-  const now = awake ? `, and ${awake} of them ${does(awake, "is")} awake now` : "";
-  return [`${plural(count, "agent")}, with their chats, their scratch files and what they left running${now}`];
+  return count ? [`${plural(count, "agent")} and their chats${awake ? `, ${awake} of them awake now` : ""}`] : [];
 };
-
-const pages = (): string => homePath(Sidecar.artifacts());
 
 const isPagesOutside = (): boolean => !isInside(Sidecar.home(), Sidecar.artifacts());
 
 const of = (): UninstallPlan => {
   const keys = UninstallAgents.all();
   return {
-    agents: keys,
+    agents: keys.map((key) => ({ key, who: UninstallAgents.whoIs(key) })),
     goes: [
       ...projects(),
       ...agents(keys.length),
-      `your chat with Chief of Staff, your profile, the rules${isPagesOutside() ? "" : ", the pages"} and the settings`,
-      "the server in the background, the `sidecar` command and the plugin in Claude Code",
+      `Chief of Staff, your profile, rules${isPagesOutside() ? "" : ", pages"} and settings`,
+      "The sidecar command and the Claude Code plugin",
     ],
     hasApp: existsSync(Desktop.app()),
     server: process.pid,
     stays: [
-      "your project folders, with their code and git history",
-      "Claude Code, with the conversations you had there yourself",
-      ...(isPagesOutside() ? [`the pages in ${pages()}`] : []),
-      ...(existsSync(Sidecar.backups()) ? [`the backups in ${homePath(Sidecar.backups())}`] : []),
-      ...(Desktop.isInApp(Sidecar.root()) ? [] : [`your copy of Sidecar's code in ${homePath(Sidecar.root())}`]),
+      "Your project folders and their git history",
+      "Your own Claude Code chats",
+      ...(isPagesOutside() ? [`Your pages, in ${homePath(Sidecar.artifacts())}`] : []),
+      ...(existsSync(Sidecar.backups()) ? [`Your backups, in ${homePath(Sidecar.backups())}`] : []),
+      ...(Desktop.isInApp(Sidecar.root()) ? [] : [`Sidecar's repo, in ${homePath(Sidecar.root())}`]),
     ],
   };
 };

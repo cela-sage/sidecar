@@ -1,4 +1,5 @@
-import { existsSync, rmSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Pace } from "../../../../lib/pace.ts";
 import { configRoot } from "../../../../lib/sidecar/paths.ts";
@@ -112,7 +113,7 @@ export const removeSession = async (key: string): Promise<Removal> => {
   for (const target of filesOf(key, own)) {
     if (!target.startsWith(`${root}/`) || !existsSync(target)) continue;
     try {
-      rmSync(target, { recursive: true, force: true });
+      await rm(target, { recursive: true, force: true });
       removed.push(target);
     } catch {
       return { key, removed, killed, refused: `could not remove ${target}` };

@@ -12,7 +12,7 @@ The first launch is the install. The app links `~/.claude/skills/sidecar` to the
 
 ## Uninstall
 
-Run `sidecar uninstall` in your own terminal, while the app is still in Applications. `~/.local/bin/sidecar uninstall` is the same command for a shell that does not find `sidecar`. It lists what goes and what stays, names each folder of an agent with work saved nowhere else, and asks which you want: everything, or everything but the app, which then opens like new. Your Touch ID starts it.
+Run `sidecar uninstall` in your own terminal, while the app is still in Applications. `~/.local/bin/sidecar uninstall` is the same command for a shell that does not find `sidecar`. It lists what goes and what stays, then looks through every agent's scratch files for work saved nowhere else, where S skips an agent that takes long, and asks which you want: everything, or everything but the app, which then opens like new. Your Touch ID starts it.
 
 | It removes | It leaves |
 | --- | --- |
@@ -20,7 +20,7 @@ Run `sidecar uninstall` in your own terminal, while the app is still in Applicat
 | Every agent, with its chats in `~/.claude/projects`, its folder in `~/.claude/jobs` and the programs it left running there | Your own Claude Code conversations and settings |
 | The LaunchAgent, the plugin link, the `sidecar` command, the app and what macOS keeps for it in `~/Library` | A checkout of Sidecar, and the backups in `~/.claude/sidecar-backups` |
 
-An agent's worktree inside your repository goes when it is clean and its commits are on a branch. The command names each one git kept. Ctrl+C stops it between two agents, and running it again goes on from there. An agent that runs it is refused.
+An agent's worktree inside your repository goes when it is clean and its commits are on a branch. The command names each one git kept. Ctrl+C stops it between two agents, and running it again goes on from there. The agents' scratch files, which can be millions, move to the Mac's temporary folder and are deleted from there in the background, so your disk goes on emptying for some minutes after the command is done. An agent that runs it is refused.
 
 ## Signing with a paid Apple account
 
