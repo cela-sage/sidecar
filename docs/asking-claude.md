@@ -7,7 +7,8 @@ you look. For a longer talk, press ⌘K again or the arrows beside esc: the chat
 projects, and they stand in the sidebar with what waits in each. Press one to go in, or esc to go back to where you were. It
 knows what needs you in every project, changes your settings with `sidecar settings`, starts a project, gives one
 another name, face or folder, asks to remove one, and hands a project's work to whoever leads it with
-`sidecar relay --project`. A question about several projects goes to each one's lead, who answers Chief of Staff, and it texts you
+`sidecar relay --project`. It reads what a project's domains and teams own, and any of their rules, when you ask about them or an
+answer needs them, and passes a change to a rule to the Project Lead. A question about several projects goes to each one's lead, who answers Chief of Staff, and it texts you
 one answer. The rare long job no project owns goes to a little one of its own, as [Long jobs](workstreams.md#long-jobs) tells.
 
 Each project has a Project Lead with a name of its own, in the main colour of the project's logo. It has a chat like every
