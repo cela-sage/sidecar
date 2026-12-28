@@ -18,6 +18,7 @@ export interface Room {
 export interface Job {
   does: string;
   answer: string;
+  isQuick?: true;
 }
 
 export interface Moment {
