@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.390.0
+
+### Added
+
+- What agents draw works: a button runs a script and warns you first, a PR stays live, and the agent hears every press ([#180](../../pull/180))
+
 ## 0.389.1
 
 ### Fixed
