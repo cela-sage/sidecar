@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.387.0
+
+### Added
+
+- Moving a team writes both leads' rules and the team's again, and leaves the ones you edited ([#177](../../pull/177))
+
 ## 0.386.0
 
 ### Added
