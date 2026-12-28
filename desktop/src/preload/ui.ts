@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { isObject } from "../../../lib/text.ts";
 import type { AppUpdate, UpdatePress } from "../../../shared/types/update.ts";
-import type { ChromeCopy } from "../../../shared/types/web.ts";
+import type { ChromeCopy, ChromeImport } from "../../../shared/types/web.ts";
 
 interface ShellInfo {
   fullScreen: boolean;
@@ -43,13 +43,14 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   closePopup: (id: number): void => ipcRenderer.send("popup:close", id),
   declineCookies: (): Promise<void> => ipcRenderer.invoke("cookies:decline"),
   hasMovedIn: info.hasMovedIn,
-  importCookies: (): Promise<void> => ipcRenderer.invoke("cookies:import"),
+  importCookies: (): Promise<ChromeImport> => ipcRenderer.invoke("cookies:import"),
   isFullScreen: info.fullScreen,
   onCookies: (cb: () => void): (() => void) => subscribe("cookies:imported", cb),
   onFullScreen: (cb: (full: boolean) => void): (() => void) => subscribe("window:full-screen", cb),
   onPopupClosed: (cb: (id: number) => void): (() => void) => subscribe("popup:closed", cb),
   onPopupOpen: (cb: (open: PopupOpen) => void): (() => void) => subscribe("popup:open", cb),
   onStopping: (cb: (keys: string[]) => void): (() => void) => subscribe("quit:stopping", cb),
+  openFilesSettings: (): Promise<void> => ipcRenderer.invoke("cookies:settings"),
   openInChrome: (url: string): Promise<void> => ipcRenderer.invoke("shell:open-external", url),
   partition: info.partition,
   pathOf: (file: File): string => webUtils.getPathForFile(file),

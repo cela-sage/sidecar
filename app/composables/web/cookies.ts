@@ -9,6 +9,7 @@ export interface ChromeCookies {
   copy: () => Promise<void>;
   failure: Ref<string | undefined>;
   held: Ref<ChromeCopy | undefined>;
+  isBlocked: Ref<boolean>;
   isCopying: Ref<boolean>;
   reread: () => Promise<void>;
 }
@@ -17,6 +18,7 @@ export const useChromeCookies = ({ onCopied }: ChromeCookiesOptions = {}): Chrom
   const { chromeCopy, importCookies, onCookies } = sidecarShell();
   const failure = ref<string>();
   const held = ref<ChromeCopy>();
+  const isBlocked = ref(false);
   const isCopying = ref(false);
 
   const reread = async (): Promise<void> => {
@@ -25,11 +27,14 @@ export const useChromeCookies = ({ onCopied }: ChromeCookiesOptions = {}): Chrom
 
   const copy = async (): Promise<void> => {
     failure.value = undefined;
+    isBlocked.value = false;
     isCopying.value = true;
     try {
-      await importCookies?.();
+      const got = await importCookies?.();
+      failure.value = got?.refusal;
+      isBlocked.value = !!got?.isBlocked;
     } catch {
-      failure.value = "Chrome's cookies could not be read. Try again and press Allow when macOS asks.";
+      failure.value = "Chrome's cookies could not be read. Try again in a moment.";
     } finally {
       isCopying.value = false;
     }
@@ -43,5 +48,5 @@ export const useChromeCookies = ({ onCopied }: ChromeCookiesOptions = {}): Chrom
   onScopeDispose(() => off?.());
   void reread();
 
-  return { copy, failure, held, isCopying, reread };
+  return { copy, failure, held, isBlocked, isCopying, reread };
 };

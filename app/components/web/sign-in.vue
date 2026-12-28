@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Tooltip } from "@cela/design";
 
-const { copy, decline, failure, host, isCopying } = useChromeSignIn();
+const { copy, decline, failure, host, isBlocked, isCopying, open, openSettings } = useChromeSignIn();
 </script>
 
 <template>
@@ -19,7 +19,12 @@ const { copy, decline, failure, host, isCopying } = useChromeSignIn();
           <Tooltip label="You can import them later in Settings">
             <Button :disabled="isCopying" size="sm" variant="ghost" @click="decline">No thanks</Button>
           </Tooltip>
-          <Button :disabled="isCopying" size="sm" @click="copy">
+          <template v-if="failure">
+            <Button size="sm" @click="copy">Try again</Button>
+            <Button v-if="isBlocked" size="sm" variant="primary" @click="openSettings">Open System Settings</Button>
+            <Button v-else size="sm" variant="primary" @click="open">Open in Chrome</Button>
+          </template>
+          <Button v-else :disabled="isCopying" size="sm" @click="copy">
             {{ isCopying ? "Waiting for macOS…" : "Sign in with my Chrome cookies" }}
           </Button>
         </div>

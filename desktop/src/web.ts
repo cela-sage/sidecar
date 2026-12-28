@@ -3,11 +3,12 @@ import { join } from "node:path";
 import { app, BrowserWindow, session, shell, type Session, type WebContents } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
 import { Pace } from "../../lib/pace.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Reach } from "../../lib/web/reach.ts";
-import type { ChromeCopy } from "../../shared/types/web.ts";
+import type { ChromeCopy, ChromeImport } from "../../shared/types/web.ts";
 import { OwnHost } from "../../shared/utils/own-host.ts";
-import { ChromeCookies, type CookieImport } from "./cookies.ts";
+import { ChromeCookies, FilesBlocked, type CookieImport } from "./cookies.ts";
 import { Popups } from "./popup.ts";
 import { Zoom } from "./zoom.ts";
 
@@ -50,17 +51,33 @@ const keepAnswer = (answer: keyof typeof answers): void => writeFileSync(answerF
 const importCookies = (): Promise<CookieImport> =>
   imports("chrome", async () => {
     const got = await ChromeCookies.copyInto(session.fromPartition(PARTITION));
-    if (!got.set) throw new Error(`no Chrome cookie could be read, ${got.skipped} skipped and ${got.failed} failed`);
+    if (got.skipped + got.failed + got.set === 0) throw new Refusal("Chrome's first profile holds no cookies to copy.");
+    if (!got.set) throw new Refusal("macOS let Sidecar in, but none of Chrome's cookies could be opened.");
     keepAnswer("yes");
     for (const win of BrowserWindow.getAllWindows()) win.webContents.send("cookies:imported");
     return got;
   });
+
+const refused = (error: unknown): Required<ChromeImport> => {
+  if (!(error instanceof Refusal)) throw error;
+  console.error("[cookies] Chrome's cookies were not copied", error);
+  return { isBlocked: error instanceof FilesBlocked, refusal: error.message };
+};
+
+// Electron wraps what a handler throws in words of its own, so a refusal crosses to the page as an answer.
+const answerImport = async (): Promise<ChromeImport> => {
+  const got = await importCookies().catch(refused);
+  return "refusal" in got ? got : {};
+};
 
 const chromeCopy = (): ChromeCopy => {
   const isChromeHere = ChromeCookies.areThere();
   const copiedAt = statSync(answerFile("yes"), { throwIfNoEntry: false })?.mtimeMs;
   return { canAsk: isChromeHere && !copiedAt && !existsSync(answerFile("no")), copiedAt, isChromeHere };
 };
+
+const openFilesSettings = (): Promise<void> =>
+  shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders");
 
 const declineCookies = (): void => keepAnswer("no");
 
@@ -115,9 +132,11 @@ const start = (): void => {
 };
 
 export const WebPages = {
+  answerImport,
   chromeCopy,
   declineCookies,
   importCookies,
+  openFilesSettings,
   openInChrome,
   partition: PARTITION,
   start,

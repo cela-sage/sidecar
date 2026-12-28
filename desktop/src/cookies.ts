@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { CookiesSetDetails, Session } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
 import { Keychain } from "../../lib/keychain.ts";
+import { Refusal } from "../../lib/refusal.ts";
 import { isObject } from "../../lib/text.ts";
 
 const SALT = "saltysalt";
@@ -38,6 +39,15 @@ const SAME_SITE: Record<number, "lax" | "no_restriction" | "strict" | "unspecifi
   1: "lax",
   2: "strict",
 };
+
+/** macOS remembers a no to another app's files, so only its own settings can turn this around. */
+export class FilesBlocked extends Refusal {
+  constructor() {
+    super(
+      "macOS blocks Sidecar from Chrome's files. Allow it in System Settings, Privacy & Security, Files & Folders, then try again.",
+    );
+  }
+}
 
 const chromeDb = (): string =>
   join(homedir(), "Library", "Application Support", "Google", "Chrome", "Default", "Cookies");
@@ -159,15 +169,18 @@ const readRows = (): CookieRow[] => {
   try {
     copyFileSync(chromeDb(), copy);
     return rowsOf(copy);
+  } catch (error) {
+    throw isObject(error) && error.code === "EPERM" ? new FilesBlocked() : error;
   } finally {
     rmSync(dir, { force: true, recursive: true });
   }
 };
 
+// The files come before the key, so nobody types a password for cookies macOS will not hand over.
 const copyInto = async (session: Session): Promise<CookieImport> => {
   if (!areThere()) throw new Error(`no Chrome cookie database at ${chromeDb()}`);
-  const key = await cookieKey();
   const rows = readRows();
+  const key = await cookieKey();
 
   const out: CookieImport = { failed: 0, set: 0, skipped: 0 };
   for (const twin of widenedTwins(rows)) {
