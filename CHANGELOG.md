@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.383.0
+
+### Added
+
+- Sidecar installs into your own Applications folder when macOS refuses the main one ([#171](../../pull/171))
+
 ## 0.382.0
 
 ### Added
