@@ -66,6 +66,7 @@ export interface FolderChanged {
 export interface ChannelSummary {
   raised: number;
   latest?: { at: string; by: string };
+  forUser?: { at: string; by: string };
   said?: { at: string; by: string; text: string };
   raiser?: string;
 }

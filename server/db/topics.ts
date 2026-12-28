@@ -22,6 +22,7 @@ type Fields = Record<string, unknown>;
 const SummaryShape: ZodType<ChannelSummary> = z.object({
   raised: z.number().int(),
   latest: z.object({ at: z.string(), by: z.string() }).optional(),
+  forUser: z.object({ at: z.string(), by: z.string() }).optional(),
   said: z.object({ at: z.string(), by: z.string(), text: z.string() }).optional(),
   raiser: z.string().optional(),
 });

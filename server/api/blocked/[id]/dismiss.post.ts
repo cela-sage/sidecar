@@ -1,6 +1,4 @@
-import { Blocked } from "~~/server/utils/permission/blocked";
+import { BlockedAsk } from "~~/server/utils/permission/ask";
 import { Param, ownRoute } from "~~/server/utils/route";
 
-export default ownRoute({ id: Param }, ({ id }): void => {
-  Blocked.dismiss(id);
-});
+export default ownRoute({ id: Param }, ({ id }): Promise<void> => BlockedAsk.dismiss(id));

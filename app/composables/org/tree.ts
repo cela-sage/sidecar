@@ -8,6 +8,7 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
   const desk = $desk();
   const { busy, seen, stopped } = $conversation();
   const raised = $raised();
+  const { bell } = $notice();
   const saved = $saved();
   const order = $orgOrder();
   return computed(() => {
@@ -19,7 +20,7 @@ export const useOrgTree = createSharedComposable((): ComputedRef<OrgTree> => {
       asking: desk.asks.flatMap((ask) => (ask.kind === "escalation" && ask.from ? [ask.from] : [])),
       busy: busy.keys,
       unseen: Object.keys(seen.keys),
-      raised: raised.slugs,
+      raised: bell.mentions.map((one) => one.detail.slug),
       channels: raised.summaries,
       seen: saved.channel.seen,
       failed: stopped.rows.map((row) => row.key),

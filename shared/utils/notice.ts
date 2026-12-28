@@ -16,7 +16,6 @@ const carriedId = (id: string, { from, to }: Renamed): string | undefined => {
 };
 const updateId = (version: string): string => `claude:${version}`;
 const questionId = (ref: string): string => `question:${ref}`;
-const blockId = (id: string, at: number): string => `blocked:${id}:${at}`;
 const stoppedId = (key: string, at: number): string => `stopped:${key}:${at}`;
 const setupId = (since: number): string => `setup:${since}`;
 
@@ -40,7 +39,6 @@ const raisedText = (text: string): string => Plain.of(raisedWords(text));
 export const Notices = {
   askId,
   carriedId,
-  blockId,
   finishedId,
   promptId,
   questionId,

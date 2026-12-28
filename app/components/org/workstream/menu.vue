@@ -2,10 +2,12 @@
 import { MenuItem, MenuList, MenuSeparator, Tooltip } from "@cela/design";
 import type { TaskMeta } from "~/utils/workstream/look";
 
+const channel = $channel();
 const desk = $desk();
 const toasts = $toasts();
 const task = $task();
 const cover = $cover();
+const { bell, needs } = $notice();
 const tree = useOrgTree();
 const { isOpen, point, openAt } = useMenuAt();
 const target = ref<TaskMeta>();
@@ -27,6 +29,11 @@ const offlineTip = computed(() => {
 const openFor = (event: MouseEvent, meta: TaskMeta): void => {
   target.value = meta;
   openAt(event.clientX, event.clientY);
+};
+
+const read = ({ slug }: TaskMeta): Promise<void> => {
+  channel.see(slug);
+  return needs.seen(bell.mentions.filter((one) => one.detail.slug === slug));
 };
 
 const restore = async (meta: TaskMeta): Promise<void> => {
@@ -54,6 +61,9 @@ defineExpose({ openFor });
             Rules
           </MenuItem>
         </Tooltip>
+        <MenuItem v-if="one?.own === 'raised' || one?.own === 'unseen'" @click="act(close, read)">
+          {{ one.own === "raised" ? "Dismiss" : "Mark as read" }}
+        </MenuItem>
         <MenuItem @click="act(close, (meta) => (desk.renaming = meta.slug))">Rename</MenuItem>
         <MenuItem @click="act(close, (meta) => (task.describing = meta.slug))">Describe</MenuItem>
         <template v-if="one && hasLower">

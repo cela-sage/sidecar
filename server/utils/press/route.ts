@@ -37,7 +37,7 @@ const handover = (context: Context): Promise<PressRecord> => {
       const posted = await Channels.post({
         given: recipient.channel,
         author: { by: author.key ?? spot.conversation, who: author.who },
-        text: `@${recipient.key}\n\n${words}\n\n${SidecarConfig.user()} routed this with a press on my card.`,
+        text: `@${recipient.key}\n\n${words}\n\n${SidecarConfig.userAtStart()} said yes to this.`,
       });
       return {
         line: `Handed to ${recipient.name} in #${recipient.channel}`,

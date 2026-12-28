@@ -5,6 +5,7 @@ import z from "zod";
 import { Host } from "../../lib/claude.ts";
 import { Json } from "../../lib/json.ts";
 import { failureText } from "../../lib/text.ts";
+import { ChannelTool } from "../../shared/utils/channel/tool.ts";
 import { AgentMessages } from "../../shared/utils/conversation/message/call.ts";
 import { MessageTool } from "../../shared/utils/conversation/message/tool.ts";
 import type { Moment, Texted } from "./moment.ts";
@@ -14,7 +15,10 @@ const TIMEOUT_MS = 5 * 60_000;
 const SERVER = join(import.meta.dirname, "server.ts");
 
 export type Act =
-  { kind: "texted"; texted: Texted } | { kind: "worked"; tool: string } | { kind: "wrote"; text: string };
+  | { kind: "posted"; texted: Texted }
+  | { kind: "texted"; texted: Texted }
+  | { kind: "worked"; tool: string }
+  | { kind: "wrote"; text: string };
 
 export interface Turn {
   acts: Act[];
@@ -32,6 +36,7 @@ const Prompted = z.object({
   message: z.object({ content: z.union([z.string(), z.array(z.object({ type: z.string() }))]) }),
 });
 const Ended = z.object({ type: z.literal("result"), is_error: z.boolean(), result: z.string().optional() });
+const Posted = z.object({ text: z.string().optional() });
 const Reacted = z.object({ react: z.array(z.string()).default([]) });
 
 const textedOf = (input: unknown): Texted => ({
@@ -44,6 +49,7 @@ const actOf = (given: unknown): Act[] => {
   if (!block) return [];
   if (block.type === "text") return block.text.trim() ? [{ kind: "wrote", text: block.text.trim() }] : [];
   if (block.name === MessageTool.ID) return [{ kind: "texted", texted: textedOf(block.input) }];
+  if (block.name === ChannelTool.POST.ID) return [{ kind: "posted", texted: Posted.safeParse(block.input).data ?? {} }];
   return [{ kind: "worked", tool: block.name }];
 };
 

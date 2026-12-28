@@ -163,13 +163,11 @@ const stepsOf = (state: TaskState, story: TaskStory = {}): TaskStep[] => {
   return steps.map((step, i) => ({ ...step, joint: jointOf(step, i) }));
 };
 
-const agentStateOf = (session: LiveSession): AgentState => {
-  const lane = session.lane?.name;
-  if (lane === "review" || lane === "blocked") return "needs input";
-  if (lane === "working") return "working";
-  if (lane === "done") return "idle";
-  if (session.status === "busy") return "working";
-  return session.status === "waiting" ? "needs input" : "idle";
+// Claude Code guesses from an agent's last words that it is blocked, so only a question that really stands open counts.
+const agentStateOf = ({ lane, status }: LiveSession): AgentState => {
+  if (status === "waiting") return "needs input";
+  if (lane?.name === "working") return "working";
+  return status === "busy" && lane?.name !== "done" ? "working" : "idle";
 };
 
 const order = (a: TaskMeta, b: TaskMeta): number =>

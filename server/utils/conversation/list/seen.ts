@@ -35,4 +35,7 @@ const see = (key: string, endedAt: number): void => {
   publish(key);
 };
 
-export const Seen = { ended, first, see, snapshot };
+const isAlone = (key: string, at: number): boolean =>
+  firstOf(key) === at && Documents.get({ kind: KIND, key, schema: z.number() }) === at;
+
+export const Seen = { ended, first, isAlone, see, snapshot };

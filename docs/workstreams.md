@@ -71,7 +71,7 @@ list, and the others make room as it passes. While you hold a domain or a team, 
 with its faces at the end, and they open again where you let go. Escape puts it back. Domain, Solution and Accountable
 Leads always stand first, so they are not dragged. The order is kept in the browser as `sc:org-order`, and one it does
 not name yet follows the ones you placed. A row's face says how its agent is: it moves while a turn runs and its
-eyes close once its process is gone. The one mark a row draws is a dot at its end, for something you have not seen, an ask
+eyes close once its process is gone. A row whose agent runs draws the chat's own mark in place of the time, in that agent's colour: it ripples at work and breathes in thought, and a folded domain draws it for its agents. The other mark a row draws is a dot at its end, for something you have not seen, an ask
 that waits on you or a turn that ended until you open it, and a red one where a turn failed. Its tip says which. The state behind it is
 one of working, waiting on you, waiting on someone else, new, idle and asleep, and a raise in a workstream's channel wins over
 the workstream's own state until you answer. A conversation works only while the turn bus says it has a
@@ -164,11 +164,11 @@ One gone for 10 seconds, longer than an update leaves it away, puts a row first 
 with Install it and I already have it, and `setup.changed` tells every window.
 
 Everything that waits on you is an ask, one row of the `asks` table in `sidecar.db`: a raise, an escalation, a hire, a
-question, a permission prompt, a plan prompt, a blocked command, a finished workstream, a stopped turn, a
+question, a permission prompt, a plan prompt, a finished workstream, a stopped turn, a
 missing Claude Code, a Claude Code update and a removal you missed. A row holds only the waiting, its kind and the line its chat shows, and points at its
 source, so a post, a question or a prompt keeps its one home. `server/utils/asks/sources/` lists what each source has open,
-and `server/plugins/asks.ts` syncs a source when the bus says it changed, and them all at boot. A prompt, a blocked command and
-a stopped turn also show in the files Claude Code keeps, so a write there syncs those three, at most every 3 seconds
+and `server/plugins/asks.ts` syncs a source when the bus says it changed, and them all at boot. A prompt and
+a stopped turn also show in the files Claude Code keeps, so a write there syncs those two, at most every 3 seconds
 (`SIDECAR_ASKS_APART_MS`). A row the source no longer lists closes, as answered when the source
 says how, so an answer typed in the conversation closes its line too, and a closed row never opens again. The Project Lead's count and its
 chat read only this table, and every answer from them goes through `POST /api/asks/:id/answer` with a `pick`, your own
@@ -850,11 +850,19 @@ didn't retry it. A removed conversation's row keeps only its X, and Approve take
 a command whose refusal by auto mode its own conversation holds, so a retry with any other words does nothing. A conversation on an
 older mod keeps the old retry, which starts a turn at once and never reads `Approved`, until it restarts.
 
-A block also rises as a card with Approve, so you need not open the panel. After a press the card stays and says where the retry
-stands, with no button. It counts down like every card, its X leaves the row in the list, and a block older than an hour stays in
-the list only. At the third block in a row, or the 20th in all, Claude Code
-stops blocking and prompts, and the server counts the blocks because the prompt carries no count, so that card says it and that Allow
-once runs with no classifier, and no button leads.
+Chief of Staff texts you each block as it happens (`server/utils/permission/ask.ts`): who was stopped, at what, the whole
+command, and two answers, "Let it run" and "No". Sidecar writes that message itself, so nobody is woken for it and it costs
+nothing of the plan. "Let it run" does what Approve does, and "No" takes the row out of the list and tells the agent to go on without it.
+A retry that auto mode refuses again is asked once more, and says so. A second agent stopped at the same PR brings no second message: one
+answer settles both, and the second one hears it. While a message waits, a post or a card that asks you about that PR is refused with who already asked.
+
+The stopped agent is told that you review the call soon, so it asks nobody. It goes on with what does not need the call or waits, and
+`sidecar blocked drop` takes back a call it no longer needs: the message then says so, and its dot and its Mac notification go
+if you had not read it. `sidecar blocked` lists its calls that wait.
+
+At the third block in a row, or the 20th in all, Claude Code stops blocking and opens its permission prompt. Chief of Staff
+texts you that call too, and the answer goes to the prompt. The server counts the blocks because the prompt carries no
+count, so the card in the agent's own chat says it and that Allow once runs with no classifier, and no button leads.
 
 ## The command sheets
 

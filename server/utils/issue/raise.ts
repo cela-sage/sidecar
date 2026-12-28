@@ -11,7 +11,7 @@ import { IssueScript, type Scripting } from "./script.ts";
 import { PressClose } from "../press/close.ts";
 import { ProjectLeads } from "../project/lead.ts";
 
-export const IssueKind = ["claude", "folder", "limit", "offline", "worktree"] as const;
+export const IssueKind = ["blocked", "claude", "folder", "limit", "offline", "worktree"] as const;
 export type IssueKind = (typeof IssueKind)[number];
 
 export interface IssueSpot {
@@ -32,7 +32,7 @@ export interface IssueTelling {
   text: string;
 }
 
-export type IssueWords = { words: (card: string) => string } | { script: Omit<Scripting, "card" | "project"> };
+export type IssueWords = { words: (card: string) => string } | { script: Omit<Scripting, "at" | "card" | "project"> };
 
 export type IssueRaising<Facts> = IssueSpot & IssueWords & { project?: string; facts: Facts };
 
@@ -42,6 +42,7 @@ export interface IssueReading<Facts> extends IssueSpot {
 
 export interface IssueOver extends IssueSpot {
   line: string;
+  isTakenBack?: boolean;
 }
 
 const KIND = "issue";
@@ -98,8 +99,9 @@ const raise = async <Facts>({ about, facts, kind, project, ...said }: IssueRaisi
   const card = mintId(6);
   const where = filled({ project });
   if ("script" in said) {
-    const chat = IssueScript.say({ ...said.script, ...where, card });
-    return put({ ...spot, card, chat, at: Date.now(), facts });
+    const at = Date.now();
+    const chat = IssueScript.say({ ...said.script, ...where, at, card });
+    return put({ ...spot, card, chat, at, facts });
   }
   await tries.run(keyOf(spot), async () => {
     const chat = await tell({ about: keyOf(spot), text: said.words(card), ...where });
@@ -112,6 +114,12 @@ const of = <Facts>({ schema, ...spot }: IssueReading<Facts>): Issue<Facts> | und
   const facts = schema.safeParse(issue?.facts);
   return issue && facts.success ? { ...issue, facts: facts.data } : undefined;
 };
+
+const all = <Facts>({ kind, schema }: Omit<IssueReading<Facts>, "about">): Issue<Facts>[] =>
+  Documents.all(KIND, Raised).flatMap(({ value }) => {
+    const facts = schema.safeParse(value.facts);
+    return value.kind === kind && facts.success ? [{ ...value, facts: facts.data }] : [];
+  });
 
 const byCard = (card: string): Issue<unknown> | undefined =>
   Documents.all(KIND, Raised).find(({ value }) => value.card === card)?.value;
@@ -131,12 +139,17 @@ const isWaiting = async (spot: IssueSpot): Promise<boolean> => {
   return isOpen ?? Date.now() - issue.at < WRITES_MS;
 };
 
-const over = async ({ line, ...spot }: IssueOver): Promise<void> => {
+const answered = (spot: IssueSpot): void => {
   tries.clear(keyOf(spot));
-  const issue = read(spot);
-  if (!issue) return;
   Documents.drop(KIND, keyOf(spot));
-  await PressClose.close({ conversation: chatOf(issue), id: issue.card, line });
 };
 
-export const Issues = { byCard, isWaiting, of, over, raise, reached, renew, say: IssueScript.say, tell };
+const over = async ({ isTakenBack = false, line, ...spot }: IssueOver): Promise<void> => {
+  const issue = read(spot);
+  answered(spot);
+  if (!issue) return;
+  await PressClose.close({ conversation: chatOf(issue), id: issue.card, line });
+  if (isTakenBack) IssueScript.unsay({ at: issue.at, chat: chatOf(issue) });
+};
+
+export const Issues = { all, answered, byCard, isWaiting, of, over, raise, reached, renew, say: IssueScript.say, tell };

@@ -160,6 +160,7 @@ const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf
       endGroup();
       if (one) out.push(workedBlock(one));
     }
+    if (turn.via === "job") endGroup();
     const ask = turn.kind === "acting" && turn.tool === "AskUserQuestion" && turn.ref ? open[turn.ref] : undefined;
     if (detail === "default" && isStep(turn) && !ask) {
       between.push([turn, id]);

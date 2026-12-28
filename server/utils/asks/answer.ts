@@ -7,7 +7,6 @@ import { Channels } from "../channel/index.ts";
 import { ClaudeSetups } from "../claude/setup.ts";
 import { NoticeFeeds } from "../notice/index.ts";
 import { Owner } from "../owner.ts";
-import { Blocked } from "../permission/blocked.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { Stopped } from "../conversation/turn/stopped.ts";
 import { Dismissal } from "../tasks/dismissal/run.ts";
@@ -63,7 +62,6 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
   question,
   permission: question,
   prompt: onlyDone,
-  block: ({ detail: { id } }) => Blocked.approve(id),
   finished: onlyDone,
   stopped: async ({ detail: { key } }, { sending }) => (await Stopped.press([key], sending))[0],
   setup: (_ask, { body: { pick, text } }) => {
@@ -76,8 +74,7 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
 };
 
 const answer = <K extends AskType>(ask: AskOf<K>, context: AnswerContext): Promise<unknown> => {
-  if (context.body.pick === DONE && ask.kind !== "dismiss")
-    return Promise.resolve(NoticeFeeds.settle([ask.id], "done"));
+  if (context.body.pick === DONE && ask.kind !== "dismiss") return Promise.resolve(NoticeFeeds.settle([ask.id], DONE));
   const handler: Handler<K> = HANDLERS[ask.kind];
   return handler(ask, context);
 };

@@ -10,7 +10,6 @@ export const AskType = [
   "question",
   "permission",
   "prompt",
-  "block",
   "finished",
   "stopped",
   "setup",
@@ -91,10 +90,6 @@ export interface PromptAsk extends SessionAsk {
   needs?: string;
 }
 
-export interface BlockAsk extends SessionAsk {
-  id: string;
-}
-
 export interface SetupAsk {
   since: number;
 }
@@ -106,7 +101,6 @@ export interface AskDetails {
   question: QuestionRef;
   permission: QuestionRef;
   prompt: PromptAsk;
-  block: BlockAsk;
   finished: NoticeFinished;
   stopped: SessionAsk;
   setup: SetupAsk;

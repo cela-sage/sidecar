@@ -1,6 +1,6 @@
 import { atom, read, update } from "claude-code";
 
-import type { EngineInterface } from "claude-code";
+import type { EngineInterface, ToolCallResult } from "claude-code";
 
 import { BlockedWords } from "../../shared/utils/permission";
 import { tell } from "../tell";
@@ -13,6 +13,7 @@ export interface Ran {
 }
 
 const DENIED = "Permission for this action was denied";
+const ASKED = `Sidecar has told the user about this call, and they review it soon. Their yes or no comes back to you by itself, so nobody asks for it: not you, in a message or a channel, and no lead of yours. Go on with what does not need it, or end your turn and wait. Once you no longer need it, take it back with \`sidecar blocked drop\`, which clears their notification. Where they wait for you in this chat, say in one line where you are, with no question.`;
 
 const retrying = atom({ plugin: "sidecar", key: "retrying" }, false);
 const approved = atom({ plugin: "sidecar", key: "approved" }, []);
@@ -25,6 +26,13 @@ export async function tellRan($: EngineInterface, { api, tool, input, error }: R
   await update($, approved, (held) => held.filter((words) => BlockedWords.commandOf(words) !== command));
   await tell($, { api, path: "blocked/ran", body: { command } });
 }
+
+/** Claude Code tells a stopped agent to ask the user, who already has the call in front of them, so this says who asks. */
+export const withAsked = (done: ToolCallResult): ToolCallResult => {
+  if (done.deny) return done.deny.includes(DENIED) ? { deny: `${done.deny}\n\n${ASKED}` } : done;
+  const isDenied = !!done.isError && !!done.text?.includes(DENIED);
+  return isDenied ? { ...done, context: [...(done.context ?? []), ASKED] } : done;
+};
 
 async function startRetry($: EngineInterface, { api, words }: { api: string; words: string }): Promise<void> {
   await update($, retrying, () => true);

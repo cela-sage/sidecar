@@ -61,11 +61,13 @@ const summaryOf = (folded: Folded): ChannelSummary => {
   const raised = RoomView.raisedOf(folded);
   const posts = folded.lines.filter((one): one is ChannelPost => one.kind === "post");
   const latest = posts.findLast((one) => one.by !== "YOU");
+  const forUser = RoomView.forUserIn(folded);
   const last = posts.at(-1);
   const raiser = folded.posts.get(raised.at(-1) ?? "")?.by;
   return {
     raised: raised.length,
     ...(latest ? { latest: { at: latest.at, by: latest.by } } : {}),
+    ...(forUser ? { forUser: { at: forUser.at, by: forUser.by } } : {}),
     ...(last ? { said: { at: last.at, by: last.by, text: Notices.raisedText(last.text).slice(0, SAID_CHARS) } } : {}),
     ...filled({ raiser }),
   };

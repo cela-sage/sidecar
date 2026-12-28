@@ -23,9 +23,12 @@ const publish = (key: string, now: Busy): void =>
 const busyOf = (key: string): Busy =>
   BusyRules.told(inferred.get(key) ?? BusyRules.IDLE, reported.get(key)?.edges ?? BusyRules.CALM);
 
+// A reaction shows that the user has read the chat, while a turn another agent started leaves what they had not read.
 const ended = (key: string): void => {
+  const quiet = QuietTurns.of(key);
+  if (quiet === "aside") return;
   Seen.ended(key);
-  if (QuietTurns.has(key)) Seen.see(key, Date.now());
+  if (quiet) Seen.see(key, Date.now());
 };
 
 // The seen mark moves before the change goes out, so the working mark gives way to the dot and never to a check in between.

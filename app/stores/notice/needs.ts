@@ -1,15 +1,6 @@
 import z from "zod";
 import { AskState, type AskReply } from "~~/shared/types/asks";
-import { isApproving } from "~~/shared/types/permission";
-import type {
-  BlockedCard,
-  DismissCard,
-  Home,
-  MentionCard,
-  SignOffCard,
-  StackCard,
-  StoppedCard,
-} from "~/utils/notice/card/kind";
+import type { DismissCard, Home, MentionCard, SignOffCard, StackCard, StoppedCard } from "~/utils/notice/card/kind";
 import { TicketBoard } from "~/utils/ticket/board";
 import { $bell } from "./bell.ts";
 
@@ -24,7 +15,6 @@ interface Settling {
   run: () => Promise<string | undefined>;
 }
 
-const Delivered = z.object({ delivered: z.boolean() });
 const Closed = z.object({
   state: z.enum(AskState),
   outcome: z.object({ how: z.string(), text: z.string().optional() }).optional(),
@@ -35,7 +25,6 @@ const isFinished = (card: StackCard): card is MentionCard => card.kind === "ment
 export const $needs = defineStore(() => {
   const sidecar = $sidecar();
   const task = $task();
-  const { blocked } = $permission();
   const changes = $changes();
   const channel = $channel();
   const front = $frontProject();
@@ -57,7 +46,6 @@ export const $needs = defineStore(() => {
       asks: bell.asks,
       asked: Object.values(questions.open),
       askedAt: questions.askedAt,
-      blocked: blocked.rows.filter((one) => !isApproving(one.state)),
       stopped: { rows: stopped.rows, batch: stopped.batch },
       sessions: sidecar.sessions,
       projectOf: (home) => task.projects.find((one) => one.key === projectOf(home)),
@@ -124,21 +112,10 @@ export const $needs = defineStore(() => {
       run: () => ticket.judge({ note, slug, verdict: "back" }),
     });
 
-  const seen = async (list: MentionCard[]): Promise<void> => {
+  const seen = async (list: { id: string }[]): Promise<void> => {
     await Promise.all(list.map(({ id }) => bell.answer(id, { pick: "read" }).catch(() => undefined)));
     await bell.load();
   };
-
-  const approve = (card: BlockedCard): Promise<void> =>
-    settle({
-      fallback: "It did not reach the conversation",
-      id: card.id,
-      run: async () => {
-        const sent = await bell.answerFor({ id: card.id, reply: { pick: "Approve" }, schema: Delivered });
-        await blocked.load();
-        return sent.delivered ? undefined : "It did not reach the conversation. Try again in a moment.";
-      },
-    });
 
   const dismiss = (card: DismissCard, pick: string): Promise<void> =>
     settle({
@@ -146,6 +123,16 @@ export const $needs = defineStore(() => {
       id: card.id,
       run: async () => {
         await bell.answerFor({ id: card.id, reply: { pick }, schema: Closed });
+        return undefined;
+      },
+    });
+
+  const clear = ({ id }: StackCard): Promise<void> =>
+    settle({
+      fallback: "It is still here",
+      id,
+      run: async () => {
+        await bell.answer(id, { pick: "done" });
         return undefined;
       },
     });
@@ -162,7 +149,7 @@ export const $needs = defineStore(() => {
   );
 
   return {
-    approve,
+    clear,
     continueAll,
     dismiss,
     failures,

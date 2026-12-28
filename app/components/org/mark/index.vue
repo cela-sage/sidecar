@@ -30,11 +30,11 @@ const STATE: Partial<Record<Mark, Agent.Mark>> = {
 </script>
 
 <script lang="ts" setup>
-const { mark } = defineProps<{ mark: Mark }>();
+const { color, mark } = defineProps<{ color?: Agent.Color; mark: Mark }>();
 </script>
 
 <template>
-  <StateMark v-if="STATE[mark]" :data-mark="mark" :label="MARK_LABEL[mark]" :state="STATE[mark]" />
+  <StateMark v-if="STATE[mark]" :color="color" :data-mark="mark" :label="MARK_LABEL[mark]" :state="STATE[mark]" />
   <StateMark v-else-if="mark === 'idle'" :data-mark="mark" :label="MARK_LABEL[mark]" seen state="done" />
   <span v-else class="mark" role="img" :aria-label="MARK_LABEL[mark]" :data-mark="mark">
     <svg v-if="mark === 'queued'" class="hollow" viewBox="0 0 12 12" aria-hidden="true">

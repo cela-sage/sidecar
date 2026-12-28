@@ -48,6 +48,8 @@ const root = useTemplateRef<HTMLElement>("root");
 const isLit = computed(() => !!conversation && menu.lit === conversation);
 const away = computed(() => Org.presenceOf({ mark, presence }));
 const isNews = computed(() => Org.isNews(mark));
+const isLive = computed(() => Org.isLive(mark));
+const color = computed(() => agent && faceOf({ ...agent, role }).color);
 const said = computed(() => (saved.org.hasLatest ? latest : undefined));
 const words = computed(() => (said.value?.by === "you" ? `You: ${said.value.text}` : said.value?.text));
 const title = computed(() => called ?? agent?.name ?? name);
@@ -70,6 +72,7 @@ onBeforeUnmount(() => {
     :data-depth="depth"
     :data-front="isFront"
     :data-lit="isLit"
+    :data-live="isLive"
     :data-mark="mark"
     :data-role="role"
     :data-said="!!said"
@@ -94,12 +97,13 @@ onBeforeUnmount(() => {
         <span class="words">
           <span class="line">
             <span class="name">{{ title }}</span>
-            <time v-if="said" class="at">{{ When.brief(said.at) }}</time>
+            <time v-if="said && !isLive" class="at">{{ When.brief(said.at) }}</time>
           </span>
           <span v-if="said" class="line latest">
             <span class="text">{{ words }}</span>
           </span>
         </span>
+        <OrgDot v-if="isLive" class="live" :color="color" :mark="mark" />
         <span v-if="count" class="count">{{ count }}</span>
         <OrgDot v-else-if="isNews" class="flag" :mark="mark" />
       </button>
@@ -194,8 +198,17 @@ onBeforeUnmount(() => {
   @apply grid h-4.5 min-w-4.5 flex-none place-items-center rounded-full bg-invert px-1 ink-text-caption font-medium text-on-invert tabular-nums;
 }
 
-.flag {
+.flag,
+.live {
   @apply flex-none;
+}
+
+.row[data-said="true"] .live {
+  @apply absolute top-1.75 right-0;
+}
+
+.row[data-said="true"][data-live="true"] .line:first-child {
+  @apply pr-5;
 }
 
 .row[data-said="true"] :is(.count, .flag) {
@@ -237,7 +250,7 @@ onBeforeUnmount(() => {
 }
 
 .row[data-tucked="gone"] .lead,
-.row:is([data-tucked], [data-closed="true"]) :is(.count, .flag, .folds),
+.row:is([data-tucked], [data-closed="true"]) :is(.count, .flag, .folds, .live),
 .row[data-closed="true"] .at {
   @apply opacity-0;
 }
@@ -269,6 +282,10 @@ onBeforeUnmount(() => {
 
   .row :is(.count, .flag) {
     @apply absolute top-0 right-auto bottom-auto left-7;
+  }
+
+  .row[data-live="true"] .live {
+    @apply absolute top-auto right-auto bottom-0 left-7;
   }
 
   .row[data-channel="true"]:not([data-front="true"], [data-news="true"]) {

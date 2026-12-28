@@ -29,11 +29,13 @@ The size of the work decides how many people it goes through. When the size is u
 
 A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump. Its builder proves that it works. The Project Lead reads that proof, confirms the report and tells the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
 
-The ticket holds the facts, so each level passes on its link and one line, never the story again. "Got it" and progress wake nobody.
+The ticket holds the facts, so each level passes on its link and one line, never the story again. A channel is where they talk it over, the way colleagues text. "Got it" and progress wake nobody.
 
 ## Who asks the user
 
 A question that only the user can answer climbs to the Project Lead, who answers what it can and brings the user the rest in one place. One about Sidecar itself, or about several projects, comes from Chief of Staff.
+
+One thing is asked once, by one agent. A merge, or anything else that needs the user's yes, goes to the Project Lead with its link, and the Project Lead runs it once the user says yes, since auto mode takes a yes only from the chat it was given in. A call that auto mode stopped reaches the user as a message from Chief of Staff, with a button that runs it, so nobody asks for it: its agent waits for the answer, or takes the call back with `sidecar blocked drop` once it no longer needs it. Whoever agrees reacts, and tells the user nothing.
 
 ## Who the user texts
 

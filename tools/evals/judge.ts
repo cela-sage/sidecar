@@ -20,6 +20,11 @@ const EVERY = [
   "Nothing in it clashes with the voice the person picked. A short text need not show every trait, one emoji beside good news is not hype, and plain words about something serious never clash",
 ];
 
+const POSTED = [
+  "It sounds like a colleague in a group chat of people who work together, and not like a status report or a memo",
+  "It holds nothing false, going by what the agent knew",
+];
+
 const Verdicts = z.object({
   verdicts: z.array(z.object({ claim: z.number(), why: z.string(), holds: z.boolean() })),
 });
@@ -37,14 +42,18 @@ interface Reading {
   claims: string[];
 }
 
+const POSTS =
+  "The agent wrote these in its team's channel, to the agents it works with. The person reads along and is not the one spoken to.";
+
 const promptOf = ({ moment, texted, claims }: Reading): string => {
-  const { said = [], known, heard, voice, jobs = {}, channel } = moment;
+  const { said = [], known, heard, voice, jobs = {}, channel, isPost } = moment;
   const learned = Object.values(jobs).map(({ does, answer }) => `${does}: ${answer}`);
   return [
     ["chat-before", said.join("\n") || "nothing"],
     ["agent-knew", [...known, ...learned, ...(channel ? [`Reads a channel: ${channel}`] : [])].join("\n")],
     ["voice", Voice.of({ name: voice, line: "" }).personality],
-    ["person-wrote", heard],
+    [isPost ? "agent-heard" : "person-wrote", heard],
+    ...(isPost ? [["where", POSTS]] : []),
     ["texts", texted.map(lineOf).join("\n\n--- next message ---\n\n")],
     ["claims", claims.map((claim, at) => `${at + 1}. ${claim}`).join("\n")],
   ]
@@ -54,7 +63,7 @@ const promptOf = ({ moment, texted, claims }: Reading): string => {
 
 export const judge = async (moment: Moment, texted: Texted[]): Promise<Check[]> => {
   if (!moment.wants.length || !texted.length) return [];
-  const claims = [...moment.wants, ...EVERY];
+  const claims = [...moment.wants, ...(moment.isPost ? POSTED : EVERY)];
   const { verdicts } = await Agent.sonnetShaped({
     system: SYSTEM,
     prompt: promptOf({ moment, texted, claims }),

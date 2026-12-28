@@ -220,8 +220,9 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 1. `hooks/message.ts` registers the tool `message`, whose description tells the agent that the user reads these messages and nothing else.
 2. A call posts to `POST /api/sessions/<key>/said`, where `SentMessages.take` in `server/utils/conversation/turn/message.ts` refuses what does not hold in words the agent can act on. The message itself comes with its row, as in walk 6, and `server/utils/conversation/row/said.ts` reads it.
-3. Nothing the user writes goes unanswered, and only a reaction may, and nothing Sidecar raises with Chief of Staff goes untold: when the agent would stop, the plain `Stop` hook asks the server whether they heard back (`server/utils/conversation/reach/stop.ts`), and without an answer the turn goes on, up to three times.
-4. An agent that sent no message is heard through the last words of its turn, which `shared/utils/conversation/closing.ts` tells apart.
+3. Work the user waits for starts with a message. After their words, `hooks/conversation/plan.ts` holds the first call that starts something, or any call from ten seconds on, once, when `Owed.plan` in `server/utils/conversation/reach/owed.ts` says that they have read nothing yet.
+4. Nothing the user writes goes unanswered, and only a reaction may, and nothing Sidecar raises with Chief of Staff goes untold: when the agent would stop, the plain `Stop` hook asks the server whether they heard back (`server/utils/conversation/reach/stop.ts`), and without an answer the turn goes on, up to three times.
+5. An agent that sent no message is heard through the last words of its turn, which `shared/utils/conversation/closing.ts` tells apart.
 
 **8. A little one doing one long job.**
 

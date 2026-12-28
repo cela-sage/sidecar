@@ -47,6 +47,8 @@ const isActNow = (mark?: Mark): boolean => isForYou(mark) || mark === "failed";
 
 const isNews = (mark?: Mark): mark is Mark => isActNow(mark) || mark === "unseen";
 
+const isLive = (mark?: Mark): mark is Mark => mark === "working" || mark === "thinking";
+
 const worst = (marks: Mark[]): Mark | undefined => {
   let was: Mark | undefined;
   for (const one of marks) if (!was || RANK[one] > RANK[was]) was = one;
@@ -151,6 +153,7 @@ export const Rows = {
   conversationOf,
   isActNow,
   isForYou,
+  isLive,
   isNews,
   isTeamSeat,
   onlineOf,

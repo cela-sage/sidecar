@@ -19,7 +19,7 @@ const WORK = new Set<ConversationBlock["kind"]>(["said", "group", "tools"]);
 
 const turnsOf = (block: ConversationBlock): ConversationTurn[] => {
   if (block.kind === "group" || block.kind === "tools") return block.turns;
-  return block.kind === "said" ? [block.turn] : [];
+  return block.kind === "said" || block.kind === "note" ? [block.turn] : [];
 };
 
 const isSaid = (block: ConversationBlock): block is SaidBlock => block.kind === "said";
@@ -29,9 +29,11 @@ const isAnswer = (block: ConversationBlock): boolean => isSaid(block) && block.t
 const isSpoken = (block: ConversationBlock): boolean =>
   isAnswer(block) || (isSaid(block) && block.turn.kind === "message");
 
+const isJob = (block: ConversationBlock): boolean => turnsOf(block)[0]?.via === "job";
+
 const isOpening = (block: ConversationBlock, hasSpoken: boolean): boolean => {
   if (block.kind === "you") return !block.turn.joined && !block.turn.queued;
-  return block.kind === "aside" && hasSpoken && !block.isJoined;
+  return hasSpoken && (isJob(block) || (block.kind === "aside" && !block.isJoined));
 };
 
 const isAfter = (block: ConversationBlock): boolean => turnsOf(block).some((turn) => turn.isAfter);
@@ -75,7 +77,7 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
       out.push(block);
       hasSpoken = true;
       hasAnswered = isAnswer(block);
-    } else if (WORK.has(block.kind)) work.push(block);
+    } else if (WORK.has(block.kind) || isJob(block)) work.push(block);
     else out.push(block);
   }
   if (isLive && !hasAnswered) {

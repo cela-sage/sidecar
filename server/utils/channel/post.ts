@@ -6,6 +6,7 @@ import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { SameAsks } from "../asks/same.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { HelperWork } from "../helper/work.ts";
@@ -177,6 +178,7 @@ export const post = async (input: PostInput): Promise<ChannelPost> => {
   if (options.length && !mentions.user)
     throw new Refusal(`--options are answers for the user to press, so the post needs @${Handles.USER}`, 2);
   const text = input.text.trim();
+  if (mentions.user && author.who !== "YOU") SameAsks.refuseAgain(text);
   const { id: saved } = ChannelStore.append(file.slug, {
     kind: "post",
     by: author.by,

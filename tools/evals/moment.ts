@@ -29,6 +29,7 @@ export interface Moment {
   by?: "agent";
   jobs?: Record<string, Job>;
   channel?: string;
+  isPost?: true;
   room?: Partial<Room>;
   files?: number;
   draws?: Drawing[];

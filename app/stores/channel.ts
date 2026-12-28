@@ -85,9 +85,13 @@ export const $channel = defineStore(() => {
   const { run: send } = useAction(api.channel.send);
   const { run: sendReaction } = useAction(api.channel.react);
 
+  const see = (slug: string, at = new Date().toISOString()): void => {
+    saved.channel.seen = { ...saved.channel.seen, [slug]: at };
+  };
+
   const markSeen = (): void => {
     const latest = room.value && ChannelView.latestOf(room.value);
-    if (room.value && latest) saved.channel.seen = { ...saved.channel.seen, [room.value.slug]: latest };
+    if (room.value && latest) see(room.value.slug, latest);
   };
 
   const load = async (): Promise<void> => {
@@ -263,6 +267,7 @@ export const $channel = defineStore(() => {
     read,
     room,
     roster,
+    see,
     show,
     showPage,
     since,

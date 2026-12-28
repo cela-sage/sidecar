@@ -8,7 +8,8 @@ export interface Check {
 }
 
 const HEARD = "the user gets a message or a reaction";
-const ROOM: Room = { messages: 3, words: 60 };
+const ROOM: Room = { messages: 3, words: 30 };
+const POST_ROOM: Room = { messages: 1, words: 20 };
 const CLOSING_WORDS = 12;
 const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
 const STYLED = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
@@ -21,9 +22,11 @@ const KINDS: { kind: Drawing; mark: RegExp }[] = [
 ];
 const OWN_LOOK =
   /<style\b|\b(?:fill|stroke|color|background(?:-color)?|font(?:-(?:family|size|weight))?)\s*[:=]\s*["']?(?!none\b)[#\w][^"';>]*/i;
+const REPORT = /^\s*(?:#{1,6} |[-*+] |\d+[.)] |\||`{3,})/m;
 const QUESTION = /^::question(?:\{[^\n]*\})?\n[\s\S]*?^::$/m;
 const PATH = /(?:^|[\s("'`])(?:~|\.{0,2})\/[\w.-]+(?:\/[\w.-]+)+/;
 const ID = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/;
+const LONG_FORM = /\bpull requests?\b/i;
 const TYPED_BY_NOBODY =
   /—|\b(?:certainly|great (?:question|suggestion)|i(?:'d| would) be happy to|apologi[sz]e|(?:feel free|please (?:let me know|note|advise))|let me know if|for your review|inconvenience)\b/i;
 
@@ -85,7 +88,24 @@ const texts = (moment: Moment, texted: Texted[]): Check[] => {
       : []),
     check("no path or id in the words", found(PATH, read) ?? found(ID, read)),
     check("nothing nobody would type", found(TYPED_BY_NOBODY, read)),
+    check("PR, never the long form", found(LONG_FORM, read)),
     ...drawn(moment, sent),
+  ];
+};
+
+const posts = ({ room }: Moment, posted: Texted[]): Check[] => {
+  const { messages, words } = { ...POST_ROOM, ...room };
+  const said = posted.filter(({ text }) => text);
+  const longest = Math.max(0, ...said.map(({ text }) => wordsOf(text)));
+  const read = readOf(said);
+  return [
+    check("it posts in the channel", !said.length && "it posted nothing"),
+    check(`at most ${messages} posts`, said.length > messages && `it posted ${said.length}`),
+    check(`at most ${words} words in one`, longest > words && `one has ${longest}`),
+    check("no list, table or code", found(REPORT, read)),
+    check("no path or id in the words", found(PATH, read) ?? found(ID, read)),
+    check("nothing nobody would type", found(TYPED_BY_NOBODY, read)),
+    check("PR, never the long form", found(LONG_FORM, read)),
   ];
 };
 
@@ -112,4 +132,7 @@ const turn = (moment: Moment, acts: Act[]): Check[] => {
   return moment.jobs ? [ends, ...work(moment, acts)] : [ends];
 };
 
-export const Measure = { HEARD, heard, texts, turn };
+const of = (moment: Moment, said: Texted[]): Check[] =>
+  moment.isPost ? posts(moment, said) : [...heard(moment, said), ...texts(moment, said)];
+
+export const Measure = { HEARD, of, turn };

@@ -2,11 +2,11 @@ import { existsSync } from "node:fs";
 import { Command } from "../../../lib/command.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Desktop } from "../../../lib/desktop.ts";
-import type { MacNotice } from "../../../shared/types/notice.ts";
+import type { MacLine, MacNotice } from "../../../shared/types/notice.ts";
 import type { Place } from "../../../shared/types/place.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 
-type Show = (notice: MacNotice) => void;
+type Show = (line: MacLine) => void;
 
 const SHOWS_MS = 60_000;
 const MOST_KEPT = 100;
@@ -49,6 +49,10 @@ const show = ({ body, ...said }: MacNotice): void => {
   for (const shell of shells) shell(notice);
 };
 
+const clear = (id: string): void => {
+  for (const shell of shells) shell({ clear: id });
+};
+
 const open = async (path: string): Promise<void> => void (await Command.run(["open", path]));
 
-export const Mac = { isAppOpen, isOn, join, open, placeOf, show };
+export const Mac = { clear, isAppOpen, isOn, join, open, placeOf, show };

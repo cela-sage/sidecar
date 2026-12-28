@@ -24,7 +24,10 @@ export const useProjectRoom = ({ project, waits }: ProjectRoomOptions): ProjectR
     return { at: newest, by: "agent", text };
   });
 
-  const mark = computed((): Mark => (room.value?.mark === "unseen" ? "unseen" : "idle"));
+  const mark = computed((): Mark => {
+    const own = room.value?.mark;
+    return Org.isLive(own) || own === "unseen" ? own : "idle";
+  });
 
   return { latest, mark, room };
 };

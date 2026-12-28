@@ -30,6 +30,10 @@ const {
   tip?: string;
 }>();
 const emit = defineEmits<{ fold: []; name: [] }>();
+
+const color = computed(() =>
+  faces.map(({ agent, name, role }) => agent && faceOf({ ...agent, name, role }).color).find(Boolean),
+);
 </script>
 
 <template>
@@ -63,7 +67,7 @@ const emit = defineEmits<{ fold: []; name: [] }>();
         @click.stop="emit('fold')"
       />
     </Tooltip>
-    <OrgDot v-if="Org.isNews(mark)" class="end" :mark="mark" />
+    <OrgDot v-if="mark && (Org.isNews(mark) || Org.isLive(mark))" class="end" :color="color" :mark="mark" />
   </div>
 </template>
 

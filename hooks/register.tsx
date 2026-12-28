@@ -14,6 +14,7 @@ import { forward } from "./forward";
 import { registerLogin } from "./account";
 import { registerAllow } from "./permission/allow";
 import { registerPick } from "./pick";
+import { registerPlan } from "./conversation/plan";
 import { registerUsage, tellUsage } from "./usage";
 import { registerReview, startReview } from "./review";
 import { tellRunning } from "./conversation/running";
@@ -139,6 +140,7 @@ export const register: Register = (on, options) => {
   }).catch(($, _e, next) => tellBroken($, { api, hook: "prompt.submit", next }));
 
   registerAsks(on, api);
+  registerPlan(on, api);
   registerAllow(on, api);
   registerMessage(on, api);
   registerChannel(on, api);

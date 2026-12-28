@@ -185,7 +185,7 @@ reads what you type at the terminal. During a turn the words wait in the session
 since only then another step is sure to come. `joinWords` in `hooks/conversation/words.ts` submits them with `wait: false`,
 and the agent reads them as that call ends, answers with its `message` tool and goes on. Claude Code takes such a submit from
 the hook that received the words and refuses it from one on the tool call, a timer of that hook included. It lets the words
-speak for no person, so auto mode takes no approval from them, and a step it refuses goes on the blocked card for you to
+speak for no person, so auto mode takes no approval from them, and a step it refuses reaches you from Chief of Staff, for you to
 allow. A turn that ends with words still waiting, on its last answer or on Stop, lets them in as a prompt of their own, which
 auto mode reads as yours. When the server's record says the body is a channel note of yours,
 the mod's `session.append` hook on that prompt splits its row into two blocks, the note's words then its hints, which the chat

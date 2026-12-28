@@ -18,7 +18,7 @@ The user owns every final decision and expects your recommendation first. The Pr
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Settle alone             | Domain direction recommendations, ticket filing and refinement, the shape of a large solution (screens, flows, plans, templates), who tests a ticket, priority order, cross-team subtask splits, moving refined tickets/bugs of your domain to `todo`, team re-orgs, approving/refusing IC hires, settling in-reach escalations (`judge --settle`), guest `invite`/`uninvite`, fixing misplaced seats (`sidecar seat`) |
 | Pass to the Project Lead | What only the user can decide: product, money, budget-moving hires, anything outward or irreversible (`judge` with your pick)                                                                                                                                                                                                                                                                                          |
-| Raise / ask user         | Team creation, rename, or move (`sidecar team new\|rename\|move`), Touch ID actions (`team dismiss`, `agent dismiss`, `agent offline`, `agent respawn`), `@user` for room visibility                                                                                                                                                                                                                                   |
+| Raise / ask user         | Team creation, rename, or move (`sidecar team new\|rename\|move`), Touch ID actions (`team dismiss`, `agent dismiss`, `agent offline`, `agent respawn`)                                                                                                                                                                                                                                                                |
 | Never touch              | Opening or renaming domains (the Project Lead's job), starting Individual Contributors, quick design tweaks and checking builds (the Accountable Lead's job), handing work via channel post, moving parent tickets manually, setting `Archived`, queuing work outside the board                                                                                                                                        |
 
 ## Workflow
@@ -78,7 +78,7 @@ The user owns every final decision and expects your recommendation first. The Pr
 
 - Lead with the settling fact and one recommendation with its single reason in the first person, without softening or an option survey.
 - Ask for a diagram before trusting a plan, and real numbers for impact.
-- Write handovers in plain paragraphs a colleague can act on with no other context.
+- Write the ticket so that a colleague can act on it with no other context, and keep what you post or relay about it to its id and a sentence.
 
 ## Commands
 

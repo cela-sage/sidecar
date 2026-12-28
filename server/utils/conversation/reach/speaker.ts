@@ -10,16 +10,19 @@ import { filled } from "../../../../shared/utils/filled.ts";
 
 export interface SystemNote {
   label: string;
+  isJob?: true;
 }
 
 // The queue records no origin, so the harness's own tag is the only thing telling system from typed.
 const TAGS: [RegExp, (hit: RegExpMatchArray) => string][] = [
-  [/<task-notification>[\s\S]*?<task-id>([^<]+)<\/task-id>/, (m) => `Task(${m[1]?.trim()})`],
-  [/<task-notification>/, () => "Task notification"],
   [/<user-prompt-submit-hook>/, () => "Hook(UserPromptSubmit)"],
   [/^Stop hook feedback:/, () => STOP_BLOCKED],
   [/<persisted-output>/, () => "Output persisted"],
 ];
+
+const JOB = /<task-notification>/;
+const JOB_SUMMARY = /<summary>([\s\S]*?)<\/summary>/;
+const JOB_EXIT = /\s*\(exit code 0\)/;
 
 // A skill writes its message tag before its name tag, so the two are read apart.
 const COMMAND_NAME = /<command-name>\s*\/?([^<\s]+)\s*<\/command-name>/;
@@ -44,8 +47,16 @@ const ELEMENT_TEXT = /<text>([\s\S]*?)<\/text>/;
 const ELEMENT_PATH = /<(?:path|selector)>([\s\S]*?)<\/(?:path|selector)>/;
 const ELEMENT_PICTURE = /<picture>([\s\S]*?)<\/picture>/;
 
+const jobOf = (body: string): SystemNote | undefined => {
+  if (!JOB.test(body)) return undefined;
+  const summary = JOB_SUMMARY.exec(body)?.[1]?.replace(JOB_EXIT, "").trim();
+  return { label: summary || "A job in the background ended", isJob: true };
+};
+
 const noteOf = (text: string): SystemNote | undefined => {
   const body = text.trim();
+  const job = jobOf(body);
+  if (job) return job;
   for (const [pattern, label] of TAGS) {
     const hit = body.match(pattern);
     if (hit) return { label: label(hit) };
@@ -54,7 +65,7 @@ const noteOf = (text: string): SystemNote | undefined => {
 };
 
 export type Piece =
-  | { kind: "note"; label: string; out?: string }
+  | { kind: "note"; label: string; out?: string; isJob?: true }
   | { kind: "said"; text: string; picked?: PickedElement[] }
   | { kind: "command"; line: string }
   | { kind: "printed"; text: string }
@@ -150,7 +161,7 @@ export const readOut = (text: string): Piece[] => {
   if (ran) return ran;
 
   const note = noteOf(words);
-  if (note) return [{ kind: "note", label: note.label }];
+  if (note) return [{ kind: "note", ...note }];
 
   const out: Piece[] = [];
   let last = 0;

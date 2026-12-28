@@ -167,9 +167,6 @@ export const $waiting = defineStore(() => {
     card.question.options.map(({ label }) => ({ label, run: () => pick(card, label) }));
 
   const presses: { [K in StackCard["kind"]]: (card: CardOf<K>) => Press[] } = {
-    blocked: (card) => [
-      now({ card, label: "Run it", line: `You let ${card.name} run it`, run: () => needs.approve(card) }),
-    ],
     dismiss: (card) =>
       card.options.map((label) =>
         now({ card, label, line: `You told ${card.name}: ${label}`, run: () => needs.dismiss(card, label) }),

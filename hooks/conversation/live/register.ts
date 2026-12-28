@@ -1,11 +1,12 @@
 import { atom, read } from "claude-code";
 import type { EngineInterface, On, TurnStepChunk } from "claude-code";
 
+import { isAgent } from "../../agent";
 import { tellBroken } from "../../broken";
 import { Draft } from "./draft";
 import { Relay } from "../relay";
 import { workedOn } from "../../message";
-import { tellRan } from "../../permission/blocked";
+import { tellRan, withAsked } from "../../permission/blocked";
 import { beginCall, endCall } from "../words";
 import { entryOf, type HeardRow, type Waited } from "./entry";
 import { flush, flushSoon, Outbox } from "./outbox";
@@ -171,6 +172,6 @@ export const registerLive = (on: On, api: string): void => {
     if (!e.agentId && done.result) results.set(e.tool_use_id, done.result);
     const error = done.deny ?? (done.isError ? done.text : undefined);
     void tellRan($, { api, tool: e.tool, input: givenOf(e), error }).catch(() => undefined);
-    return done;
+    return !error || e.agentId || !(await isAgent($, api)) ? done : withAsked(done);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
 };

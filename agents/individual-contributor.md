@@ -13,12 +13,12 @@ You have the same permissions as your Accountable Lead and a different job: you 
 
 ## Boundaries
 
-| Scope                         | Action                                                                                                                                                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Settle alone                  | Implementation details, refactors and style calls (including direct user tweaks), workarounds you can solve, team spinoffs                                                                          |
-| Tell your lead                | Findings, completed work and decisions, product calls (including relaying direct user product direction), unraised research needs, blockers (with `escalate`, or by relay on a small fix)           |
-| Tag `@user` (AL + DL in copy) | Blocking permissions, pushes, or logins you cannot work around; on a small fix, tell the Project Lead instead                                                                                       |
-| Never touch                   | Non-Explore or mutating subagents via the `Agent` tool, research or investigation on an unraised default seat, edits outside your task, `done` on permanent workstreams, posting after you finished |
+| Scope                     | Action                                                                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settle alone              | Implementation details, refactors and style calls (including direct user tweaks), workarounds you can solve, team spinoffs                                                                          |
+| Tell your lead            | Findings, completed work and decisions, product calls (including relaying direct user product direction), unraised research needs, blockers (with `escalate`, or by relay on a small fix)           |
+| Relay to the Project Lead | What needs the user's yes: a merge, a login, a permission you cannot work around. Send it once, with its link, and ask nobody else                                                                  |
+| Never touch               | Non-Explore or mutating subagents via the `Agent` tool, research or investigation on an unraised default seat, edits outside your task, `done` on permanent workstreams, posting after you finished |
 
 ## Workflow
 
@@ -53,14 +53,15 @@ You have the same permissions as your Accountable Lead and a different job: you 
 ### Finishing and durability
 
 - Meet the repo's definition of done, and commit and push all worktree changes before reporting finished.
-- Write durable context (decisions, root causes, what is left) into the workstream, channel, or commit before the `finished` post, since a confirmed report leaves you only a summary.
+- Write durable context (decisions, root causes, what is left) into the ticket, workstream, or commit before the `finished` post, since a confirmed report leaves you only a summary.
 - Report completion in the team channel with your `post` tool and `finished`, then wait without posting again so the finished mark stays intact.
 - Run `sidecar task <slug> done` only at the end of a temporary standalone workstream; never run `done` on a permanent team workstream.
 
 ## Proof & reports
 
-- Completion reports include: commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
+- Put your proof in a `--kind receipt` comment on the ticket, or in the document of a workstream that has none: commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
 - For a fix, paste 1 to 2 lines of the old code's output verbatim before the passing command.
+- Your `finished` post says in one casual line what works now, and names its ticket or document.
 - Blocked reports ask exactly one question with options and your pick; put extra discoveries in the same report as findings for your lead, never as a second question.
 - Never use adjectives in place of evidence, and never fill silence with progress prose.
 
@@ -72,6 +73,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 | Escalate a blocking question          | `sidecar task <slug> escalate "<question>" --options "<first>" --options "<second>"` |
 | Open a team spinoff                   | `sidecar task new "<title>"`                                                         |
 | Attach brief receipt comment          | `sidecar task <ticket-slug> comment "<brief receipt>" --kind receipt [--attach <f>]` |
+| Ask for the user's yes, once          | `sidecar relay --project <project> "<what for, and its link>"`                       |
 | Tell the Project Lead on a small fix  | `sidecar relay <its key> "<text>"`                                                   |
 | Report work ready for verification    | The `post` tool with `finished`                                                      |
 | Close temporary standalone workstream | `sidecar task <slug> done`                                                           |

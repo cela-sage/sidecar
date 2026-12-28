@@ -5,6 +5,7 @@ import type { ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { Faults } from "../../../../shared/utils/conversation/fault.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { PastedImages } from "../../../../shared/utils/pasted-images.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import type { ConversationTurn, TurnVia } from "../turn/chat.ts";
 import { ToolCalls } from "./calls.ts";
@@ -19,7 +20,9 @@ const queuedOf = (entry: Record<string, unknown>): ConversationTurn[] => {
   if (!at) return [];
   const { content } = entry;
   const said = typeof content === "string" ? content : "";
-  if (entry.operation === "enqueue") return said.trim() ? spoke({ text: said, at, queued: true }) : [];
+  if (entry.operation === "enqueue") {
+    return said.trim() ? spoke({ text: said, at, queued: true }).filter((turn) => turn.via !== "job") : [];
+  }
   if (entry.operation === "remove") return [{ role: "system", kind: "drop", text: plain(said), at }];
   if (entry.operation === "dequeue" || entry.operation === "popAll") {
     return [{ role: "system", kind: "drop", text: "", at }];
@@ -50,8 +53,11 @@ const shellTurns = (row: ShellPiece, { at, queued }: Spoken): ConversationTurn[]
 const spoke = (spoken: Spoken): ConversationTurn[] => {
   const { text, at, id, queued = false, joined = false, via, isHis = false } = spoken;
   return readOut(text).flatMap((piece): ConversationTurn[] => {
-    if (piece.kind === "note")
-      return [{ role: "system", text: piece.label, at, kind: "note", ...filled({ out: piece.out }) }];
+    if (piece.kind === "note") {
+      const { isJob, label, out } = piece;
+      const job = isJob ? ({ via: "job" } as const) : {};
+      return [{ role: "system", text: label, at, kind: "note", ...job, ...filled({ out }) }];
+    }
     if (piece.kind === "command") return [{ role: "system", text: piece.line, at, kind: "command" }];
     if (piece.kind === "printed") return [{ role: "system", text: piece.text, at, kind: "printed" }];
     if (piece.kind === "shell") return shellTurns(piece.row, spoken);
@@ -168,7 +174,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
   const said = saidOf(content);
   if (!said) return [];
   if (entry.type === "user") {
-    if (isContext(entry) || isAskedAgain(said.text)) return [];
+    if (isContext(entry) || isAskedAgain(said.text) || PastedImages.isSizeNote(said.text)) return [];
     const note = noteOf(entry);
     return spoke({
       text: note ?? said.text,

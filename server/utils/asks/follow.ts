@@ -7,7 +7,7 @@ import { EventSweep } from "../event/sweep.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { EscalationSource } from "./sources/escalation.ts";
 import { FinishedSource } from "./sources/finished.ts";
-import { BlockSource, PromptSource, QuestionSource, SetupSource, StoppedSource, UpdateSource } from "./sources/live.ts";
+import { PromptSource, QuestionSource, SetupSource, StoppedSource, UpdateSource } from "./sources/live.ts";
 import { MentionSource } from "./sources/mention.ts";
 import type { AskSource } from "./sources/source.ts";
 import { Asks } from "./store.ts";
@@ -18,7 +18,6 @@ const SOURCES = {
   finished: FinishedSource,
   question: QuestionSource,
   prompt: PromptSource,
-  block: BlockSource,
   stopped: StoppedSource,
   setup: SetupSource,
   update: UpdateSource,
@@ -30,7 +29,7 @@ const isSource = (name: string): name is SourceName => Object.hasOwn(SOURCES, na
 
 const EARLIER_MS = 7 * 86_400_000;
 const FLUSH_MS = 50;
-const ON_DISK: SourceName[] = ["prompt", "stopped", "block"];
+const ON_DISK: SourceName[] = ["prompt", "stopped"];
 
 const FOLLOWED: Partial<Record<Topic, SourceName[]>> = {
   "channel.changed": ["mention"],
@@ -39,7 +38,6 @@ const FOLLOWED: Partial<Record<Topic, SourceName[]>> = {
   "task.escalated": ["escalation"],
   "task.decided": ["escalation"],
   "question.changed": ["question", "prompt"],
-  "blocked.changed": ["block"],
   "claude.changed": ["update"],
   "setup.changed": ["setup"],
   "projects.changed": ["setup"],
@@ -128,7 +126,7 @@ const sweep = EventSweep.of({
   apartMs: Env.asks.apartMs,
 });
 
-const LIVE: SourceName[] = ["question", "prompt", "block", "stopped", "setup", "update"];
+const LIVE: SourceName[] = ["question", "prompt", "stopped", "setup", "update"];
 
 const find = (id: string): Ask | undefined => {
   const ask = Asks.get(id);

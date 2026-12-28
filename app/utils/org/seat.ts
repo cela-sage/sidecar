@@ -18,7 +18,7 @@ export type {
   OrgTree,
 } from "./types.ts";
 
-const { isActNow, isForYou, isNews, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
+const { isActNow, isForYou, isLive, isNews, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
 
 const faceStateOf = (mark: Mark): Agent.State => {
   if (isForYou(mark)) return "needs";
@@ -139,6 +139,7 @@ export const Org = {
   everyone,
   faceStateOf,
   isActNow,
+  isLive,
   isNews,
   keyOf,
   mentionable,

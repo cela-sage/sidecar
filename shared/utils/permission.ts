@@ -22,9 +22,16 @@ const fieldOf = (input: unknown, name: string): string | undefined => {
 const callOf = (tool: string, input: unknown): string =>
   (tool === "Bash" ? fieldOf(input, "command") : undefined) ?? `${tool} ${JSON.stringify(input)}`;
 
+const SHOWN = ["file_path", "notebook_path", "url", "path", "pattern", "query"];
+
+const targetOf = (input: unknown): string | undefined => SHOWN.map((name) => fieldOf(input, name)).find(Boolean);
+
+const shownOf = (tool: string, input: unknown): string =>
+  fieldOf(input, "command") ?? `${tool} ${targetOf(input) ?? JSON.stringify(input, undefined, 2)}`;
+
 const aimOf = (input: unknown): string | undefined => fieldOf(input, "description");
 
-export const BlockedWords = { aimOf, callOf, commandOf, grant, told };
+export const BlockedWords = { aimOf, callOf, commandOf, grant, shownOf, told };
 
 const FORM = /^(?:[A-Z]\w*|mcp__[\w-]+)(?:\(.*\))?$/s;
 
