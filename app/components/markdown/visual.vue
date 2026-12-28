@@ -4,11 +4,14 @@ import { useEventListener } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 import z from "zod";
 import { FRAMED_CHANNEL } from "~~/lib/web/page/protocol";
+import { PressName } from "~~/shared/utils/press/index.ts";
 import type { VisualKind } from "~/utils/visual-frame";
 
 const Point = z.object({ prompt: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 
 const Holds = z.enum(["own", "panel", "parts"]);
+
+const Press = z.object({ name: PressName, values: z.record(z.string(), z.string()) });
 
 const Said = z.object({
   channel: z.literal(FRAMED_CHANNEL),
@@ -16,6 +19,7 @@ const Said = z.object({
   holds: Holds.optional(),
   link: z.string().optional(),
   point: z.union([z.literal(false), Point]).optional(),
+  press: Press.optional(),
   prompt: z.string().optional(),
   width: z.number().optional(),
 });
@@ -32,7 +36,7 @@ const { delivery } = $composer();
 const toasts = $toasts();
 const links = useLinks();
 const drawer = useTalker(() => reply?.value?.conversation ?? conversation);
-const { frame, isSeen, onLoad, theme } = useThemedFrame({ who: () => drawer.value.color });
+const { frame, isLoaded, isSeen, onLoad, theme } = useThemedFrame({ who: () => drawer.value.color });
 const height = ref(0);
 const holds = ref<z.infer<typeof Holds>>();
 const width = ref(0);
@@ -70,6 +74,24 @@ const send = (said: string): void => {
   void delivery.say(conversation, said);
 };
 
+const parts = useMessageParts();
+const followed = useFollowed();
+const lives = computed(() => Object.fromEntries(VisualFrame.livesOf(text).map((of) => [of, followed(of)])));
+
+const tell = (told: { isCleared: true } | { live: Record<string, string> }): void =>
+  frame.value?.contentWindow?.postMessage({ channel: FRAMED_CHANNEL, ...told }, "*");
+
+watch([isLoaded, lives], () => isLoaded.value && tell({ live: lives.value }));
+watch(
+  () => parts?.drawn.value,
+  (now) => !now && tell({ isCleared: true }),
+);
+
+// The frame can say anything, so a pick only shows a button of Sidecar's own, which says what it does and takes the press.
+const pick = (picked: z.infer<typeof Press>): void => {
+  if (parts && !parts.held.value && document.activeElement === frame.value) parts.drawn.value = picked;
+};
+
 useEventListener(window, "message", (event: MessageEvent) => {
   if (!frame.value?.contentWindow || event.source !== frame.value.contentWindow) return;
   const said = Said.safeParse(event.data);
@@ -78,6 +100,7 @@ useEventListener(window, "message", (event: MessageEvent) => {
   if (said.data.holds) holds.value = said.data.holds;
   if (said.data.width) width.value = said.data.width;
   if (said.data.link) void links.open(said.data.link);
+  if (said.data.press) pick(said.data.press);
   if (said.data.prompt) send(said.data.prompt);
   if (said.data.point === false) pointed.value = undefined;
   if (said.data.point) pointed.value = said.data.point;

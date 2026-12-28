@@ -30,8 +30,9 @@ const conversationOf = (block: ConversationBlock): string =>
 const lastHandOf = (block?: ConversationBlock): string | undefined => {
   const card = block?.kind === "said" ? Bubbles.endCardOf(block.turn) : undefined;
   if (block?.kind !== "said" || typeof card !== "number") return handOf(block);
-  const spot = { card, conversation: conversationOf(block), turn: block.turn.id ?? "" };
-  return PressWorlds.isAnswered(press.of(spot).card) ? "you" : undefined;
+  const outcome = press.of({ card, conversation: conversationOf(block), turn: block.turn.id ?? "" }).card;
+  if (typeof outcome?.did === "number") return handOf(block);
+  return PressWorlds.isAnswered(outcome) ? "you" : undefined;
 };
 
 const follows = (place: number): boolean => {

@@ -19,7 +19,8 @@ const emit = defineEmits<{ pick: [pick: PressPick, from: Element] }>();
 const isStacked = computed(() => PressChoices.isStacked(picks));
 const shown = computed(() => {
   const [advised, others] = partition(picks, ({ tone }) => !!tone);
-  return isStacked.value || isPlain ? [...advised, ...others] : [...others, ...advised];
+  const [refusals, rest] = partition(others, ({ act }) => act === "no");
+  return isStacked.value || isPlain ? [...advised, ...rest, ...refusals] : [...others, ...advised];
 });
 
 const pick = (one: PressPick, { currentTarget }: MouseEvent): void => {

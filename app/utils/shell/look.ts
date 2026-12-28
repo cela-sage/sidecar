@@ -38,7 +38,7 @@ const endedLook = ({ exit, ms, name }: Ended): ShellLook => {
 const LOOKS: Record<ShellState, (of: ShellLookOf) => ShellLook> = {
   running: ({ run, now }) => ({ text: `Running for ${When.elapsed(now - run.startedAt)}`, tone: "muted" }),
   landing: ({ run: { exit = 0, ms } }) => endedLook({ exit, ms }),
-  landed: ({ run: { exit = 0, ms }, name }) => endedLook({ exit, ms, name }),
+  landed: ({ run: { by, exit = 0, ms }, name }) => endedLook({ exit, ms, ...(by ? {} : { name }) }),
   missed: ({ name }) => ({ text: `It ended, but ${name} didn't get the output`, tone: "error" }),
   restarted: () => ({ text: "Sidecar restarted while it ran", tone: "error" }),
 };

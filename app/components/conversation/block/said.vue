@@ -34,6 +34,8 @@ const tell = computed(() => `About ${said.value}:`);
 const time = computed(() => (block.isBare ? undefined : block.turn.at));
 const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked) : ""));
 
+provideMessageParts(() => block.turn.text);
+
 const pieces = computed(() => Bubbles.ofTurn(block.turn));
 const attached = computed(() => block.turn.attached ?? []);
 
@@ -44,11 +46,11 @@ interface Part {
 
 const parts = computed((): Part[] => {
   const all = pieces.value.map((bubble, nth): Part => ({ bubble, nth }));
-  const under = pieces.value.findLastIndex(({ isCard }) => !isCard) + 1;
+  const under = pieces.value.findLastIndex(({ kind }) => kind !== "card") + 1;
   return attached.value.length ? all.toSpliced(under, 0, { nth: under }) : all;
 });
 
-const isAbove = (place: number): boolean => (place ? !parts.value[place - 1]?.bubble?.isCard : hasAbove);
+const isAbove = (place: number): boolean => (place ? parts.value[place - 1]?.bubble?.kind !== "card" : hasAbove);
 const isEnd = (place: number): boolean => place === parts.value.length - 1;
 const isBelow = (place: number): boolean => !isEnd(place) || (hasBelow && !block.answers);
 
@@ -114,10 +116,11 @@ const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []
         :message="block.turn.ref ?? block.key"
       />
       <ConversationBubbleCard
-        v-else-if="piece.isCard"
+        v-else-if="piece.kind === 'card' || piece.kind === 'row'"
         :above="piece.above"
         :cast="cast"
         class="card"
+        :data-kind="piece.kind"
         :conversation="conversation"
         :frame="piece.frame"
         :turn="block.turn.id"
@@ -171,7 +174,7 @@ const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []
   @apply mb-1 flex items-center gap-2 ink-text-small text-ink-secondary;
 }
 
-.card:not(:last-child) {
+.card[data-kind="card"]:not(:last-child) {
   @apply mb-2.75;
 }
 

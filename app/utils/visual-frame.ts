@@ -1,4 +1,5 @@
 import ARROW from "@cela/design/drawing/arrow?raw";
+import { uniq } from "es-toolkit";
 import { FRAMED_CHANNEL } from "~~/lib/web/page/protocol";
 import STYLE from "~/assets/css/visual.css?inline";
 import { WidgetFiles, type WidgetFilesAt } from "./widget-files";
@@ -59,13 +60,37 @@ const bridgeOf = (look: VisualLook): string => `(() => {
   const promptOf = (part) =>
     (part.getAttribute("data-prompt") ?? part.getAttribute("onclick").match(QUOTED)?.[2].replace(ESCAPED, "$1"))?.trim();
   const arm = () => {
-    for (const part of document.querySelectorAll("[data-prompt]:not([tabindex])")) {
+    for (const part of document.querySelectorAll(":is([data-prompt],[data-press]):not([tabindex])")) {
       if (part.matches(NATIVE)) continue;
       part.setAttribute("tabindex", "0");
       part.setAttribute("role", "button");
     }
   };
-  new MutationObserver(arm).observe(document.documentElement, { attributeFilter: ["data-prompt"], childList: true, subtree: true });
+  new MutationObserver(arm).observe(document.documentElement, { attributeFilter: ["data-press", "data-prompt"], childList: true, subtree: true });
+  const PICKED = "[data-press]";
+  const mark = (picked) => {
+    for (const part of document.querySelectorAll(PICKED)) part.setAttribute("aria-pressed", String(part === picked));
+  };
+  const pick = (part) => {
+    if (!navigator.userActivation.isActive) return;
+    const { press: name, live, prompt, ...values } = part.dataset;
+    mark(part);
+    say({ press: { name, values } });
+  };
+  const pickedOf = (target) => (target instanceof Element ? target.closest(PICKED) : null);
+  addEventListener("click", ({ target }) => {
+    const part = pickedOf(target);
+    if (part) pick(part);
+  });
+  const follow = (live) => {
+    for (const part of document.querySelectorAll("[data-live]")) {
+      const text = live[part.dataset.live];
+      if (!text) continue;
+      const [number] = text.match(/\\d+(?:\\.\\d+)?/) ?? [];
+      if (part.textContent !== text) part.textContent = text;
+      if (number) document.documentElement.style.setProperty("--now", number);
+    }
+  };
   addEventListener("click", (event) => {
     const part = partOf(event.target);
     if (!part?.hasAttribute("data-prompt")) return;
@@ -74,11 +99,12 @@ const bridgeOf = (look: VisualLook): string => `(() => {
     window.sendPrompt(promptOf(part));
   });
   addEventListener("keydown", (event) => {
-    const part = partOf(event.target);
-    if (part !== event.target || !part.hasAttribute("data-prompt") || part.matches(NATIVE)) return;
-    if (event.key !== "Enter" && event.key !== " ") return;
+    const { target } = event;
+    if (!(target instanceof Element) || target.matches(NATIVE) || (event.key !== "Enter" && event.key !== " ")) return;
+    if (!target.matches("[data-prompt],[data-press]")) return;
     event.preventDefault();
-    window.sendPrompt(promptOf(part));
+    if (target.matches(PICKED)) pick(target);
+    else window.sendPrompt(promptOf(target));
   });
   let hovered = null;
   let focused = null;
@@ -110,7 +136,10 @@ const bridgeOf = (look: VisualLook): string => `(() => {
     point();
   });
   addEventListener("message", ({ data, source }) => {
-    if (source === parent && data?.channel === CHANNEL && data.theme) dress(data);
+    if (source !== parent || data?.channel !== CHANNEL) return;
+    if (data.theme) dress(data);
+    if (data.live) follow(data.live);
+    if (data.isCleared) mark();
   });
   addEventListener("click", (event) => {
     const anchor = event.target instanceof Element ? event.target.closest("a[*|href]") : null;
@@ -158,9 +187,15 @@ const docOf = ({ files, kind, look, text }: VisualSource): string => {
   return text.replace(/<html[^>]*>/i, (open) => `${open}<head>${head}</head>`);
 };
 
+const LIVE = /data-live=(?:"([^"]+)"|'([^']+)')/g;
+
+/** What a drawing follows, by the names its parts give in `data-live`. */
+const livesOf = (text: string): string[] =>
+  uniq([...text.matchAll(LIVE)].flatMap(([, double, single]) => double ?? single ?? []));
+
 const tipOf = (prompt: string): string => {
   const chars = [...oneLine(prompt)];
   return `Ask: ${chars.length > 60 ? `${chars.slice(0, 59).join("")}…` : chars.join("")}`;
 };
 
-export const VisualFrame = { docOf, isKind, tipOf };
+export const VisualFrame = { docOf, isKind, livesOf, tipOf };

@@ -92,8 +92,9 @@ const isReaction = (block?: ConversationBlock): boolean =>
   isNod(block) ||
   (!!block && isSaid(block) && block.turn.kind === "message" && !block.turn.text && !block.turn.attached?.length);
 
-const placeOfCard = (out: ConversationBlock[], { about, channel }: PressTold): number => {
-  const from = out.findLastIndex(({ kind }) => kind === "you") + 1;
+// What a press ran can end after the user has written something else, so its card may stand further up.
+const placeOfCard = (out: ConversationBlock[], { about, channel, more }: PressTold): number => {
+  const from = more ? 0 : out.findLastIndex(({ kind }) => kind === "you") + 1;
   const holds = (block: ConversationBlock): boolean => {
     const texts = isSaid(block) ? [block.turn.text, Plain.of(block.turn.text)] : [];
     return about.split(", ").every((name) => texts.some((text) => text.includes(name)));

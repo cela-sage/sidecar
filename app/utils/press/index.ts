@@ -1,3 +1,4 @@
+export { PressLines, type PressLine } from "./line.ts";
 export {
   PressChoices,
   PressWorlds,

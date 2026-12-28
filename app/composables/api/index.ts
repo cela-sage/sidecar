@@ -29,6 +29,7 @@ import { power } from "~~/shared/api/power";
 import { press } from "~~/shared/api/press";
 import { project } from "~~/shared/api/project";
 import { proposal } from "~~/shared/api/proposal";
+import { pull } from "~~/shared/api/pull";
 import { question } from "~~/shared/api/question";
 import { reaction } from "~~/shared/api/reaction";
 import { review } from "~~/shared/api/review";
@@ -39,6 +40,7 @@ import { shell } from "~~/shared/api/shell";
 import { ticket } from "~~/shared/api/ticket";
 import { usage } from "~~/shared/api/usage";
 import { version } from "~~/shared/api/version";
+import { wait } from "~~/shared/api/wait";
 import { web } from "~~/shared/api/web";
 import { workstream } from "~~/shared/api/workstream";
 import { wrap } from "~~/shared/api/wrap";
@@ -78,6 +80,7 @@ export const api = {
   press,
   project,
   proposal,
+  pull,
   question,
   reaction,
   review,
@@ -88,6 +91,7 @@ export const api = {
   ticket,
   usage,
   version,
+  wait,
   web,
   workstream,
   wrap,
