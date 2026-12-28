@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.395.1
+
+### Fixed
+
+- Your plan's limits are read again when you open their menu or come back to Sidecar, and every three minutes in between ([#189](../../pull/189))
+
 ## 0.395.0
 
 ### Added
