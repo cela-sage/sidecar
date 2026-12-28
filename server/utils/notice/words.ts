@@ -53,11 +53,6 @@ const dismissal: SaidOf<"dismiss"> = ({ detail: { line, project, reason, rows },
 };
 
 const SAID: { [K in AskType]?: SaidOf<K> } = {
-  block: ({ detail: { key }, what }, sessions) => ({
-    title: nameOf(sessions, key),
-    body: lines(AskWords.blocked, what),
-    ...chatOf(key),
-  }),
   dismiss: dismissal,
   escalation: decision,
   hire: decision,
@@ -97,6 +92,8 @@ const ofTicket = ({ slug, task: { project }, title }: TaskFile, sessions: LiveSe
   place: { kind: "ticket", slug },
 });
 
+const chatId = (key?: string): string => `chat:${key ?? "chief"}`;
+
 export interface MacWordsOfChatOptions {
   key?: string;
   sessions: LiveSession[];
@@ -104,10 +101,10 @@ export interface MacWordsOfChatOptions {
 }
 
 const ofChat = ({ key, sessions, text }: MacWordsOfChatOptions): MacNotice => ({
-  id: `chat:${key ?? "chief"}`,
+  id: chatId(key),
   title: key ? nameOf(sessions, key) : CHIEF,
   body: text,
   ...(key ? chatOf(key) : {}),
 });
 
-export const MacWords = { ofAsk, ofChat, ofTicket };
+export const MacWords = { chatId, ofAsk, ofChat, ofTicket };

@@ -19,4 +19,10 @@ export const shortSha = (sha: string): string => sha.slice(0, 7);
 
 export const mintId = (chars: number): string => crypto.randomUUID().replaceAll("-", "").slice(0, chars);
 
+export const fenced = (code: string, language: string): string => {
+  const longest = Math.max(0, ...[...code.matchAll(/`+/g)].map(([run]) => run.length));
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  return `${fence}${language}\n${code}\n${fence}`;
+};
+
 export const shorten = (text: string, max: number): string => clip(oneLine(text), max);

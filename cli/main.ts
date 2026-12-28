@@ -82,6 +82,9 @@ const USAGE = `usage: sidecar <command>
               home for each team with none, and writes a scope for every level with none. An agent needs --told
   project rename|tag|icon|draw|image|color|lead|voice|folder|remove <key> ...
               change a project or its lead, or ask to remove it; a Project Lead changes only its own
+  blocked [drop [<n>...]]
+              an agent's calls that auto mode stopped and that the user has yet to answer: list them, or take one
+              back that it no longer needs, which clears its notification
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
               find agents, channels and threads by their words and what they mean, and rebuild the index
   uninstall
@@ -113,6 +116,7 @@ const COMMANDS = {
   rule: async () => (await import("./verbs/rule.ts")).RuleCommand.run(args),
   remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),
   forget: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.forget(args),
+  blocked: async () => (await import("./verbs/conversation/blocked.ts")).BlockedCommand.run(args),
   soul: async () => (await import("./verbs/conversation/soul.ts")).SoulCommand.run(args),
   profile: async () => (await import("./verbs/conversation/profile.ts")).ProfileCommand.run(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),

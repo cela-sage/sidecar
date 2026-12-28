@@ -2,7 +2,6 @@ import type { Ask, DismissDetail, DismissRow } from "~~/shared/types/asks";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { StoppedResult, StoppedRow } from "~~/shared/types/conversation/stopped";
 import type { NoticeRaise } from "~~/shared/types/notice";
-import type { BlockedRow } from "~~/shared/types/permission";
 import type { Question, QuestionOption, QuestionTool } from "~~/shared/types/question";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { AskedQuestion } from "~/stores/question";
@@ -39,15 +38,6 @@ export interface PermissionCard extends Asking {
   kind: "permission";
   tool: QuestionTool;
   options: QuestionOption[];
-}
-
-export interface BlockedCard extends Base {
-  kind: "blocked";
-  ref: string;
-  key: string;
-  tag: string;
-  line: string;
-  row: BlockedRow;
 }
 
 export interface EscalationCard extends Base {
@@ -118,7 +108,6 @@ export type StackCard =
   | MentionCard
   | QuestionCard
   | PermissionCard
-  | BlockedCard
   | EscalationCard
   | WaitsCard
   | SetupCard
@@ -141,6 +130,5 @@ export interface CardsInput extends CardsAround {
   asks: Ask[];
   asked: AskedQuestion[];
   askedAt?: Record<string, number>;
-  blocked?: BlockedRow[];
   stopped?: { rows: StoppedRow[]; batch?: StoppedBatch };
 }

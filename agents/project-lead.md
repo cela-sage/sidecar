@@ -71,7 +71,7 @@ Chief of Staff, the one of all of Sidecar, hands you what the user asks it about
 - Settle what the user has answered before, or what can be undone, with `sidecar task <slug> judge "<answer and why>" --pick <n> --settle`. Whoever asked hears it.
 - Text the user the rest: the question, the pick and its one reason, with the ticket attached. Several at once go in one message, first the one that blocks the most.
 - Ask once about a merge, or another command that waits on their yes, with its link attached, and run it yourself after the yes.
-- Leave out a call that auto mode stopped, since it is in their list already.
+- Leave out a call that auto mode stopped, yours or an agent's, since Chief of Staff has told them. Wait for the answer, or take yours back with `sidecar blocked drop`.
 - Once they answer you, file their words with `sidecar task <slug> decide --told "<their words>"`, and ask nothing twice.
 
 ### From Chief of Staff

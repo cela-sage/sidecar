@@ -29,3 +29,6 @@ export const MacNotice = z.object({
   place: Place.optional(),
 });
 export type MacNotice = z.infer<typeof MacNotice>;
+
+export const MacLine = z.union([MacNotice, z.object({ clear: z.string().min(1) })]);
+export type MacLine = z.infer<typeof MacLine>;

@@ -1,17 +1,7 @@
-import type { BlockedRow, BlockedState } from "~~/shared/types/permission";
 import type { Question } from "~~/shared/types/question";
 import type { AskedQuestion } from "~/stores/question";
-import { Blocked } from "~/utils/blocked";
-import type { BlockedCard, CardsAround, PermissionCard, QuestionCard } from "./kind";
+import type { CardsAround, PermissionCard, QuestionCard } from "./kind";
 import { Voices } from "./voice";
-
-const RAISED_MS = 60 * 60 * 1000;
-const BLOCK_LINES: Partial<Record<BlockedState, string>> = {
-  approved: "Approved. It retries when this turn ends, and auto mode checks it again.",
-  retrying: "A turn started there, and auto mode checks it again.",
-  refused: "Auto mode refused it again, so it stays in Recently blocked.",
-  letgo: "The model didn't retry it, so it stays in Recently blocked.",
-};
 
 interface Step {
   question: Question;
@@ -41,23 +31,4 @@ const question = (ask: AskedQuestion, around: CardsAround): (PermissionCard | Qu
     : [{ ...base, kind: "question", tag: step.tag, text: words }];
 };
 
-// A block more than an hour old is for the list, or the first load after a release would raise a month of them.
-const block = (row: BlockedRow, around: CardsAround): BlockedCard[] => {
-  if (row.isGone || Date.now() - row.at > RAISED_MS) return [];
-  return [
-    {
-      id: `blocked:${row.id}:${row.at}`,
-      kind: "blocked",
-      ref: `blocked:${row.id}`,
-      at: new Date(row.at).toISOString(),
-      ...Voices.ofSession(row.key, around),
-      key: row.key,
-      tag: row.tool ?? "Bash",
-      text: row.command,
-      line: BLOCK_LINES[row.state] ?? `Auto mode: ${Blocked.categoryOf(row.reason)}. Approving adds no rule.`,
-      row,
-    },
-  ];
-};
-
-export const SessionCards = { block, question };
+export const SessionCards = { question };

@@ -7,7 +7,6 @@ const withTeams = ({ name, teams = [] }: DismissRow): string =>
   teams.length ? `${name} and its ${plural(teams.length, "team")}` : name;
 
 export const AskWords = {
-  blocked: "Auto mode stopped this. Should it run?",
   dismiss: ([row, ...more]: DismissRow[]): string =>
     `Can I let ${row && !more.length ? withTeams(row) : `these ${more.length + 1}`} go?`,
   permission: (tool: string): string => (tool === "Bash" ? "Can I run this?" : `Can I use ${tool} on this?`),

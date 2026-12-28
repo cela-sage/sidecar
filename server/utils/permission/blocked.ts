@@ -83,7 +83,7 @@ const fallbackLine = (key: string): string | undefined => {
   return total + 1 >= IN_ALL ? `Auto mode blocked ${total + 1} in this session, ${FALLS_BACK}` : undefined;
 };
 
-const heard = ({ key, tool, input, reason }: BlockedHeard): void => {
+const heard = ({ key, tool, input, reason }: BlockedHeard): BlockedRow => {
   const command = BlockedWords.callOf(tool, input);
   const what = BlockedWords.aimOf(input) ?? command;
   const { inRow, total } = blocksOf(key);
@@ -91,12 +91,16 @@ const heard = ({ key, tool, input, reason }: BlockedHeard): void => {
   const id = idOf(key, command);
   const before = Documents.get({ kind: KIND, key: id, schema: Row });
   const state = before && before.state !== "blocked" ? "refused" : "blocked";
-  save({ id, key, tool, what, command, reason, at: Date.now(), state });
+  const row = { id, key, tool, what, command, reason, at: Date.now(), state } satisfies BlockedRow;
+  save(row);
+  return row;
 };
 
-const ran = (key: string, command: string): void => {
+const ran = (key: string, command: string): string => {
   if (blocks.has(key)) blocks.set(key, { ...blocksOf(key), inRow: 0 });
-  if (Documents.drop(KIND, idOf(key, command))) changed();
+  const id = idOf(key, command);
+  if (Documents.drop(KIND, id)) changed();
+  return id;
 };
 
 const moved = (id: string, state: BlockedState): void => {

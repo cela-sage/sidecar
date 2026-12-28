@@ -1,7 +1,9 @@
 import z from "zod";
 import type { Question } from "../../../shared/types/question.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { ALWAYS_ALLOW, BlockedWords } from "../../../shared/utils/permission.ts";
 import { OpenQuestions, type QuestionAnswers } from "../question/open.ts";
+import { BlockedAsk } from "./ask.ts";
 import { Blocked } from "./blocked.ts";
 
 const Destination = z.enum(["userSettings", "projectSettings", "localSettings", "session", "cliArg"]);
@@ -139,25 +141,33 @@ const decide = ({ permission_suggestions: suggested }: Request, answers: Questio
   return { behavior: "deny", message: "Denied from Sidecar" };
 };
 
-const open = ({ key, ref, request }: Omit<PermissionAsk, "gone">): void => {
+const open = async ({ key, ref, request }: Omit<PermissionAsk, "gone">): Promise<void> => {
   const { permission_mode: mode, tool_name, tool_input } = request;
-  waiting.set(ref, { key, command: BlockedWords.callOf(tool_name, tool_input) });
-  const line = mode === "auto" ? Blocked.fallbackLine(key) : undefined;
-  OpenQuestions.ask({ key, ref, questions: [questionOf(request, line)] });
+  const command = BlockedWords.callOf(tool_name, tool_input);
+  waiting.set(ref, { key, command });
+  const isAuto = mode === "auto";
+  const question = questionOf(request, isAuto ? Blocked.fallbackLine(key) : undefined);
+  OpenQuestions.ask({ key, ref, questions: [question] });
+  if (!isAuto) return;
+  const aim = BlockedWords.aimOf(tool_input);
+  const dialog = { ref, question: question.question, yes: ONCE, no: NO };
+  const call = { key, command, shown: BlockedWords.shownOf(tool_name, tool_input), dialog, ...filled({ aim }) };
+  await BlockedAsk.raise({ id: ref, call });
 };
 
-const close = (ref: string): void => {
+const close = async (ref: string): Promise<void> => {
   waiting.delete(ref);
   OpenQuestions.close(ref);
+  await BlockedAsk.over(ref, "Answered");
 };
 
 const hear = async ({ key, ref, request, gone }: PermissionAsk): Promise<Heard> => {
   if (OWN_FLOW.has(request.tool_name)) return OVER;
-  if (!OpenQuestions.has(ref) && !OpenQuestions.isDismissed(ref)) open({ key, ref, request });
+  if (!OpenQuestions.has(ref) && !OpenQuestions.isDismissed(ref)) await open({ key, ref, request });
   const answers = await OpenQuestions.wait(ref, { signal: gone });
   const isOver = gone.aborted || OpenQuestions.isDismissed(ref);
   if (!isOver && !answers) return { kind: "waiting" };
-  close(ref);
+  await close(ref);
   return answers && !isOver ? { kind: "decided", decision: decide(request, answers) } : OVER;
 };
 

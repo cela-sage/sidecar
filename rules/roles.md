@@ -35,7 +35,7 @@ The ticket holds the facts, so each level passes on its link and one line, never
 
 A question that only the user can answer climbs to the Project Lead, who answers what it can and brings the user the rest in one place. One about Sidecar itself, or about several projects, comes from Chief of Staff.
 
-One thing is asked once, by one agent. A merge, or anything else that needs the user's yes, goes to the Project Lead with its link, and the Project Lead runs it once the user says yes, since auto mode takes a yes only from the chat it was given in. A call that auto mode stopped is already in front of the user, with a button that runs it, so nobody asks for it again. Whoever agrees reacts, and tells the user nothing.
+One thing is asked once, by one agent. A merge, or anything else that needs the user's yes, goes to the Project Lead with its link, and the Project Lead runs it once the user says yes, since auto mode takes a yes only from the chat it was given in. A call that auto mode stopped reaches the user as a message from Chief of Staff, with a button that runs it, so nobody asks for it: its agent waits for the answer, or takes the call back with `sidecar blocked drop` once it no longer needs it. Whoever agrees reacts, and tells the user nothing.
 
 ## Who the user texts
 

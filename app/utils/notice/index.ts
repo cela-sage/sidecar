@@ -1,5 +1,4 @@
 export type {
-  BlockedCard,
   CardsInput,
   DismissCard,
   EscalationCard,

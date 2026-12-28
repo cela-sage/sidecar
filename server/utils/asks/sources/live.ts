@@ -5,14 +5,12 @@ import { Notices } from "../../../../shared/utils/notice.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { ClaudeSetups } from "../../claude/setup.ts";
 import { ClaudeUpdate } from "../../claude/update.ts";
-import { Blocked } from "../../permission/blocked.ts";
+import { BlockedCalls } from "../../permission/calls.ts";
 import { TurnBus } from "../../conversation/turn/bus.ts";
 import { liveSessions } from "../../conversation/list/index.ts";
 import { OpenQuestions } from "../../question/open.ts";
 import { Stopped } from "../../conversation/turn/stopped.ts";
 import type { AskSource } from "./source.ts";
-
-const BLOCK_RAISED_MS = 60 * 60 * 1000;
 
 const iso = (ms: number): string => new Date(ms).toISOString();
 
@@ -20,7 +18,7 @@ export const QuestionSource: AskSource = {
   kinds: ["question", "permission"],
   read: () => ({
     open: OpenQuestions.open().flatMap(({ key, ref, questions: [first] }): AskSeedOf<"question" | "permission">[] =>
-      first
+      first && !BlockedCalls.holds(ref)
         ? [
             {
               id: Notices.questionId(ref),
@@ -54,30 +52,14 @@ export const PromptSource: AskSource = {
   kinds: ["prompt"],
   read: () => {
     const busy = TurnBus.snapshot();
+    const asked = new Set(OpenQuestions.open().flatMap(({ key, ref }) => (BlockedCalls.holds(ref) ? [key] : [])));
     return {
       open: liveSessions({ scope: "live" })
         .filter(({ key, presence, status }) => presence === "online" && (status === "waiting" || !!busy[key]?.asking))
+        .filter(({ key }) => !asked.has(key))
         .map(promptOf),
     };
   },
-};
-
-// A block more than an hour old is for the list, or the first load after a release would raise a month of them.
-export const BlockSource: AskSource = {
-  kinds: ["block"],
-  read: () => ({
-    open: Blocked.list()
-      .filter((row) => !row.isGone && Date.now() - row.at <= BLOCK_RAISED_MS)
-      .map((row): AskSeedOf<"block"> => ({
-        id: Notices.blockId(row.id, row.at),
-        kind: "block",
-        from: row.key,
-        source: row.id,
-        what: row.command,
-        detail: { key: row.key, id: row.id },
-        at: iso(row.at),
-      })),
-  }),
 };
 
 export const StoppedSource: AskSource = {

@@ -11,7 +11,6 @@ export interface AskView extends RaisedAsk {
 type CardOf<K extends StackCard["kind"]> = Extract<StackCard, { kind: K }>;
 
 const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
-  blocked: ({ line, text }) => ({ code: text, headline: AskWords.blocked, why: line }),
   dismiss: ({ rows, text }) => ({ headline: AskWords.dismiss(rows), why: text }),
   escalation: ({ text }) => AskWords.raised(text),
   mention: ({ raise }) => AskWords.raised(raise.text),
@@ -34,7 +33,6 @@ const viewOf = <K extends StackCard["kind"]>(card: CardOf<K> & { kind: K }): Ask
 
 const RANK: Record<StackCard["kind"], number> = {
   setup: 0,
-  blocked: 1,
   permission: 1,
   question: 1,
   stopped: 1,

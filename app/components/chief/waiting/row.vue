@@ -22,7 +22,7 @@ const place = computed(() => {
   const job = card.speaker?.role === "OA" ? card.speaker.work : undefined;
   return [asker, job, view.value.step].filter(Boolean).join(" · ");
 });
-const canClear = computed(() => card.kind === "blocked" || card.kind === "mention");
+const canClear = computed(() => card.kind === "mention");
 const canVisit = computed(() => !["dismiss", "setup", "stopped"].includes(card.kind));
 
 const isSending = computed(

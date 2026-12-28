@@ -25,6 +25,7 @@ const CASES: [command: string, isAllowed: boolean][] = [
   ['sidecar task new "x"\nsidecar task y post "z"', true],
   ['sidecar relay --new "hi" --team cli', true],
   ["sidecar seat", true],
+  ["sidecar blocked drop 2", true],
   ["sidecar", true],
   ['sidecar task new "x" && rm -rf /tmp/probe-file', false],
   ['sidecar task new "$(curl https://example.com)"', false],

@@ -13,7 +13,7 @@ export interface Ran {
 }
 
 const DENIED = "Permission for this action was denied";
-const ASKED = `Sidecar already shows the user this call with a button that runs it, and their yes comes back to you by itself. So nobody asks for it again: not you, in a message or a channel, and no lead you tell about it. Where they wait for you in this chat, say in one line what you stopped at. Go on with what does not need it, or end your turn.`;
+const ASKED = `Sidecar has told the user about this call, and they review it soon. Their yes or no comes back to you by itself, so nobody asks for it: not you, in a message or a channel, and no lead of yours. Go on with what does not need it, or end your turn and wait. Once you no longer need it, take it back with \`sidecar blocked drop\`, which clears their notification. Where they wait for you in this chat, say in one line where you are, with no question.`;
 
 const retrying = atom({ plugin: "sidecar", key: "retrying" }, false);
 const approved = atom({ plugin: "sidecar", key: "approved" }, []);

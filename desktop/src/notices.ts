@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Notification } from "electron";
 import z from "zod";
 import { Json } from "../../lib/json.ts";
-import { MacNotice } from "../../shared/types/notice.ts";
+import { MacLine, MacNotice } from "../../shared/types/notice.ts";
 import { api } from "./api.ts";
 import { ServerLines } from "./server/lines.ts";
 
@@ -29,6 +29,11 @@ const show = (notice: MacNotice, open: () => void): void => {
     void point(notice);
   });
   notification.show();
+};
+
+const clear = (id: string): void => {
+  shown.get(id)?.close();
+  shown.delete(id);
 };
 
 // Those of a Sidecar that has closed since wait in Notification Center, with nobody left to hear their click.
@@ -65,9 +70,9 @@ const goTo = async (opener: unknown): Promise<void> => {
 const listen = (open: () => void): Promise<never> => {
   void adopt(open);
   return ServerLines.follow({
-    onLine: (notice) => show(notice, open),
+    onLine: (line) => ("clear" in line ? clear(line.clear) : show(line, open)),
     path: "/api/desktop/notices",
-    schema: MacNotice,
+    schema: MacLine,
   });
 };
 
