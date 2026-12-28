@@ -1,6 +1,7 @@
 import z from "zod";
 import { Presses } from "~~/server/utils/press";
 import { ownRoute } from "~~/server/utils/route";
+import { PressName } from "~~/shared/utils/press";
 import { PressAct, type PressRequest, type PressRecord } from "~~/shared/types/press";
 
 const Body = z.object({
@@ -16,6 +17,7 @@ const Body = z.object({
   text: z.string().trim().min(1).optional(),
   to: z.string().trim().min(1).optional(),
   places: z.record(z.string(), z.string().trim().min(1)).optional(),
+  values: z.record(PressName, z.string()).optional(),
 }) satisfies z.ZodType<PressRequest>;
 
 export default ownRoute({ body: Body }, ({ body }): Promise<PressRecord> => Presses.press(body));

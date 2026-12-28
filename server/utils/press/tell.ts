@@ -14,7 +14,7 @@ export interface PressTelling {
   sender?: Pick<DeliverOptions, "fromPlugin">;
 }
 
-export type PressAnswer = Pick<PressTold, "about" | "said">;
+export type PressAnswer = Pick<PressTold, "about" | "more" | "said">;
 
 export interface PressDone {
   names: string[];
@@ -51,10 +51,13 @@ const answerOf = ({ names, record, was }: PressDone): PressAnswer | undefined =>
 };
 
 // What the press does is done by now and waking its agent takes a while, so the page never waits for the telling.
-const done = (context: PressContext<unknown>, made: PressDone): void => {
-  const told = answerOf(made);
-  if (!told) return;
+const heard = (context: PressContext<unknown>, told: PressAnswer): void => {
   answer(context, told).catch((error: unknown) => console.error("[press] an agent was not told of a press", error));
 };
 
-export const PressTell = { answer, done, tell };
+const done = (context: PressContext<unknown>, made: PressDone): void => {
+  const told = answerOf(made);
+  if (told) heard(context, told);
+};
+
+export const PressTell = { answer, done, heard, tell };

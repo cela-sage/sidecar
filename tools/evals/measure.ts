@@ -13,9 +13,15 @@ const POST_ROOM: Room = { messages: 1, words: 20 };
 const CLOSING_WORDS = 12;
 const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
 const STYLED = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
+const RUNS = /^- (?:open|run): .*$/gm;
 const KINDS: { kind: Drawing; mark: RegExp }[] = [
+  { kind: "button", mark: /^:{2,}button\b/m },
+  { kind: "chart", mark: /^:{2,}chart\b/m },
   { kind: "html", mark: /^`{3,}html\b/m },
   { kind: "mermaid", mark: /^`{3,}mermaid\b/m },
+  { kind: "stat", mark: /^:{2,}stat\b/m },
+  { kind: "status", mark: /^:{2,}(?:status|when)\b/m },
+  { kind: "steps", mark: /^:{2,}steps\b/m },
   { kind: "svg", mark: /^`{3,}svg\b/m },
   { kind: "table", mark: /^\|.+\|[ \t]*\n\|[ \t:|-]+\|[ \t]*$/m },
   { kind: "timeline", mark: /^:{2,}timeline\b/m },
@@ -33,7 +39,14 @@ const TYPED_BY_NOBODY =
 const wordsOf = (text = ""): number => text.replace(DRAWN, "").match(/[\p{L}\p{N}][\p{L}\p{N}'’.:-]*/gu)?.length ?? 0;
 
 const readOf = (texted: Texted[]): string =>
-  texted.map(({ text = "" }) => text.replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "")).join("\n\n");
+  texted
+    .map(({ text = "" }) =>
+      text
+        .replace(RUNS, "")
+        .replace(/\]\([^)]*\)/g, "]")
+        .replace(/https?:\/\/\S+/g, ""),
+    )
+    .join("\n\n");
 
 const check = (rule: string, miss?: string | false): Check => ({ rule, ...(miss ? { miss } : {}) });
 

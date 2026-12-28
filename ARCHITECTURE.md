@@ -146,9 +146,10 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `permission`: a tool call waiting on a yes, and the allow and deny rules in `settings.json`
 - `preview`: the overlay that shows a page or a picture large
 - `power`: the Mac staying awake while Sidecar is open
-- `press`: a card in a reply or a post you press: ask, question, route ask, ticket action, who may write it, what it did
+- `press`: what you press in a reply or a post: ask, question, route ask, ticket action, a button and what it reads, who may write it, what it did
 - `project`: a project, its folders, purpose and domains, the Project Lead who runs it, and New project
 - `proposal`: the domains and rules Chief of Staff proposes for a new project
+- `pull`: a PR on GitHub, how it stands and what is done to it, through the user's own `gh`
 - `question`: an AskUserQuestion: the app's answer and the mod's long-poll
 - `reaction`: an emoji on a message in a chat
 - `review`: what an agent changed that you have not kept
@@ -156,7 +157,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `run`: a run configuration and its output
 - `search`: the semantic index
 - `server`: Sidecar's server as a process: its address, launchd, the lock
-- `shell`: a command run from the chat, one an agent attached to its message or one typed after `!`
+- `shell`: a command run from the chat: one an agent attached to its message or put behind a button, one it waits for, or one typed after `!`
 - `side-question`: a blank Claude asked beside a comment
 - `sleeper`: the files an agent asleep for weeks still holds, and asking once whether they can go
 - `team`: a permanent workstream in a domain: its seats, hires and raises
@@ -168,6 +169,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `update`: Sidecar's own next version: looking for it, its download, and putting it in place
 - `usage`: a conversation's context and cost, and the plan's limits
 - `version`: each version of a file a conversation wrote, and restoring one
+- `wait`: what an agent waits for while Sidecar looks: a PR, a ticket, another agent
 - `web`: a Web artifact, a real page in a `<webview>`
 - `workstream`: a workstream and its lane: state, escalate, history, spinoff, trash
 - `worktree`: the git worktrees agents work in, removed once their job is over
@@ -175,7 +177,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 `conversation` replaces `sessions` and `session`, which stays only for Claude Code's own session id. `workstream` replaces `task` and `lane`. `comment` replaces `threads` and `review` where it meant comments, `git` leaves `review/git`, `follows` across a /clear is `move` inside `conversation`, and the mod's question long-poll is `question`, never `door`.
 
-## Eight walks through the code
+## Nine walks through the code
 
 **1. A message from the app reaching a conversation.**
 
@@ -231,3 +233,11 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 3. A post in the room goes to `HelperWork.hear` in `server/utils/helper/work.ts`: in a little one's thread it is delivered to that little one, and anywhere else to whoever leads the room. `HelperJob.next` in `shared/utils/helper.ts` moves a job between `working`, `waiting`, `done` and `home`, and `server/plugins/helpers.ts` tells it when a turn stops or goes on.
 4. `sidecar helper done` tells whoever started it through `Issues.tell`, and `app/components/helper/card.vue` draws the thread as the job's card, which `app/utils/conversation/helper.ts` puts where the job started. A press opens the thread in its channel, or in the prompt through `$chief().openJob`, since Chief of Staff has no channel.
 5. Once the result was read, or the user or whoever started it sent it home, `HelperHome.sweep` in `server/utils/helper/home.ts` deletes the conversation, its transcripts and its seat. Words in the thread after that start a new little one.
+
+**9. A button an agent wrote running a script.**
+
+1. `PressPieces` in `shared/utils/press/piece.ts` cuts a message into its words, its parts and its buttons, and `app/components/markdown/message.vue` gives each a bubble. `PressParts.wrongIn` in `server/utils/markdown/parts.ts` refused, as the agent sent it, whatever does not read.
+2. `app/components/press/button.vue` shows what the press does, from the same `PressButtons` the server reads, and posts the button's name and what stands in the controls to `/api/presses`.
+3. `PressWork` in `server/utils/press/work.ts` finds the button in the transcript, checks each value against its control, and does the lines in order. A command goes to `ShellRuns.press`, which hands it the values as its environment, and a PR to `PullLooks.act`.
+4. `press.changed` brings each step to the page, and `app/components/press/run.vue` draws it.
+5. `PressTell` tells the agent through `deliver`, with what was set, printed and failed. A command that `sidecar wait --run` started takes the same `ShellRuns.press` and is told by `Waits`.

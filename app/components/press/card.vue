@@ -14,7 +14,7 @@ const { isBusy, line, picks, risk, said, state, title } = defineProps<
   }
 >();
 const emit = defineEmits<{ pick: [pick: PressPick] }>();
-defineSlots<{ default?: () => unknown; picks?: () => unknown }>();
+defineSlots<{ after?: () => unknown; default?: () => unknown; picks?: () => unknown }>();
 
 const frame = useChatFrame();
 const answer = useTemplateRef<ComponentPublicInstance>("answer");
@@ -73,7 +73,7 @@ const sendBack = (event: Event): void => {
       v-if="said && frame"
       ref="answer"
       :at="at"
-      :below="frame.below"
+      :below="frame.below && !$slots.after"
       class="answer"
       side="mine"
       :tick="tick"
@@ -85,6 +85,7 @@ const sendBack = (event: Event): void => {
       {{ said }}
       <time>{{ When.clock(at) }}</time>
     </p>
+    <slot v-if="said" name="after" />
     <p v-if="state" class="state" data-slides>{{ state }}</p>
     <ErrorLine v-if="error" class="missed" data-slides :text="error" />
   </section>

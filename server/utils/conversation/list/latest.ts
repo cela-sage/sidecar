@@ -1,7 +1,10 @@
 import type { LatestMessage } from "../../../../shared/types/conversation/status.ts";
 import type { MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
 import { MessageTool } from "../../../../shared/utils/conversation/message/tool.ts";
+import { InkRegistry } from "../../../../shared/utils/markdown/registry.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
+import { PressPieces } from "../../../../shared/utils/press/piece.ts";
+import { PressTold } from "../../../../shared/utils/press/told.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { conversationOf, type ConversationTurn } from "../turn/chat.ts";
 import type { LivePlace, LiveTurned } from "../turn/live.ts";
@@ -33,6 +36,15 @@ interface Known {
   size?: number;
 }
 
+const DRAWN = "Sent a drawing";
+const MADE: Record<string, string> = {
+  chart: "Sent a chart",
+  progress: "Sent an update",
+  stat: "Sent a number",
+  status: "Sent an update",
+  steps: "Sent an update",
+};
+const PART = /^::([\w-]+)/;
 const QUESTION = /^::question.*\n([\s\S]*?)^::$/gm;
 const CHOICE = /^- .*$/gm;
 
@@ -46,11 +58,29 @@ const wordlessOf = ([first, ...rest]: MessageAttachment[] = []): string => {
   return rest.length ? `Sent ${rest.length + 1} things` : SENT[first.kind];
 };
 
-const saidOf = (text: string): string =>
-  Plain.of(text.replace(QUESTION, (_, asked: string) => asked.replace(CHOICE, ""))) || Plain.of(text);
+const isPart = (text: string): boolean => {
+  const [, name = ""] = PART.exec(text) ?? [];
+  return name === "button" || !!InkRegistry.of(name)?.bubble;
+};
+
+const partOf = (text: string): string => {
+  const [, name = ""] = PART.exec(text) ?? [];
+  return MADE[name] ?? "Sent something to press";
+};
+
+const saidOf = (text: string): string => {
+  const pieces = PressPieces.of(text).map((piece) => piece.text);
+  const words = pieces.filter((piece) => !isPart(piece)).join("\n\n");
+  const [first] = pieces;
+  if (!first) return "";
+  if (!words) return partOf(first);
+  return Plain.of(words.replace(QUESTION, (_, asked: string) => asked.replace(CHOICE, ""))) || Plain.of(words) || DRAWN;
+};
+
+const typedOf = (text: string): string => QuoteReactions.lineOf(PressTold.parse(text)?.said ?? text);
 
 const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
-  const said = turn.role === "user" ? QuoteReactions.lineOf(turn.text) : saidOf(turn.text);
+  const said = turn.role === "user" ? typedOf(turn.text) : saidOf(turn.text);
   const text = said.slice(0, LINE_CHARS) || wordlessOf(turn.attached);
   return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
 };

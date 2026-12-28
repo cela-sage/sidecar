@@ -1,4 +1,4 @@
-import { PressPieces } from "~~/shared/utils/press/index.ts";
+import { PressPieces, type PressPieceKind } from "~~/shared/utils/press/index.ts";
 
 interface Words {
   text: string;
@@ -7,7 +7,7 @@ interface Words {
 
 export interface Bubble extends Words {
   above: string;
-  isCard: boolean;
+  kind: PressPieceKind;
 }
 
 interface SpokenTurn {
@@ -53,15 +53,15 @@ const of = (text: string): Words[] => {
 const ofTurn = ({ kind, text }: SpokenTurn): Bubble[] => {
   const wordsOf = kind === "message" ? (words: string): Words[] => [wholeOf(words)] : of;
   return PressPieces.of(text).flatMap((piece): Bubble[] =>
-    piece.isCard
-      ? [{ ...piece, isRich: false }]
-      : wordsOf(piece.text).map((words) => ({ ...words, above: piece.above, isCard: false })),
+    piece.kind === "words"
+      ? wordsOf(piece.text).map((words) => ({ ...words, above: piece.above, kind: piece.kind }))
+      : [{ ...piece, isRich: piece.kind === "attached" }],
   );
 };
 
 const endCardOf = ({ text }: SpokenTurn): number | undefined => {
   const pieces = PressPieces.of(text);
-  return pieces.at(-1)?.isCard ? pieces.filter(({ isCard }) => isCard).length - 1 : undefined;
+  return pieces.at(-1)?.kind === "card" ? pieces.filter(({ kind }) => kind === "card").length - 1 : undefined;
 };
 
 export const Bubbles = { endCardOf, ofTurn };

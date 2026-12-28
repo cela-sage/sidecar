@@ -1,7 +1,7 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Ask, AskType } from "../../../shared/types/asks.ts";
-import { PullRequests } from "../../../shared/utils/pull-request.ts";
+import { PullRequests } from "../../../shared/utils/pull/index.ts";
 import { shorten } from "../../../shared/utils/text.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { BlockedCalls } from "../permission/calls.ts";

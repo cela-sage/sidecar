@@ -13,6 +13,7 @@ import { Replies } from "./source.ts";
 import { PressStore } from "./store.ts";
 import { PressTickets } from "./ticket.ts";
 import { PressVersions } from "./versions.ts";
+import { PressWork } from "./work.ts";
 
 type Kind = PressCard["kind"];
 type ContextOf<K extends Kind> = PressContext<Extract<PressCard, { kind: K }>>;
@@ -20,6 +21,7 @@ type Handlers = { [K in Kind]: (context: ContextOf<K>) => Promise<PressRecord> }
 
 const HANDLERS: Handlers = {
   ask: PressAnswers.ask,
+  buttons: PressWork.press,
   question: PressAnswers.question,
   "route-ask": PressRoutes.route,
   "ticket-action": PressTickets.act,
@@ -39,8 +41,9 @@ const handle = <K extends Kind>(context: ContextOf<K>): Promise<PressRecord> => 
 
 const act = async (ask: PressRequest): Promise<PressRecord> => {
   const { conversation, turn, channel, card: at, name: asked } = ask;
-  const { nodes, author } = await Replies.of({ conversation, turn, ...filled({ channel }) });
-  const node = PressCards.cardsOf(nodes)[at];
+  const reply = await Replies.of({ conversation, turn, ...filled({ channel }) });
+  const { author } = reply;
+  const node = PressCards.cardsOf(reply.nodes)[at];
   if (node?.[0] !== asked)
     throw new Refusal("the reply no longer holds that card where it was drawn, so nothing was done", 2);
   const versions = await PressVersions.of(conversation);
@@ -53,7 +56,7 @@ const act = async (ask: PressRequest): Promise<PressRecord> => {
   if (!PressGates.mayWrite({ card, author: author.seat, placeOf: PressPlaces.placeOf, teams }))
     throw new Refusal(`${name}'s seat may not write this card, so it does nothing`, 2);
   const id = PressCards.idOf(node);
-  return handle({ card, ask, author, name, spot: { conversation, turn, card: at }, ...filled({ id }) });
+  return handle({ card, ask, author, name, reply, spot: { conversation, turn, card: at }, ...filled({ id }) });
 };
 
 const press = async (ask: PressRequest): Promise<PressRecord> => {

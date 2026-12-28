@@ -38,7 +38,16 @@ svg {
   max-width: 100%;
 }
 
+[data-press],
 [data-prompt],
 [onclick*="sendPrompt"] {
   cursor: pointer;
+}
+
+[data-press] {
+  transition: opacity var(--duration-quick) var(--ease-out);
+}
+
+:has([aria-pressed="true"]) [data-press][aria-pressed="false"] {
+  opacity: 0.4;
 }

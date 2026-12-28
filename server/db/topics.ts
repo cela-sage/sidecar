@@ -12,6 +12,7 @@ import type {
 import { Presence, SessionAgentState } from "../../shared/types/conversation/status.ts";
 import { AskKind, TaskState, Who } from "../../shared/types/workstream/state.ts";
 import { WindowSettings } from "../../shared/types/settings.ts";
+import { PullState } from "../../shared/types/pull.ts";
 import { Questions } from "../../shared/utils/question.ts";
 import { filled } from "../../shared/utils/filled.ts";
 import { isObject } from "../../lib/text.ts";
@@ -196,6 +197,12 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   "offline.changed": () => ({}),
   "notices.changed": () => ({}),
   "press.changed": keyOf,
+  "pull.changed": (data) => {
+    const of = text(data.of);
+    const state = oneOf(PullState, data.state);
+    return of && state ? { of, state } : undefined;
+  },
+  "wait.changed": keyOf,
   "look.changed": (data) => {
     const project = text(data.project);
     return project ? { project } : undefined;

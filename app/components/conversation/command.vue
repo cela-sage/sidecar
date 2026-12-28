@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon } from "@cela/design";
-import { useIntervalFn } from "@vueuse/core";
 import type { ShellRun } from "~~/shared/types/shell";
+import { ShellRow } from "~~/shared/utils/shell";
 
 const { command, conversation, message, run, shown } = defineProps<{
   command: string;
@@ -16,26 +16,29 @@ const sidecar = $sidecar();
 const talker = useTalker(() => conversation);
 const root = useTemplateRef<HTMLElement>("root");
 const failure = ref<string>();
-const now = ref(Date.now());
 
 const name = computed(() => talker.value.name);
 const isRunning = computed(() => run?.state === "running");
-const clock = useIntervalFn(() => (now.value = Date.now()), 1000, { immediate: false, immediateCallback: true });
-watch(isRunning, (is) => (is ? clock.resume() : clock.pause()), { immediate: true });
+const now = useClock(() => isRunning.value);
 
-const { warn } = message
-  ? useShellGate({ command: () => command, conversation: () => conversation, target: root })
-  : { warn: "" };
+const gate = message
+  ? useShellGate({ commands: () => [command], conversation: () => conversation, target: root })
+  : undefined;
+const warn = computed(() => gate?.warnOf(command) ?? "");
 
 const folder = computed(() => basename(sidecar.sessionOf(conversation)?.cwd ?? ""));
 const look = computed((): ShellLook => {
   if (shown) return ShellLooks.ofShown(shown, name.value);
   if (run) return ShellLooks.ofRun({ run, name: name.value, now: now.value });
-  return { text: toValue(warn) || `Runs in ${folder.value}`, tone: "muted" };
+  return { text: warn.value || `Runs in ${folder.value}`, tone: "muted" };
 });
-const printed = computed(() => shown?.output?.stdout ?? run?.printed);
+const isRetry = computed(() => !!run?.by && !!run.exit && run.exit !== ShellRow.STOPPED_EXIT);
+const printed = computed(() => {
+  if (run?.by && !isRetry.value) return undefined;
+  return shown?.output?.stdout ?? run?.printed;
+});
 const runLabel = computed(() => {
-  if (toValue(warn)) return "Run anyway";
+  if (warn.value) return "Run anyway";
   return run ? "Run again" : "Run";
 });
 
@@ -58,7 +61,9 @@ const press = (): Promise<void> => attempt(() => shell.run({ key: conversation, 
       <Button v-if="run && isRunning" class="act" size="sm" variant="secondary" @click="attempt(() => shell.stop(run))">
         Stop
       </Button>
-      <Button v-else-if="message" class="act" size="sm" variant="secondary" @click="press">{{ runLabel }}</Button>
+      <Button v-else-if="message || isRetry" class="act" size="sm" variant="secondary" @click="press">
+        {{ isRetry ? "Try again" : runLabel }}
+      </Button>
     </div>
     <ErrorLine v-if="failure" class="failure" :text="failure" />
     <div v-if="printed" class="printed" aria-label="What it printed" role="log" tabindex="0">

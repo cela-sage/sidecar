@@ -360,7 +360,22 @@ while they follow the new key.
 
 ## The conversation as a chat
 
-An answer can draw three things beside its text. A closed ` ```mermaid ` fence draws as the SVG a `.md` page draws, from
+A message holds parts beside its words, each in a bubble or with the ones it touches: `::chart`, `::stat`, `::progress`,
+`::steps`, a `::status` that follows a PR, a ticket or an agent, and what you set, `::field`, `::choice`,
+`::switch` and `::slider`. A `::button` says in lines what it does: run a command in the agent's folder, start, close or
+create a ticket, merge or close a PR through your own `gh`, open something, or tell the agent something. The chat
+shows that above the button before you press, asks once more where the agent gave a warning or your Deny rules hold the
+command, then shows the run with what it prints, Stop, and Try again where it failed, which goes on from the step that
+failed. What you set reaches the command as `$name` in its environment, so your words never become code. Every press is told
+to the agent, with what you set and what was printed. In a drawing, a part with `data-press="<name>"` picks that button and
+gives it its other `data-` values, and one with `data-live="<what>"` keeps saying how that stands. A part that does not
+read is refused while the agent sends it, with an example. `shared/utils/markdown/told.ts` holds what agents read of each.
+
+`::when` waits as `sidecar wait` does, for a PR, a ticket or another agent: Sidecar's server looks, and once it
+happened it tells the agent, asleep or not, and shows you the words the agent left for then. A wait outlives a restart, and
+what a chat keeps out of sight is that the agent was told, unless its detail is Verbose.
+
+An answer can draw three things more. A closed ` ```mermaid ` fence draws as the SVG a `.md` page draws, from
 `POST /api/diagram`, which runs the page's one renderer and answers 422 for a fence that does not draw. The SVG sits in
 a shadow root so its bare `svg` and `text` rules stay inside it, and the theme's tokens inherit through, so both themes
 come from one draw. The drawing sits in the chat with no card, border, background or padding, and a small overlay at its top right, shown while the pointer is over it or focus is inside it, holds Show the source and Copy. Show the source swaps in the code card with its bar, whose toggle goes back to the drawing. A fence with no closing line stays code, and

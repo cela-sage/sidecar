@@ -4,16 +4,18 @@ import { keepWildcards } from "./markdown/wildcard.ts";
 import { oneLine } from "./text.ts";
 
 const COMMAND = /\S\s+\S/u;
+const DRAWN = new Set(["html", "mermaid", "svg"]);
 
 const markdown = createMarkdownExit({ html: false }).use(keepWildcards);
 
 const isBreak = ({ type }: Token): boolean => type === "softbreak" || type === "hardbreak";
 const isCode = ({ type }: Token): boolean => type === "fence" || type === "code_block";
+const isDrawing = ({ info, type }: Token): boolean => type === "fence" && DRAWN.has(info.trim());
 
 const wordsOf = (token: Token): string => {
   const { children, content, type } = token;
   if (type === "inline") return (children ?? []).map((one) => (isBreak(one) ? " " : one.content)).join("");
-  return isCode(token) ? content : "";
+  return isCode(token) && !isDrawing(token) ? content : "";
 };
 
 const joined = (tokens: Token[]): string => oneLine(tokens.map(wordsOf).join(" "));

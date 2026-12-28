@@ -6,7 +6,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { ShellRun } from "../../../shared/types/shell.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { ShellRow, type ShellSaved } from "../../../shared/utils/shell.ts";
+import { ShellRow, type ShellPrinted, type ShellSaved } from "../../../shared/utils/shell.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import * as Events from "../../db/events.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -16,17 +16,31 @@ import { shownFolderOf } from "../file/tree.ts";
 import { ShellLedger } from "./ledger.ts";
 import { ShellProcess } from "./process.ts";
 import { ShellScreen } from "./screen.ts";
+import { ShellValues } from "./values.ts";
 
 export interface ShellPress {
   key: string;
   command: string;
+  by?: ShellRun["by"];
   message?: string;
+  values?: Record<string, string>;
+  heard?: (ended: ShellEnded) => Promise<boolean>;
+}
+
+export interface ShellEnded extends Pick<ShellPrinted, "exit" | "saved" | "stdout"> {
+  ms: number;
 }
 
 interface Going {
   process: ShellProcess;
   screen: ShellScreen;
   isStopped?: true;
+}
+
+interface Landing {
+  heard: ShellPress["heard"];
+  one: Going;
+  run: ShellRun;
 }
 
 const ID_CHARS = 8;
@@ -61,8 +75,14 @@ const show = async (id: string): Promise<void> => {
 
 const printing = Pace.spaced(SHOWN_PACE, (id) => void show(id));
 
-const land = async (run: ShellRun, one: Going): Promise<void> => {
+const print = async (run: ShellRun, { ms, ...ended }: ShellEnded): Promise<boolean> => {
   const { id, key, command, message, startedAt } = run;
+  const text = ShellRow.format({ ran: { id, isAttached: !!message, ms, startedAt }, command, ...ended });
+  return (await UserWords.printed({ key: Moves.latest(key), text })).delivered;
+};
+
+const land = async ({ heard, one, run }: Landing): Promise<void> => {
+  const { id, startedAt } = run;
   const code = await one.process.ended;
   const ms = Date.now() - startedAt;
   const stdout = await one.screen.text();
@@ -71,15 +91,10 @@ const land = async (run: ShellRun, one: Going): Promise<void> => {
   one.screen.close();
   const exit = one.isStopped ? ShellRow.STOPPED_EXIT : code;
   change(id, { state: "landing", exit, ms, printed: shownOf(stdout) });
-  const text = ShellRow.format({
-    ran: { id, isAttached: !!message, ms, startedAt },
-    command,
-    exit,
-    stdout,
-    ...filled({ saved: stdout.length > TOLD_CHARS ? savedOf(run, stdout) : undefined }),
-  });
-  const { delivered } = await UserWords.printed({ key: Moves.latest(key), text });
-  change(id, { state: delivered ? "landed" : "missed" });
+  const saved = stdout.length > TOLD_CHARS ? savedOf(run, stdout) : undefined;
+  const ended = { exit, ms, stdout, ...filled({ saved }) };
+  const isHeard = await (heard ? heard(ended) : print(run, ended));
+  change(id, { state: isHeard ? "landed" : "missed" });
 };
 
 const isGoing = ({ key, command, message }: ShellPress): boolean =>
@@ -88,12 +103,12 @@ const isGoing = ({ key, command, message }: ShellPress): boolean =>
   );
 
 const press = (asked: ShellPress): ShellRun => {
-  const { key, command, message } = asked;
+  const { by, key, command, message, values, heard } = asked;
   if (isGoing(asked)) throw new Refusal("This command is already running");
   const folder = shownFolderOf(key);
   if (!folder) throw createError({ statusCode: 404, statusMessage: "No such conversation" });
   const id = mintId(ID_CHARS);
-  const run: ShellRun = { id, key, command, ...filled({ message }), startedAt: Date.now(), state: "running" };
+  const run: ShellRun = { id, key, command, ...filled({ by, message }), startedAt: Date.now(), state: "running" };
   ShellLedger.add(run);
   const screen = ShellScreen.open();
   const onOutput = (data: string): void => {
@@ -101,9 +116,9 @@ const press = (asked: ShellPress): ShellRun => {
     screen.feed(data);
     printing.soon(id);
   };
-  const one: Going = { process: ShellProcess.start({ command, folder, onOutput }), screen };
+  const one: Going = { process: ShellProcess.start({ ...ShellValues.of(command, values), folder, onOutput }), screen };
   going.set(id, one);
-  void land(run, one).catch((error: unknown) => {
+  void land({ heard, one, run }).catch((error: unknown) => {
     console.error(`[shell] run ${id} did not land`, error);
     change(id, { state: "missed" });
   });
@@ -130,10 +145,10 @@ const end = (): void => {
 };
 
 /** What ran when the server went is over, and nobody heard how it ended. */
-const recover = (): void => {
-  for (const { id, state } of ShellLedger.all()) {
-    if (state === "running" || state === "landing") change(id, { state: "restarted" });
-  }
+const recover = (): ShellRun[] => {
+  const lost = ShellLedger.all().filter(({ state }) => state === "running" || state === "landing");
+  for (const { id } of lost) change(id, { state: "restarted" });
+  return lost;
 };
 
 export const ShellRuns = { end, of, press, recover, running, stop };

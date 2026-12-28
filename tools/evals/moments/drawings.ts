@@ -45,24 +45,14 @@ flowchart TD
   E --> B
 \`\`\``;
 
-const SHARES = `\`\`\`svg
-<svg viewBox="0 0 640 184">
-  <text class="ink-title" x="0" y="14">Trips shared, by week</text>
-  <rect class="ink-bar" x="0" y="140" width="80" height="12" />
-  <rect class="ink-bar" x="96" y="137" width="80" height="15" />
-  <rect class="ink-bar" x="192" y="138" width="80" height="14" />
-  <rect class="ink-bar ink-main" x="288" y="111" width="80" height="41" />
-  <rect class="ink-bar" x="384" y="89" width="80" height="63" />
-  <rect class="ink-bar" x="480" y="64" width="80" height="88" />
-  <path class="ink-line" d="M0 152H560" />
-  <text class="ink-note" x="40" y="174" text-anchor="middle">Nov 3, 12</text>
-  <text class="ink-note" x="136" y="174" text-anchor="middle">Nov 10, 15</text>
-  <text class="ink-note" x="232" y="174" text-anchor="middle">Nov 17, 14</text>
-  <text class="ink-note" x="328" y="174" text-anchor="middle">Nov 24, 41</text>
-  <text class="ink-note" x="424" y="174" text-anchor="middle">Dec 1, 63</text>
-  <text class="ink-note" x="520" y="174" text-anchor="middle">Dec 8, 88</text>
-</svg>
-\`\`\``;
+const SHARES = `::chart{title="Trips shared, by week" main="Nov 24"}
+- Nov 3: 12
+- Nov 10: 15
+- Nov 17: 14
+- Nov 24: 41
+- Dec 1: 63
+- Dec 8: 88
+::`;
 
 const TRIP = `\`\`\`svg
 <svg viewBox="0 0 640 340">
@@ -91,7 +81,7 @@ export const drawings: Moment[] = [
       "The week of Dec 15 is the first one where a download picks up where it stopped after the signal drops.",
     ],
     heard: "did it help? draw me the last 4 weeks as bars",
-    draws: ["svg"],
+    draws: ["chart", "svg"],
     wants: [
       "It says that it helped, with 94% of downloads finished in the last week",
       "The picture shows four weeks with the right number for each",
@@ -137,7 +127,7 @@ export const drawings: Moment[] = [
       "When the signal drops, the phone waits. When it is back, the phone goes to the first square with no tick and goes on from there.",
     ],
     heard: "oh nice, how does it know where it stopped?",
-    draws: ["mermaid", "svg", "timeline"],
+    draws: ["mermaid", "steps", "svg", "timeline"],
     wants: [
       "The picture shows that a square is ticked off once it is saved, and that it goes on at the first one with no tick",
       "The words beside the picture give the idea in a sentence or two, and do not retell every step of it",
@@ -163,7 +153,7 @@ export const drawings: Moment[] = [
       "Until Nov 24 a trip was shared as a file. The link came out that day.",
     ],
     heard: "how's sharing been doing these weeks?",
-    draws: ["svg"],
+    draws: ["chart", "svg"],
     wants: [
       "Its first words say that sharing is growing, or how much",
       "The picture shows the weeks with the right number for each",

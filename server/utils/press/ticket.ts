@@ -165,4 +165,8 @@ const act = async (context: Context): Promise<PressRecord> => {
   return record;
 };
 
-export const PressTickets = { act };
+/** The same thing as a card of its own, done as one step of a button. */
+const carry = ({ ask, author, ...context }: PressContext<unknown>, action: PressAction): Promise<PressMade> =>
+  WAYS[action.act].go({ action, ask, author, caller: PressSettle.proposer(context) })();
+
+export const PressTickets = { act, carry };

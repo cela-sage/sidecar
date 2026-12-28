@@ -5,6 +5,7 @@ export interface ShellRun {
   id: string;
   key: string;
   command: string;
+  by?: "agent";
   message?: string;
   startedAt: number;
   state: ShellState;

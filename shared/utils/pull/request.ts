@@ -1,6 +1,6 @@
 import { uniqWith } from "es-toolkit";
-import type { MessageAttachment } from "../types/conversation/turn/message.ts";
-import { Spans, type FoundSpan } from "./spans.ts";
+import type { MessageAttachment } from "../../types/conversation/turn/message.ts";
+import { Spans, type FoundSpan } from "../spans.ts";
 
 export interface PullRequest {
   number: string;
@@ -13,11 +13,13 @@ export interface LinkedWords {
 }
 
 const ADDRESS = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)(?:[/?#][\w./?#=&%-]*[\w=&%-])?/g;
+const REF = /(?<![\w./-])([\w.-]+\/[\w.-]+)#(\d+)\b/g;
 const NAMED = /\b(?:gh pr \w+|pull request|PR)\s+#?(\d+)\b/gi;
 const ONLY_NAMED = /^(?:the )?(?:pull request|PR)?\s*#?\d+$/i;
 const LEAD = String.raw`(?:(?:\bthe )?\b(?:pull request|PR)(?: #?\d+)?:? )?`;
+const PART = String.raw`(?<=^|\n):{2,}(?!question\b)[\w-][\s\S]*?\n:{2,}[ \t]*(?=\n|$)`;
 const LINK = new RegExp(
-  String.raw`(?<code>\`+)[\s\S]*?\k<code>|${LEAD}(?:\[(?<label>[^\]\n]+)\]\((?<linked>${ADDRESS.source})\)|<?(?<bare>${ADDRESS.source})>?)`,
+  String.raw`${PART}|(?<code>\`+)[\s\S]*?\k<code>|${LEAD}(?:\[(?<label>[^\]\n]+)\]\((?<linked>${ADDRESS.source})\)|<?(?<bare>${ADDRESS.source})>?)`,
   "gi",
 );
 const OPENS = /(?:^|[\n.!?:])\s*$/;
@@ -27,7 +29,7 @@ const BEFORE_GONE = /:?\s*\0/g;
 const STARTS = /(?:^|[\n.!?])\s*$/;
 
 const inText = (text: string): PullRequest[] => [
-  ...[...text.matchAll(ADDRESS)].map(([, repo, number = ""]) => ({ number, repo })),
+  ...[ADDRESS, REF].flatMap((named) => [...text.matchAll(named)].map(([, repo, number = ""]) => ({ number, repo }))),
   ...[...text.matchAll(NAMED)].map(([, number = ""]) => ({ number })),
 ];
 

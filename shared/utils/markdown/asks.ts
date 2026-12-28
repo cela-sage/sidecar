@@ -1,7 +1,9 @@
 import type { ElementNode } from "comark";
 import type z from "zod";
+import { ButtonProps, PressButtons } from "../press/button.ts";
 import { PressCards, PressProps, TICKET_ACTS } from "../press/card.ts";
 import type { InkForm, InkShape } from "./entry.ts";
+import { PartsTold } from "./told.ts";
 
 const ACTIONS = { action: TICKET_ACTS };
 
@@ -25,6 +27,14 @@ export const ASKS = {
       label: "Ask",
     },
     summary: "a yes you press, its first line the question, which answers back to its author",
+    writers: "any",
+  }),
+  button: asked({
+    ...PartsTold.PARTS.button,
+    content: "text",
+    form: "block",
+    fits: (node) => !!PressButtons.buttonOf(node),
+    props: ButtonProps,
     writers: "any",
   }),
   question: asked({

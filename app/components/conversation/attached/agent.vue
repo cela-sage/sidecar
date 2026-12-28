@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { AgentAvatar } from "@cela/design";
 
-const { agent } = defineProps<{ agent: string }>();
+const { agent, detail } = defineProps<{ agent: string; detail?: string }>();
 
 const tree = useOrgTree();
 const nav = $nav();
@@ -13,7 +13,13 @@ const open = (): void => {
 </script>
 
 <template>
-  <ConversationAttachedRow v-if="card" :detail="card.step ?? card.work" has-face :title="card.name" @open="open">
+  <ConversationAttachedRow
+    v-if="card"
+    :detail="detail ?? card.step ?? card.work"
+    has-face
+    :title="card.name"
+    @open="open"
+  >
     <AgentAvatar
       :asleep="isShut(card.role, card.presence)"
       :size="28"

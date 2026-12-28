@@ -1,86 +1,12 @@
-<script lang="ts">
-import { Table } from "@cela/design";
+<script lang="ts" setup>
 import type { MarkdownDocument as Tree, Node } from "comark";
-import type { Component } from "vue";
-import { type InkWritten, MarkdownTree } from "~~/shared/utils/markdown/index.ts";
+import { MarkdownTree } from "~~/shared/utils/markdown/index.ts";
 import { PressCards, PressGates } from "~~/shared/utils/press/index.ts";
 import type { Cast } from "~/utils/channel/cast";
 import type { ProsePost, ProseReply } from "~/utils/markdown/keys";
 import { TicketRefs } from "~/utils/ticket/refs";
-import MarkdownCheck from "./check/index.vue";
-import ProseCode from "./code.vue";
-import ProseLine from "./line.vue";
-import ProseLink from "./link.vue";
-import ProseMediaRef from "./media/ref.vue";
-import ProseMediaSet from "./media/set.vue";
-import ProseMention from "./mention.vue";
-import ProsePage from "./page.vue";
-import MarkdownCardAgent from "./card/agent.vue";
-import MarkdownCardBrief from "./card/brief.vue";
-import MarkdownCardFiles from "./card/files.vue";
-import MarkdownCardTerminal from "./card/terminal.vue";
-import MarkdownCardTicket from "./card/ticket.vue";
-import MarkdownCardTimeline from "./card/timeline.vue";
-import MarkdownCardTool from "./card/tool.vue";
-import MarkdownInlineBadge from "./inline/badge.vue";
-import MarkdownInlineCommand from "./inline/command.vue";
-import MarkdownInlineKey from "./inline/key.vue";
-import MarkdownInlineState from "./inline/state.vue";
-import MarkdownInlineTone from "./inline/tone.vue";
-import MarkdownTag from "./tag.vue";
-import MarkdownTextCallout from "./text/callout.vue";
-import MarkdownTextColumn from "./text/column.vue";
-import MarkdownTextColumns from "./text/columns.vue";
-import MarkdownTextToggle from "./text/toggle.vue";
-import MarkdownWritten from "./written/index.vue";
-import PressAction from "../press/action.vue";
-import PressAsk from "../press/ask.vue";
-import PressQuestion from "../press/question.vue";
-import PressRoute from "../press/route.vue";
-import PressRow from "../press/row.vue";
+import { ProseParts } from "~/utils/markdown/parts";
 
-const INK = {
-  action: PressRow,
-  ask: PressAsk,
-  question: PressQuestion,
-  route: PressRow,
-  "route-ask": PressRoute,
-  "ticket-action": PressAction,
-  agent: MarkdownCardAgent,
-  badge: MarkdownInlineBadge,
-  brief: MarkdownCardBrief,
-  callout: MarkdownTextCallout,
-  column: MarkdownTextColumn,
-  columns: MarkdownTextColumns,
-  command: MarkdownInlineCommand,
-  files: MarkdownCardFiles,
-  key: MarkdownInlineKey,
-  state: MarkdownInlineState,
-  tag: MarkdownTag,
-  terminal: MarkdownCardTerminal,
-  ticket: MarkdownCardTicket,
-  timeline: MarkdownCardTimeline,
-  toggle: MarkdownTextToggle,
-  tone: MarkdownInlineTone,
-  tool: MarkdownCardTool,
-} satisfies Record<InkWritten, Component>;
-
-const COMPONENTS = {
-  ...INK,
-  a: ProseLink,
-  [MarkdownTree.WRITTEN]: MarkdownWritten,
-  input: MarkdownCheck,
-  "line-ref": ProseLine,
-  "media-ref": ProseMediaRef,
-  "media-set": ProseMediaSet,
-  "mention-ref": ProseMention,
-  "page-frame": ProsePage,
-  pre: ProseCode,
-  table: Table,
-};
-</script>
-
-<script lang="ts" setup>
 const {
   above = "",
   cast,
@@ -132,6 +58,7 @@ if (cast)
     computed<Cast>(() => cast ?? new Map()),
   );
 provide(ProseKeys.framed, framed);
+if (!useMessageParts()) provideMessageParts(() => value);
 provide(ProseKeys.reply, reply);
 
 const checkedOf = (nodes: Node[]): Node[] => {
@@ -164,7 +91,7 @@ watch(
 
 <template>
   <div class="prose">
-    <MarkdownDocument v-if="drawn" :components="COMPONENTS" :value="drawn" />
+    <MarkdownDocument v-if="drawn" :components="ProseParts" :value="drawn" />
     <p v-else class="raw">{{ value }}</p>
   </div>
 </template>
@@ -285,6 +212,10 @@ watch(
 
 .prose :deep(img:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply max-w-full rounded-lg;
+}
+
+.prose :deep(.part) {
+  @apply mb-3;
 }
 
 .prose :deep(.media-set) {
