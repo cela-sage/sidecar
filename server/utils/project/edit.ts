@@ -17,6 +17,7 @@ import { LeadBlocks } from "../look/block.ts";
 import { ProjectLeadLooks } from "../look/project-lead.ts";
 import { Projects } from "./index.ts";
 import { RuleDraft } from "../rule/draft.ts";
+import { UneditedRules } from "../rule/unedited.ts";
 import { Domains } from "./domain.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskPlace } from "../workstream/place.ts";
@@ -42,6 +43,7 @@ const Fields = z.object({
 const NewTeam = z.object({
   name: z.string().trim().min(1),
   rule: z.string().max(RuleStore.MAX_CHARS).optional(),
+  isRuleTyped: z.boolean().default(false),
 });
 const NewDomain = z.object({
   name: z.string().trim().min(1),
@@ -52,6 +54,7 @@ const NewDomain = z.object({
     [worn, ...drawn].every(({ wear }) => LeadBlocks.bodyOf(wear)),
   ).optional(),
   rule: z.string(),
+  isRuleTyped: z.boolean().default(false),
   teams: z.array(NewTeam).max(24).default([]),
 });
 const Created = Fields.extend({
@@ -64,6 +67,7 @@ const Whole = Fields.extend({ token: Token });
 type Created = z.infer<typeof Created>;
 type Whole = z.infer<typeof Whole>;
 type NewDomain = z.infer<typeof NewDomain>;
+type NewTeam = z.infer<typeof NewTeam>;
 
 export interface ProjectCreated extends Project {
   domains: { slug: string; title: string; teams: string[] }[];
@@ -107,14 +111,20 @@ const scoped = (domains: NewDomain[]): NewDomain[] =>
   domains.map((one) => {
     const { name, note, rule } = one;
     const others = domains.filter((other) => other !== one).map((other) => other.name);
-    const leaves = others.length ? `what ${others.join(", ")} own` : "what sits outside this project";
-    return { ...one, rule: RuleStore.filledScope({ name, text: rule, owns: note || `the work of ${name}`, leaves }) };
+    return { ...one, rule: RuleStore.filledScope({ name, others, text: rule, ...filled({ note }) }) };
   });
 
-const opened = (project: string, { name, note, icon, color, outfit, rule }: NewDomain): TaskFile => {
+const opened = (project: string, { name, note, icon, color, outfit, rule, isRuleTyped }: NewDomain): TaskFile => {
   const domain = Domains.open({ name, project, scope: { text: rule }, ...filled({ color, note, outfit }) });
   if (icon) Domains.setIcon({ slug: domain.slug, icon });
+  if (!isRuleTyped) UneditedRules.mark({ project, ...filled({ domain: domain.task.domain }) });
   return domain;
+};
+
+const openedTeam = ({ isRuleTyped, ...team }: NewTeam & { domain: string; project: string }): string => {
+  const slug = TaskPlace.openTeam(team);
+  if (!isRuleTyped) UneditedRules.mark({ project: team.project, team: slug });
+  return slug;
 };
 
 const create = ({ rule, token, domains: given = [], ...fields }: Created): ProjectCreated => {
@@ -132,7 +142,7 @@ const create = ({ rule, token, domains: given = [], ...fields }: Created): Proje
   const files = domains.map((one) => ({ ...one, file: opened(key, one) }));
   const made = files.map(({ file: { slug, title }, name, teams }) => ({
     slug,
-    teams: teams.map((team) => TaskPlace.openTeam({ ...team, domain: name, project: key })),
+    teams: teams.map((team) => openedTeam({ ...team, domain: name, project: key })),
     title,
   }));
   void ProjectLeadLooks.paint(project);

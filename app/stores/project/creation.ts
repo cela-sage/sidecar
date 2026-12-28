@@ -91,14 +91,15 @@ export const $creation = defineStore(() => {
     const { domains, folders, icon, image, name, rule, token } = editor.draft;
     return createProject({
       domains: domains.map((domain) => {
-        const { color, icon: drawn, name: title, note, rule: text, teams } = domain;
+        const { color, icon: drawn, isRuleTyped, name: title, note, rule: text, teams } = domain;
         return {
           color,
           name: title,
           note,
           ...filled({ icon: drawn, outfit: DraftLeads.outfitOf(domain, domains) }),
           rule: text,
-          teams: teams.map((one) => ({ name: one.name, ...filled({ rule: one.rule }) })),
+          ...filled({ isRuleTyped }),
+          teams: teams.map((one) => ({ name: one.name, ...filled({ isRuleTyped: one.isRuleTyped, rule: one.rule }) })),
         };
       }),
       folders,

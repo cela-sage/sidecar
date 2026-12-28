@@ -1,12 +1,15 @@
+import { compact } from "es-toolkit";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
+import { MovedRules } from "../rule/moved.ts";
 import { RunConfigs } from "../run/configs.ts";
 import { Profile } from "../person/profile.ts";
 import { Seats } from "../team/seats.ts";
 import type { Renamed } from "../../../shared/types/workstream/state.ts";
 import type { Verdict } from "../../../shared/utils/emoji.ts";
 import type { Caller } from "../workstream/caller.ts";
+import { TaskFiles } from "../workstream/file.ts";
 import { TaskPlace } from "../workstream/place.ts";
 import { TaskLane } from "../workstream/lane.ts";
 
@@ -49,8 +52,9 @@ const LAND: { [K in Kind]: (change: Of<K>) => string } = {
     return `${slug} is named ${name} now`;
   },
   move: ({ slug, domain }) => {
+    const rules = MovedRules.of({ domain, team: TaskFiles.open(slug) });
     TaskPlace.setDomain({ given: slug, caller: OWNER, name: domain });
-    return `${slug} moved to ${domain}`;
+    return [`${slug} moved to ${domain}`, ...compact([MovedRules.rewrite(rules)])].join(". ");
   },
   seats: ({ slug, seat, terms }) => {
     Seats.setTeam({ team: slug, seat, terms });

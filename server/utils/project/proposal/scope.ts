@@ -23,6 +23,7 @@ export interface ScopeWriting {
   change?: ScopeChange;
   home?: string;
   reads?: FolderRead[];
+  was?: string;
 }
 
 const TIMEOUT_MS = 5 * 60_000;
@@ -35,7 +36,9 @@ ${SCOPE_STANDARD}
 
 A project's document holds at most 6000 characters, a domain's or a team's at most 2500, and each says only what its own level adds. A domain's always holds both **Owns:** and **Leaves to others:**, drawn so that it overlaps no other domain on the chart. A team's says what the team owns inside its domain and leaves to the domain's other teams. A domain or team that was just added may be one the sources say little about, so its name and its place on the chart decide what it owns. What the user took off the chart is no part of the project, so nothing you write names it.
 
-When the input holds a document and what the user asks you to change in it, write the whole document again with that change made and every other line word for word as it stands.`;
+When the input holds a document and what the user asks you to change in it, write the whole document again with that change made and every other line word for word as it stands.
+
+When the input holds a document from before a team changed domains, write it again for the domains and teams as they stand now. A domain owns the work of the teams listed under it and of no other, and what the old document settled that the move leaves true stays in it.`;
 
 const Note = z.object({ note: z.string() });
 const Block = z.object({ text: z.string().min(1) });
@@ -47,7 +50,7 @@ const ASKS: Record<Level, (asked: ScopeWriting) => string> = {
 };
 
 const promptOf = (asked: ScopeWriting): string => {
-  const { change, current, folders, gone, level, project, reads = [] } = asked;
+  const { change, current, folders, gone, level, project, reads = [], was } = asked;
   return [
     ...ProposalPrompt.read(reads),
     ...ProposalPrompt.section("The project's files", FolderReader.filesOf(folders)),
@@ -55,6 +58,7 @@ const promptOf = (asked: ScopeWriting): string => {
     ...ProposalPrompt.gone(gone),
     ...(change ? ProposalPrompt.section("The document as it stands", [change.text]) : []),
     ...(change ? ProposalPrompt.section("What the user asks you to change in it", [change.told]) : []),
+    ...ProposalPrompt.section("The document from before a team changed domains", was ? [was] : []),
     ...ProposalPrompt.section("Write", [ASKS[level](asked)]),
   ].join("\n\n");
 };
