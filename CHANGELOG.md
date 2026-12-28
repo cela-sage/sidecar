@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.386.0
+
+### Added
+
+- Agents text you less, Chief of Staff asks for what auto mode stops, and a pinging dot shows who is running ([#175](../../pull/175))
+
 ## 0.385.0
 
 ### Added
