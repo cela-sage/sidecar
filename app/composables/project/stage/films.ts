@@ -1,3 +1,4 @@
+import type { Point } from "@cela/design/film";
 import type { Ref, ShallowRef } from "vue";
 import type { DraftDomain, FlowStep, Room } from "~/utils/project";
 import { useStageCast, type StageCast } from "./cast";
@@ -112,7 +113,7 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
     if (left.length && flow.step === "chart" && !rules.open && !flow.filming) hang(new Set(left));
   };
 
-  const playDomains = (): void => {
+  const playDomains = (from?: Point): void => {
     hung.value = new Set();
     play({
       kind: "domains",
@@ -125,7 +126,7 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
         });
         return ProjectFilms.domains(root, {
           bar,
-          chief,
+          chief: { ...chief, ...filled({ from }) },
           leads: people,
           scene: stage(root),
           size: leads[0]?.size ?? chief.size,
@@ -198,6 +199,24 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
     hangRest();
   };
 
+  const turn = (): void => {
+    const seat = cast.places.value.chief.at;
+    const [x, y] = seat;
+    const duration = Motion.duration("slow");
+    const leaving = [...(scene()?.querySelectorAll<HTMLElement>(":scope > .lead") ?? [])].map((lead) =>
+      lead.animate([{}, { opacity: 0, scale: 0.4, translate: `${x}px ${y}px` }], {
+        duration,
+        easing: Motion.ease("in-out"),
+        fill: "forwards",
+      }),
+    );
+    later(duration, () => {
+      for (const one of leaving) one.cancel();
+      drawn.value = chart.domains;
+      playDomains(seat);
+    });
+  };
+
   const change = (now: DraftDomain[]): void => {
     const was = drawn.value;
     const isSame = [...idsOf(was), ...teamsOf(was)].join() === [...idsOf(now), ...teamsOf(now)].join();
@@ -213,6 +232,7 @@ export const useStageFilms = ({ room, scene }: StageFilmsOptions): StageFilms =>
       return settle();
     }
     const known = idsOf(now);
+    if (was.length && !was.some(({ id }) => known.has(id))) return turn();
     const [left, ...more] = was.filter(({ id }) => !known.has(id));
     if (!left || more.length) return follow(now);
     hung.value = new Set([...hung.value].filter((id) => id !== left.id));

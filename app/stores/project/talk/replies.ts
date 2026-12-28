@@ -1,4 +1,4 @@
-import type { ChartChange } from "~~/shared/utils/project";
+import { Splits, type ChartChange } from "~~/shared/utils/project";
 import type { ChiefAnswer } from "~/stores/project/talk/chief";
 import type { FlowStep } from "~/utils/project";
 import { $chart } from "../chart.ts";
@@ -27,6 +27,8 @@ const DECLINES = /^(?:(?:no|nope|nah)[\s,.!]*)?(?:keep\b.*)?$/i;
 const isSaid = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
 
 const isKnown = ({ again, does, pace, run }: Reply): boolean => pace === "now" || !!(again ?? does ?? run);
+
+const ASKS_MOST = 2;
 
 export const $replies = defineStore(() => {
   const editor = $editor();
@@ -76,11 +78,15 @@ export const $replies = defineStore(() => {
       suggestions: editor.draft.suggestions,
     }).map(({ does, suggest }): Reply => ({ does, pace: "typed", say: suggest })),
   );
+  const turning = computed((): Reply[] => {
+    const by = editor.turned?.split;
+    return by ? [{ does: [{ by, kind: "split" }], pace: "typed", say: Splits.askOf(by) }] : [];
+  });
   const ofChart = (): Reply[] => {
     if (rules.open) return ofRules(rules.open);
     if (!chart.domains.length) return [];
     const on: Reply = { pace: "typed", run: () => void flow.goTo("voices"), say: "Love it" };
-    return [on, ...suggested.value];
+    return [on, ...[...turning.value, ...suggested.value].slice(0, ASKS_MOST)];
   };
 
   const ofVoices = (): Reply[] => {

@@ -1,6 +1,6 @@
 import type { Agent } from "@cela/design";
 import type { LookColor } from "~~/shared/types/look";
-import type { ChartChange } from "~~/shared/utils/project";
+import type { ChartChange, SplitName } from "~~/shared/utils/project";
 import type { TeamPlace } from "~/stores/project/hand";
 import type { DraftDomain, DraftTeam } from "~/utils/project";
 import { $editor } from "./editor.ts";
@@ -157,6 +157,13 @@ export const $chart = defineStore(() => {
     editor.edit(domains.value.map((one) => ({ ...one, color: colorOf(one) })));
   };
 
+  const split = (by: SplitName): string | undefined => {
+    const next = editor.turned;
+    if (next?.split !== by) return undefined;
+    editor.turn();
+    return next.why;
+  };
+
   const add = ({ home, name, note: covers }: Extract<ChartChange, { kind: "add" }>): string | undefined => {
     if (!home) return addDomain({ covers, name });
     const host = domainNamed(home);
@@ -166,6 +173,7 @@ export const $chart = defineStore(() => {
   const run = (change: ChartChange): string | undefined => {
     note.value = undefined;
     if (change.kind === "undo") return editor.undo() ? ChartSaid.BACK : undefined;
+    if (change.kind === "split") return split(change.by);
     if (change.kind === "add") return add(change) ?? note.value;
     const id = (domainNamed(change.name) ?? teamNamed(change.name))?.id;
     if (!id) return undefined;
@@ -178,7 +186,7 @@ export const $chart = defineStore(() => {
 
   const read = (said: string): ChartChange | undefined => {
     const asked = ChartAsks.of(said);
-    if (!asked || asked.kind === "undo") return asked;
+    if (!asked || asked.kind === "undo" || asked.kind === "split") return asked;
     if (asked.kind === "add") return !asked.home || domainNamed(asked.home) ? asked : undefined;
     const isInto = !("into" in asked) || !!domainNamed(asked.into);
     return isInto && (domainNamed(asked.name) || teamNamed(asked.name)) ? asked : undefined;

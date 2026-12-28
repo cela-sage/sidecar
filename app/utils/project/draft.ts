@@ -1,6 +1,13 @@
 import { uniq } from "es-toolkit";
 import type { LookColor } from "~~/shared/types/look";
-import type { ChartNames, ProposedDomain, ProposedFace, ProposedTeam } from "~~/shared/types/project";
+import type {
+  ChartNames,
+  ChartWay,
+  ProposedChart,
+  ProposedDomain,
+  ProposedFace,
+  ProposedTeam,
+} from "~~/shared/types/project";
 import type { ChartSuggestion, VoiceName, VoicePick } from "~~/shared/utils/project";
 import type { Outfit } from "~~/shared/utils/look";
 import { Workstreams } from "~~/shared/utils/workstream/name";
@@ -43,6 +50,10 @@ export interface DraftDomain extends DraftTeam {
   isMine?: boolean;
 }
 
+export interface DraftChart extends ChartWay {
+  domains: DraftDomain[];
+}
+
 export interface ProjectDraft {
   folders: string[];
   name: string;
@@ -54,6 +65,8 @@ export interface ProjectDraft {
   proposalId?: string;
   counted: string[];
   domains: DraftDomain[];
+  way?: ChartWay;
+  other?: DraftChart;
   cut: string[];
   isAwaiting: boolean;
   proposed: ProposedFace;
@@ -227,6 +240,11 @@ const adopted = ({ before, domains, teams }: AdoptedOptions): DraftDomain[] => {
   return withLeads([...next, ...[...left].filter((one) => one.isMine)]);
 };
 
+const chartOf = ({ domains, teams, ...way }: ProposedChart): DraftChart => ({
+  ...way,
+  domains: adopted({ before: [], domains, teams }),
+});
+
 const namesOf = (domains: DraftDomain[]): ChartNames =>
   domains.map(({ name, note, teams }) => ({
     name,
@@ -241,6 +259,7 @@ export const ProjectDrafts = {
   EMPTY,
   adopted,
   amended,
+  chartOf,
   isSame,
   merged,
   nameFrom,

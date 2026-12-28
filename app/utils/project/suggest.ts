@@ -10,8 +10,6 @@ export interface FittingOptions {
 
 type Homes = Map<string, string>;
 
-const MOST = 2;
-
 const keyOf = (name: string): string => name.trim().toLowerCase();
 
 const homesOf = (domains: DraftDomain[]): Homes =>
@@ -45,7 +43,7 @@ const fitting = ({ canAdd, domains, gone, suggestions }: FittingOptions): ChartS
     }
     return !!homes;
   };
-  return suggestions.filter(fits).slice(0, MOST);
+  return suggestions.filter(fits);
 };
 
 export const ChartSuggestions = { fitting };

@@ -39,9 +39,17 @@ const made = (cut: ChartCut): DraftDomain[] =>
     teams: one.teams.map((team) => withoutNames(team, { isHome: false, names: cut.names })),
   }));
 
-const goneFrom = ({ cut, domains }: ProjectDraft): string[] => {
-  const here = domains.flatMap((one) => [one, ...one.teams]);
-  return cut.filter((name) => !here.some((one) => ProjectDrafts.isSame(one.name, name)));
+const piecesOf = (domains: DraftDomain[]): DraftTeam[] => domains.flatMap((one) => [one, ...one.teams]);
+
+const goneFrom = ({ cut, domains }: Pick<ProjectDraft, "cut" | "domains">): string[] =>
+  cut.filter((name) => !piecesOf(domains).some((one) => ProjectDrafts.isSame(one.name, name)));
+
+const without = (domains: DraftDomain[], names: string[]): DraftDomain[] => {
+  const isLeft = ({ name }: DraftTeam): boolean => !names.some((one) => ProjectDrafts.isSame(one, name));
+  return domains.filter(isLeft).flatMap((one) => {
+    const teams = one.teams.filter(isLeft);
+    return teams.length || !one.teams.length ? [{ ...one, teams }] : [];
+  });
 };
 
-export const ChartCuts = { goneFrom, isNamedIn, made };
+export const ChartCuts = { goneFrom, isNamedIn, made, piecesOf, without };

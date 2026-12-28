@@ -22,25 +22,31 @@ export const $proposal = defineStore(() => {
   });
   const isCurrent = computed(() => isSameList(editor.draft.folders, editor.draft.counted));
 
-  const land = ({ domains, face = {}, reads, suggestions = [], summary, teams }: ProjectProposal): void => {
+  const land = (next: ProjectProposal): void => {
+    const { domains, face = {}, other, reads, suggestions = [], summary, teams, way } = next;
     const held = editor.draft;
     held.isAwaiting = false;
     held.counted = reads.map((one) => one.path);
     if (summary) held.summary = summary;
     held.domains = ProjectDrafts.adopted({ before: held.domains, domains, teams });
+    held.way = way;
+    held.other = other && ProjectDrafts.chartOf(other);
     held.suggestions = suggestions;
     if (!held.isRuleTyped) held.rule = "";
     editor.adoptFace(face);
   };
 
-  const takePicture = ({ face }: ProjectProposal): void => {
-    if (face?.image && face.image !== editor.draft.proposed.image) editor.adoptFace(face);
+  const takeLate = ({ face, other, suggestions = [] }: ProjectProposal): void => {
+    const held = editor.draft;
+    if (face?.image && face.image !== held.proposed.image) editor.adoptFace(face);
+    if (other && !held.other) held.other = ProjectDrafts.chartOf(other);
+    held.suggestions = suggestions;
   };
 
   const adopt = (next: ProjectProposal): void => {
     made.value = next;
     editor.draft.proposalId = next.id;
-    if (!editor.draft.isAwaiting) return takePicture(next);
+    if (!editor.draft.isAwaiting) return takeLate(next);
     if (next.phase === "ready") return land(next);
     if (next.phase === "failed") failure.value = next.failure ?? "The last part did not finish.";
   };

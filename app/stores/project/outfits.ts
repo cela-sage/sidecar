@@ -153,6 +153,7 @@ export const $outfits = defineStore(() => {
     }
     stop();
   };
+  watch(() => editor.draft.way?.split, stop, { flush: "sync" });
 
   return { another, change, clear: stop, coming, drawMissing, isDue, settled };
 });

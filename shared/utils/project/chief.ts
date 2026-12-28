@@ -1,5 +1,6 @@
 import z from "zod";
 import { Palette } from "../look/palette.ts";
+import { Splits } from "./split.ts";
 import { Voices } from "./voice.ts";
 
 const REPLY_MOST = 32;
@@ -23,6 +24,7 @@ const Change = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("undo") }),
   z.object({ kind: z.literal("remove"), name: Name }),
   z.object({ kind: z.literal("rename"), name: Name, to: Name }),
+  z.object({ kind: z.literal("split"), by: z.enum(Splits.NAMES) }),
 ]);
 const Act = z.discriminatedUnion("kind", [
   ...Change.options,

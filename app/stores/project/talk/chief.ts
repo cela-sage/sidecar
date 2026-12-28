@@ -47,7 +47,7 @@ export const $chiefTalk = defineStore(() => {
 
   // An act can answer by itself, but two that do would each ask something, and one text asks one thing.
   const ask = async ({ on, signal, talk, told }: ChiefAsked): Promise<ChiefAnswer | undefined> => {
-    const { domains, folders, icon, image, name, proposalId, summary, token } = editor.draft;
+    const { domains, folders, icon, image, name, proposalId, summary, token, way } = editor.draft;
     const asked = {
       current: ProjectDrafts.namesOf(domains),
       folders,
@@ -67,7 +67,14 @@ export const $chiefTalk = defineStore(() => {
       tag: token,
       talk,
       told,
-      ...filled({ icon, image, open: on && chart.find(on)?.domain.lead, proposal: proposalId }),
+      ...filled({
+        icon,
+        image,
+        open: on && chart.find(on)?.domain.lead,
+        proposal: proposalId,
+        ready: editor.turned?.split,
+        split: way?.split,
+      }),
     };
     const stream = await askServer({ asked, signal });
     const work = { ask: Symbol(told), signal };
