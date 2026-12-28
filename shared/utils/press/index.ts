@@ -20,7 +20,6 @@ export {
 } from "./card.ts";
 export { PressControls, PressName, type PressControl } from "./control.ts";
 export { PressNodes } from "./node.ts";
-export { PressPieces, type PressPiece, type PressPieceKind } from "./piece.ts";
 export { PressSays } from "./says.ts";
 export { PressTold } from "./told.ts";
 export { PressGates, type PressPlace, type PressSeats, type PressWriteCheck } from "./gate.ts";

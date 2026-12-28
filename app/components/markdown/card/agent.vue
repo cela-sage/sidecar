@@ -5,6 +5,8 @@ const { id } = defineProps<{ id: string }>();
 
 const tree = useOrgTree();
 const nav = $nav();
+const isFramed = inject(ProseKeys.framed, false);
+const place = useFramePlace();
 
 const card = computed(() => Org.cardNamed(tree.value, id));
 const open = (key: string): void => nav.go({ kind: "conversation", key });
@@ -21,8 +23,9 @@ const facts = computed(() =>
 </script>
 
 <template>
+  <ConversationAttachedAgent v-if="card && isFramed" v-bind="place" :agent="id" />
   <AgentCard
-    v-if="card && face"
+    v-else-if="card && face"
     class="card"
     :activity="card.step"
     :color="face.color"

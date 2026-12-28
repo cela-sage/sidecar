@@ -11,6 +11,7 @@ const {
 } = defineProps<{ filename?: string; isOpen?: boolean; language?: string; meta?: string }>();
 const slots = useSlots();
 const isFramed = inject(ProseKeys.framed, false);
+const isTyped = inject(ProseKeys.typed, false);
 const copy = useCopy();
 const links = useLinks();
 
@@ -34,7 +35,8 @@ const showsSource = ref(false);
 
 const caption = computed(() => ProseTree.captionOf({ filename, meta }));
 // A fence that names its file quotes code, so it stays code even when the code is html.
-const visual = computed(() => (VisualFrame.isKind(language) && !isOpen && !caption.value ? language : undefined));
+const isDrawn = computed(() => !isTyped && !isOpen);
+const visual = computed(() => (VisualFrame.isKind(language) && isDrawn.value && !caption.value ? language : undefined));
 const picture = computed(() =>
   diagram.value
     ? ({ icon: "workflow", label: "Show the diagram" } as const)
@@ -56,7 +58,7 @@ watch(
 );
 
 watch(
-  [text, () => language === "mermaid" && !isOpen],
+  [text, () => language === "mermaid" && isDrawn.value],
   async ([source, isClosed]) => {
     isDrawing.value = isClosed && !diagram.value;
     const got = isClosed ? await Diagrams.of(source) : undefined;
@@ -101,12 +103,23 @@ watch(
     </figcaption>
     <pre class="body"><MarkdownScroll><code v-html="html" /></MarkdownScroll></pre>
   </figure>
-  <pre v-else><MarkdownScroll><code v-html="html" /></MarkdownScroll></pre>
+  <div v-else class="bare group/block">
+    <pre><MarkdownScroll><code v-html="html" /></MarkdownScroll></pre>
+    <BlockTools>
+      <Tooltip label="Copy">
+        <IconButton icon="copy" label="Copy" size="sm" @click="copy(text)" />
+      </Tooltip>
+    </BlockTools>
+  </div>
 </template>
 
 <style scoped>
 .fill {
   @apply flex min-w-0 flex-1;
+}
+
+.bare {
+  @apply relative min-w-0;
 }
 
 .drawn {

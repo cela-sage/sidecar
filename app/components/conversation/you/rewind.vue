@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, IconButton, Tooltip } from "@cela/design";
+import { Plain } from "~~/shared/utils/plain";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 
 const WORDS = 8;
@@ -25,7 +26,7 @@ const key = computed(() => sidecar.sessionKey ?? "");
 const isShown = computed(() => !!turn.id && !turn.queued && !!sidecar.sessionOf(key.value)?.canRewind);
 const isBusy = computed(() => !!busy.keys[key.value]?.doing);
 const isRewinding = computed(() => reset.clearing.includes(key.value));
-const starts = computed(() => text.split(/\s+/).filter(Boolean).slice(0, WORDS).join(" "));
+const starts = computed(() => Plain.of(text).split(/\s+/).filter(Boolean).slice(0, WORDS).join(" "));
 const goes = computed(() => ids.length - ids.indexOf(turn.id ?? ""));
 
 const piecesOf = (): Parameters<typeof draft.edit>[0] => {

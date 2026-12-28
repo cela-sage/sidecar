@@ -11,5 +11,6 @@ const isPictures = computed(() => paths.every((path) => FileKind.of(path) === "i
 <template>
   <ConversationAttachedWhole :is-over="isPictures" :is-wide="!isPictures || paths.length > 1">
     <MarkdownMediaSet :conversation="conversation" :is-attached="isAttached" :paths="paths.join('\n')" />
+    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
   </ConversationAttachedWhole>
 </template>

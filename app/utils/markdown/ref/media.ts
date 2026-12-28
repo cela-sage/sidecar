@@ -1,27 +1,28 @@
-import type { Node } from "comark";
+import type { ElementNode, Node } from "comark";
+import { FileKind } from "../../../../shared/utils/file.ts";
+import { ProseWords } from "./words.ts";
 
-const MEDIA = /^[^\s`]+\.(?:svg|png|jpe?g|gif|webp|avif|mp4|webm|mov|m4v|m4a|mp3|wav|ogg|aac|flac)$/i;
 const BLOCKS = new Set(["p", "ul", "ol", "pre", "blockquote", "table", "h1", "h2", "h3", "h4", "h5", "h6"]);
 const SKIPPED = new Set(["a", "pre", "tag"]);
 
 const tagOf = (node: Node): string => (typeof node === "string" ? "" : (node[0] ?? ""));
 
-const pathOf = (node: Node): string | undefined => {
-  if (typeof node === "string") return undefined;
-  const [tag, , only, ...rest] = node;
-  return tag === "code" && !rest.length && typeof only === "string" && MEDIA.test(only) ? only : undefined;
+const refOf = (node: ElementNode): { name: string; path: string } | undefined => {
+  const [tag, { alt, src }] = node;
+  const path = tag === "code" ? ProseWords.onlyText(node) : tag === "img" && typeof src === "string" && decodeURI(src);
+  if (!path || !FileKind.isShown(path)) return undefined;
+  return { name: typeof alt === "string" && alt ? alt : path, path };
 };
 
 const marked = (children: Node[], found: string[]): Node[] =>
   children.map((child): Node => {
-    const path = pathOf(child);
-    if (path) {
-      if (!found.includes(path)) found.push(path);
-      return ["media-ref", { path }, path];
-    }
-    if (typeof child === "string" || SKIPPED.has(tagOf(child))) return child;
+    if (typeof child === "string") return child;
     const [tag, attrs, ...inner] = child;
-    return tag ? [tag, attrs, ...marked(inner, found)] : child;
+    if (!tag || SKIPPED.has(tag)) return child;
+    const ref = refOf([tag, attrs, ...inner]);
+    if (!ref) return [tag, attrs, ...marked(inner, found)];
+    if (!found.includes(ref.path)) found.push(ref.path);
+    return ["media-ref", { path: ref.path }, ref.name];
   });
 
 const setOf = (found: string[]): Node[] => (found.length ? [["media-set", { paths: found.join("\n") }]] : []);
@@ -43,4 +44,7 @@ const withMedia = (nodes: Node[]): Node[] =>
     return [[tag, attrs, ...withMedia(children)]];
   });
 
-export const MediaRefs = { withMedia };
+/** A picture, a sound or a video named in the words, as a link alone where a bubble of its own shows it. */
+const withRefs = (nodes: Node[]): Node[] => marked(nodes, []);
+
+export const MediaRefs = { withMedia, withRefs };

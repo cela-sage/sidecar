@@ -36,6 +36,8 @@ const usage = $usage();
   <ConversationYou
     v-if="block.kind === 'you'"
     :block="block"
+    :cast="cast"
+    :conversation="conversation"
     :has-above="hasAbove"
     :has-below="hasBelow"
     :ids="ids"

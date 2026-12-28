@@ -41,7 +41,7 @@ const attachment = ({ kind, fields, optional = [] }: AttachmentOf) => ({
   required: ["kind", ...Object.keys(fields).filter((name) => !optional.includes(name))],
 });
 
-const TEXT = `What you tell them, one thought, in the markdown and components of any answer. A part stands between empty lines, in a bubble under the words, or is the whole message:
+const TEXT = `What you tell them, one thought. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and the tags of any answer. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code, a picture, video, sound or page whose path is alone on its line, or a part. A message can be only that. The parts:
 
 ${PartsTold.TEXT}
 

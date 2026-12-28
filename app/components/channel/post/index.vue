@@ -70,15 +70,14 @@ const copyLink = (): void => {
     </span>
     <div class="says">
       <ChannelBy v-if="!item.isFollowing" :at="item.at" :speaker="item.speaker" />
-      <MarkdownMessage
+      <MarkdownPieces
         v-if="item.text"
         class="text"
-        :data-cut="isCut"
         :cast="channel.cast"
         :files-of="files"
-        is-framed
+        :is-cut="isCut"
+        :is-typed="isYou"
         :post="place"
-        :shown="isCut ? 1 : undefined"
         :value="item.text"
       />
       <ConversationReveal v-if="isBrief" v-model:open="isOpen" label="The brief" />
@@ -156,10 +155,6 @@ const copyLink = (): void => {
 
 .attached {
   @apply mt-1 max-w-110;
-}
-
-.text[data-cut="true"] {
-  @apply line-clamp-3;
 }
 
 .post:hover > :deep(.bar),

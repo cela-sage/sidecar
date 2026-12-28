@@ -38,7 +38,7 @@ onClickOutside(root, chief.fold);
 <template>
   <div v-if="said.length" ref="root" aria-live="polite" class="told" data-region="chief-texts">
     <div v-for="{ key, text, turn } in said" :key="key" @click="onPress($event, turn)">
-      <ConversationWords :conversation="conversation" :turn="turn" :value="text" />
+      <MarkdownPieces class="words" :conversation="conversation" :turn="turn" :value="text" />
     </div>
   </div>
 </template>

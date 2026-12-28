@@ -3,7 +3,7 @@ import type { MarkdownDocument as Tree, Node } from "comark";
 import { MarkdownTree } from "~~/shared/utils/markdown/index.ts";
 import { PressCards, PressGates } from "~~/shared/utils/press/index.ts";
 import type { Cast } from "~/utils/channel/cast";
-import type { ProsePost, ProseReply } from "~/utils/markdown/keys";
+import type { ProseReply, ProseWritten } from "~/utils/markdown/keys";
 import { TicketRefs } from "~/utils/ticket/refs";
 import { ProseParts } from "~/utils/markdown/parts";
 
@@ -12,22 +12,15 @@ const {
   cast,
   conversation,
   filesOf,
+  images,
   isFramed = false,
+  isTyped = false,
+  piece,
   post,
   shown,
   turn,
   value,
-} = defineProps<{
-  above?: string;
-  cast?: Cast;
-  conversation?: string;
-  filesOf?: string;
-  isFramed?: boolean;
-  post?: ProsePost;
-  shown?: number;
-  turn?: string;
-  value: string;
-}>();
+} = defineProps<ProseWritten & { isFramed?: boolean; piece?: "attached" | "words" }>();
 
 const linesOf = inject(ProseKeys.linesOf, undefined);
 const tree = shallowRef<Tree>();
@@ -39,7 +32,7 @@ const titles = computed(() => (conversation ? Org.titles(org.value) : undefined)
 const known = computed(() => JSON.stringify([...(titles.value ?? [])]));
 const framed = isFramed || !!conversation;
 const files = filesOf ?? conversation;
-const pages = computed(() => (framed ? ProseTree.pagesOf(sidecar.catalogue) : []));
+const pages = computed(() => (framed && !piece ? ProseTree.pagesOf(sidecar.catalogue) : []));
 const pageSlugs = computed(() => pages.value.map((meta) => meta.slug).join("\n"));
 const ticketIds = computed(() => TicketRefs.idsOf(sidecar.catalogue));
 const ticketKnown = computed(() => [...ticketIds.value].sort().join("\n"));
@@ -57,7 +50,8 @@ if (cast)
     ProseKeys.cast,
     computed<Cast>(() => cast ?? new Map()),
   );
-provide(ProseKeys.framed, framed);
+provide(ProseKeys.framed, framed && piece !== "words");
+provide(ProseKeys.typed, isTyped);
 if (!useMessageParts()) provideMessageParts(() => value);
 provide(ProseKeys.reply, reply);
 
@@ -67,6 +61,8 @@ const checkedOf = (nodes: Node[]): Node[] => {
   return MarkdownTree.check(gated, reply.value ? { gate: true, writer: writer.value } : {});
 };
 
+const mediaOf = piece === "words" ? MediaRefs.withRefs : MediaRefs.withMedia;
+
 const cardsAbove = async (): Promise<number> =>
   above ? PressCards.cardsOf(checkedOf((await ProseTree.parse(above)).nodes)).length : 0;
 
@@ -74,14 +70,15 @@ watch(
   [() => value, known, pageSlugs, ticketKnown, writer, () => sidecar.ready, () => linesOf?.value],
   async ([next]) => {
     const hidden = MentionRefs.hide(next);
-    const [parsed, cards] = await Promise.all([ProseTree.parse(hidden.text), cardsAbove()]);
+    const [parsed, cards] = await Promise.all([ProseTree.parse(hidden.text, isTyped ? "typed" : "chat"), cardsAbove()]);
     if (next !== value) return;
     const carded = PressCards.withCards(checkedOf(parsed.nodes), { above: cards, isSeated: sidecar.ready });
     const named = ConversationRefs.withRefs(carded, titles.value);
     const marked = MentionRefs.withMentions(named, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(marked, pages.value);
-    const media = files ? MediaRefs.withMedia(paged) : paged;
-    const nodes = conversation ? FileRefs.withRefs(media) : media;
+    const media = files ? mediaOf(paged) : paged;
+    const pasted = images ? ImageRefs.withRefs(media, images) : media;
+    const nodes = conversation ? FileRefs.withRefs(pasted) : pasted;
     const lined = linesOf?.value ? SideQuestion.withLineRefs(nodes, linesOf.value) : nodes;
     tree.value = { ...parsed, nodes: TicketRefs.withRefs(ChannelRefs.withRefs(lined), ticketIds.value) };
   },
@@ -90,7 +87,7 @@ watch(
 </script>
 
 <template>
-  <div class="prose">
+  <div class="prose" :data-typed="isTyped">
     <MarkdownDocument v-if="drawn" :components="ProseParts" :value="drawn" />
     <p v-else class="raw">{{ value }}</p>
   </div>
@@ -104,6 +101,10 @@ watch(
 
 .raw {
   @apply m-0 whitespace-pre-wrap;
+}
+
+.prose[data-typed="true"] :deep(:is(p, li)) {
+  @apply whitespace-pre-wrap;
 }
 
 .prose :deep(.comark-content > :first-child) {
@@ -196,6 +197,10 @@ watch(
 
 .prose :deep(pre code:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {
   @apply whitespace-pre text-inherit;
+}
+
+.prose :deep(.bare:last-child > pre) {
+  @apply mb-0;
 }
 
 .prose :deep(blockquote:not(:where([class*="ink-"], .prose [class*="ink-"] *))) {

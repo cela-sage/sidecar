@@ -36,7 +36,9 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
 
 provideMessageParts(() => block.turn.text);
 
-const pieces = computed(() => Bubbles.ofTurn(block.turn));
+const pageOf = usePageNames();
+const pieces = computed(() => Bubbles.ofTurn(block.turn, { pageOf }));
+const last = computed(() => pieces.value.findLastIndex(({ isNamed }) => !isNamed));
 const attached = computed(() => block.turn.attached ?? []);
 
 interface Part {
@@ -56,7 +58,7 @@ const isBelow = (place: number): boolean => !isEnd(place) || (hasBelow && !block
 
 const frameOf = ({ text }: Bubble, nth: number): Omit<ChatFrame, "above" | "below"> => {
   const spot = ChatSpot.of(block.turn, nth);
-  const isLast = nth === pieces.value.length - 1;
+  const isLast = nth === last.value;
   return {
     bubble: {
       arriving: isArriving,
@@ -126,24 +128,20 @@ const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []
         :turn="block.turn.id"
         :value="piece.text"
       />
-      <ConversationBubble
+      <ConversationBubblePiece
         v-else
         v-bind="piece.frame.bubble"
         :above="above"
         :below="below"
+        :cast="cast"
         class="bubble"
+        :conversation="conversation"
         :data-spot="piece.frame.said.spot"
+        :piece="piece"
         :style="{ '--nth': nth }"
-        :wide="piece.isRich"
+        :turn="block.turn.id"
         @react="spots?.react(piece.frame.said, $event)"
       >
-        <ConversationWords
-          :above="piece.above"
-          :cast="cast"
-          :conversation="conversation"
-          :turn="block.turn.id"
-          :value="piece.text"
-        />
         <template v-if="!block.isBare" #aside>
           <ConversationBubbleBeside
             :copies="piece.frame.copies"
@@ -151,7 +149,7 @@ const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []
             :said="piece.frame.said"
           />
         </template>
-      </ConversationBubble>
+      </ConversationBubblePiece>
     </template>
     <PressPicks
       v-if="picks.length"
@@ -189,6 +187,11 @@ const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []
 /* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */
 .said[data-armed="true"] :deep(iframe) {
   @apply pointer-events-none;
+}
+
+/* A picture named in the words may not be there, so what stands above it ends the message with its own round corner. */
+.bubble:has(+ [data-over]:last-child:not(:has(:deep(:is(.media-set, .page-frame))))) {
+  @apply rounded-bl-xl;
 }
 
 .said[data-arrives="true"] .bubble {

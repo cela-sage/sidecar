@@ -35,7 +35,9 @@ const MEDIA = new Set<FileKind | undefined>(["audio", "image", "video"]);
 
 const isMedia = (path: string): boolean => MEDIA.has(of(path));
 
-export const FileKind = { extensionOf, isMedia, nameOf, of };
+const isShown = (path: string): boolean => isMedia(path) && !/\n|`|^~|:\/\//.test(path);
+
+export const FileKind = { extensionOf, isMedia, isShown, nameOf, of };
 
 export const filesNamed = (paths: readonly string[]): string => {
   const [only] = paths;
