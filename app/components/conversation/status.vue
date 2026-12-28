@@ -9,7 +9,7 @@ const sidecar = $sidecar();
 const account = $account();
 const models = $models();
 const copyText = useCopy();
-const { effort, model } = useModelPick(talk);
+const { effort, model } = useModelPick(() => talk);
 const { data: facts } = useApi(() => api.conversation.facts(talk.key.value));
 
 const isAsleep = computed(() => isOffline(sidecar.sessions, talk.key.value));

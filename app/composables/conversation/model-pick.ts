@@ -12,17 +12,21 @@ export interface ModelPick {
   model: ComputedRef<string | undefined>;
 }
 
-export const useModelPick = ({ isBusy, key, live }: AgentTalk): ModelPick => {
+// The prompt can swap one talk for another on the same conversation, so each read asks which one it hears now.
+export const useModelPick = (heard: () => AgentTalk): ModelPick => {
   const { choice } = $conversation();
   const now = useNow({ interval: 1000 });
-  const hasLandedSince = (at: number): boolean => (live.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
+  const key = computed(() => heard().key.value);
+  const live = computed(() => heard().live);
+  const hasLandedSince = (at: number): boolean =>
+    (live.value.stream.value.findLast((turn) => turn.model)?.at ?? 0) > at;
   const model = computed(() => {
     const pick = choice.models[key.value];
-    return choice.waiting[key.value] ?? (!pick || hasLandedSince(pick.at) ? live.model.value : pick.value);
+    return choice.waiting[key.value] ?? (!pick || hasLandedSince(pick.at) ? live.value.model.value : pick.value);
   });
   const effort = computed(() => {
     const pick = choice.efforts[key.value];
-    return !pick || hasLandedSince(pick.at) ? live.effort.value : pick.value;
+    return !pick || hasLandedSince(pick.at) ? live.value.effort.value : pick.value;
   });
   const isPicked = computed(
     () =>
@@ -31,18 +35,21 @@ export const useModelPick = ({ isBusy, key, live }: AgentTalk): ModelPick => {
   );
   const hasSwitchedSince = (at: number): boolean =>
     hasLandedSince(at) ||
-    live.stream.value.some((turn) => turn.kind === "printed" && turn.at > at && turn.text.startsWith("Set model to"));
+    live.value.stream.value.some(
+      (turn) => turn.kind === "printed" && turn.at > at && turn.text.startsWith("Set model to"),
+    );
   const isWaiting = computed(() => {
     const pick = choice.models[key.value];
     return !!pick && !hasSwitchedSince(pick.at) && now.value.getTime() - pick.at > NOT_SWITCHED_MS;
   });
-  const isDropped = computed(() => isWaiting.value && !isBusy.value && !choice.models[key.value]?.isResent);
+  const isDropped = computed(() => isWaiting.value && !heard().isBusy.value && !choice.models[key.value]?.isResent);
   return { effort, isDropped, isPicked, isWaiting, model };
 };
 
-export const useModePick = ({ key, live }: AgentTalk): ComputedRef<string | undefined> => {
+export const useModePick = (heard: () => AgentTalk): ComputedRef<string | undefined> => {
   const { choice } = $conversation();
   return computed(() => {
+    const { key, live } = heard();
     const move = choice.modes[key.value];
     if (!move) return live.mode.value;
     const newest = live.stream.value.findLast((turn) => turn.mode);
