@@ -12,7 +12,7 @@ const BY_ROLE: Record<Role, string> = {
   PL: "Keep active items waiting on the user and unresolved threads; drop old brief dumps since sidecar brief is always re-read live.",
   OA: "Keep the job it was given, what the user added to it, the messages and files sent so far, and open questions; drop raw file dumps.",
   DL: "Keep active ticket slugs, team ownership, open escalations, design decisions and user decisions; drop closed tickets and raw CLI output.",
-  AL: "Keep the active ticket slug, what each Individual Contributor is building, worktree branches, and blockers; drop raw command output and finished work.",
+  AL: "Keep the active ticket slug, what you and each Individual Contributor are building, worktree branches, and blockers; drop raw command output and finished work.",
   IC: "Keep the active task, edited files, decisions made, and open blockers; drop raw build logs and exploratory file reads.",
 };
 

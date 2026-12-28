@@ -7,7 +7,7 @@ The user runs everything here and keeps what is theirs to decide: the product, t
 | **Chief of Staff** `EA`         | One for all of Sidecar        | Looks after Sidecar for the user: what needs them in every project, their settings, and the projects themselves, from making one to removing it. It can read every project's rules, which that project's lead changes                                                   |
 | **Project Lead** `PL`           | One for each project          | Leads one whole project: how it is going, what waits on the user, and its domains and teams                                                                                                                                                                             |
 | **Domain Lead** `DL`            | One for each domain           | Leads one part of the project, such as Product or Marketing: where it is heading, its tickets, how something large should look or work, which team owns what, and whether finished work gets tested. It checks the decisions, and leaves checking the work to the teams |
-| **Accountable Lead** `AL`       | One for each team             | Leads the team: splits its tickets into tasks, and checks that what is built works                                                                                                                                                                                      |
+| **Accountable Lead** `AL`       | One for each team             | Leads the team: builds what one person can, splits a larger ticket into tasks, and checks that what is built works                                                                                                                                                      |
 | **Individual Contributor** `IC` | Usually up to three in a team | Builds one task from start to finish, and proves that it works                                                                                                                                                                                                          |
 | **Sprout** `OA`                 | One for each long job         | Splits off Chief of Staff or a Project Lead to do one long job, so they stay free to answer, then goes home                                                                                                                                                             |
 
@@ -24,10 +24,12 @@ The size of the work decides how many people it goes through. When the size is u
 | A question, or a quick look | The Project Lead alone                                                                        |
 | One long job                | A Sprout, so the Project Lead stays free to answer                                            |
 | A small fix                 | The Project Lead gives it to one Individual Contributor, who reports back to the Project Lead |
-| A larger change in one part | The Domain Lead gives it to a team, where one person builds it                                |
+| A larger change in one part | The Domain Lead gives it to a team, whose Accountable Lead builds it                          |
 | A big or risky change       | The Domain Lead gives it to a whole team, and to QA where a test can still change something   |
 
-A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump. Its builder proves that it works. The Project Lead reads that proof, confirms the report and tells the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
+A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump or the comments on an open PR. What the user calls quick or small is a small fix. Its builder proves that it works. The Project Lead reads that proof, confirms the report and tells the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
+
+An ask goes on the moment it arrives, with the user's words and links. Whoever builds it reads the code, and nobody before.
 
 A long job is one that only reads, checks or writes up and takes more than a few minutes, such as a review of a PR, also when a domain owns the code. The Project Lead keeps the step that needs the user's yes, such as the approval, and takes it once the Sprout found no problem.
 
