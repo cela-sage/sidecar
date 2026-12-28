@@ -16,6 +16,7 @@ interface Written extends Omit<PressSpot, "conversation"> {
   id: string;
   key: string;
   at: string;
+  isSent: boolean;
 }
 
 interface Read {
@@ -64,12 +65,13 @@ const linesFrom = ({ path, end }: Pick<Read, "path" | "end">, to: number): Pick<
 const writtenIn = async (entry: Record<string, unknown> | undefined, author: Caller): Promise<Written[]> => {
   const turn = Json.text(entry?.uuid);
   const at = Json.text(entry?.timestamp);
-  const text = entry && Replies.sayingOf(entry);
-  if (!turn || !at || !text) return [];
-  const nodes = await Replies.checkedOf(text, author);
+  const said = entry && Replies.sayingOf(entry);
+  if (!turn || !at || !said?.text) return [];
+  const nodes = await Replies.checkedOf(said.text, author);
+  const isSent = said.kind === "message";
   return PressCards.cardsOf(nodes).flatMap((node, card) => {
     const id = PressCards.idOf(node);
-    return id ? [{ id, key: PressStore.keyOf({ turn, card }), at, turn, card }] : [];
+    return id ? [{ id, key: PressStore.keyOf({ turn, card }), at, isSent, turn, card }] : [];
   });
 };
 
@@ -87,11 +89,20 @@ const saidBy = async (conversation: string, author: Caller): Promise<Written[]> 
   return cards;
 };
 
+// A card written again outside the message that sent it is one line of the work log, so the sent one stays the newest.
+const withoutCopies = (cards: Written[]): Written[] => {
+  const sent = new Set<string>();
+  return cards.filter(({ id, isSent }) => {
+    if (isSent) sent.add(id);
+    return isSent || !sent.has(id);
+  });
+};
+
 const cardsOf = async (conversation: string): Promise<Written[]> => {
   const author = PressAuthors.of(conversation);
   const said = await saidBy(conversation, author);
   const scripted = await Promise.all(Scripted.entries(conversation).map((entry) => writtenIn(entry, author)));
-  return scripted.length ? sortBy([...said, ...scripted.flat()], [({ at }) => at]) : said;
+  return withoutCopies(scripted.length ? sortBy([...said, ...scripted.flat()], [({ at }) => at]) : said);
 };
 
 const sentAt = ({ card, rows }: PressRecord): string | undefined =>
