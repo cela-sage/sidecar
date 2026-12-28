@@ -2,13 +2,22 @@ import z from "zod";
 import { LayerLevel } from "../../../lib/rule/layers.ts";
 import { Documents } from "../../db/documents.ts";
 
-export type CopyKind = "house-rule" | "roles" | "said-before" | "seat-file" | `layer-${LayerLevel}`;
-export const CopyKind: CopyKind[] = [
+export type RuleKind = "house-rule" | "roles" | "said-before" | `layer-${LayerLevel}`;
+export const RuleKind: RuleKind[] = [
   "house-rule",
   "roles",
   "said-before",
-  "seat-file",
   ...LayerLevel.map((level) => `layer-${level}` as const),
+];
+
+export type CopyKind = RuleKind | "seat-file" | "seat-file-read" | "tool-channel" | "tool-message" | "tool-post";
+export const CopyKind: CopyKind[] = [
+  ...RuleKind,
+  "seat-file",
+  "seat-file-read",
+  "tool-channel",
+  "tool-message",
+  "tool-post",
 ];
 
 export interface CopySeen {

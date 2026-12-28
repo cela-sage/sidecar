@@ -10,9 +10,11 @@ import { PersonLayer } from "../person/layer.ts";
 import { Profile } from "../person/profile.ts";
 import { Personality } from "../personality/index.ts";
 import { OwnAgents } from "../team/own.ts";
-import { Copies, CopyKind, type CopySeen } from "./copy.ts";
+import { SeatFiles } from "../team/seat-file.ts";
+import { Copies, type CopySeen, RuleKind } from "./copy.ts";
 import { HouseRule } from "./house.ts";
 import { type RulePage, RulePages, type RuleText } from "./page.ts";
+import { ToolRules } from "./tools.ts";
 
 export interface StartAsk {
   key: string;
@@ -31,7 +33,6 @@ const CHANGING: Partial<Record<LayerLevel, string>> = {
   domain: "The rule of your domain",
   team: "The rule of your team",
 };
-const TOLD: CopyKind[] = CopyKind.filter((kind) => kind !== "seat-file");
 // Claude Code runs the hook of every page at once, and the first one marked as read would change what the others hold.
 const starts = Pace.kept<Promise<RulePage[]>>(10_000);
 
@@ -75,12 +76,20 @@ const changed = async (key: string): Promise<RuleText[]> => {
   const seat = await OwnAgents.seatOf(key);
   if (!seat) return [];
   const copies = Moves.before(key);
-  return (await Layers.onPath(seat)).flatMap((layer) => {
-    const name = CHANGING[layer.level];
-    const { hash, kind, text } = ruleOf(layer);
+  const renewedOf = (name: string, { hash, kind, text }: RuleText): RuleText[] => {
     const held = copies.flatMap((one) => Copies.held(kind, one) ?? []);
-    return name && held.length && !held.includes(hash) ? [{ hash, kind, text: Copies.renewed(name, text) }] : [];
+    return held.length && !held.includes(hash) ? [{ hash, kind, text: Copies.renewed(name, text) }] : [];
+  };
+  const layered = (await Layers.onPath(seat)).flatMap((layer) => {
+    const name = CHANGING[layer.level];
+    return name ? renewedOf(name, ruleOf(layer)) : [];
   });
+  return [...renewedOf("Sidecar's rule on who does what", roles()), ...layered];
+};
+
+const begin = (ask: StartAsk): void => {
+  if (!REPLAYS.has(ask.source)) ToolRules.keep(ask.key);
+  SeatFiles.begin(ask);
 };
 
 const page = async ({ page: at, pages, ...ask }: StartPageAsk): Promise<RulePage | undefined> => {
@@ -89,8 +98,8 @@ const page = async ({ page: at, pages, ...ask }: StartPageAsk): Promise<RulePage
 };
 
 const late = async (key: string): Promise<RuleText[]> => {
-  if (TOLD.some((kind) => Copies.held(kind, key))) return [];
+  if (RuleKind.some((kind) => Copies.held(kind, key))) return [];
   return of({ key, source: HouseRule.isHeld(key) ? "resume" : "clear" });
 };
 
-export const StartRules = { changed, late, page };
+export const StartRules = { begin, changed, late, page };
