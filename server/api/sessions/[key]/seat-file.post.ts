@@ -23,8 +23,8 @@ export default route({ key: SessionKey, body: Body }, async ({ key, body: { seen
     return {};
   }
   const late = await StartRules.late(key);
-  const changed = [SeatFiles.noteOf(key), late.length ? undefined : HouseRule.noteOf(key)];
-  const notes = [...late, ...changed.flatMap((one) => one ?? [])];
+  const renewed = late.length ? [] : [HouseRule.noteOf(key), ...(await StartRules.changed(key))];
+  const notes = [...late, SeatFiles.noteOf(key), ...renewed].flatMap((one) => one ?? []);
   if (!notes.length) return {};
   return { texts: notes.map((one) => one.text), seen: notes.map(({ kind, hash }) => ({ kind, hash })) };
 });
