@@ -2,11 +2,13 @@ import type { ComputedRef } from "vue";
 import type { WebPage } from "~~/lib/web/page/protocol";
 import { useChromeCookies, type ChromeCookies } from "./cookies.ts";
 
-export interface ChromeSignIn extends Pick<ChromeCookies, "copy" | "failure" | "isBlocked" | "isCopying"> {
+export interface ChromeSignIn extends Pick<
+  ChromeCookies,
+  "copy" | "failure" | "isBlocked" | "isCopying" | "openSettings"
+> {
   decline: () => Promise<void>;
   host: ComputedRef<string | undefined>;
   open: () => void;
-  openSettings: () => void;
 }
 
 const siteOf = ({ isSignIn, url }: WebPage): string | undefined =>
@@ -16,7 +18,7 @@ export const useChromeSignIn = (): ChromeSignIn => {
   const web = $web();
   const wanting = computed(() => web.page && siteOf(web.page));
 
-  const { copy, failure, held, isBlocked, isCopying, reread } = useChromeCookies({
+  const { copy, failure, held, isBlocked, isCopying, openSettings, reread } = useChromeCookies({
     onCopied: () => {
       if (wanting.value) web.reopen();
     },
@@ -35,8 +37,6 @@ export const useChromeSignIn = (): ChromeSignIn => {
   const open = (): void => {
     if (web.page) sidecarShell().openInChrome(web.page.url);
   };
-
-  const openSettings = (): void => void sidecarShell().openFilesSettings?.();
 
   return { copy, decline, failure, host, isBlocked, isCopying, open, openSettings };
 };
