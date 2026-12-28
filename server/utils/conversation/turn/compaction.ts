@@ -4,8 +4,11 @@ import z from "zod";
 import { Json } from "../../../../lib/json.ts";
 import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
+import type { SidecarEvent } from "../../../../shared/types/events.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
+import * as Events from "../../../db/events.ts";
 import { ClaudeBook } from "../../claude/book.ts";
+import { Alarms } from "../../event/alarm.ts";
 import { EventSweep } from "../../event/sweep.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { CompactionRules } from "../../team/compaction-rule.ts";
@@ -37,8 +40,6 @@ const LONG = 200_000;
 const SHORT = 100_000;
 
 const plans = new Map<string, Plan>();
-const quietSince = new Map<string, number>();
-let hasSeen = false;
 
 const tokensOf = (key: string): number => UsageStore.held(key)?.context.tokens ?? 0;
 
@@ -59,46 +60,30 @@ const shorten = async (key: string): Promise<void> => {
     console.error(`[context] ${key} said nothing of its compaction, so it keeps what it holds`);
 };
 
+// The prompt cache lasts an hour, and past it a compaction reads the whole conversation at full price, as the next turn would.
+const isCold = (since: number): boolean => Date.now() - since > Env.context.coldMs + WARM_MS;
+
 const STEPS: Record<Plan["kind"], (step: Step) => Promise<boolean>> = {
   line: async ({ key, session, plan }) => {
     if (!isResting(session)) return Date.now() - plan.at > LINE_WINDOW_MS;
-    const line = Seats.lineOf(key);
+    const softLine = Seats.softLineOf(key);
     const tokens = tokensOf(key);
-    if (!line || tokens <= line) return true;
-    console.info(`[context] compacting ${key} at ${tokens} past its line of ${line}`);
+    if (!softLine || tokens <= softLine) return true;
+    console.info(`[context] compacting ${key} at ${tokens} past its soft line of ${softLine}`);
     await compact(key);
     return true;
   },
-  cold: async ({ key, session }) => {
+  cold: async ({ key, session, plan }) => {
     const tokens = tokensOf(key);
-    if (session.presence === "offline" || !isResting(session) || !Seating.of(key) || tokens <= LONG) return true;
+    if (isCold(plan.at) || session.presence === "offline" || !isResting(session)) return true;
+    if (!Seating.of(key) || tokens <= LONG) return true;
     console.info(`[context] compacting ${key} at ${tokens} before its cache goes cold`);
     await compact(key);
     return true;
   },
 };
 
-// A server that just started heard no turn end, so each conversation counts as quiet since it last wrote.
-const seen = (): void => {
-  if (hasSeen) return;
-  hasSeen = true;
-  for (const { key, presence, lastActive } of liveSessions({ scope: "live" }))
-    if (presence === "online" && lastActive && !quietSince.has(key)) quietSince.set(key, lastActive);
-};
-
-// The prompt cache lasts an hour, and past it a compaction reads the whole conversation at full price, as the next turn would.
-const planCold = (): void => {
-  seen();
-  for (const [key, since] of quietSince) {
-    const quiet = Date.now() - since;
-    if (quiet < Env.context.coldMs) continue;
-    quietSince.delete(key);
-    if (quiet < Env.context.coldMs + WARM_MS && !plans.has(key)) plans.set(key, { kind: "cold", at: Date.now() });
-  }
-};
-
 const carry = async (): Promise<void> => {
-  planCold();
   if (!plans.size) return;
   const sessions = new Map(liveSessions({ scope: "live" }).map((one) => [one.key, one]));
   for (const [key, plan] of [...plans]) {
@@ -117,7 +102,7 @@ const carry = async (): Promise<void> => {
 };
 
 const sweep = EventSweep.of({
-  topics: ["background.changed", "claude.changed", "conversation.changed"],
+  topics: ["background.changed", "claude.changed", "conversation.changed", "conversation.quiet"],
   run: carry,
   failure: "[context] could not look at whom to compact",
 });
@@ -127,13 +112,35 @@ const settled = Pace.spaced({ apartMs: 0, settleMs: Env.context.settleMs }, (key
   sweep.soon();
 });
 
+const quietFrom = (key: string, since: number): void =>
+  Alarms.set({ topic: "conversation.quiet", key, data: { key, since }, at: since + Env.context.coldMs });
+
 const turnEnded = (given: string): void => {
   const key = Moves.latest(given);
-  quietSince.set(key, Date.now());
+  quietFrom(key, Date.now());
   settled.soon(key);
 };
 
-export const Compaction = { shorten, sweep, turnEnded };
+const heard = (landed: SidecarEvent[]): void => {
+  for (const { topic, data } of landed) {
+    if (topic === "conversation.changed" && data.doing) Alarms.clear({ topic: "conversation.quiet", key: data.key });
+    if (topic === "conversation.quiet" && !plans.has(data.key)) plans.set(data.key, { kind: "cold", at: data.since });
+  }
+};
+
+// A server that just started heard no turn end, so each conversation counts as quiet since it last wrote.
+const start = (): (() => void) => {
+  const unfollow = Events.follow(["conversation.changed", "conversation.quiet"], heard);
+  for (const { key, presence, lastActive } of liveSessions({ scope: "live" }))
+    if (presence === "online" && lastActive && !isCold(lastActive)) quietFrom(key, lastActive);
+  const stop = sweep.start();
+  return () => {
+    unfollow();
+    stop();
+  };
+};
+
+export const Compaction = { shorten, start, turnEnded };
 
 const Row = z.object({
   isCompactSummary: z.literal(true),

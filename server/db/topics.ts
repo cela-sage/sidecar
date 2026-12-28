@@ -33,6 +33,7 @@ const FolderShape: ZodType<FolderChanged> = z.object({
   dirs: z.array(z.string()).optional(),
 });
 
+const QuietShape = z.object({ key: z.string(), since: z.number() });
 const UnseenShape: ZodType<Unseen> = z.object({ endedAt: z.number(), firstAt: z.number().optional() });
 
 const DismissalShape: ZodType<DismissalChanged> = z.object({
@@ -151,6 +152,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
         }
       : undefined;
   },
+  "conversation.quiet": (data) => QuietShape.safeParse(data).data,
   "conversation.unseen": (data) => {
     const key = text(data.key);
     const unseen = UnseenShape.safeParse(data.unseen).data;

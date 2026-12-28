@@ -33,6 +33,7 @@ export interface Topics {
   "conversation.changed": Busy & { key: string; presence: Presence };
   "session.changed": { keys: string[] };
   "background.changed": { keys: string[] };
+  "conversation.quiet": { key: string; since: number };
   "conversation.unseen": ConversationUnseen;
   "agent.changed": SessionAgentChange & { key: string };
   "question.changed": QuestionChanged;

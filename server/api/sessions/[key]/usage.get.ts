@@ -14,6 +14,7 @@ export default route({ key: Param, query: Query }, ({ key, query: { breakdown } 
   if (breakdown) UsageStore.askBreakdown(key);
   const usage = UsageStore.held(key);
   const line = Seats.lineOf(key);
+  const softLine = Seats.softLineOf(key);
   const usd = Worked.totalOf(key);
-  return { usage: usage && { ...usage, ...filled({ line, usd }) } };
+  return { usage: usage && { ...usage, ...filled({ line, softLine, usd }) } };
 });

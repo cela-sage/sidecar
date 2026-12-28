@@ -41,6 +41,7 @@ const TESTER: Required<SeatTerms> = { line: 500_000, model: "sonnet", effort: "x
 const MODELS = [/haiku/, /sonnet/, /opus/, /fable|mythos/];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 const CEILING = 600_000;
+const SOFT_SHARE = 0.75;
 const KIND = "allocation";
 
 const Override = z.object({
@@ -118,6 +119,11 @@ const lineOf = (given: string): number | undefined => {
   return (seat === "IC" ? heldFor(key)?.value.tokens : undefined) ?? termsOf(seat, teamOf(key)).line;
 };
 
+const softLineOf = (given: string): number | undefined => {
+  const line = lineOf(given);
+  return line && line * SOFT_SHARE;
+};
+
 const describe = ({ model, effort, line }: Partial<SeatTerms>): string =>
   [model && `on ${model}`, effort && `at ${effort} effort`, line && `with a ${Count.whole(line)} line`]
     .filter(Boolean)
@@ -163,6 +169,7 @@ export const Seats = {
   raised,
   release,
   setTeam,
+  softLineOf,
   teamOf,
   termsOf,
   testerTerms,
