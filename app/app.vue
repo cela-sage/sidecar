@@ -152,7 +152,6 @@ events.on("channel.changed", ({ data }) => raised.heard(data));
 events.on("channel.changed", ({ data }) => channel.heard(data));
 events.on("look.changed", () => void channel.load());
 events.on("channel.raised", () => void bell.load());
-events.on("channel.changed", ({ data }) => bell.heard(data));
 events.on("task.changed", () => void bell.load());
 events.on("task.escalated", () => void bell.load());
 events.on("task.decided", () => void bell.load());

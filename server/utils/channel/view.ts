@@ -33,6 +33,13 @@ const raisedOf = ({ posts, archived, dismissed }: Folded): string[] =>
         .filter((one) => one.reach.user && !one.answered && !dismissed.has(one.id))
         .map((one) => one.id);
 
+// A thread the user wrote in is a talk with them, and what agents tell each other elsewhere is only there to read.
+const forUserIn = ({ posts }: Folded): ChannelPost | undefined => {
+  const all = [...posts.values()];
+  const theirs = new Set(all.filter(({ by }) => by === "YOU").map(({ id, thread }) => thread ?? id));
+  return all.findLast(({ by, reach, thread }) => by !== "YOU" && (reach.user || (!!thread && theirs.has(thread))));
+};
+
 const dmsOf = ({ dms }: Folded): ChannelDm[] => {
   const pairs = new Map<string, ChannelDm>();
   for (const one of dms.values()) {
@@ -62,4 +69,4 @@ const of = ({ slug, title, folded, members, removed }: ViewInput): Channel => {
   };
 };
 
-export const RoomView = { of, raisedOf, reactionsFor };
+export const RoomView = { forUserIn, of, raisedOf, reactionsFor };

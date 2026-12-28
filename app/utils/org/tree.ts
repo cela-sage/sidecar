@@ -33,11 +33,11 @@ const ownOf = (
   { slug, status }: { slug: string; status?: Mark },
   { heard, channels, seen }: Seating,
 ): Pick<OrgTask, "own" | "ownBy"> => {
-  const { latest, raiser } = channels[slug] ?? {};
+  const { forUser, raiser } = channels[slug] ?? {};
   if (heard.raised.has(slug)) return { own: "raised", ...filled({ ownBy: raiser }) };
   if (status === "needs" || status === "third") return { own: status };
   const since = seen[slug];
-  return latest && since && latest.at > since ? { own: "unseen", ownBy: latest.by } : {};
+  return forUser && since && forUser.at > since ? { own: "unseen", ownBy: forUser.by } : {};
 };
 
 // A running lead outranks its team's state and raise, because the exclamation comes back when the turn ends.

@@ -169,11 +169,9 @@ export const $raised = defineStore(() => {
     refresh: load,
   } = useApi(api.channel.all, { default: () => ({}), immediate: false });
 
-  const slugs = computed(() => Object.entries(summaries.value).flatMap(([slug, one]) => (one.raised ? [slug] : [])));
-
   const heard = ({ slug, ...one }: Topics["channel.changed"]): void => {
     summaries.value = { ...summaries.value, [slug]: one };
   };
 
-  return { heard, isLoaded, load, slugs, summaries };
+  return { heard, isLoaded, load, summaries };
 });
