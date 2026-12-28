@@ -12,6 +12,7 @@ import { OpenQuestions } from "../question/open.ts";
 import { Stopped } from "../conversation/turn/stopped.ts";
 import { Dismissal } from "../tasks/dismissal/run.ts";
 import { TaskAsks } from "../workstream/asks.ts";
+import { SameAsks } from "./same.ts";
 
 export const AnswerBody = z.object({
   pick: z.string().min(1).optional(),
@@ -63,7 +64,12 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
   question,
   permission: question,
   prompt: onlyDone,
-  block: ({ detail: { id } }) => Blocked.approve(id),
+  block: async (ask) => {
+    const covered = SameAsks.coveredBy(ask.id);
+    const sent = await Blocked.approve(ask.detail.id);
+    if (sent.delivered) NoticeFeeds.settle(covered, DONE);
+    return sent;
+  },
   finished: onlyDone,
   stopped: async ({ detail: { key } }, { sending }) => (await Stopped.press([key], sending))[0],
   setup: (_ask, { body: { pick, text } }) => {
@@ -77,7 +83,7 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
 
 const answer = <K extends AskType>(ask: AskOf<K>, context: AnswerContext): Promise<unknown> => {
   if (context.body.pick === DONE && ask.kind !== "dismiss")
-    return Promise.resolve(NoticeFeeds.settle([ask.id], "done"));
+    return Promise.resolve(NoticeFeeds.settle([ask.id, ...SameAsks.coveredBy(ask.id)], DONE));
   const handler: Handler<K> = HANDLERS[ask.kind];
   return handler(ask, context);
 };

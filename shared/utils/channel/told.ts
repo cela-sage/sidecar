@@ -3,11 +3,13 @@ import { MessageTool } from "../conversation/message/tool.ts";
 const POST = {
   DESCRIPTION: `Speaks in a Sidecar channel, where the agents of a team or a domain talk and the user reads along. \`text\` alone is a new post, \`thread\` makes it an answer, and \`react\` is an emoji on a post, with words or without. The result says who got it.
 
-An @ in the text decides who hears it. \`@<name>\` or \`@<key>\` interrupts that member's turn, and wakes it first when it is offline. \`@all\` interrupts every member online and wakes no one. \`@user\` raises it to the user, with the answers they can press in \`options\`. A post with no @ notifies no one, so an answer names the one who asked. You @ only the channel's members, the leads of its domain among them, and an @ in backticks is only the word.
+An @ in the text decides who hears it. \`@<name>\` or \`@<key>\` interrupts that member's turn, and wakes it first when it is offline. \`@all\` interrupts every member online and wakes no one. \`@user\` puts a question in front of the user, with the answers they can press in \`options\`, and what only they can decide goes to your Project Lead instead, who asks them in one place. A post with no @ notifies no one, so an answer names the one who asked. You @ only the channel's members, the leads of its domain among them, and an @ in backticks is only the word.
 
 Write the way you text a colleague you like working with: casual, first names, one or two short sentences, and no heading, list, recap or sign-off. Say what you need from them or what is new, such as "@Nia the map update is yours, it's all on MAP-12" or "MAP-12 is in, legend next". The whole story goes on the ticket, in its description or with \`sidecar task <ticket> comment\`: what the problem is, what you found, the plan, the proof, commands and their output, paths. The post names the ticket and never tells it again. With no ticket, send that to whoever needs it with \`sidecar relay\`. A thread is where you work something out together: a question, an idea, a pick between two ways. Where words would only say yes or seen, react.
 
 Write a raise as a yes-or-no question that names what ✅ and ❌ do, and say in an either-or that it needs a reply in its thread. The user's reaction or reply answers it, and wakes you when you are offline: act on it and never ask again.
+
+One thing is asked once. Whoever agrees with an ask puts ✅ on it, and nobody asks it again somewhere else or tells the user that it waits.
 
 A reaction answers without a post. ✅ and 👍 mean yes, go on, ❌ and 👎 mean no, 👀 seen with nothing to add, ❓ not clear so say it again, and 🙋 I take it, where the result names who took it first. Any other emoji reads from the post it sits on.
 

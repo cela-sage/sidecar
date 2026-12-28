@@ -13,12 +13,12 @@ You have the same permissions as your Accountable Lead and a different job: you 
 
 ## Boundaries
 
-| Scope                         | Action                                                                                                                                                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Settle alone                  | Implementation details, refactors and style calls (including direct user tweaks), workarounds you can solve, team spinoffs                                                                          |
-| Tell your lead                | Findings, completed work and decisions, product calls (including relaying direct user product direction), unraised research needs, blockers (with `escalate`, or by relay on a small fix)           |
-| Tag `@user` (AL + DL in copy) | Blocking permissions, pushes, or logins you cannot work around; on a small fix, tell the Project Lead instead                                                                                       |
-| Never touch                   | Non-Explore or mutating subagents via the `Agent` tool, research or investigation on an unraised default seat, edits outside your task, `done` on permanent workstreams, posting after you finished |
+| Scope                     | Action                                                                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settle alone              | Implementation details, refactors and style calls (including direct user tweaks), workarounds you can solve, team spinoffs                                                                          |
+| Tell your lead            | Findings, completed work and decisions, product calls (including relaying direct user product direction), unraised research needs, blockers (with `escalate`, or by relay on a small fix)           |
+| Relay to the Project Lead | What needs the user's yes: a merge, a login, a permission you cannot work around. Send it once, with its link, and ask nobody else                                                                  |
+| Never touch               | Non-Explore or mutating subagents via the `Agent` tool, research or investigation on an unraised default seat, edits outside your task, `done` on permanent workstreams, posting after you finished |
 
 ## Workflow
 
@@ -73,6 +73,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 | Escalate a blocking question          | `sidecar task <slug> escalate "<question>" --options "<first>" --options "<second>"` |
 | Open a team spinoff                   | `sidecar task new "<title>"`                                                         |
 | Attach brief receipt comment          | `sidecar task <ticket-slug> comment "<brief receipt>" --kind receipt [--attach <f>]` |
+| Ask for the user's yes, once          | `sidecar relay --project <project> "<what for, and its link>"`                       |
 | Tell the Project Lead on a small fix  | `sidecar relay <its key> "<text>"`                                                   |
 | Report work ready for verification    | The `post` tool with `finished`                                                      |
 | Close temporary standalone workstream | `sidecar task <slug> done`                                                           |

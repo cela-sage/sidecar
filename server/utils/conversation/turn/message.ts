@@ -13,6 +13,7 @@ import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { SameAsks } from "../../asks/same.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { HelperThread } from "../../helper/thread.ts";
@@ -95,9 +96,11 @@ const missing = (one: MessageAttachment, key: string): string | undefined => {
   return one.kind === "agent" ? missingAgent(one.key) : undefined;
 };
 
-const wrongIn = ({ text, attach, key, react }: Landing): string[] => {
+const wrongIn = ({ text, ask, attach, key, react }: Landing): string[] => {
   if (!text && !attach.length && !react.length) return ["It holds no text, nothing attached and no reaction."];
+  const again = ask && !ask.id ? refusalOf(() => SameAsks.refuseAgain(text)) : undefined;
   return [
+    ...(again ? [again] : []),
     ...attach.flatMap((given, at) => {
       const read = MessageAttachment.safeParse(given);
       if (read.success) return missing(read.data, key) ?? [];

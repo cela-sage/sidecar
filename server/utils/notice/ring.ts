@@ -5,6 +5,7 @@ import type { LatestMessage, LiveSession } from "../../../shared/types/conversat
 import type { SidecarEvent, Topic } from "../../../shared/types/events.ts";
 import type { MacNotice } from "../../../shared/types/notice.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { SameAsks } from "../asks/same.ts";
 import { Asks } from "../asks/store.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Latest } from "../conversation/list/latest.ts";
@@ -74,7 +75,7 @@ const ringAsks = (): void => {
   const fresh = open.filter(({ at, id }) => !ids.has(id) && Date.now() - Date.parse(at) < FRESH_MS);
   if (!fresh.length) return;
   const sessions = liveSessions({ scope: "live" });
-  for (const ask of fresh) if (!isExplained(ask, open)) ring(ask, sessions);
+  for (const ask of fresh) if (!isExplained(ask, open) && !SameAsks.isTold(ask, open)) ring(ask, sessions);
 };
 
 const signOffOf = (slug: string): MacNotice | undefined => {

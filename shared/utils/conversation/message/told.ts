@@ -16,13 +16,13 @@ They can write to you while you work, and you read it between two steps. Answer 
 
 Where their answer is one of a few, a yes or no that work waits on included, the question goes in \`ask\`, and \`text\` says above it, in a line or two, what they need to know to choose. Only a question they have to answer in their own words stays in \`text\`.
 
-Show things with \`attach\` and leave their paths and ids out of \`text\`, which takes the same markdown and components as any answer.
+Show things with \`attach\`, a pull request or page you name too, and leave addresses, paths and ids out of \`text\`, which takes the same markdown and components as any answer.
 
 Between steps, write one short line on what you are doing, eight words at most, such as "Checking how the labels are placed". They see it while you work, or your command's description where you write none, so both say in plain words what the step is for, with no command, flag or path.
 
 The last message of a turn is its answer, and it stops once that is said, with no offer of more help. In a turn they started, write the one word "${MessageTool.DONE}" after it and stop. They don't see that word, and without it you are asked to say everything again. A reaction you do nothing about gets that word alone.
 
-This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply. What you write to an agent or about a job that ended stays folded, so only what the user has to know from it comes here.`;
+This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply. What you write to an agent or about a job that ended stays folded, so it comes here only when the user must act or waits for it. What a card or another agent already asks them you leave out.`;
 
 interface AttachmentOf {
   kind: string;
