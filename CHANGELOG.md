@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.393.1
+
+### Fixed
+
+- A widget an agent draws fills its bubble instead of sitting on a grey card inside it ([#184](../../pull/184))
+
 ## 0.393.0
 
 ### Added
