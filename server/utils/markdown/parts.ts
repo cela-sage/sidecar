@@ -34,7 +34,7 @@ const controlsWrong = (nodes: Node[], hasButton: boolean): string[] => {
 const followedWrong = (elements: ElementNode[], isKnown: PressPartsRead["isKnown"]): string[] =>
   elements.flatMap(([tag, { of }]) => {
     if (tag !== "status" || typeof of !== "string" || Pulls.Named.safeParse(of).success || isKnown(of)) return [];
-    return `A status follows a pull request, a ticket or an agent, and ${of} is none of them.`;
+    return `A status follows a PR, a ticket or an agent, and ${of} is none of them.`;
   });
 
 /** What an agent wrote that the user would see as raw text, or could press with nothing behind it. */

@@ -39,7 +39,7 @@ const looking = Pace.shared<PullSeen>();
 
 const refOf = (of: string): PullRef => {
   const ref = Pulls.refOf(of);
-  if (!ref) throw new Refusal(`${of} is no pull request: name one as owner/repo#64`, 2);
+  if (!ref) throw new Refusal(`${of} is no PR: name one as owner/repo#64`, 2);
   return ref;
 };
 

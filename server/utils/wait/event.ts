@@ -18,7 +18,7 @@ const missed = (line: string): WaitVerdict => ({ isMet: false, line });
 
 const nameOf = (of: string): string => {
   const ref = Pulls.refOf(of);
-  if (!ref) throw new Refusal(`${of} is no pull request: name one as owner/repo#64`, 2);
+  if (!ref) throw new Refusal(`${of} is no PR: name one as owner/repo#64`, 2);
   return Pulls.nameOf(ref);
 };
 

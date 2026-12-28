@@ -20,7 +20,7 @@ const urlOf = ({ number, repo }: PullRef): string => `https://github.com/${repo}
 const Named = z.string().transform((given, context) => {
   const ref = refOf(given);
   if (ref) return nameOf(ref);
-  context.addIssue({ code: "custom", message: "name a pull request as owner/repo#64" });
+  context.addIssue({ code: "custom", message: "name a PR as owner/repo#64" });
   return z.NEVER;
 });
 

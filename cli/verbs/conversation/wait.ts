@@ -7,7 +7,7 @@ const USAGE = `usage: sidecar wait <event> <what>
        sidecar wait --run "<command>"
        sidecar wait stop <id>
 Sidecar waits and tells this conversation, which it wakes if it sleeps, so nothing has to be asked again and again.
-<event> is one of ${WaitEvent.join(", ")}. <what> is a pull request as owner/repo#64, a ticket's id or an agent's name or key.
+<event> is one of ${WaitEvent.join(", ")}. <what> is a PR as owner/repo#64, a ticket's id or an agent's name or key.
 --run starts a long command in this conversation's folder and brings what it printed once it ends.
 Alone it lists what waits.`;
 

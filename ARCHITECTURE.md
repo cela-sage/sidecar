@@ -149,7 +149,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `press`: what you press in a reply or a post: ask, question, route ask, ticket action, a button and what it reads, who may write it, what it did
 - `project`: a project, its folders, purpose and domains, the Project Lead who runs it, and New project
 - `proposal`: the domains and rules Chief of Staff proposes for a new project
-- `pull`: a pull request on GitHub, how it stands and what is done to it, through the user's own `gh`
+- `pull`: a PR on GitHub, how it stands and what is done to it, through the user's own `gh`
 - `question`: an AskUserQuestion: the app's answer and the mod's long-poll
 - `reaction`: an emoji on a message in a chat
 - `review`: what an agent changed that you have not kept
@@ -169,7 +169,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `update`: Sidecar's own next version: looking for it, its download, and putting it in place
 - `usage`: a conversation's context and cost, and the plan's limits
 - `version`: each version of a file a conversation wrote, and restoring one
-- `wait`: what an agent waits for while Sidecar looks: a pull request, a ticket, another agent
+- `wait`: what an agent waits for while Sidecar looks: a PR, a ticket, another agent
 - `web`: a Web artifact, a real page in a `<webview>`
 - `workstream`: a workstream and its lane: state, escalate, history, spinoff, trash
 - `worktree`: the git worktrees agents work in, removed once their job is over
@@ -238,6 +238,6 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 1. `PressPieces` in `shared/utils/press/piece.ts` cuts a message into its words, its parts and its buttons, and `app/components/markdown/message.vue` gives each a bubble. `PressParts.wrongIn` in `server/utils/markdown/parts.ts` refused, as the agent sent it, whatever does not read.
 2. `app/components/press/button.vue` shows what the press does, from the same `PressButtons` the server reads, and posts the button's name and what stands in the controls to `/api/presses`.
-3. `PressWork` in `server/utils/press/work.ts` finds the button in the transcript, checks each value against its control, and does the lines in order. A command goes to `ShellRuns.press`, which hands it the values as its environment, and a pull request to `PullLooks.act`.
+3. `PressWork` in `server/utils/press/work.ts` finds the button in the transcript, checks each value against its control, and does the lines in order. A command goes to `ShellRuns.press`, which hands it the values as its environment, and a PR to `PullLooks.act`.
 4. `press.changed` brings each step to the page, and `app/components/press/run.vue` draws it.
 5. `PressTell` tells the agent through `deliver`, with what was set, printed and failed. A command that `sidecar wait --run` started takes the same `ShellRuns.press` and is told by `Waits`.

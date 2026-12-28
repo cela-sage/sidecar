@@ -361,9 +361,9 @@ while they follow the new key.
 ## The conversation as a chat
 
 A message holds parts beside its words, each in a bubble or with the ones it touches: `::chart`, `::stat`, `::progress`,
-`::steps`, a `::status` that follows a pull request, a ticket or an agent, and what you set, `::field`, `::choice`,
+`::steps`, a `::status` that follows a PR, a ticket or an agent, and what you set, `::field`, `::choice`,
 `::switch` and `::slider`. A `::button` says in lines what it does: run a command in the agent's folder, start, close or
-create a ticket, merge or close a pull request through your own `gh`, open something, or tell the agent something. The chat
+create a ticket, merge or close a PR through your own `gh`, open something, or tell the agent something. The chat
 shows that above the button before you press, asks once more where the agent gave a warning or your Deny rules hold the
 command, then shows the run with what it prints, Stop, and Try again where it failed, which goes on from the step that
 failed. What you set reaches the command as `$name` in its environment, so your words never become code. Every press is told
@@ -371,7 +371,7 @@ to the agent, with what you set and what was printed. In a drawing, a part with 
 gives it its other `data-` values, and one with `data-live="<what>"` keeps saying how that stands. A part that does not
 read is refused while the agent sends it, with an example. `shared/utils/markdown/told.ts` holds what agents read of each.
 
-`::when` waits as `sidecar wait` does, for a pull request, a ticket or another agent: Sidecar's server looks, and once it
+`::when` waits as `sidecar wait` does, for a PR, a ticket or another agent: Sidecar's server looks, and once it
 happened it tells the agent, asleep or not, and shows you the words the agent left for then. A wait outlives a restart, and
 what a chat keeps out of sight is that the agent was told, unless its detail is Verbose.
 

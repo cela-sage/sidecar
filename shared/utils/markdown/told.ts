@@ -25,7 +25,7 @@ const PARTS = {
   status: {
     example: '::status{of="fernway/app#64"}\n::',
     summary:
-      "how something stands, which keeps itself up to date: a pull request as `owner/repo#64`, a ticket's id or an agent's name or key",
+      "how something stands, which keeps itself up to date: a PR as `owner/repo#64`, a ticket's id or an agent's name or key",
   },
   when: {
     example: '::when{event="pull.merged" of="fernway/app#64"}\n- show: Merged, the build is next\n::',

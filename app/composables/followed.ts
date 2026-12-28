@@ -1,7 +1,7 @@
 import { Pulls } from "~~/shared/utils/pull";
 import { TicketBoard } from "~/utils/ticket/board";
 
-/** How whatever a name stands for is going, in a few words: a button of the same message, a pull request, a ticket or an agent. */
+/** How whatever a name stands for is going, in a few words: a button of the same message, a PR, a ticket or an agent. */
 export const useFollowed = (): ((of: string) => string) => {
   const parts = useMessageParts();
   const pulls = $pull();
