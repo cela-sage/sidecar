@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.393.0
+
+### Added
+
+- The prompt shows bold, lists, quotes, links, code and names as you type, with a bar over selected words ([#183](../../pull/183))
+
 ## 0.392.0
 
 ### Added
