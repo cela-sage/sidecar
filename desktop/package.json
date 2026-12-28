@@ -13,7 +13,7 @@
     "@electron/osx-sign": "2.7.2",
     "@types/node": "25.8.0",
     "@vitejs/plugin-vue": "6.1.2",
-    "electron": "44.9.0",
+    "electron": "44.13.3",
     "esbuild": "0.28.2",
     "typescript": "6.0.3",
     "vite": "8.4.4"
