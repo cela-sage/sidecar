@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.384.0
+
+### Added
+
+- Every bubble shows its time and your ticks, tickets and files get bubbles of their own, and the answer you press becomes your message ([#172](../../pull/172))
+
 ## 0.383.0
 
 ### Added
