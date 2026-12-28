@@ -5,6 +5,6 @@ import { Palette } from "~~/shared/utils/look";
 
 const Body = z.object({ color: Palette.Given });
 
-export default ownRoute({ key: Param, body: Body }, ({ key, body: { color } }): void => {
-  ProjectLeadLooks.wear(key, color);
-});
+export default ownRoute({ key: Param, body: Body }, ({ key, body: { color } }): Promise<void> =>
+  ProjectLeadLooks.wear(key, color),
+);

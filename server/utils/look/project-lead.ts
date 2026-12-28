@@ -20,10 +20,10 @@ const SYSTEM = `You find the main color of a project's official logo. The agent 
 
 - The logo is the project's own, or the one of the company or product it belongs to. Where you know that brand's official color, answer with it exactly as the brand gives it.
 - Of several colors, answer with the one people know the brand by, which is most often the first or the largest, such as the blue of Google.
-- A logo in black, white or grey has no color of its own, so answer with the next color the brand uses, which its styles or its theme name: its accent, its links, its main button. Answer with the brand's silver or grey only where it uses nothing else.
+- A logo in black, white or grey counts like any other, so answer with that black, white or grey, and never with a color the app or the brand uses elsewhere. Of a black and a white, answer with the one that fills most of the logo.
 - The icon a starter such as Vite, Nuxt or Next.js came with is not the project's logo, and neither is a logo of a service it uses.
 
-Answer with \`from\`, what you took the color from, in at most eight words, and \`color\`, its six hex digits after a #. Leave \`color\` out where the project has no logo and no color of its own.`;
+Answer with \`from\`, what you took the color from, in at most eight words, and \`color\`, its six hex digits after a #. Leave \`color\` out where the project has no logo.`;
 
 const Found = z.object({ from: z.string(), color: Palette.Logo.optional() });
 
@@ -91,21 +91,26 @@ const keep = (key: string, lead: ProjectLead): void => {
   Events.publish({ topic: "projects.changed", key: "", data: {} });
 };
 
-const paint = limitAsync(async (project: Project): Promise<void> => {
-  const color = await found(project).catch((error: unknown) =>
-    console.error(`[look] no color found for the lead of ${project.key}`, error),
-  );
+const look = limitAsync(async (project: Project): Promise<void> => {
+  const color = await found(project);
   const lead = Projects.find(project.key)?.lead;
-  if (color && lead) keep(project.key, { ...lead, color });
+  if (lead) keep(project.key, { ...lead, color });
 }, AT_ONCE);
 
-const wear = (key: string, given: GivenColor): void => {
+const paint = (project: Project): Promise<void> =>
+  look(project).catch((error: unknown) => console.error(`[look] no color found for the lead of ${project.key}`, error));
+
+const wear = async (key: string, given: GivenColor): Promise<void> => {
   const project = Projects.find(key);
   if (!project?.lead) throw new Refusal(`no project '${key}'`, 2);
   if (given !== "auto") return keep(key, { ...project.lead, picked: given });
   const { picked, ...lead } = project.lead;
   if (picked) keep(key, lead);
-  if (!picked || !lead.color) void paint(project);
+  if (picked && lead.color) return;
+  await look(project).catch((error: unknown) => {
+    console.error(`[look] no color found for the lead of ${key}`, error);
+    throw new Refusal(`Claude could not look at ${project.name}'s logo now, so ask again in a minute`);
+  });
 };
 
 const nameFor = ({ token }: Pick<Project, "token">): string => {

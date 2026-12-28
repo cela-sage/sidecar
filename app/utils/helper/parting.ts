@@ -72,8 +72,8 @@ export const parting =
     if (!big || !little) throw new Error("A parting needs a lead and a little one");
     const stand = { big: standIn(root, "lead"), husk: standIn(root, "husk"), little: standIn(root, "little") };
 
-    const hue = Agent.hue(Agent.colorOf(lead));
-    if (hue) stage.svg.querySelector(":scope > path")?.setAttribute("fill", hue);
+    const body = Agent.body(Agent.colorOf(lead));
+    if (body) stage.svg.querySelector(":scope > path")?.setAttribute("fill", body);
     const [leadFace, littleFace] = [
       faceOnly(stage, lead),
       faceOnly(stage, { color: lead.color, name: ROLE_NAME.OA, rank: "aide" }),

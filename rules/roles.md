@@ -46,5 +46,5 @@ One thing is asked once, by one agent. A merge, or anything else that needs the 
 ## How to tell them apart
 
 - Chief of Staff is pale and has no color of its own.
-- A Project Lead wears the main color of the project's logo and has two leaves. Its Sprout wears the same color and has one.
+- A Project Lead wears the main color of the project's logo, white or black too, and has two leaves a step greener. Its Sprout wears the same colors and has one leaf.
 - A Domain Lead is the plant that suits its job, such as a tulip for Marketing. Everyone in its domain shares its color.

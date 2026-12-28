@@ -84,7 +84,6 @@ const change = async (body: Body): Promise<Project> => {
   const icon = drawn ? await IconDrawing.draw({ asked: { name, now: held, told: drawn } }) : fields.icon;
   const move = moveOf({ now, added, removed });
   const face = icon ? { icon, image: undefined } : {};
-  if (color) ProjectLeadLooks.wear(key, color);
   if (lead) LeadPerson.rename({ project: now, name: lead });
   if (voice) LeadPerson.revoice({ project: now, words: voice });
   const folders = foldersOf({ now, added, removed });
@@ -96,7 +95,8 @@ const change = async (body: Body): Promise<Project> => {
     folders,
   });
   if (move) FolderMoves.note(move);
-  return project;
+  if (color) await ProjectLeadLooks.wear(key, color);
+  return Projects.find(key) ?? project;
 };
 
 export const ProjectChange = { Body, asked, change };

@@ -50,8 +50,8 @@ export const faceSvg = ({ look, x, y, size }: Face, gaze: string): string => {
   const isLead = look.color.startsWith("#");
   return [
     `<g class="face${isLead ? " lead" : ""}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 32})">`,
+    ...(leaf ? [`<path style="fill:${InkAvatar.leaf(look.color) ?? "var(--body)"}" d="${leaf}"/>`] : []),
     `<path class="body" d="${head.path}"/>`,
-    ...(leaf ? [`<path class="body" d="${leaf}"/>`] : []),
     `<g class="gaze" style="animation-name:${gaze}">${eyesOf(look)}</g>`,
     ...(worn.length ? [`<g transform="translate(${right} ${down})">${worn.map(partOf).join("")}</g>`] : []),
     `</g>`,
