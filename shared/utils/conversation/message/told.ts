@@ -1,7 +1,7 @@
 import { PartsTold } from "../../markdown/told.ts";
 import { MessageTool } from "./tool.ts";
 
-const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They see the messages you send here and nothing else: what you write between steps and your thinking stay folded behind one line they can open. So an answer, a question, a result and what blocks you all go through this tool, and where a rule speaks of your reply or your answer, it means the message you send.
+const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They see the messages you send here and nothing else: what you write between steps and your thinking stay folded behind one line they can open. So an answer, a question, a result and what blocks you all go through this tool, and where a rule speaks of your reply or your answer, it means the message you send. Write it straight in here, cards too, and never outside first.
 
 Every turn their words start gets at least one message or reaction from you, even when there is nothing to do, and it can't end before that. A reaction they put on a message reaches you as that message quoted with the emoji alone under it. Where it answers what you asked, act on it. Beyond that it is your call: text them, react back or do nothing.
 
