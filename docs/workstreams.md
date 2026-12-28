@@ -697,7 +697,7 @@ used. The row stands at one height under every prompt, so the prompt stays where
 current models, the older ones and the effort levels. The ring says its percent on hover, and within a tenth of where the conversation compacts, or of a
 full window, the words stand beside it. Pressing it opens the context panel inside the prompt, which pushes the chat up. The panel gives the percent, the tokens
 of the window, a bar and a row per part: system prompt, tool definitions, rules, skills, MCP tools, subagent definitions, the summary the last
-compaction left and the conversation since. A tick on the bar marks where it compacts. Pointing at a row lights its part of the bar, and View report opens each part Claude Code itemizes into what it is made of, heaviest
+compaction left and the conversation since. Two ticks on the bar mark the soft line, where it compacts once a turn ends, and the line, where it compacts even in the middle of one. Pointing at a row lights its part of the bar, and View report opens each part Claude Code itemizes into what it is made of, heaviest
 first, with eight named and the rest counted. `hooks/context.ts` sorts Claude Code's categories into those parts, and one it does not know counts as system prompt.
 Compact opens a field for what the summary should keep and runs `/compact` with those words. It is off while Claude works. The mod posts `$.session.usage()` to `POST /api/sessions/:key/usage` at `session.start`
 and on each `session.measure`, the server keeps the last reading per conversation in
@@ -1009,26 +1009,28 @@ Every conversation Sidecar starts gets a seat in the database: the role it holds
 
 A launch takes its model and effort from its seat's role and team, and a running conversation's line, a raise and an allocation read the same seat:
 
-| Seat                             | Line | Spawn        |
-| -------------------------------- | ---- | ------------ |
-| Individual Contributor           | 400k | Opus medium  |
-| Individual Contributor, raised   | 600k | Opus high    |
-| QA agent                         | 500k | Sonnet xhigh |
-| Accountable Lead                 | 400k | Opus medium  |
-| Domain Lead                      | 750k | Opus high    |
-| Project Lead                     | 400k | Opus medium  |
-| Sprout, a little one             | 400k | Opus high    |
+| Seat                             | Soft line | Line | Spawn        |
+| -------------------------------- | --------- | ---- | ------------ |
+| Individual Contributor           | 300k      | 400k | Opus medium  |
+| Individual Contributor, raised   | 450k      | 600k | Opus high    |
+| QA agent                         | 375k      | 500k | Sonnet xhigh |
+| Accountable Lead                 | 300k      | 400k | Opus medium  |
+| Domain Lead                      | 563k      | 750k | Opus high    |
+| Project Lead                     | 300k      | 400k | Opus medium  |
+| Sprout, a little one             | 300k      | 400k | Opus high    |
 
-`seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. `sidecar team seats` overrides it for one team, and only that moves a QA agent, through the QA team's Individual Contributor seat. An explicit `--model` or `--effort` on `relay --new` still wins, and a Sidecar job runs on Haiku medium. The prompt row reads the tokens against the line, and past it the arc turns.
+The line is a hard cap, held even in the middle of a turn. The soft line is always three quarters of it (`Seats.softLineOf`) and counts only once a turn has ended, so an agent past it finishes what it is on first.
+
+`seats` in `~/.claude/sidecar/config.json` overrides any of it per seat, as `{ "IC": { "line": 300000 } }`, and `allocationCeiling` moves the 600k cap. `sidecar team seats` overrides it for one team, and only that moves a QA agent, through the QA team's Individual Contributor seat. An explicit `--model` or `--effort` on `relay --new` still wins, and a Sidecar job runs on Haiku medium. The prompt row reads the tokens against the soft line.
 
 An Individual Contributor whose task is research or an investigation runs on the raised seat, Opus high with a line at the allocation ceiling, and never lower than its team already starts on. `sidecar relay --new "<handover>" --team <team-slug> --raised` starts one there, sets its allocation to the ceiling, adds a line to the handover saying its seat is raised and writes a raise in the team's history. It takes the callers `allocate` takes, refuses another `--agent`, `--model` or `--effort`, and prints the raised terms after the key. `sidecar task <team-slug> raise <@name|key>` moves a running one there: the server sends it the model switch the page's picker sends and the effort, through the lane's caller check rather than the page's model route, sets its allocation to the ceiling, tells it in one line and writes the raise in the team's history. It refuses a seat that is no Individual Contributor, and a second raise changes nothing and says so. `seats.raised` overrides the model and effort, and `allocationCeiling` the line.
 
 Effort follows the work within a seat. `sidecar agent tier <@name|key> --effort low|medium|high` lets an Accountable Lead turn its own team's Individual Contributor up or down, and a Domain Lead one of its domain, with no Touch ID (`server/utils/team/efforts.ts`). It holds from the next turn, since Claude Code keeps one effort through the steps of a turn, and once its report is confirmed the agent is back on what the seat runs on when it is next awake. The mod keeps it beside the level you pick, which wins, and Extra high and Max stay yours.
 
-A conversation compacts at its seat's line in three ways, each with the seat's own words on what the summary keeps (`CompactionRules` in `server/utils/team/compaction-rule.ts`):
+A conversation compacts in three ways, each with the seat's own words on what the summary keeps (`CompactionRules` in `server/utils/team/compaction-rule.ts`):
 
-- **In the middle of a turn.** The server answers the mod's `POST /api/sessions/:key/usage` with `line`, and the `PreCompact` hook with the words on what to keep. `hooks/compaction-rule.ts` sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in that process to 33k above the line, which is where Claude Code compacts under its window, and a smaller window of your own wins. An allocation or a raise asks the conversation for its figures at once, so the new line holds from its next step.
-- **When a turn ends past the line.** The server sends `/compact` through the mod, so the next prompt starts on the small context.
+- **In the middle of a turn, at the line.** The server answers the mod's `POST /api/sessions/:key/usage` with `line`, and the `PreCompact` hook with the words on what to keep. `hooks/compaction-rule.ts` sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in that process to 33k above the line, which is where Claude Code compacts under its window, and a smaller window of your own wins. An allocation or a raise asks the conversation for its figures at once, so the new line holds from its next step.
+- **When a turn ends past the soft line.** The server sends `/compact` through the mod, so the next prompt starts on the small context.
 - **Before the cache goes cold.** A seated conversation past 200k that sits idle for 50 minutes is compacted while its prompt cache, which lasts an hour, still holds it. Past 58 minutes it is left as it is, since the whole conversation would be read at full price.
 
 The server never sends one while a turn runs, while a question or a permission waits, or during a clear, and the test is the one the Claude Code restart uses. It looks when a turn, a command in the background or a restart moves on, and once a minute. `SIDECAR_CONTEXT_SETTLE_MS`, `SIDECAR_CONTEXT_COLD_MS` and `SIDECAR_CONTEXT_COMPACT_MS` tune it.

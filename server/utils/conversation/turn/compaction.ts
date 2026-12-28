@@ -62,10 +62,10 @@ const shorten = async (key: string): Promise<void> => {
 const STEPS: Record<Plan["kind"], (step: Step) => Promise<boolean>> = {
   line: async ({ key, session, plan }) => {
     if (!isResting(session)) return Date.now() - plan.at > LINE_WINDOW_MS;
-    const line = Seats.lineOf(key);
+    const softLine = Seats.softLineOf(key);
     const tokens = tokensOf(key);
-    if (!line || tokens <= line) return true;
-    console.info(`[context] compacting ${key} at ${tokens} past its line of ${line}`);
+    if (!softLine || tokens <= softLine) return true;
+    console.info(`[context] compacting ${key} at ${tokens} past its soft line of ${softLine}`);
     await compact(key);
     return true;
   },

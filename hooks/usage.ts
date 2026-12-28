@@ -40,7 +40,7 @@ export const Usage = {
     const shown = window ? Math.min(window, context.window) : undefined;
     const threshold = context.breakdown?.autoCompactThreshold;
     if (line && threshold === line)
-      return `It compacts at ${kilo(line)} of ${kilo(context.window)} tokens, the line of its seat`;
+      return `It compacts at ${kilo(line)} of ${kilo(context.window)} tokens, the line of its seat, or sooner when a turn ends`;
     const at = threshold ? `, so it compacts at ${kilo(threshold)} of ${kilo(context.window)} tokens` : "";
     return `Auto-compact window: ${shown ? kilo(shown) : "auto"}${at}\nChange it with /autocompact auto or /autocompact <tokens>`;
   },

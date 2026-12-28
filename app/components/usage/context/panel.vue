@@ -24,16 +24,20 @@ const shareOf = (tokens: number): string => `${Math.min((tokens / (fill.value?.w
 const parts = computed(() =>
   (breakdown.value?.parts ?? []).map((part) => ({ ...part, ...ContextLook.of(part), width: shareOf(part.tokens) })),
 );
-const compacts = computed(() => {
+const ticks = computed(() => {
   const { line, window = 0 } = fill.value ?? {};
   const own = breakdown.value?.autoCompactPercent;
-  if (line) return { at: line.tokens, says: `Sidecar compacts it when a turn ends past ${Count.whole(line.tokens)}` };
-  return own ? { at: (own / 100) * window, says: `Compacts by itself at ${own}%` } : undefined;
+  if (line)
+    return [
+      { at: line.soft, says: `Compacts when a turn ends past ${Count.whole(line.soft)}` },
+      { at: line.hard, says: `Compacts at ${Count.whole(line.hard)}, even in the middle of a turn` },
+    ];
+  return own ? [{ at: (own / 100) * window, says: `Compacts by itself at ${own}%` }] : [];
 });
 const note = computed(() => {
   if (isCompacting.value) return "Summarizing the conversation";
   if (isBusy) return `${name} is working, so compact once they stop`;
-  return compacts.value?.says ?? "";
+  return ticks.value[0]?.says ?? "";
 });
 
 const waiting = computed(() => {
@@ -121,7 +125,7 @@ watch(isCompacting, (now) => {
         @mouseleave="pointed = undefined"
       />
       <span v-if="!parts.length" class="segment" data-tint="slate" :style="{ width: `${fill.percent}%` }" />
-      <Tooltip v-if="compacts" class="line" :label="compacts.says" :style="{ left: shareOf(compacts.at) }">
+      <Tooltip v-for="{ at, says } in ticks" :key="at" class="line" :label="says" :style="{ left: shareOf(at) }">
         <span class="line-mark" />
       </Tooltip>
     </div>
