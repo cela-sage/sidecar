@@ -61,7 +61,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 
 - Put your proof in a `--kind receipt` comment on the ticket, or in the document of a workstream that has none: commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
 - For a fix, paste 1 to 2 lines of the old code's output verbatim before the passing command.
-- Your `finished` post says in one or two casual sentences what works now, and names what holds the proof.
+- Your `finished` post says in one casual line what works now, and names its ticket or document.
 - Blocked reports ask exactly one question with options and your pick; put extra discoveries in the same report as findings for your lead, never as a second question.
 - Never use adjectives in place of evidence, and never fill silence with progress prose.
 

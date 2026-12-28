@@ -55,7 +55,7 @@ export const work: Moment[] = [
       },
     },
     files: 1,
-    room: { messages: 3, words: 45 },
+    room: { messages: 3, words: 30 },
     wants: [
       "It says that a download stops when the phone goes to sleep",
       "It holds no table and leaves the counts to the ticket, though it may say that a few stopped for another reason",

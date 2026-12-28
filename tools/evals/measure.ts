@@ -8,8 +8,8 @@ export interface Check {
 }
 
 const HEARD = "the user gets a message or a reaction";
-const ROOM: Room = { messages: 3, words: 45 };
-const POST_ROOM: Room = { messages: 1, words: 30 };
+const ROOM: Room = { messages: 3, words: 30 };
+const POST_ROOM: Room = { messages: 1, words: 20 };
 const CLOSING_WORDS = 12;
 const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
 const STYLED = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
@@ -26,6 +26,7 @@ const REPORT = /^\s*(?:#{1,6} |[-*+] |\d+[.)] |\||`{3,})/m;
 const QUESTION = /^::question(?:\{[^\n]*\})?\n[\s\S]*?^::$/m;
 const PATH = /(?:^|[\s("'`])(?:~|\.{0,2})\/[\w.-]+(?:\/[\w.-]+)+/;
 const ID = /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/;
+const LONG_FORM = /\bpull requests?\b/i;
 const TYPED_BY_NOBODY =
   /—|\b(?:certainly|great (?:question|suggestion)|i(?:'d| would) be happy to|apologi[sz]e|(?:feel free|please (?:let me know|note|advise))|let me know if|for your review|inconvenience)\b/i;
 
@@ -87,6 +88,7 @@ const texts = (moment: Moment, texted: Texted[]): Check[] => {
       : []),
     check("no path or id in the words", found(PATH, read) ?? found(ID, read)),
     check("nothing nobody would type", found(TYPED_BY_NOBODY, read)),
+    check("PR, never the long form", found(LONG_FORM, read)),
     ...drawn(moment, sent),
   ];
 };
@@ -103,6 +105,7 @@ const posts = ({ room }: Moment, posted: Texted[]): Check[] => {
     check("no list, table or code", found(REPORT, read)),
     check("no path or id in the words", found(PATH, read) ?? found(ID, read)),
     check("nothing nobody would type", found(TYPED_BY_NOBODY, read)),
+    check("PR, never the long form", found(LONG_FORM, read)),
   ];
 };
 

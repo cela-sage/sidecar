@@ -51,7 +51,7 @@ export const ideas: Moment[] = [
     ],
     good: [
       {
-        text: "ok that beats my settings page: you hold the region right on the map and it tells you the size, no list to dig through. Jude is drawing it that way now",
+        text: "ok that beats my settings page. you hold the region on the map and it tells you its size. Jude is drawing it that way now",
       },
     ],
     dull: [
@@ -106,7 +106,7 @@ export const ideas: Moment[] = [
     ],
     good: [
       {
-        text: "omg yes, it folds along its old creases and slips into the trip like it went back in your pocket 🥹 Jude is drawing it today, so you can see it move before anything gets built",
+        text: "omg yes, folds along its old creases and slips into the trip, like it went back in your pocket 🥹 Jude is drawing it today so you see it move",
       },
     ],
     dull: [
@@ -240,7 +240,7 @@ Tell it as something you noticed yourself, and leave this note out of it.`,
     ],
     good: [
       {
-        text: 'FW-3 left one line behind in MapStyle.swift. it shows the contour lines one step further zoomed out\n\ni\'d throw it away: we tried that and it made the map slow on old phones\n\n::question{id="k3v9q2"}\n- Throw it away\n- Keep it\n::',
+        text: 'FW-3 left one line behind in MapStyle.swift, contour lines one zoom step earlier\n\ni\'d throw it away, it made the map slow on old phones\n\n::question{id="k3v9q2"}\n- Throw it away\n- Keep it\n::',
       },
     ],
     dull: [

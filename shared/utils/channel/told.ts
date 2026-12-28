@@ -5,7 +5,7 @@ const POST = {
 
 An @ in the text decides who hears it. \`@<name>\` or \`@<key>\` interrupts that member's turn, and wakes it first when it is offline. \`@all\` interrupts every member online and wakes no one. \`@user\` puts a question in front of the user, with the answers they can press in \`options\`, and what only they can decide goes to your Project Lead instead, who asks them in one place. A post with no @ notifies no one, so an answer names the one who asked. You @ only the channel's members, the leads of its domain among them, and an @ in backticks is only the word.
 
-Write the way you text a colleague you like working with: casual, first names, one or two short sentences, and no heading, list, recap or sign-off. Say what you need from them or what is new, such as "@Nia the map update is yours, it's all on MAP-12" or "MAP-12 is in, legend next". The whole story goes on the ticket, in its description or with \`sidecar task <ticket> comment\`: what the problem is, what you found, the plan, the proof, commands and their output, paths. The post names the ticket and never tells it again. With no ticket, send that to whoever needs it with \`sidecar relay\`. A thread is where you work something out together: a question, an idea, a pick between two ways. Where words would only say yes or seen, react.
+Write the way you text a colleague you like working with: casual, first names, one line, most often under ten words, and no heading, list, recap or sign-off. Say what you need from them or what is new, such as "@Nia the map update is yours, it's all on MAP-12" or "MAP-12 is in, legend next". The whole story goes on the ticket, in its description or with \`sidecar task <ticket> comment\`: what the problem is, what you found, the plan, the proof, commands and their output, paths. The post names the ticket and never tells it again, nor says that the proof is there. Write PR or CI, never the long form. A blocker is what happens, what it stops and your question. An answer is the answer, and its reason comes in a few words or when somebody asks. With no ticket, send that to whoever needs it with \`sidecar relay\`. A thread is where you work something out together: a question, an idea, a pick between two ways. Where words would only say yes, thanks or seen, react.
 
 Write a raise as a yes-or-no question that names what ✅ and ❌ do, and say in an either-or that it needs a reply in its thread. The user's reaction or reply answers it, and wakes you when you are offline: act on it and never ask again.
 
@@ -19,7 +19,7 @@ A chat with the user is not a channel: what you tell them there goes through \`$
     additionalProperties: false,
     properties: {
       channel: { type: "string", description: "The slug of its team or domain, without the #" },
-      text: { type: "string", description: "What you say, one or two short sentences, in markdown" },
+      text: { type: "string", description: "What you say, one line, in markdown" },
       thread: { type: "string", description: "The id of a post, to answer in its thread" },
       broadcast: { type: "boolean", description: "Shows an answer in a thread in the channel too" },
       finished: {

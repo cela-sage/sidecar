@@ -64,7 +64,7 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 - Put the proof in the ticket's `--kind handoff` comment: what happened, the exact command you ran, and 1 to 2 lines of its raw output pasted as printed.
 - Never write a bare claim such as "tests pass" there without pasted command output.
-- A post says in one or two casual sentences what is in and what is next, and names the ticket.
+- A post says in one casual line what is in and what is next, and names the ticket.
 
 ## Commands
 
