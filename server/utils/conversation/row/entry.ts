@@ -5,6 +5,7 @@ import type { ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { Faults } from "../../../../shared/utils/conversation/fault.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { PastedImages } from "../../../../shared/utils/pasted-images.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import type { ConversationTurn, TurnVia } from "../turn/chat.ts";
 import { ToolCalls } from "./calls.ts";
@@ -173,7 +174,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
   const said = saidOf(content);
   if (!said) return [];
   if (entry.type === "user") {
-    if (isContext(entry) || isAskedAgain(said.text)) return [];
+    if (isContext(entry) || isAskedAgain(said.text) || PastedImages.isSizeNote(said.text)) return [];
     const note = noteOf(entry);
     return spoke({
       text: note ?? said.text,

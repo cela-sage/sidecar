@@ -2,7 +2,9 @@ import { Spans } from "./spans.ts";
 
 export type ImagePart = { kind: "text"; text: string } | { kind: "image"; number: number };
 
-const SOURCE = /\[Image: source: ([^\]\n]+)\]/g;
+const SIZE = String.raw`original \d+x\d+, displayed at \d+x\d+[^\]\n]*`;
+const SOURCE = new RegExp(String.raw`\[Image: source: ([^\]\n]+?)(?:,? ${SIZE})?\]`, "g");
+const SIZED = new RegExp(String.raw`^(?:\s*\[Image: ${SIZE}\]\s*)+$`);
 const MARKER = /\[Image #(\d+)\]/g;
 const FILE_NUMBER = /\/(\d+)\.[^/.]+$/;
 
@@ -18,6 +20,8 @@ const numberOf = (path: string): number | undefined => {
   return hit ? Number(hit[1]) : undefined;
 };
 
+const isSizeNote = (text: string): boolean => SIZED.test(text);
+
 const partsOf = (text: string): ImagePart[] =>
   Spans.cut({
     text,
@@ -26,4 +30,4 @@ const partsOf = (text: string): ImagePart[] =>
     wordsOf: (words) => ({ kind: "text", text: words }),
   });
 
-export const PastedImages = { numberOf, partsOf, sourcesOf };
+export const PastedImages = { isSizeNote, numberOf, partsOf, sourcesOf };
