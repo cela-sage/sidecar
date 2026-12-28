@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.394.2
+
+### Fixed
+
+- The model, the effort and the mode stay under the prompt after a project lead's first message ([#186](../../pull/186))
+
 ## 0.394.1
 
 ### Fixed
