@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.389.0
+
+### Added
+
+- A Project Lead's leaves take a step toward green, its bubbles show in light, and a black and white logo stays black and white ([#179](../../pull/179))
+
 ## 0.388.0
 
 ### Fixed
