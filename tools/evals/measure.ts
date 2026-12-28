@@ -125,11 +125,14 @@ const posts = ({ room }: Moment, posted: Texted[]): Check[] => {
 const isText = ({ kind }: Act): boolean => kind === "texted";
 const isWork = ({ kind }: Act): boolean => kind === "worked";
 
+const isSlow = ({ jobs = {} }: Moment, act: Act): boolean =>
+  act.kind === "worked" && !Object.entries(jobs).some(([name, { isQuick }]) => isQuick && act.tool.endsWith(name));
+
 const work = (moment: Moment, acts: Act[]): Check[] => {
-  const starts = acts.findIndex(isWork);
-  if (starts < 0) return [check("it does the work", "it did none of it")];
+  const starts = acts.findIndex((act) => isSlow(moment, act));
+  if (!acts.some(isWork)) return [check("it does the work", "it did none of it")];
   const first = acts.findIndex(isText);
-  const isLate = !isNod(moment) && (first < 0 || first > starts);
+  const isLate = !isNod(moment) && starts >= 0 && (first < 0 || first > starts);
   const before = check("it texts before it starts", isLate && "the work came first");
   if (moment.room?.messages === 1) return [before];
   const isOnWork = acts.findLastIndex(isWork) > acts.findLastIndex(isText);
