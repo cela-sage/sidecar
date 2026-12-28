@@ -242,4 +242,16 @@ const check = (nodes: Node[], { parent, ...options }: Walk = {}): Node[] =>
     return [[tag, attrs, ...check(children, options)]];
   });
 
-export const MarkdownTree = { WRITTEN, check, fallbackOf, parser };
+// The work log shows an agent's Markdown, and of a component only the words it holds.
+const bare = (nodes: Node[]): Node[] =>
+  nodes.flatMap((node): Node[] => {
+    if (!isElement(node)) return [node];
+    const [tag, attrs, ...children] = node;
+    const isBlock = typeof attrs[BLOCK] === "string";
+    if (!isBlock && typeof attrs[INLINE] !== "string") return [[tag, attrs, ...bare(children)]];
+    if (tag !== "span" && !InkRegistry.of(tag)) return fallbackOf(node);
+    const isLine = isBlock && children.some((child) => typeof child === "string");
+    return isLine ? [["p", {}, ...bare(children)]] : bare(children);
+  });
+
+export const MarkdownTree = { WRITTEN, bare, check, fallbackOf, parser };
