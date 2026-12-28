@@ -110,7 +110,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 - `claude`: the installed Claude Code: its binary, version, update and restart
 - `command`: a slash command and its sheet, in the app, the server and the mod
 - `comment`: the threads on a page
-- `composer`: the prompt box, its pieces and its mentions
+- `composer`: the prompt box, the text you format in it, its pieces and its mentions
 - `config`: `config.json`, the settings edited by hand
 - `conversation`: one Claude Code conversation as the app shows it, in the groups `list`, `reach`, `turn`, `process` and `config`
 - `desk`: the asks waiting on you, and handing a workstream to a lead

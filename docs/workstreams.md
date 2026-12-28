@@ -577,6 +577,19 @@ mod doesn't know the check, and the panel says to resume it.
 
 Each conversation keeps its own draft, and so does Chief of Staff's prompt on ⌘K.
 
+The prompt formats while you type, and what it shows is what the bubble will show. `**bold**`, `*italic*`, `~~gone~~`
+and `` `code` `` turn as their last sign lands, and so do `[words](address)`, `- ` or `1. ` for a list, `> ` for a quote
+and ` ``` ` for a block of code. ⌘B, ⌘I, ⌘⇧S and ⌘E do the first four, and a bar over selected words holds all of it.
+↵ sends from anywhere, a list and a block of code too, and ⇧↵ is a new line or the next item. A link pasted over words
+becomes their link. A pasted page keeps its bold, links and lists, its headings become bold lines and its table the lines
+Markdown writes one in, and a pasted text is read as Markdown. A line that opens with `!` or a command stays as typed,
+because its stars and dashes are part of it.
+
+The draft is the Markdown itself, so sending, drafts and commands know nothing of the editor, a TipTap one that
+`usePromptEditor` in `app/composables/editor/prompt.ts` holds. `readPrompt` and `writePrompt` in
+`app/utils/composer/editor` go between the two, a paragraph for each line, and `PromptFlat` gives the menus the plain text
+and caret they look at. They read only what a bubble of words holds, and the rest stays the text it is.
+
 A message that opens with `/` and a name is a command, and the session runs it as the terminal would, a skill
 included: `/compact`, `/effort status`, `/mode:ic new nav`. It goes through `POST /api/sessions/:key/command` as
 `{ name, args }`, and a slash later in the text, or a path such as `/Users/me/notes`, stays a message. Typing the
@@ -586,8 +599,8 @@ agents, inserted as `@Name`, which wakes one only in a channel; `#` the teams, i
 `!` the tickets of the project, inserted as `![Title] (slug)`. `+` lists the same three in words, with Attach a file on top
 and, in an agent's chat, its model and its mode under them. A `#` or `!` mention is a tag, with no side effect, and
 ticket's tag opens it, while a ticket mentioned in a sent message adds one `mention` entry to its activity, kept once
-per message. Backticks, headings and a `#` or `!` inside a word or a URL stay plain text. A picked mention and an attached file draw as a tinted mark in the field's own weight,
-because the caret belongs to the textarea and a wider glyph in the copy under it would put the caret left of the text. ↑ and ↓ move, Tab or Enter
+per message. Backticks, headings and a `#` or `!` inside a word or a URL stay plain text. A name, a team or a ticket the prompt knows becomes the tag its bubble will
+show, as soon as you type past it, and goes out as the words it stands for. ↑ and ↓ move, Tab or Enter
 completes the name, and esc closes the list. A row reads as Claude Code's does, the name and its line, then where it
 comes from, `user` for yours, the plugin's name, or `mcp`, and nothing for a builtin. The list is loaded when the
 conversation opens and again when it changes, from `GET /api/sessions/:key/commands`, which answers at once with the

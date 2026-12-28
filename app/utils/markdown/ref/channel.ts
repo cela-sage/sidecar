@@ -1,5 +1,5 @@
 import type { Node } from "comark";
-import { Spans } from "../../../../shared/utils/spans.ts";
+import { type Span, Spans } from "../../../../shared/utils/spans.ts";
 import { ProseWords } from "./words.ts";
 
 // A # inside a word or a path, such as a URL fragment or an entity, never starts a channel.
@@ -16,14 +16,21 @@ const VERBATIM = new Set([
   "tag",
 ]);
 
+export interface ChannelRef extends Span {
+  slug: string;
+}
+
+const of = (text: string): ChannelRef[] =>
+  Spans.of(text, SLUG).map(({ hit, ...span }) => ({ ...span, slug: (hit[1] ?? "").toLowerCase() }));
+
 const split = (text: string): Node[] =>
   Spans.cut({
     text,
-    spans: Spans.of(text, SLUG),
-    partOf: ({ hit }, raw): Node => ["tag", { channel: (hit[1] ?? "").toLowerCase() }, raw],
+    spans: of(text),
+    partOf: ({ slug }, raw): Node => ["tag", { channel: slug }, raw],
     wordsOf: (words) => words,
   });
 
 const withRefs = (nodes: Node[]): Node[] => ProseWords.mark(nodes, { split, verbatim: VERBATIM });
 
-export const ChannelRefs = { withRefs };
+export const ChannelRefs = { of, withRefs };

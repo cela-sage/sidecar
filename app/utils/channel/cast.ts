@@ -28,12 +28,6 @@ export interface HandleMark {
   speaker?: Speaker;
 }
 
-export interface ToneRange {
-  start: number;
-  end: number;
-  tone: Tone;
-}
-
 interface Face {
   key: string;
   title: string;
@@ -125,12 +119,6 @@ const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   return { tone: toneOf(hit), tip: tipOf(hit), speaker: hit, ...(KEY.test(lower) ? { label: `@${hit.name}` } : {}) };
 };
 
-const tonesOf = (text: string, cast: Cast): ToneRange[] =>
-  Handles.of(text).flatMap(({ start, end, word }) => {
-    const mark = markOf(word, cast);
-    return mark ? [{ start, end, tone: mark.tone }] : [];
-  });
-
 export interface Aim {
   key: string;
   name: string;
@@ -148,4 +136,4 @@ const aimOf = (text: string, cast: Cast): Aim | undefined => {
   return undefined;
 };
 
-export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, speakerIn, tonesOf, you: YOU };
+export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, speakerIn, you: YOU };
