@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.394.1
+
+### Fixed
+
+- Agents that are running take every new rule after an update, how to text you included ([#187](../../pull/187))
+
 ## 0.394.0
 
 ### Added
