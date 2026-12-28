@@ -3,19 +3,26 @@ import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import type { PlanEstimate, PlanReading, PlanSpend, RateLimit } from "../../../shared/types/usage.ts";
+import { Env } from "../../../lib/env.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { PlanHeld } from "../../../shared/utils/rate-limits.ts";
 import { Account } from "../account.ts";
 import { Control } from "../claude/control.ts";
+import { Alarms } from "../event/alarm.ts";
 import { LimitMarks } from "./marks.ts";
 import { Spent } from "./spent.ts";
+import { LimitWindow } from "./window.ts";
 
 const KIND = "plan";
 const KEY = "account";
-const FRESH_MS = 5 * 60_000;
-const TICK_MS = 60_000;
+const DUE = { topic: "plan.due", key: "" } as const;
 
 type Hear = (reading: PlanReading) => void;
+
+interface Asked {
+  at: number;
+  isRefused: boolean;
+}
 
 // external contract: null stands for what Claude Code does not know
 const Used = z.object({
@@ -47,8 +54,10 @@ const Answer = z.object({
 });
 type Answer = z.infer<typeof Answer>;
 
+const NEVER: Asked = { at: 0, isRefused: false };
+
 const watchers = new Set<Hear>();
-let askedAt = 0;
+let asked = NEVER;
 let stop: (() => void) | undefined;
 
 const limitOf = (kind: string, used: Limits["five_hour"]): RateLimit[] => {
@@ -108,15 +117,23 @@ const tell = (told: PlanReading): void => {
 };
 
 const moved = (rateLimits: RateLimit[]): void => {
-  if (!rateLimits.length) return;
   const { limits, spend } = held();
-  const kinds = new Set(rateLimits.map(({ kind }) => kind));
-  tell({ limits: [...limits.filter(({ kind }) => !kinds.has(kind)), ...rateLimits], ...filled({ spend }) });
+  const news = rateLimits.filter(
+    (now) => !limits.some((was) => was.kind === now.kind && LimitWindow.isBehind(was, now)),
+  );
+  if (!news.length) return;
+  const kinds = new Set(news.map(({ kind }) => kind));
+  tell({ limits: [...limits.filter(({ kind }) => !kinds.has(kind)), ...news], ...filled({ spend }) });
 };
 
+// An answer that lands after the account changed, or after a newer ask, is about the past.
 const ask = async (): Promise<void> => {
+  const own: Asked = { at: Date.now(), isRefused: false };
+  asked = own;
   const request = { subtype: "get_usage", skip_behaviors: true };
   const reading = await readingOf(await Control.ask({ request, shape: Answer }));
+  if (asked !== own) return;
+  asked = { at: Date.now(), isRefused: !reading };
   if (reading) tell(reading);
 };
 
@@ -128,30 +145,38 @@ const recount = async (): Promise<void> => {
 
 const failed = (error: unknown): void => console.error("[usage] could not read what the plan has left", error);
 
-// Another computer uses the same account, so it is asked again even while conversations here say how far the limits moved.
-const refresh = (): void => {
-  const isDue = Date.now() - askedAt >= FRESH_MS;
-  if (isDue) askedAt = Date.now();
-  void (isDue ? ask() : recount()).catch(failed);
+const dueAt = (afterMs: number): number => asked.at + (asked.isRefused ? Env.plan.refusedMs : afterMs);
+
+const wait = (): void => {
+  if (!watchers.size) return;
+  const at = held().estimate ? Date.now() + Env.plan.recountMs : dueAt(Env.plan.everyMs);
+  Alarms.set({ ...DUE, data: {}, at });
 };
 
+const refresh = async (afterMs: number): Promise<void> => {
+  await (Date.now() >= dueAt(afterMs) ? ask() : recount()).catch(failed);
+  wait();
+};
+
+// Anthropic refuses an account that is read every minute, so only the user looking at the limits reads this soon.
+const looked = (): void => void refresh(Env.plan.lookedMs);
+
 const start = (): (() => void) => {
-  const ticking = setInterval(refresh, TICK_MS);
-  const unfollow = Events.follow(["account.changed"], () => {
-    askedAt = 0;
-    refresh();
+  const unfollow = Events.follow(["account.changed", "plan.due"], (landed) => {
+    if (landed.some(({ topic }) => topic === "account.changed")) asked = NEVER;
+    void refresh(Env.plan.everyMs);
   });
   return () => {
-    clearInterval(ticking);
     unfollow();
+    Alarms.clear(DUE);
   };
 };
 
 const watch = (hear: Hear): (() => void) => {
   watchers.add(hear);
   hear(held());
-  refresh();
   stop ??= start();
+  looked();
   return () => {
     watchers.delete(hear);
     if (watchers.size) return;
@@ -160,4 +185,4 @@ const watch = (hear: Hear): (() => void) => {
   };
 };
 
-export const Plan = { held, moved, watch };
+export const Plan = { held, looked, moved, watch };

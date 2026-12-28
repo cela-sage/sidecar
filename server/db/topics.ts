@@ -183,6 +183,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return key ? { key } : {};
   },
   "usage.changed": keyOf,
+  "plan.due": () => ({}),
   "relay.sent": (data) => {
     const [from, to, said, slug] = [text(data.from), text(data.to), text(data.text), text(data.slug)];
     return from && to && said ? { from, to, text: said, ...filled({ slug }) } : undefined;
