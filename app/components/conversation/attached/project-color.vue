@@ -80,11 +80,11 @@ const check = (): void => {
         @pointerenter="pointed = 'auto'"
         @pointerleave="pointed = undefined"
       >
-        <span class="dot" :style="{ backgroundColor: Agent.hue(projectColorOf({ ...lead, picked: undefined })) }" />
+        <span class="dot" :style="{ backgroundColor: Agent.body(projectColorOf({ ...lead, picked: undefined })) }" />
         Auto
       </button>
       <label class="own ink-input ink-input--sm" :data-chosen="!!own">
-        <span class="dot" :style="{ backgroundColor: typedColor && Agent.hue(typedColor) }" />
+        <span class="dot" :style="{ backgroundColor: typedColor && Agent.body(typedColor) }" />
         <input
           v-model="typed"
           aria-label="A color of your own"

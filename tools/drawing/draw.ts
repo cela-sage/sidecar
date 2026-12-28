@@ -67,7 +67,7 @@ const fontOf = (weight: number): string => {
 };
 
 const colorsOf = (theme: Theme): string =>
-  `svg { ${COLORS.map((name) => `--${name}: ${colorOf(name, theme)};`).join(" ")} }`;
+  `svg { color-scheme: ${theme}; ${COLORS.map((name) => `--${name}: ${colorOf(name, theme)};`).join(" ")} }`;
 
 const wordsOf = ({ text, x, y, from }: Words, kind = ""): string =>
   `<text class="${kind} ${from ?? ""}" x="${x}" y="${y}">${text}</text>`;
