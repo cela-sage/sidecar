@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.396.0
+
+### Added
+
+- Agents answer once, in the message, and pass an ask on right away instead of reading into it first ([#190](../../pull/190))
+
 ## 0.395.1
 
 ### Fixed
