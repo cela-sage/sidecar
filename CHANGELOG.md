@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.395.0
+
+### Added
+
+- An agent past its soft cap, 300k for most, finishes its turn and then compacts, and only the hard cap at 400k cuts into a turn ([#188](../../pull/188))
+
 ## 0.394.2
 
 ### Fixed
