@@ -45,8 +45,9 @@ const answerPage = (): void => {
   });
   ipcMain.handle("shell:open-external", (_event, url: unknown) => WebPages.openInChrome(url));
   ipcMain.handle("cookies:held", () => WebPages.chromeCopy());
-  ipcMain.handle("cookies:import", () => WebPages.importCookies());
+  ipcMain.handle("cookies:import", () => WebPages.answerImport());
   ipcMain.handle("cookies:decline", () => WebPages.declineCookies());
+  ipcMain.handle("cookies:settings", () => WebPages.openFilesSettings());
   ipcMain.handle("shell:pick-folders", () =>
     pick({ buttonLabel: "Add", properties: ["openDirectory", "createDirectory", "multiSelections"] }),
   );

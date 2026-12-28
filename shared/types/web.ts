@@ -16,6 +16,11 @@ export interface ChromeCopy {
   isChromeHere: boolean;
 }
 
+export interface ChromeImport {
+  isBlocked?: boolean;
+  refusal?: string;
+}
+
 export type WebArrival = "push" | "reload" | "replace" | "traverse";
 
 export interface LinkPreview {

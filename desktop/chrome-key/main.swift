@@ -1,9 +1,25 @@
 import Foundation
 import Security
 
-func refuse(_ why: String) -> Never {
+// `lib/keychain.ts` turns each of these into what the user reads.
+enum Refused: Int32 {
+    case unknown = 1
+    case keptBack = 2
+    case noKey = 3
+    case notSidecar = 4
+}
+
+func refuse(_ why: String, _ kind: Refused) -> Never {
     FileHandle.standardError.write(Data("\(why)\n".utf8))
-    exit(1)
+    exit(kind.rawValue)
+}
+
+func kindOf(_ status: OSStatus) -> Refused {
+    switch status {
+    case errSecAuthFailed, errSecInteractionNotAllowed, errSecUserCanceled: return .keptBack
+    case errSecItemNotFound: return .noKey
+    default: return .unknown
+    }
 }
 
 func ownTeam() -> String? {
@@ -30,7 +46,7 @@ func isAskedBySidecar(of team: String) -> Bool {
 }
 
 // A build with no certificate has no team to hold anyone to.
-if let team = ownTeam(), !isAskedBySidecar(of: team) { refuse("only Sidecar's app may ask for this key") }
+if let team = ownTeam(), !isAskedBySidecar(of: team) { refuse("only Sidecar's app may ask for this key", .notSidecar) }
 
 let asked: [CFString: Any] = [
     kSecAttrAccount: "Chrome",
@@ -42,6 +58,6 @@ let asked: [CFString: Any] = [
 var found: CFTypeRef?
 let status = SecItemCopyMatching(asked as CFDictionary, &found)
 guard status == errSecSuccess, let key = found as? Data else {
-    refuse(SecCopyErrorMessageString(status, nil) as String? ?? "the keychain answered \(status)")
+    refuse(SecCopyErrorMessageString(status, nil) as String? ?? "the keychain answered \(status)", kindOf(status))
 }
 FileHandle.standardOutput.write(key)

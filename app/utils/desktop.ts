@@ -1,6 +1,6 @@
 import type { AppUpdate, UpdatePress } from "~~/shared/types/update";
 import type { ViewRect } from "~/types/frame";
-import type { ChromeCopy } from "~~/shared/types/web";
+import type { ChromeCopy, ChromeImport } from "~~/shared/types/web";
 
 export interface PopupOpen {
   id: number;
@@ -20,13 +20,14 @@ export interface SidecarShell {
   closePopup(id: number): void;
   declineCookies?(): Promise<void>;
   hasMovedIn?: boolean;
-  importCookies?(): Promise<void>;
+  importCookies?(): Promise<ChromeImport>;
   isFullScreen: boolean;
   onCookies?(cb: () => void): () => void;
   onFullScreen(cb: (full: boolean) => void): () => void;
   onPopupClosed(cb: (id: number) => void): () => void;
   onPopupOpen(cb: (open: PopupOpen) => void): () => void;
   onStopping?(cb: (keys: string[]) => void): () => void;
+  openFilesSettings?(): Promise<void>;
   openInChrome(url: string): void;
   partition: string;
   pathOf?(file: File): string;
