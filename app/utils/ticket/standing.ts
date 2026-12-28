@@ -19,7 +19,7 @@ const same = (line: string): Standing => ({ own: line, whole: line });
 
 const inReview = (name: string, { review }: ArtifactTask): Standing => {
   if (review === "you") return is(name, "done, your turn");
-  return same(review === "pr" ? "Its pull request waits for a merge" : "QA is testing it");
+  return same(review === "pr" ? "Its PR waits for a merge" : "QA is testing it");
 };
 
 const of = ({ isWriting, name, task }: StandingOptions): Standing => {

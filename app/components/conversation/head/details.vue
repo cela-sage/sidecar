@@ -36,7 +36,7 @@ const stop = async ({ id }: RunningRow): Promise<void> => {
 <template>
   <div class="facts">
     <ListRow v-if="turn.state.request" class="fact" @click="openRequest">
-      <span class="label">Pull request</span>
+      <span class="label">PR</span>
       <span class="value">{{ turn.state.request.label }}</span>
       <Icon class="mark" name="arrowUpRight" :size="14" />
     </ListRow>
