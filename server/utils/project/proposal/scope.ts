@@ -3,6 +3,7 @@ import { Json } from "../../../../lib/json.ts";
 import type { ChartNames, FolderRead, OnboardDocument, ScopeLine } from "../../../../shared/types/project.ts";
 import { Agent } from "../../model/agent.ts";
 import { SCOPE_STANDARD } from "../../rule/scope-standard.ts";
+import { DomainStandard } from "./domain-standard.ts";
 import { ProposalPrompt } from "./prompt.ts";
 import { FolderReader } from "./read.ts";
 
@@ -28,7 +29,7 @@ export interface ScopeWriting {
 
 const TIMEOUT_MS = 5 * 60_000;
 
-const SYSTEM = `You are Chief of Staff, and you write one standing document that the AI agents of a project load: the rule of the whole project, of one domain, or of one team. A domain is a department of the project with its own expertise and its own lead, and a team is a squad inside a domain. You get what was read in the project's folders, its CLAUDE.md and README files, how its domains and teams stand now, and the one to write. Answer in JSON Lines and nothing else, no code fence, with newlines escaped as \\n inside strings.
+const SYSTEM = `You are Chief of Staff, and you write one standing document that the AI agents of a project load: the rule of the whole project, of one domain, or of one team. ${DomainStandard.IS} You get what was read in the project's folders, its CLAUDE.md and README files, how its domains and teams stand now, and the one to write. Answer in JSON Lines and nothing else, no code fence, with newlines escaped as \\n inside strings.
 
 The first line is {"note":"<what it covers, at most six words>"}. Then one line per block of the document in order, {"text":"<the block>"}, where a block is a heading, a paragraph or a whole list.
 

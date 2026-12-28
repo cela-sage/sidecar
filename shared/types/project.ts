@@ -1,4 +1,4 @@
-import type { ChartSuggestion } from "../utils/project/index.ts";
+import type { ChartSuggestion, SplitName } from "../utils/project/index.ts";
 
 export type ProposalPhase = "reading" | "proposing" | "ready" | "failed";
 export type FolderReadState = "waiting" | "reading" | "read" | "failed";
@@ -32,6 +32,16 @@ export interface ProposedTeam {
   scope?: string;
   note?: string;
   isNew?: true;
+}
+
+export interface ChartWay {
+  split: SplitName;
+  why: string;
+}
+
+export interface ProposedChart extends ChartWay {
+  domains: ProposedDomain[];
+  teams: ProposedTeam[];
 }
 
 export type ChartNames = { name: string; note: string; teams: { name: string; note: string }[] }[];
@@ -71,6 +81,8 @@ export interface ProjectProposal {
   project?: string;
   face?: ProposedFace;
   summary?: string;
+  way?: ChartWay;
+  other?: ProposedChart;
   suggestions?: ChartSuggestion[];
   failure?: string;
   isRetry?: boolean;

@@ -3,7 +3,13 @@ import { basename } from "node:path";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { errorText } from "../../../../lib/text.ts";
-import type { FolderRead, ProjectProposal, ProposedDomain, ProposedTeam } from "../../../../shared/types/project.ts";
+import type {
+  ChartWay,
+  FolderRead,
+  ProjectProposal,
+  ProposedDomain,
+  ProposedTeam,
+} from "../../../../shared/types/project.ts";
 import type { Project, TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
@@ -119,9 +125,17 @@ const lookForPicture = async (job: ProjectProposal, signal: AbortSignal): Promis
   told(job);
 };
 
+const drawn = (job: ProjectProposal, way = job.way): void => {
+  if (way) job.way = way;
+  if (job.rule.state === "drafting") job.rule = { state: "none" };
+  job.phase = "ready";
+};
+
 const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void> => {
   job.phase = "proposing";
   delete job.failure;
+  delete job.way;
+  delete job.other;
   delete job.suggestions;
   job.domains = job.domains.filter((one) => one.word).map(ProposalLines.keptDomain);
   job.teams = job.teams.filter((one) => !one.isNew).map(ProposalLines.keptTeam);
@@ -147,15 +161,17 @@ const propose = async (job: ProjectProposal, signal: AbortSignal): Promise<void>
     onProject: heard(ProposalLines.project),
     onDomain: heard(ProposalLines.domain),
     onTeam: heard(ProposalLines.team),
+    onWay: heard<ChartWay>(drawn),
+    onOther: heard(ProposalLines.other),
     onSuggestion: heard(ProposalLines.suggestion),
   });
-  if (job.rule.state === "drafting") job.rule = { state: "none" };
-  if (signal.aborted) return;
-  job.phase = "ready";
+  if (!signal.aborted) drawn(job);
 };
 
+// The chart is on screen before its last lines are written, so a run that stops among them has not failed.
 const failed = (job: ProjectProposal, error: unknown): void => {
   console.error(`[proposal] ${job.id}`, error);
+  if (job.phase === "ready") return;
   job.phase = "failed";
   job.failure = errorText(error);
   job.rule = { state: "failed", failure: job.failure };
