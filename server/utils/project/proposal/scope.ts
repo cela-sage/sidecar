@@ -1,29 +1,29 @@
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
-import type { ScopeLine } from "../../../../shared/types/project.ts";
+import type { ChartNames, FolderRead, OnboardDocument, ScopeLine } from "../../../../shared/types/project.ts";
 import { Agent } from "../../model/agent.ts";
 import { SCOPE_STANDARD } from "../../rule/scope-standard.ts";
-import { ProjectEdit } from "../edit.ts";
 import { ProposalPrompt } from "./prompt.ts";
-import { ProjectProposals } from "./index.ts";
 import { FolderReader } from "./read.ts";
 
-const Level = z.enum(["project", "domain", "team"]);
+type Level = OnboardDocument["level"];
 
-const Asked = z.object({
-  level: Level,
-  name: z.string().trim().min(1),
-  home: z.string().optional(),
-  project: z.string().default(""),
-  folders: z.array(ProjectEdit.Path).max(64),
-  proposal: z.string().optional(),
-  current: ProjectProposals.Current,
-  gone: ProjectProposals.Gone,
-  change: z.object({ told: z.string().trim().min(1).max(4000), text: z.string() }).optional(),
-});
+export interface ScopeChange {
+  text: string;
+  told: string;
+}
 
-type Asked = z.infer<typeof Asked>;
-type Level = z.infer<typeof Level>;
+export interface ScopeWriting {
+  current: ChartNames;
+  folders: string[];
+  gone: string[];
+  level: Level;
+  name: string;
+  project: string;
+  change?: ScopeChange;
+  home?: string;
+  reads?: FolderRead[];
+}
 
 const TIMEOUT_MS = 5 * 60_000;
 
@@ -40,15 +40,14 @@ When the input holds a document and what the user asks you to change in it, writ
 const Note = z.object({ note: z.string() });
 const Block = z.object({ text: z.string().min(1) });
 
-const ASKS: Record<Level, (asked: Asked) => string> = {
+const ASKS: Record<Level, (asked: ScopeWriting) => string> = {
   project: ({ name }) => `The rule of the project ${name}`,
   domain: ({ name }) => `The rule of the domain ${name}`,
   team: ({ name, home }) => `The rule of the team ${name}${home ? `, in the domain ${home}` : ""}`,
 };
 
-const promptOf = (asked: Asked): string => {
-  const { change, current, folders, gone, project, proposal, level } = asked;
-  const reads = proposal ? ProjectProposals.readsOf(proposal) : [];
+const promptOf = (asked: ScopeWriting): string => {
+  const { change, current, folders, gone, level, project, reads = [] } = asked;
   return [
     ...ProposalPrompt.read(reads),
     ...ProposalPrompt.section("The project's files", FolderReader.filesOf(folders)),
@@ -61,7 +60,7 @@ const promptOf = (asked: Asked): string => {
 };
 
 export interface WriteOptions {
-  asked: Asked;
+  asked: ScopeWriting;
   signal: AbortSignal;
   onLine: (line: ScopeLine) => void;
 }
@@ -88,4 +87,4 @@ const write = async ({ asked, signal, onLine }: WriteOptions): Promise<void> => 
   onLine({ kind: "done" });
 };
 
-export const ScopeWriter = { Asked, write };
+export const ScopeWriter = { write };
