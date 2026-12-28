@@ -7,7 +7,13 @@ import { useEventListener } from "@vueuse/core";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
 import { EditorCommand, EditorMenu, type EditorKind, type EditorMark } from "~/utils/editor";
 
-const { editor, onComment } = defineProps<{ editor: Editor; onComment?: () => void }>();
+const { editor, home, isOff, kinds, onComment } = defineProps<{
+  editor: Editor;
+  home?: HTMLElement;
+  isOff?: boolean;
+  kinds?: readonly EditorKind[];
+  onComment?: () => void;
+}>();
 
 interface Button {
   icon?: "code" | "link";
@@ -71,7 +77,7 @@ const press = (): void => {
 };
 
 const isSelected = ({ doc, selection }: EditorState): boolean => {
-  if (!editor.isEditable || selection.empty) return false;
+  if (!editor.isEditable || isOff || selection.empty) return false;
   if (selection instanceof NodeSelection) return !!onComment;
   return isTextSelection(selection) && !!doc.textBetween(selection.from, selection.to).length;
 };
@@ -137,6 +143,7 @@ onBeforeUnmount(() => {
 
 <template>
   <BubbleMenu
+    :append-to="home"
     class="toolbar"
     :editor="editor"
     :options="OPTIONS"
@@ -144,12 +151,19 @@ onBeforeUnmount(() => {
     :should-show="shows"
     :update-delay="0"
   >
-    <form v-if="isLinking" class="ink-menu__list bar" @submit.prevent="link">
+    <form v-if="isLinking" class="ink-menu__list bar" @submit.prevent.stop="link">
       <TextField v-model="href" autofocus class="field" placeholder="Paste a link, or leave it empty to remove it" />
     </form>
     <div v-else aria-label="Format the selection" class="ink-menu__list bar" role="toolbar">
       <template v-if="canFormat">
-        <Popover v-if="current" v-model:open="isTurning" align="start" label="Turn into" placement="bottom" :width="58">
+        <Popover
+          v-if="current && !kinds"
+          v-model:open="isTurning"
+          align="start"
+          label="Turn into"
+          placement="bottom"
+          :width="58"
+        >
           <template #trigger="{ open }">
             <Button
               :aria-expanded="open"
@@ -165,7 +179,7 @@ onBeforeUnmount(() => {
           </template>
           <EditorMenuTurn :current="kind" :editor="editor" @turned="fold" />
         </Popover>
-        <span v-if="current" class="sep" />
+        <span v-if="current && !kinds" class="sep" />
         <Tooltip v-for="button in BUTTONS" :key="button.mark" :kbd="button.kbd" :label="button.label">
           <IconButton
             class="mark"
@@ -180,6 +194,10 @@ onBeforeUnmount(() => {
             <span v-else class="letter">{{ button.letter }}</span>
           </IconButton>
         </Tooltip>
+      </template>
+      <template v-if="kinds">
+        <span v-if="canFormat" class="sep" />
+        <EditorMenuKinds :current="kind" :editor="editor" :kinds="kinds" />
       </template>
       <template v-if="onComment">
         <span v-if="canFormat" class="sep" />
