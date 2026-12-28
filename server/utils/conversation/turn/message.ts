@@ -1,5 +1,6 @@
 import { statSync } from "node:fs";
 import { isAbsolute } from "node:path";
+import type { Node } from "comark";
 import { upperFirst } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
@@ -12,7 +13,6 @@ import {
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
-import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { SameAsks } from "../../asks/same.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
@@ -20,13 +20,15 @@ import { HelperThread } from "../../helper/thread.ts";
 import { DomainLooks } from "../../look/domain.ts";
 import { LookPicks } from "../../look/picks.ts";
 import { MessageLog } from "../../log/index.ts";
+import { PressParts } from "../../markdown/parts.ts";
 import { ChatAsked } from "../../notice/asked.ts";
 import { ProjectChange } from "../../project/change.ts";
+import { PressAuthors } from "../../press/author.ts";
+import { Replies } from "../../press/source.ts";
 import { Seating } from "../../team/seating.ts";
+import { Followed, Waits } from "../../wait/index.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
-import { TaskFiles } from "../../workstream/file.ts";
 import { TaskNotes } from "../../workstream/notes.ts";
-import { liveSessions } from "../list/index.ts";
 import { Owed } from "../reach/owed.ts";
 import { Reactions } from "./reactions.ts";
 
@@ -43,10 +45,8 @@ type Sent = z.infer<typeof Sent>;
 
 interface Landing extends Sent {
   key: string;
+  nodes: Node[];
 }
-
-const isNamed = (given: string, names: (string | undefined)[]): boolean =>
-  names.some((name) => name?.toLowerCase() === given.toLowerCase());
 
 const missingFile = (path: string): string | undefined => {
   if (!isAbsolute(path)) return `Give the full path of ${path}.`;
@@ -59,21 +59,15 @@ const missingThread = (channel: string, post: string): string | undefined => {
   return `#${channel} has no post ${post}: your \`${ChannelTool.READ.NAME}\` tool lists them.`;
 };
 
-const missingTicket = (id: string): string | undefined => {
-  const tickets = TaskFiles.all().filter(({ task }) => Workstreams.isTicket(task));
-  return tickets.some(({ slug, task }) => isNamed(id, [slug, task.id, ...(task.was ?? [])]))
-    ? undefined
-    : `There is no ticket ${id}.`;
-};
+const missingTicket = (id: string): string | undefined =>
+  Followed.ticketOf(id) ? undefined : `There is no ticket ${id}.`;
 
 const missingAgent = (key: string): string | undefined =>
-  liveSessions({ scope: "live" }).some((one) => isNamed(key, [one.key, one.agent?.name]))
-    ? undefined
-    : `There is no agent ${key}.`;
+  Followed.agentOf(key) ? undefined : `There is no agent ${key}.`;
 
-const refusalOf = (look: () => unknown): string | undefined => {
+const refusalOf = async (look: () => unknown): Promise<string | undefined> => {
   try {
-    look();
+    await look();
     return undefined;
   } catch (error) {
     if (error instanceof Refusal) return `${upperFirst(error.message)}.`;
@@ -81,12 +75,12 @@ const refusalOf = (look: () => unknown): string | undefined => {
   }
 };
 
-const missingLook = (key: string, look: () => unknown): string | undefined =>
+const missingLook = async (key: string, look: () => unknown): Promise<string | undefined> =>
   Seating.of(key)?.role === "PL"
     ? refusalOf(look)
     : "Only a Project Lead shows a domain's colors and faces to pick from.";
 
-const missing = (one: MessageAttachment, key: string): string | undefined => {
+const missing = async (one: MessageAttachment, key: string): Promise<string | undefined> => {
   if (one.kind === "file") return missingFile(one.path);
   if (one.kind === "thread") return missingThread(one.channel, one.post);
   if (one.kind === "ticket") return missingTicket(one.id);
@@ -96,16 +90,25 @@ const missing = (one: MessageAttachment, key: string): string | undefined => {
   return one.kind === "agent" ? missingAgent(one.key) : undefined;
 };
 
-const wrongIn = ({ text, ask, attach, key, react }: Landing): string[] => {
+const wrongWaits = async (nodes: Node[]): Promise<string[]> => {
+  const wrong = await Promise.all(PressParts.waitsOf(nodes).map((one) => refusalOf(() => Waits.open(one))));
+  return wrong.flatMap((one) => one ?? []);
+};
+
+const wrongIn = async ({ text, ask, attach, key, nodes, react }: Landing): Promise<string[]> => {
   if (!text && !attach.length && !react.length) return ["It holds no text, nothing attached and no reaction."];
-  const again = ask && !ask.id ? refusalOf(() => SameAsks.refuseAgain(text)) : undefined;
+  const read = attach.map((given, at) => {
+    const { data, error } = MessageAttachment.safeParse(given);
+    if (data) return missing(data, key);
+    return `Attachment ${at + 1} does not read: ${error?.issues[0]?.message ?? "its shape is unknown"}.`;
+  });
+  const isAsking = ask ? !ask.id : PressParts.isAsking(nodes);
+  const again = isAsking ? await refusalOf(() => SameAsks.refuseAgain(text)) : undefined;
   return [
     ...(again ? [again] : []),
-    ...attach.flatMap((given, at) => {
-      const read = MessageAttachment.safeParse(given);
-      if (read.success) return missing(read.data, key) ?? [];
-      return `Attachment ${at + 1} does not read: ${read.error.issues[0]?.message ?? "its shape is unknown"}.`;
-    }),
+    ...PressParts.wrongIn({ isKnown: (of) => !!Followed.ticketOf(of) || !!Followed.agentOf(of), nodes, text }),
+    ...(await wrongWaits(nodes)),
+    ...(await Promise.all(read)).flatMap((one) => one ?? []),
     ...react.filter((one) => !Emoji.parse(one)).map((one) => `${one} is not an emoji.`),
   ];
 };
@@ -115,7 +118,7 @@ const ringFor = (key: string): void => {
   if (role === "EA" || role === "PL") ChatAsked.first(key, Date.now() - WRITTEN_MS);
 };
 
-const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
+const land = async ({ key, text, attach, nodes, react }: Landing): Promise<void> => {
   const helper = HelperStore.byKey(key);
   for (const emoji of react) {
     if (helper) HelperThread.react({ helper, key, emoji: Emoji.parse(emoji) ?? emoji });
@@ -127,14 +130,17 @@ const land = async ({ key, text, attach, react }: Landing): Promise<void> => {
   if (text || attach.length) ringFor(key);
   if (text) TaskNotes.heard({ caller: TaskCaller.of(key), kind: "turn", text });
   if (text || attach.length) Owed.settle(key);
+  for (const waited of PressParts.waitsOf(nodes)) await Waits.begin({ key, ...waited });
 };
 
 /** Takes what an agent sends the user, whole or not at all, since half a message says something else. */
 const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const read = Sent.safeParse(raw);
   if (!read.success) return { refused: z.prettifyError(read.error) };
-  const sent = { ...read.data, text: AgentMessages.textOf(read.data) };
-  const wrong = wrongIn({ key, ...sent });
+  const text = AgentMessages.textOf(read.data);
+  const nodes = await Replies.checkedOf(text, PressAuthors.of(key));
+  const sent = { ...read.data, nodes, text };
+  const wrong = await wrongIn({ key, ...sent });
   if (wrong.length) return { refused: wrong.join(" ") };
   try {
     await land({ key, ...sent });
