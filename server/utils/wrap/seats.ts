@@ -10,6 +10,7 @@ import { andList } from "../../../shared/utils/text.ts";
 import { When } from "../../../shared/utils/when.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Presences } from "../conversation/list/presence.ts";
+import { entryOf } from "../conversation/list/registry.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { isIdle } from "../conversation/turn/idle.ts";
@@ -19,6 +20,7 @@ import { TightLimits } from "./limit.ts";
 import { namesOf } from "./names.ts";
 import { Resuming } from "./resume.ts";
 
+const LULL_MS = 30_000;
 const WOKEN = "The plan's limit started again, so you are awake.";
 
 const lastWords = (isResumed: boolean): string => {
@@ -28,10 +30,14 @@ const lastWords = (isResumed: boolean): string => {
   return `${asks} you to wrap up. Finish the step you are on, start nothing new and save your work. End the turn with one line on where you stopped, so that you can go on from there. Sidecar puts you to sleep when this turn ends${after}.`;
 };
 
-const working = (): LiveSession[] => {
+// An agent rests for a moment between two turns, so a question that names one keeps the name through it.
+const isBetweenTurns = (key: string): boolean => Date.now() - (entryOf(key)?.statusUpdatedAt ?? 0) < LULL_MS;
+
+const working = (named: string[] = []): LiveSession[] => {
   const busy = liveSessions({ scope: "live" }).flatMap((session) => {
     const { role } = session.seat;
-    const isAtWork = session.presence === "online" && role !== "EA" && !isIdle(session);
+    const isBusy = !isIdle(session) || (named.includes(session.key) && isBetweenTurns(session.key));
+    const isAtWork = session.presence === "online" && role !== "EA" && isBusy;
     return isAtWork ? [{ place: Role.indexOf(role), session }] : [];
   });
   return sortBy(busy, ["place", ({ session }) => session.key]).map(({ session }) => session);

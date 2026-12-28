@@ -56,6 +56,7 @@ interface Told {
   turned: [LiveTurned];
   written: [LiveWritten];
   missed: [LivePlace];
+  reworded: [LiveWritten];
   left: [string];
 }
 
@@ -123,6 +124,17 @@ const add = (key: string, entry: LivePost["entries"][number]): void => {
   if (turns.length) heard.emit("turned", { key, path: transcriptOf(key)?.path ?? "", turns, cursor: cursor() });
 };
 
+// The row takes a new place in the count, so a window that comes back after a lost stream hears the new words too.
+const reword = (key: string, turns: ConversationTurn[]): void => {
+  const row = lives.get(key)?.rows.find(({ id }) => turns.some((turn) => turn.row === id));
+  if (row) {
+    seq += 1;
+    row.seq = seq;
+    row.turns = turns;
+  }
+  heard.emit("reworded", { key, turns });
+};
+
 const after = (key: string, at: string): ConversationTurn[] | undefined => {
   const live = lives.get(key);
   const [boot, place] = at.split("-");
@@ -167,6 +179,7 @@ export const LiveTurns = {
     const live = lives.get(key);
     return live ? [...live.rows.flatMap(({ turns }) => turns), ...live.written] : [];
   },
+  reword,
   unsaved,
   watch,
   watched: (): string[] => [...watchers.keys()],

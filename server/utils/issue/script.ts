@@ -1,4 +1,5 @@
 import { SidecarConfig } from "../../../lib/config.ts";
+import type { MessageAsk } from "../../../shared/types/conversation/turn/message.ts";
 import { Unsaid } from "../../../shared/utils/conversation/unsaid.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
@@ -25,11 +26,16 @@ export interface ScriptSaid {
   chat: string;
 }
 
+export type ScriptRewording = Pick<Scripting, "options" | "text"> & { card: string; chat: string };
+
 const heardOf = ({ text, told }: Pick<Scripting, "text" | "told">): string =>
   [
     `${SidecarConfig.userAtStart()} got this message from you, which Sidecar wrote: "${text}" It is said, so do not say it again.`,
     ...(told ? [told] : []),
   ].join(" ");
+
+const askOf = ({ card, options }: Pick<Scripting, "card" | "options">): { ask?: MessageAsk } =>
+  options ? { ask: { choices: options, ...filled({ id: card }) } } : {};
 
 const say = ({ at = Date.now(), card, options, project, text, told }: Scripting): string => {
   const sessions = liveSessions();
@@ -37,7 +43,7 @@ const say = ({ at = Date.now(), card, options, project, text, told }: Scripting)
   const key = ProjectLeads.chatOf(project, sessions);
   Mac.show(MacWords.ofChat({ sessions, text: Plain.of(text), ...filled({ key: lead?.key }) }));
   Seen.first(key, at);
-  Scripted.write({ key, text, ...(options ? { ask: { choices: options, ...filled({ id: card }) } } : {}) });
+  Scripted.write({ key, text, ...filled({ card }), ...askOf({ card, options }) });
   Seen.ended(key, at);
   if (lead) Tells.tell(lead.id, bySidecar(heardOf({ text, told })));
   return key;
@@ -50,4 +56,7 @@ const unsay = ({ at, chat }: ScriptSaid): void => {
   Mac.clear(MacWords.chatId(Unsaid.is(chat) ? undefined : chat));
 };
 
-export const IssueScript = { say, unsay };
+const reword = ({ card, chat, options, text }: ScriptRewording): void =>
+  Scripted.reword({ key: chat, card, text, ...askOf({ card, options }) });
+
+export const IssueScript = { reword, say, unsay };

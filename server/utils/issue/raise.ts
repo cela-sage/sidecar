@@ -32,9 +32,13 @@ export interface IssueTelling {
   text: string;
 }
 
-export type IssueWords = { words: (card: string) => string } | { script: Omit<Scripting, "at" | "card" | "project"> };
+export type IssueScripting = Omit<Scripting, "at" | "card" | "project">;
+
+export type IssueWords = { words: (card: string) => string } | { script: IssueScripting };
 
 export type IssueRaising<Facts> = IssueSpot & IssueWords & { project?: string; facts: Facts };
+
+export type IssueRewording<Facts> = IssueSpot & { facts: Facts; script: IssueScripting };
 
 export interface IssueReading<Facts> extends IssueSpot {
   schema: z.ZodType<Facts>;
@@ -139,6 +143,15 @@ const isWaiting = async (spot: IssueSpot): Promise<boolean> => {
   return isOpen ?? Date.now() - issue.at < WRITES_MS;
 };
 
+const reword = async <Facts>({ facts, script, ...spot }: IssueRewording<Facts>): Promise<void> => {
+  const issue = read(spot);
+  if (!issue) return;
+  const chat = chatOf(issue);
+  if ((await PressClose.isOpen({ conversation: chat, id: issue.card })) === false) return;
+  put({ ...issue, facts });
+  IssueScript.reword({ ...script, card: issue.card, chat });
+};
+
 const answered = (spot: IssueSpot): void => {
   tries.clear(keyOf(spot));
   Documents.drop(KIND, keyOf(spot));
@@ -152,4 +165,17 @@ const over = async ({ isTakenBack = false, line, ...spot }: IssueOver): Promise<
   if (isTakenBack) IssueScript.unsay({ at: issue.at, chat: chatOf(issue) });
 };
 
-export const Issues = { all, answered, byCard, isWaiting, of, over, raise, reached, renew, say: IssueScript.say, tell };
+export const Issues = {
+  all,
+  answered,
+  byCard,
+  isWaiting,
+  of,
+  over,
+  raise,
+  reached,
+  renew,
+  reword,
+  say: IssueScript.say,
+  tell,
+};

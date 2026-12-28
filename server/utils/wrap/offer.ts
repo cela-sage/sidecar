@@ -6,7 +6,7 @@ import { LimitKind } from "../../../shared/utils/plan.ts";
 import { does } from "../../../shared/utils/text.ts";
 import { When } from "../../../shared/utils/when.ts";
 import type { IssueAnswer, IssueAnswered } from "../issue/answer.ts";
-import { Issues, type IssueSpot } from "../issue/raise.ts";
+import { Issues, type IssueScripting, type IssueSpot } from "../issue/raise.ts";
 import { WrapHold } from "./hold.ts";
 import { TightLimits, type TightLimit } from "./limit.ts";
 import { namesOf } from "./names.ts";
@@ -20,34 +20,44 @@ const resumeAt = (back: number): string => `${WRAP}, then resume at ${When.comin
 
 const NAMES: Record<LimitKind, string> = { five_hour: "5 hours", seven_day: "week" };
 
-const Asked = z.object({ keys: z.array(z.string()) });
+const Asked = z.object({ keys: z.array(z.string()), named: z.array(z.string()) });
 
 const spotOf = (about: LimitKind): IssueSpot => ({ kind: "limit", about });
 
 const choicesOf = (back?: number): string[] => (back ? [resumeAt(back), ONLY, LEAVE] : [WRAP, LEAVE]);
 
-const wordsOf = ({ back, kind, percent }: TightLimit, sessions: LiveSession[]): ((card: string) => string) => {
-  const user = SidecarConfig.user();
-  return (card) =>
-    [
-      `${Math.round(percent)}% of the plan's ${NAMES[kind]} is used, and ${namesOf(sessions)} ${does(sessions.length, "is")} still working.`,
-      `Text ${user} once, in two short lines with nothing before or after them: how much is used, who is still working, each written exactly as above with the @ and the key, and whether they should wrap up and sleep. The answers go in \`ask\`, word for word: \`${JSON.stringify({ id: card, choices: choicesOf(back) })}\`.`,
-      `Once ${user} answers, Sidecar asks them itself, so write to none of them.`,
-    ].join("\n\n");
+const scriptOf = ({ back, kind, percent }: TightLimit, sessions: LiveSession[]): IssueScripting => {
+  const used = `${Math.round(percent)}% of the plan's ${NAMES[kind]} is used`;
+  if (!sessions.length) return { text: `${used}, and nobody is working any more.` };
+  const working = `${namesOf(sessions)} ${does(sessions.length, "is")} still working`;
+  return { text: `${used}, and ${working}. Should they wrap up and sleep?`, options: choicesOf(back) };
 };
 
 const raise = async (limit: TightLimit): Promise<void> => {
   const sessions = WrapSeats.working();
   if (!sessions.length) return;
-  const facts = { keys: sessions.map(({ key }) => key) };
-  await Issues.raise({ ...spotOf(limit.kind), facts, words: wordsOf(limit, sessions) });
+  const keys = sessions.map(({ key }) => key);
+  await Issues.raise({ ...spotOf(limit.kind), facts: { keys, named: keys }, script: scriptOf(limit, sessions) });
+};
+
+const follow = async (limit: TightLimit): Promise<void> => {
+  const spot = spotOf(limit.kind);
+  const asked = Issues.of({ ...spot, schema: Asked })?.facts;
+  if (!asked) {
+    if (await Issues.isWaiting(spot)) await Issues.over({ ...spot, line: "Settled, this one is out of date" });
+    return;
+  }
+  const sessions = WrapSeats.working(asked.named);
+  const facts = { ...asked, named: sessions.map(({ key }) => key) };
+  await Issues.reword({ ...spot, facts, script: scriptOf(limit, sessions) });
 };
 
 const look = async (): Promise<void> => {
   const tight = TightLimits.all();
-  for (const kind of LimitKind)
-    if (!tight.some((one) => one.kind === kind))
-      await Issues.over({ ...spotOf(kind), line: "Settled, the limit started again" });
+  for (const kind of LimitKind) {
+    const limit = tight.find((one) => one.kind === kind);
+    await (limit ? follow(limit) : Issues.over({ ...spotOf(kind), line: "Settled, the limit started again" }));
+  }
   const [limit] = tight;
   if (limit && limit.percent < 100) await raise(limit);
 };
