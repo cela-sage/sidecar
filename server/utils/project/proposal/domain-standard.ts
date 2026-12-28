@@ -18,6 +18,6 @@ Choose from what was read, never from what companies usually do.`;
 const DOMAINS = `${IS} ${NAME} What the parts share may be one more domain where it is work of its own. Checking the work belongs to every domain, so testing is one only where testing is what the project makes. Every folder belongs to at least one domain, and it can belong to several. Propose as few domains as the work needs: a project that is a single piece of work has one, and none has more than six.`;
 
 const TEAMS =
-  "A team stands for work that goes on after any one task is done, so its home is the domain whose lead has to know it. No two teams share a name, whatever their domains, because the name is the team's channel.";
+  "A team stands for work that goes on after any one task is done, so its home is the domain whose lead has to know it. It is named after what it works on, in words that its domain's name does not say already. No two teams share a name, whatever their domains, because the name is the team's channel.";
 
 export const DomainStandard = { DOMAINS, IS, NAME, SPLIT, TEAMS };
