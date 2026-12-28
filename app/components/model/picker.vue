@@ -7,7 +7,7 @@ const isOpen = defineModel<boolean>("open", { default: false });
 
 const { choice } = $conversation();
 const models = $models();
-const { effort, isDropped, isPicked, isWaiting, model } = useModelPick(talk);
+const { effort, isDropped, isPicked, isWaiting, model } = useModelPick(() => talk);
 
 const key = computed(() => talk.key.value);
 const running = computed(() => (effort.value ? SessionModels.levelOn(effort.value, model.value) : undefined));

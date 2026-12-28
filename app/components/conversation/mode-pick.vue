@@ -6,7 +6,7 @@ const { name, shelf, talk } = defineProps<{ name: string; shelf?: HTMLElement; t
 
 const isOpen = defineModel<boolean>("open", { default: false });
 
-const mode = useModePick(talk);
+const mode = useModePick(() => talk);
 const panel = useTemplateRef<{ open: (tab: RulesTab) => void }>("panel");
 
 const key = computed(() => talk.key.value);
