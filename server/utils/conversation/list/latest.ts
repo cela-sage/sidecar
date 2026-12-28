@@ -1,8 +1,8 @@
 import type { LatestMessage } from "../../../../shared/types/conversation/status.ts";
 import type { MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
-import { MessagePieces } from "../../../../shared/utils/conversation/message/pieces.ts";
+import { MessagePieces, type MessagePiece } from "../../../../shared/utils/conversation/message/pieces.ts";
 import { MessageTool } from "../../../../shared/utils/conversation/message/tool.ts";
-import { InkRegistry } from "../../../../shared/utils/markdown/registry.ts";
+import { FileKind } from "../../../../shared/utils/file.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
 import { PressTold } from "../../../../shared/utils/press/told.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
@@ -36,15 +36,33 @@ interface Known {
   size?: number;
 }
 
-const DRAWN = "Sent a drawing";
+const PRESSED = "Sent something to press";
 const MADE: Record<string, string> = {
+  agent: SENT.agent,
+  audio: "Sent a sound",
+  button: PRESSED,
   chart: "Sent a chart",
+  choice: PRESSED,
+  code: "Sent some code",
+  diff: "Sent a change",
+  drawing: "Sent a drawing",
+  field: PRESSED,
+  image: "Sent a picture",
   progress: "Sent an update",
+  slider: PRESSED,
   stat: "Sent a number",
   status: "Sent an update",
   steps: "Sent an update",
+  switch: PRESSED,
+  table: "Sent a table",
+  ticket: SENT.ticket,
+  video: "Sent a video",
+  when: "Sent an update",
 };
 const PART = /^::([\w-]+)/;
+const FENCE = /^(?:`{3,}|~{3,})(\w*)/;
+const TABLE = /^\|/;
+const DRAWN = new Set(["html", "mermaid", "svg"]);
 const QUESTION = /^::question.*\n([\s\S]*?)^::$/gm;
 const CHOICE = /^- .*$/gm;
 
@@ -58,23 +76,26 @@ const wordlessOf = ([first, ...rest]: MessageAttachment[] = []): string => {
   return rest.length ? `Sent ${rest.length + 1} things` : SENT[first.kind];
 };
 
-const isPart = (text: string): boolean => {
-  const [, name = ""] = PART.exec(text) ?? [];
-  return name === "button" || !!InkRegistry.of(name)?.bubble;
+const nameOf = ({ kind, text }: MessagePiece): string => {
+  if (kind === "media") return FileKind.of(text) ?? "";
+  if (TABLE.test(text)) return "table";
+  const [isFence, language = ""] = FENCE.exec(text) ?? [];
+  if (!isFence) return PART.exec(text)?.[1] ?? "";
+  if (DRAWN.has(language)) return "drawing";
+  return language === "diff" ? "diff" : "code";
 };
 
-const partOf = (text: string): string => {
-  const [, name = ""] = PART.exec(text) ?? [];
-  return MADE[name] ?? "Sent something to press";
-};
+const wordsOf = (text: string): string =>
+  Plain.of(text.replace(QUESTION, (_, asked: string) => asked.replace(CHOICE, ""))) || Plain.of(text);
 
 const saidOf = (text: string): string => {
-  const pieces = MessagePieces.of(text).map((piece) => piece.text);
-  const words = pieces.filter((piece) => !isPart(piece)).join("\n\n");
+  const pieces = MessagePieces.of(text);
   const [first] = pieces;
   if (!first) return "";
-  if (!words) return partOf(first);
-  return Plain.of(words.replace(QUESTION, (_, asked: string) => asked.replace(CHOICE, ""))) || Plain.of(words) || DRAWN;
+  const isSaid = (piece: MessagePiece): boolean =>
+    piece.kind === "words" || (piece.kind === "card" && nameOf(piece) !== "button");
+  const words = pieces.filter(isSaid).map((piece) => piece.text);
+  return words.length ? wordsOf(words.join("\n\n")) : (MADE[nameOf(first)] ?? wordsOf(first.text));
 };
 
 const typedOf = (text: string): string => QuoteReactions.lineOf(PressTold.parse(text)?.said ?? text);

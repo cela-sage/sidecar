@@ -21,8 +21,10 @@ const wordsOf = (token: Token): string => {
 const joined = (tokens: Token[]): string => oneLine(tokens.map(wordsOf).join(" "));
 
 const CARD_MARK = /^[ \t]*:{2,}[\w-]*(?:\{[^\n]*\})?[ \t]*$/gm;
+const TICK = /^([ \t]*(?:[-*+]|\d+[.)])[ \t]+)\[[ x]\][ \t]+/gim;
 
-const of = (text: string): string => joined(markdown.parse(Handles.named(text.replace(CARD_MARK, "")), {}));
+const of = (text: string): string =>
+  joined(markdown.parse(Handles.named(text.replace(CARD_MARK, "").replace(TICK, "$1")), {}));
 
 const prose = (text: string): string => joined(markdown.parse(text, {}).filter((one) => !isCode(one)));
 
