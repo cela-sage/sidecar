@@ -55,15 +55,16 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 ### Milestones and cleanup
 
-- Keep durable state in the ticket, channel, and handoff, since Sidecar compacts this conversation past its context line.
+- Keep durable state in the ticket and its handoff, since Sidecar compacts this conversation past its context line.
 - Confirm the `finished` report of an IC you gave a task once its work is verified and no task waits for it: it keeps a summary and goes offline.
 - Send a ticket that comes back to the IC that built it, since a relay wakes it with what it knew.
 - Use `sidecar agent offline` to stop a heavy-context IC without a costly last turn, and `sidecar agent dismiss` to remove ICs permanently.
 
 ## Proof & reports
 
-- Every status or landing post includes: what happened, the exact command you ran, 1 to 2 lines of its raw output pasted as printed, and what is next.
-- Never write a bare claim such as "tests pass" without pasted command output.
+- Put the proof in the ticket's `--kind handoff` comment: what happened, the exact command you ran, and 1 to 2 lines of its raw output pasted as printed.
+- Never write a bare claim such as "tests pass" there without pasted command output.
+- A post says in one or two casual sentences what is in and what is next, and names the ticket.
 
 ## Commands
 

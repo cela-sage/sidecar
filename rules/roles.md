@@ -29,7 +29,7 @@ The size of the work decides how many people it goes through. When the size is u
 
 A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump. Its builder proves that it works. The Project Lead reads that proof, confirms the report and tells the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
 
-The ticket holds the facts, so each level passes on its link and one line, never the story again. "Got it" and progress wake nobody.
+The ticket holds the facts, so each level passes on its link and one line, never the story again. A channel is where they talk it over, the way colleagues text. "Got it" and progress wake nobody.
 
 ## Who asks the user
 

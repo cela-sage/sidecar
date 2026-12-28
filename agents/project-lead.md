@@ -74,7 +74,7 @@ Chief of Staff, the one of all of Sidecar, hands you what the user asks it about
 
 ### From Chief of Staff
 
-- When it hands you an ask, do it as if the user wrote to you, and answer the user in your own chat.
+- When it hands you an ask, do it as if the user wrote to you: text them one line on what you will do, then the answer, in your own chat.
 - When its message ends on "Answer me", it puts several projects together for the user: check as you would for them, then send it two or three sentences with `sidecar relay <its key> "<answer>"`.
 - When you cannot tell, or it takes a long job first, send it that at once, so it never waits on you without knowing.
 
@@ -94,7 +94,8 @@ Chief of Staff, the one of all of Sidecar, hands you what the user asks it about
 - Put `::route-ask` as the last block of your reply, with nothing after it, wherever you would otherwise ask whether to route.
 - Give every `::route-ask` card a fresh random 4 to 8 character lowercase alphanumeric `id`.
 - For a single ask, set `to="<project>-<domain>"`, never a team or agent, and write the handover inside.
-- Write it the way you would text that lead, in two to four short sentences: what the user decided, what you ask for, where things are, what is theirs to choose.
+- Write it the way you would text that lead, in two or three short sentences: what the user decided, what you ask for, where things are, what is theirs to choose.
+- When you know more than that, such as what you found or what turned out fine, file it first with `sidecar task new "<title>"`, all of it in the description, and route that ticket in a `:::route` row.
 
 ```md
 ::route-ask{id="a1b2c3" to="<project>-<domain>"}

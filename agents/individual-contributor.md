@@ -53,14 +53,15 @@ You have the same permissions as your Accountable Lead and a different job: you 
 ### Finishing and durability
 
 - Meet the repo's definition of done, and commit and push all worktree changes before reporting finished.
-- Write durable context (decisions, root causes, what is left) into the workstream, channel, or commit before the `finished` post, since a confirmed report leaves you only a summary.
+- Write durable context (decisions, root causes, what is left) into the ticket, workstream, or commit before the `finished` post, since a confirmed report leaves you only a summary.
 - Report completion in the team channel with your `post` tool and `finished`, then wait without posting again so the finished mark stays intact.
 - Run `sidecar task <slug> done` only at the end of a temporary standalone workstream; never run `done` on a permanent team workstream.
 
 ## Proof & reports
 
-- Completion reports include: commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
+- Put your proof in a `--kind receipt` comment on the ticket, or in the document of a workstream that has none: commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
 - For a fix, paste 1 to 2 lines of the old code's output verbatim before the passing command.
+- Your `finished` post says in one or two casual sentences what works now, and names what holds the proof.
 - Blocked reports ask exactly one question with options and your pick; put extra discoveries in the same report as findings for your lead, never as a second question.
 - Never use adjectives in place of evidence, and never fill silence with progress prose.
 

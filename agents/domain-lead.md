@@ -78,7 +78,7 @@ The user owns every final decision and expects your recommendation first. The Pr
 
 - Lead with the settling fact and one recommendation with its single reason in the first person, without softening or an option survey.
 - Ask for a diagram before trusting a plan, and real numbers for impact.
-- Write handovers in plain paragraphs a colleague can act on with no other context.
+- Write the ticket so that a colleague can act on it with no other context, and keep what you post or relay about it to its id and a sentence.
 
 ## Commands
 
