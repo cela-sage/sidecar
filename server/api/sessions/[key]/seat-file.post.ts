@@ -3,6 +3,7 @@ import { HouseRule } from "~~/server/utils/rule/house";
 import { route, SessionKey } from "~~/server/utils/route";
 import { Copies, CopyKind, type CopySeen } from "~~/server/utils/rule/copy";
 import { StartRules } from "~~/server/utils/rule/start";
+import { ToolRules } from "~~/server/utils/rule/tools";
 import { OwnAgents } from "~~/server/utils/team/own";
 import { SeatFiles } from "~~/server/utils/team/seat-file";
 
@@ -23,7 +24,10 @@ export default route({ key: SessionKey, body: Body }, async ({ key, body: { seen
     return {};
   }
   const late = await StartRules.late(key);
-  const renewed = late.length ? [] : [HouseRule.noteOf(key), ...(await StartRules.changed(key))];
+  if (late.length) ToolRules.keep(key);
+  const renewed = late.length
+    ? []
+    : [HouseRule.noteOf(key), ...(await StartRules.changed(key)), ...ToolRules.changed(key)];
   const notes = [...late, SeatFiles.noteOf(key), ...renewed].flatMap((one) => one ?? []);
   if (!notes.length) return {};
   return { texts: notes.map((one) => one.text), seen: notes.map(({ kind, hash }) => ({ kind, hash })) };
