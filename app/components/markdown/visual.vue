@@ -31,6 +31,7 @@ const ASK_GAP_MS = 1000;
 const conversation = inject(ProseKeys.conversation, undefined);
 const reply = inject(ProseKeys.reply, undefined);
 const files = inject(ProseKeys.files, conversation);
+const isBare = inject(ProseKeys.framed, false);
 const sidecar = $sidecar();
 const { delivery } = $composer();
 const toasts = $toasts();
@@ -48,7 +49,9 @@ const isReady = computed(() => !files || isPassed.value);
 const shown = computed(() =>
   files && pass.value ? { key: files, pass: pass.value, ...filled({ cwd: cwd.value }) } : undefined,
 );
-const doc = computed(() => VisualFrame.docOf({ kind, look: firstLook, text, ...filled({ files: shown.value }) }));
+const doc = computed(() =>
+  VisualFrame.docOf({ isBare, kind, look: firstLook, text, ...filled({ files: shown.value }) }),
+);
 let askedAt = 0;
 
 // The frame reports where its part sits, so the box is kept inside the frame and a script cannot place a tip elsewhere.
