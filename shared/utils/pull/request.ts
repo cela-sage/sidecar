@@ -1,6 +1,6 @@
 import { uniqWith } from "es-toolkit";
-import type { MessageAttachment } from "../types/conversation/turn/message.ts";
-import { Spans, type FoundSpan } from "./spans.ts";
+import type { MessageAttachment } from "../../types/conversation/turn/message.ts";
+import { Spans, type FoundSpan } from "../spans.ts";
 
 export interface PullRequest {
   number: string;

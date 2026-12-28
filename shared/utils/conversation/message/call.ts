@@ -1,5 +1,5 @@
 import { MessageAsk, MessageAttachment, type AgentMessage } from "../../../types/conversation/turn/message.ts";
-import { PullRequests } from "../../pull-request.ts";
+import { PullRequests } from "../../pull/index.ts";
 import { oneLine } from "../../text.ts";
 import { MessageTool } from "./tool.ts";
 

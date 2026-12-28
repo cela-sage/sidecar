@@ -1,5 +1,5 @@
 import z from "zod";
-import { PullRequests } from "../../../shared/utils/pull-request.ts";
+import { PullRequests } from "../../../shared/utils/pull/index.ts";
 import { Issues, type Issue, type IssueSpot } from "../issue/raise.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { Blocked } from "./blocked.ts";

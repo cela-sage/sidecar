@@ -4,7 +4,7 @@ import type { Delivery, LiveSession } from "../../../shared/types/conversation/s
 import type { BlockedRow } from "../../../shared/types/permission.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { BlockedWords } from "../../../shared/utils/permission.ts";
-import { PullRequests } from "../../../shared/utils/pull-request.ts";
+import { PullRequests } from "../../../shared/utils/pull/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { fenced, shorten } from "../../../shared/utils/text.ts";
 import { SameAsks } from "../asks/same.ts";
