@@ -112,6 +112,8 @@ const isSame = (one: string, other: string): boolean => Workstreams.slugOf(one) 
 
 const newTeam = (name: string, note = ""): DraftTeam => ({ id: crypto.randomUUID(), name, note, rule: "" });
 
+const unwritten = <T extends DraftTeam>(one: T): T => (one.isRuleTyped ? one : { ...one, rule: "" });
+
 const leadOf = ({ color, lead }: DraftDomain): DraftLead => ({ color, name: lead });
 
 export interface NewDomainOptions {
@@ -134,15 +136,21 @@ const amended = (domains: DraftDomain[], { change, id }: { change: Partial<Draft
 
 const teamIds = ({ teams }: DraftDomain): string => teams.map(({ id }) => id).join();
 
-// Undo brings back who is on the chart, so what was written since stays, but not what a lead said of other teams.
+const homesOf = (domains: DraftDomain[]): Map<string, string> =>
+  new Map(domains.flatMap(({ id, teams }) => teams.map((team): [string, string] => [team.id, id])));
+
+// Undo brings back who is on the chart, so what was written since stays, unless it was written for another chart.
 const restored = (past: DraftDomain[], now: DraftDomain[]): DraftDomain[] => {
   const written = new Map(now.flatMap((one) => [one, ...one.teams]).map((one) => [one.id, one]));
+  const homes = homesOf(now);
   const fresh = <T extends DraftTeam>(one: T): T => {
     const { isRuleTyped, name, rule } = written.get(one.id) ?? one;
     return name === one.name && rule ? { ...one, isRuleTyped, rule } : one;
   };
   return past.map((one) => {
-    const teams = one.teams.map(fresh);
+    const teams = one.teams.map((team) =>
+      homes.get(team.id) === one.id || written.get(team.id)?.isRuleTyped ? fresh(team) : team,
+    );
     const last = now.find(({ id }) => id === one.id);
     if (last && teamIds(last) !== teamIds(one)) return { ...(last.isRuleTyped ? fresh(one) : one), teams };
     const landed = last?.outfit?.isAsked ? undefined : last?.outfit;
@@ -243,4 +251,5 @@ export const ProjectDrafts = {
   restored,
   tagOf,
   titled,
+  unwritten,
 };

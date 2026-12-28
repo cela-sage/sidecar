@@ -1,7 +1,7 @@
 import type { ProjectChief } from "../../server/utils/project/chief.ts";
 import type { ProjectCreated, ProjectEdit } from "../../server/utils/project/edit.ts";
 import type { OutfitWriter } from "../../server/utils/project/outfits.ts";
-import type { ScopeWriter } from "../../server/utils/project/proposal/scope.ts";
+import type { ScopeAsked } from "../../server/utils/project/proposal/asked.ts";
 import type { SetUpTalk } from "../../server/utils/project/proposal/talk.ts";
 import type { VoiceWriter } from "../../server/utils/project/voices.ts";
 import type z from "zod";
@@ -25,8 +25,7 @@ export const project = {
   save: (key: string, body: Omit<Project, "folder" | "key">): Promise<Project> =>
     request(route`/api/projects/${key}`, { body, method: "PUT" }),
   scan: (paths: string[]): Promise<FolderScan[]> => request("/api/projects/scan", { body: { paths }, method: "POST" }),
-  scope: (options: Streaming<z.input<typeof ScopeWriter.Asked>>): Promise<Lines> =>
-    lines("/api/projects/scope", options),
+  scope: (options: Streaming<z.input<typeof ScopeAsked.Body>>): Promise<Lines> => lines("/api/projects/scope", options),
   voices: (options: Streaming<z.input<typeof VoiceWriter.Asked>>): Promise<Lines> =>
     lines("/api/projects/voices", options),
 };

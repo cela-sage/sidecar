@@ -1,11 +1,12 @@
 import { Refusal } from "../../../lib/refusal.ts";
-import { RuleStore } from "../../../lib/rule/store.ts";
+import { type RuleMove, RuleStore } from "../../../lib/rule/store.ts";
 import type { Renamed, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Asks } from "../asks/store.ts";
 import { ChannelStore } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { LookStore } from "../look/store.ts";
+import { UneditedRules } from "../rule/unedited.ts";
 import { Seating } from "../team/seating.ts";
 import { Seats } from "../team/seats.ts";
 import { TaskFiles } from "../workstream/file.ts";
@@ -19,11 +20,16 @@ interface Carrying {
   file: TaskFile;
 }
 
+const carryRule = (move: RuleMove): void => {
+  RuleStore.carry(move);
+  UneditedRules.carry(move);
+};
+
 const carryTeam = ({ project, slug }: Carrying): void => {
   TaskFiles.repoint({ field: "team", ...slug });
   Seating.carryTeam(slug);
   Seats.carryTeam(slug);
-  RuleStore.carry({ from: { project, team: slug.from }, to: { project, team: slug.to } });
+  carryRule({ from: { project, team: slug.from }, to: { project, team: slug.to } });
 };
 
 const carryDomain = ({ project, title, file }: Carrying): void => {
@@ -32,7 +38,7 @@ const carryDomain = ({ project, title, file }: Carrying): void => {
   Seating.carryDomain({ project, ...word });
   LookStore.carry({ from: { project, domain: word.from }, to: { project, domain: word.to } });
   HeldChanges.carry(word);
-  RuleStore.carry({ from: { project, domain: word.from }, to: { project, domain: word.to } });
+  carryRule({ from: { project, domain: word.from }, to: { project, domain: word.to } });
 };
 
 const slugFor = ({ task }: TaskFile, title: string): string =>

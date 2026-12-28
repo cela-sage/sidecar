@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Pace } from "../../../lib/pace.ts";
-import { type Layer, Layers } from "../../../lib/rule/layers.ts";
+import { type Layer, type LayerLevel, Layers } from "../../../lib/rule/layers.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Scripted } from "../conversation/row/scripted.ts";
@@ -27,6 +27,10 @@ export interface StartPageAsk extends StartAsk {
 // The CLI gives up at 25 s, so a spawn's first session waits at most 20 s of it for the draft.
 const DRAFT_MS = 20_000;
 const REPLAYS = new Set(["resume", "fork"]);
+const CHANGING: Partial<Record<LayerLevel, string>> = {
+  domain: "The rule of your domain",
+  team: "The rule of your team",
+};
 const TOLD: CopyKind[] = CopyKind.filter((kind) => kind !== "seat-file");
 // Claude Code runs the hook of every page at once, and the first one marked as read would change what the others hold.
 const starts = Pace.kept<Promise<RulePage[]>>(10_000);
@@ -66,6 +70,19 @@ const of = async (ask: StartAsk): Promise<RuleText[]> => {
   return REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
 };
 
+// Only a conversation that holds an older copy hears of it, since a new one gets every rule at its start.
+const changed = async (key: string): Promise<RuleText[]> => {
+  const seat = await OwnAgents.seatOf(key);
+  if (!seat) return [];
+  const copies = Moves.before(key);
+  return (await Layers.onPath(seat)).flatMap((layer) => {
+    const name = CHANGING[layer.level];
+    const { hash, kind, text } = ruleOf(layer);
+    const held = copies.flatMap((one) => Copies.held(kind, one) ?? []);
+    return name && held.length && !held.includes(hash) ? [{ hash, kind, text: Copies.renewed(name, text) }] : [];
+  });
+};
+
 const page = async ({ page: at, pages, ...ask }: StartPageAsk): Promise<RulePage | undefined> => {
   const all = await starts.of(`${ask.key} ${ask.source}`, async () => RulePages.pack(await of(ask), pages));
   return all[at - 1];
@@ -76,4 +93,4 @@ const late = async (key: string): Promise<RuleText[]> => {
   return of({ key, source: HouseRule.isHeld(key) ? "resume" : "clear" });
 };
 
-export const StartRules = { late, page };
+export const StartRules = { changed, late, page };

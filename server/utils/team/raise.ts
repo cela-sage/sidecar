@@ -1,3 +1,4 @@
+import { compact } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore } from "../../../lib/rule/store.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
@@ -9,6 +10,7 @@ import { Channels } from "../channel/index.ts";
 import { Seats } from "./seats.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Domains } from "../project/domain.ts";
+import { MovedRules } from "../rule/moved.ts";
 import { HeldChanges, type HeldChange } from "../tasks/held-changes.ts";
 import { Teams } from "../tasks/teams.ts";
 
@@ -81,10 +83,11 @@ const PLANS: { [V in Verb]: (ask: Of<V>, project?: string) => Plan } = {
     if (domain.task.project !== team.task.project)
       throw new Refusal(`${team.slug} is on ${team.task.project}, and ${domain.slug} is not one of its domains`, 2);
     if (domain.task.domain === team.task.domain) throw new Refusal(`${team.slug} is in ${domain.title} already`, 2);
+    const rules = MovedRules.of({ domain: domain.task.domain ?? "", team });
     return {
       change: { kind: "move", slug: team.slug, domain: domain.task.domain ?? "" },
       domain,
-      question: `move the team ${team.title} to ${domain.title}?`,
+      question: compact([`move the team ${team.title} to ${domain.title}?`, MovedRules.foretold(rules)]).join(" "),
     };
   },
 };

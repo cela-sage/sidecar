@@ -7,6 +7,7 @@ import type { Project } from "../../../../shared/types/workstream/state.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import * as Events from "../../../db/events.ts";
 import { Domains } from "../domain.ts";
+import { UneditedRules } from "../../rule/unedited.ts";
 import { TaskCaller, type Caller } from "../../workstream/caller.ts";
 import { TaskHistory } from "../../workstream/history.ts";
 import { TaskPlace } from "../../workstream/place.ts";
@@ -44,6 +45,7 @@ const placed = ({ report, address, document, text }: OnboardPlacedOptions): void
   if (!text) return;
   if (!RuleStore.isBlank(address)) return void report.kept.push(document);
   RuleStore.write({ address, text });
+  UneditedRules.mark(address);
   report.written.push(document);
 };
 

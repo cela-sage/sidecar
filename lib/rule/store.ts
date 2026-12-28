@@ -28,8 +28,8 @@ export interface ScopeAsk {
 }
 
 export interface ScopeParts extends ScopeAsk {
-  owns: string;
-  leaves: string;
+  others: string[];
+  note?: string;
 }
 
 const { MAX_CHARS } = RuleSize;
@@ -102,7 +102,9 @@ const demandScope = ({ name, text }: ScopeAsk): string => {
   return scope;
 };
 
-const filledScope = ({ name, text, owns, leaves }: ScopeParts): string => {
+const filledScope = ({ name, text, note, others }: ScopeParts): string => {
+  const owns = note || `the work of ${name}`;
+  const leaves = others.length ? `what ${others.join(", ")} own` : "what sits outside this project";
   const parts = [
     ...(partOf(text, OWNS) ? [] : [`**${OWNS}:** ${owns}`]),
     ...(partOf(text, LEAVES) ? [] : [`**${LEAVES}:** ${leaves}`]),

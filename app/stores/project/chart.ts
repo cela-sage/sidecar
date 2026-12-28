@@ -65,6 +65,9 @@ export const $chart = defineStore(() => {
   const withTeams = (id: string, change: (teams: DraftTeam[]) => DraftTeam[]): DraftDomain[] =>
     domains.value.map((one) => (one.id === id ? { ...one, teams: change(one.teams) } : one));
 
+  const rewritten = (list: DraftDomain[], ids: string[]): DraftDomain[] =>
+    list.map((one) => (ids.includes(one.id) ? ProjectDrafts.unwritten(one) : one));
+
   const addDomain = ({ covers = "", name }: NewPiece): string | undefined => {
     const twin = domainNamed(name);
     if (twin) return refuse(twin);
@@ -80,7 +83,8 @@ export const $chart = defineStore(() => {
   const addTeam = (home: DraftDomain, { covers, name }: NewPiece): string | undefined => {
     const twin = teamNamed(name);
     if (twin) return refuse(twin);
-    editor.edit(withTeams(home.id, (teams) => [...teams, ProjectDrafts.newTeam(name, covers)]));
+    const made = withTeams(home.id, (teams) => [...teams, ProjectDrafts.newTeam(name, covers)]);
+    editor.edit(rewritten(made, [home.id]));
     return ChartSaid.given(home, name);
   };
 
@@ -126,11 +130,12 @@ export const $chart = defineStore(() => {
   const move = (teamId: string, { at, into }: Required<TeamPlace>): string | undefined => {
     const [from, to] = [find(teamId), find(into)];
     if (!from?.team || !to) return undefined;
-    const { team } = from;
-    const isHome = from.domain === to.domain;
-    const moved = isHome || team.isRuleTyped ? team : { ...team, rule: "" };
-    const without = withTeams(from.domain.id, (teams) => teams.filter((one) => one.id !== teamId));
-    editor.edit(without.map((one) => (one.id === into ? { ...one, teams: one.teams.toSpliced(at, 0, moved) } : one)));
+    const { domain: home, team } = from;
+    const isHome = home === to.domain;
+    const moved = isHome ? team : ProjectDrafts.unwritten(team);
+    const without = withTeams(home.id, (teams) => teams.filter((one) => one.id !== teamId));
+    const placed = without.map((one) => (one.id === into ? { ...one, teams: one.teams.toSpliced(at, 0, moved) } : one));
+    editor.edit(isHome ? placed : rewritten(placed, [home.id, into]));
     return isHome ? undefined : ChartSaid.given(to.domain, team.name);
   };
 
