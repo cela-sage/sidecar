@@ -22,8 +22,8 @@ const noteWithout = (note: string, names: string[]): string => {
 };
 
 const withoutNames = <T extends DraftTeam>(one: T, { isHome, names }: { isHome: boolean; names: string[] }): T => {
-  const isDue = !one.isRuleTyped && (isHome || isNamedIn(one.rule, names));
-  return { ...one, note: noteWithout(one.note, names), ...(isDue ? { rule: "" } : {}) };
+  const isDue = isHome || isNamedIn(one.rule, names);
+  return { ...(isDue ? ProjectDrafts.unwritten(one) : one), note: noteWithout(one.note, names) };
 };
 
 const textsWithout = ({ id, texts }: DraftDomain, { homeId, names }: ChartCut): Pick<DraftDomain, "texts"> => {

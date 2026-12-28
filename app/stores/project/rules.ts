@@ -213,7 +213,10 @@ export const $rules = defineStore(() => {
   const startOver = (): void => {
     for (const [id, { kind }] of Object.entries(jobs.value)) if (kind === "writing") forget(id);
   };
-  watch(() => editor.gone.join(), startOver, { flush: "sync" });
+  const seated = computed(() =>
+    editor.draft.domains.map(({ id, teams }) => [id, ...teams.map((one) => one.id).sort()].join()).join(";"),
+  );
+  watch([() => editor.gone.join(), seated], startOver, { flush: "sync" });
 
   return {
     change,
