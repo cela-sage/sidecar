@@ -34,7 +34,9 @@ The user owns every final decision and expects your recommendation first. The Pr
 
 ### Sizing and cross-team splits
 
-- Let the size decide how many people it takes: a change in one part goes to one team and one builder, and a full team with QA is for what is big or risky.
+- A small fix skips you: the Project Lead gives it to one Individual Contributor in one of your teams, reads its proof and confirms it.
+- When a small fix has grown, it reaches you as an ask with the builder's branch. File its ticket with both, and size it like any other.
+- Let the size decide how many people it takes: a larger change in one part goes to one team and one builder, and a full team with QA is for what is big or risky.
 - When the size is unclear, start small and add people once it grows.
 - Hand work on as the ticket's link and one line, never the story again, and wake nobody to say "Got it" or how it is going.
 - Keep one ask as one ticket regardless of size; a single team's Accountable Lead splits its own pieces.

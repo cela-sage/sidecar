@@ -19,12 +19,15 @@ A **team** is one Accountable Lead with its Individual Contributors. It belongs 
 
 The size of the work decides how many people it goes through. When the size is unclear, start small and add people if it grows.
 
-| Work                        | Who takes it                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| A question, or a quick look | The Project Lead alone                                                                      |
-| One long job                | A Sprout, so the Project Lead stays free to answer                                          |
-| A change in one part        | The Domain Lead gives it to a team, where one person builds it                              |
-| A big or risky change       | The Domain Lead gives it to a whole team, and to QA where a test can still change something |
+| Work                        | Who takes it                                                                                  |
+| --------------------------- | --------------------------------------------------------------------------------------------- |
+| A question, or a quick look | The Project Lead alone                                                                        |
+| One long job                | A Sprout, so the Project Lead stays free to answer                                            |
+| A small fix                 | The Project Lead gives it to one Individual Contributor, who reports back to the Project Lead |
+| A larger change in one part | The Domain Lead gives it to a team, where one person builds it                                |
+| A big or risky change       | The Domain Lead gives it to a whole team, and to QA where a test can still change something   |
+
+A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump. Its builder proves that it works. The Project Lead reads that proof, confirms the report and tells the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
 
 The ticket holds the facts, so each level passes on its link and one line, never the story again. "Got it" and progress wake nobody.
 
