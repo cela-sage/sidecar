@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.392.0
+
+### Added
+
+- Chief of Staff splits each project the way that fits it, says why, and one press shows another way ([#182](../../pull/182))
+
 ## 0.391.0
 
 ### Added
