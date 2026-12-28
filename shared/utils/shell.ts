@@ -1,3 +1,5 @@
+import { filled } from "./filled.ts";
+
 export interface ShellSaved {
   path: string;
   size: string;
@@ -53,12 +55,14 @@ const tail = (text: string, chars: number): string => {
 const persisted = (stdout: string, { path, size }: ShellSaved): string =>
   `<persisted-output>\nOutput too large (${size}). Full output saved to: ${path}\n\nPreview (last 2KB):\n${escaped(tail(stdout, PREVIEW_CHARS))}\n</persisted-output>`;
 
+const printedOf = ({ saved, stdout }: Pick<ShellPrinted, "saved" | "stdout">): string =>
+  `<bash-stdout>${(saved ? persisted(stdout, saved) : escaped(stdout)) || NO_OUTPUT}</bash-stdout>`;
+
 const format = ({ command, exit, ran: { id, isAttached, ms, startedAt }, saved, stdout }: ShellPrinted): string => {
-  const body = saved ? persisted(stdout, saved) : escaped(stdout);
   const stderr = exit === STOPPED_EXIT ? INTERRUPTED : "";
   return [
     `<bash-input>${command}</bash-input>`,
-    `<bash-stdout>${body || NO_OUTPUT}</bash-stdout><bash-stderr>${stderr}</bash-stderr><bash-exit-code>${exit}</bash-exit-code>`,
+    `${printedOf({ stdout, ...filled({ saved }) })}<bash-stderr>${stderr}</bash-stderr><bash-exit-code>${exit}</bash-exit-code>`,
     `<sidecar-run id="${id}" ms="${ms}" at="${startedAt}"${isAttached ? " attached" : ""}/>`,
   ].join("\n");
 };
@@ -87,4 +91,4 @@ const parse = (row: string): ShellPiece[] => {
   ];
 };
 
-export const ShellRow = { STOPPED_EXIT, format, parse, tail };
+export const ShellRow = { STOPPED_EXIT, format, parse, printedOf, tail };

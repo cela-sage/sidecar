@@ -6,6 +6,7 @@ import { Pace } from "../../../lib/pace.ts";
 
 export interface ShellStarting {
   command: string;
+  env?: Record<string, string>;
   folder: string;
   onOutput: (data: string) => void;
 }
@@ -47,12 +48,12 @@ const endOf = (child: ChildProcess): Promise<number> =>
   });
 
 /** Starts a command in the user's shell with no terminal, so one that asks for an answer fails at once instead of waiting for it. */
-const start = ({ command, folder, onOutput }: ShellStarting): ShellProcess => {
+const start = ({ command, env, folder, onOutput }: ShellStarting): ShellProcess => {
   const [file, ...args] = argvOf(command);
   const child = spawn(file, args, {
     cwd: folder,
     detached: true,
-    env: Env.forShell(),
+    env: { ...Env.forShell(), ...env },
     stdio: ["ignore", "pipe", "ignore"],
   });
   child.stdout.setEncoding("utf8").on("data", onOutput);

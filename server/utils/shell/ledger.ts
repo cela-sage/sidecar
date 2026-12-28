@@ -11,6 +11,7 @@ const Run = z.object({
   id: z.string(),
   key: z.string(),
   command: z.string(),
+  by: z.literal("agent").optional(),
   message: z.string().optional(),
   startedAt: z.number(),
   state: z.enum(ShellState),
@@ -19,9 +20,9 @@ const Run = z.object({
   ms: z.number().optional(),
 }) satisfies z.ZodType<ShellRun>;
 
-// A landed run is in the transcript, so it stays here for the moment before the stream brings its rows, unless a message shows how it went.
-const isKept = ({ message, state, startedAt, ms = 0 }: ShellRun, now: number): boolean =>
-  !!message || state !== "landed" || now - startedAt - ms < LANDED_MS;
+// A landed run is in the transcript, so it stays here only until the stream brings its rows, unless a message or an agent's own row shows it.
+const isKept = ({ by, message, state, startedAt, ms = 0 }: ShellRun, now: number): boolean =>
+  !!by || !!message || state !== "landed" || now - startedAt - ms < LANDED_MS;
 
 const all = (): ShellRun[] => {
   const now = Date.now();
