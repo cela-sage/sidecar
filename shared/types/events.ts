@@ -1,6 +1,7 @@
 import type { AccountChange } from "./account.ts";
 import type { ClaudeSetup, ClaudeState, ClaudeUpdated } from "./claude.ts";
 import type { DockTab } from "./dock.ts";
+import type { PullState } from "./pull.ts";
 import type { Question } from "./question.ts";
 import type { WindowSettings } from "./settings.ts";
 import type { Presence, Moved, SessionAgentChange } from "./conversation/status.ts";
@@ -47,6 +48,8 @@ export interface Topics {
   "notices.changed": Record<string, never>;
   "look.changed": { project: string };
   "press.changed": { key: string };
+  "pull.changed": { of: string; state: PullState };
+  "wait.changed": { key: string };
   "reaction.changed": { key: string };
   "session.spawned": { key: string; by: string };
   "session.moved": Moved;

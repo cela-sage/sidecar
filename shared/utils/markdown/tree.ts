@@ -214,9 +214,12 @@ const checkedOf = (node: ElementNode, { parent, ...options }: Walk): Node[] => {
   const parsed = placed && isWriter(entry, options) ? entry.props.safeParse(propsOf(entry, attrs)) : undefined;
   if (!entry || !parsed?.success) return fallbackOf(node);
   const inside = check(children, { ...options, parent: tag });
-  if (entry.fits && !entry.fits([tag, parsed.data, ...inside])) return fallbackOf(node);
-  if (entry.content !== "text") return [[tag, parsed.data, ...inside]];
-  if (entry.form === "block") return [[tag, { ...parsed.data, text: bodyOf(attrs[BLOCK]) }]];
+  const isLines = entry.content === "text" && entry.form === "block";
+  const read: ElementNode = isLines
+    ? [tag, { ...parsed.data, text: bodyOf(attrs[BLOCK]) }]
+    : [tag, parsed.data, ...inside];
+  if (entry.fits && !entry.fits(read)) return fallbackOf(node);
+  if (isLines || entry.content !== "text") return [read];
   return [[tag, { ...parsed.data, text: inside.map((one) => textContent(one)).join("") }, ...inside]];
 };
 

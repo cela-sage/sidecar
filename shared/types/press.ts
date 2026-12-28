@@ -1,7 +1,7 @@
 export const PressAct = ["go", "no"] as const;
 export type PressAct = (typeof PressAct)[number];
 
-export const PressState = ["done", "declined", "failed", "returned"] as const;
+export const PressState = ["running", "done", "declined", "failed", "returned"] as const;
 export type PressState = (typeof PressState)[number];
 
 export interface PressRequest {
@@ -17,6 +17,7 @@ export interface PressRequest {
   text?: string;
   to?: string;
   places?: Record<string, string>;
+  values?: Record<string, string>;
 }
 
 export interface PressOutcome {
@@ -27,6 +28,9 @@ export interface PressOutcome {
   channel?: string;
   post?: string;
   ticket?: string;
+  run?: string;
+  values?: Record<string, string>;
+  did?: number;
 }
 
 export interface PressRecord {

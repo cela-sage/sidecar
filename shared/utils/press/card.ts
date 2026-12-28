@@ -3,6 +3,7 @@ import z from "zod";
 import { CardId } from "../../types/conversation/turn/message.ts";
 import { Tester } from "../../types/workstream/state.ts";
 import { filled } from "../filled.ts";
+import { PressButtons, type PressButtonsCard } from "./button.ts";
 import { PressNodes } from "./node.ts";
 
 const { childrenOf, isElement, isNamed, itemsOf, paragraphsOf } = PressNodes;
@@ -33,8 +34,8 @@ export const PressProps = {
   action: z.strictObject({ action: z.enum(TICKET_ACTS), ...ActionFields }),
 };
 
-const AskName = ["ask", "question", "route-ask", "ticket-action"] as const;
-type AskName = (typeof AskName)[number];
+const AskName = ["ask", "buttons", "question", "route-ask", "ticket-action"] as const;
+export type AskName = (typeof AskName)[number];
 
 export interface PressAskCard {
   kind: "ask";
@@ -80,7 +81,7 @@ export interface PressActionCard {
   isRows: boolean;
 }
 
-export type PressCard = PressAskCard | PressQuestionCard | PressRouteCard | PressActionCard;
+export type PressCard = PressActionCard | PressAskCard | PressButtonsCard | PressQuestionCard | PressRouteCard;
 
 export interface PressStamp {
   name: string;
@@ -179,6 +180,7 @@ const ticketAction = (node: ElementNode): PressActionCard | undefined => {
 
 const CARDS: Record<AskName, (node: ElementNode) => PressCard | undefined> = {
   ask,
+  buttons: PressButtons.cardOf,
   question,
   "route-ask": route,
   "ticket-action": ticketAction,
@@ -191,9 +193,28 @@ const cardOf = (node: ElementNode): PressCard | undefined => {
   return isAsk(tag) ? CARDS[tag](node) : undefined;
 };
 
+const idIn = ([, attrs]: ElementNode): unknown => attrs.id;
+
+// Buttons written one after the other are answers to choose from, so they stand on one card.
+const joined = (nodes: Node[]): Node[] => {
+  const out: Node[] = [];
+  let buttons: ElementNode | undefined;
+  for (const node of nodes) {
+    if (typeof node === "string" && !node.trim() && buttons) continue;
+    if (!isNamed(node, "button")) {
+      buttons = undefined;
+      out.push(node);
+      continue;
+    }
+    if (buttons) buttons.push(node);
+    else out.push((buttons = ["buttons", filled({ id: idIn(node) }), node]));
+  }
+  return out;
+};
+
 // One walk both sides count with, on the checked tree, so the page's nth card is the server's nth and a quote's never count.
 const cardsOf = (nodes: Node[]): ElementNode[] =>
-  nodes.flatMap((node): ElementNode[] => {
+  joined(nodes).flatMap((node): ElementNode[] => {
     if (!isElement(node) || node[0] === "blockquote") return [];
     if (isAsk(node[0])) return [node];
     const [, , ...children] = node;
@@ -217,7 +238,7 @@ export interface CardsOptions {
 }
 
 const withCardsFrom = (nodes: Node[], { next, isInert }: CardWalk): Node[] =>
-  nodes.map((node): Node => {
+  joined(nodes).map((node): Node => {
     if (!isElement(node)) return node;
     if (isAsk(node[0])) return isInert ? stamped(node, { isInert: true }) : stamped(node, { n: next.n++ });
     const [tag, attrs, ...children] = node;

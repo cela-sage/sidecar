@@ -36,6 +36,7 @@ export interface InkSlash {
 
 export interface InkShape<Props extends z.ZodObject = z.ZodObject> {
   acts: boolean;
+  bubble?: "own" | "shared";
   content: InkContent;
   example?: string;
   fits?: (node: ElementNode) => boolean;
@@ -61,5 +62,17 @@ export const plain = <Props extends z.ZodObject, Form extends InkForm>(
   acts: false,
   writers: "any",
   where: InkSurface,
+  ...shape,
+});
+
+export const attached = <Props extends z.ZodObject>(
+  shape: Omit<InkShape<Props>, "acts" | "content" | "form" | "where" | "writers">,
+): InkShape<Props> & { form: "block" } => ({
+  acts: false,
+  bubble: "shared",
+  content: "text",
+  form: "block",
+  where: ["chat"],
+  writers: "any",
   ...shape,
 });
