@@ -9,6 +9,7 @@ import { Account } from "../account.ts";
 import { Control } from "../claude/control.ts";
 import { LimitMarks } from "./marks.ts";
 import { Spent } from "./spent.ts";
+import { LimitWindow } from "./window.ts";
 
 const KIND = "plan";
 const KEY = "account";
@@ -108,10 +109,13 @@ const tell = (told: PlanReading): void => {
 };
 
 const moved = (rateLimits: RateLimit[]): void => {
-  if (!rateLimits.length) return;
   const { limits, spend } = held();
-  const kinds = new Set(rateLimits.map(({ kind }) => kind));
-  tell({ limits: [...limits.filter(({ kind }) => !kinds.has(kind)), ...rateLimits], ...filled({ spend }) });
+  const news = rateLimits.filter(
+    (now) => !limits.some((was) => was.kind === now.kind && LimitWindow.isBehind(was, now)),
+  );
+  if (!news.length) return;
+  const kinds = new Set(news.map(({ kind }) => kind));
+  tell({ limits: [...limits.filter(({ kind }) => !kinds.has(kind)), ...news], ...filled({ spend }) });
 };
 
 const ask = async (): Promise<void> => {
