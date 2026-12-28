@@ -22,6 +22,10 @@ const written = defineProps<ProseWritten>();
   @apply m-0 max-w-none rounded-none border-0 bg-transparent p-0;
 }
 
+.drawn :deep(.visual[data-holds="panel"] iframe) {
+  @apply rounded-none;
+}
+
 .drawn :deep(:is(.code .bar, .ink-diff__file, .ink-term__head)) {
   @apply border-0 bg-transparent px-0;
 }

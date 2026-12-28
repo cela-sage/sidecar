@@ -16,6 +16,7 @@ export interface VisualSource {
   look: VisualLook;
   text: string;
   files?: WidgetFilesAt;
+  isBare?: boolean;
 }
 
 const KINDS = new Set<unknown>(["html", "svg"]);
@@ -29,7 +30,7 @@ const QUOTED = /sendPrompt\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/;
 const ESCAPED = /\\(.)/g;
 
 // A sandboxed document throws on storage, and only a click may send, so a widget on a timer never speaks for the user.
-const bridgeOf = (look: VisualLook): string => `(() => {
+const bridgeOf = ({ isBare = false, look }: Pick<VisualSource, "isBare" | "look">): string => `(() => {
   const CHANNEL = ${JSON.stringify(FRAMED_CHANNEL)};
   const say = (said) => parent.postMessage({ ...said, channel: CHANNEL }, "*");
   const dress = ({ theme, who }) => {
@@ -37,6 +38,7 @@ const bridgeOf = (look: VisualLook): string => `(() => {
     document.documentElement.style.setProperty("--ink-who", who ?? "");
   };
   dress(${JSON.stringify(look)});
+  document.documentElement.setAttribute("data-bare", "${isBare}");
   const memory = () => {
     const held = new Map();
     return {
@@ -178,8 +180,8 @@ const bridgeOf = (look: VisualLook): string => `(() => {
 })();`;
 
 // The policy comes first in the head, since a meta CSP only binds what is parsed after it.
-const docOf = ({ files, kind, look, text }: VisualSource): string => {
-  const script = `${bridgeOf(look)}${files ? WidgetFiles.scriptOf(files) : ""}`;
+const docOf = ({ files, isBare, kind, look, text }: VisualSource): string => {
+  const script = `${bridgeOf({ isBare, look })}${files ? WidgetFiles.scriptOf(files) : ""}`;
   const head = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policyOf(files && WidgetFiles.rootOf(files))}"><style>${STYLE}</style><script>${script}</script>`;
   if (kind === "svg" || !/<html[\s>]/i.test(text))
     return `<!doctype html><html><head>${head}</head><body>${text}</body></html>`;

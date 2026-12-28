@@ -31,6 +31,11 @@ body {
   border-radius: 0;
 }
 
+[data-bare="true"][data-holds="panel"] .ink-panel {
+  background: transparent;
+  padding: 0;
+}
+
 svg {
   display: block;
   height: auto;
