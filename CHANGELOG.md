@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.396.1
+
+### Fixed
+
+- Open Full Disk Access when macOS keeps Chrome's cookies from Sidecar, from Settings too ([#191](../../pull/191))
+
 ## 0.396.0
 
 ### Added
