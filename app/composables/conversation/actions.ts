@@ -2,7 +2,7 @@ import type { ConversationTarget } from "~/stores/conversation/menu";
 import { Seated } from "~~/shared/utils/seated";
 
 export type ConversationActionId =
-  "fresh" | "mention" | "remove" | "rename" | "restart" | "resume" | "reveal" | "sleep" | "terminal";
+  "fresh" | "mention" | "read" | "remove" | "rename" | "restart" | "resume" | "reveal" | "sleep" | "terminal";
 
 export interface ConversationAction {
   id: ConversationActionId;
@@ -27,7 +27,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
   const dock = $dock();
   const reset = $contextReset();
   const { draft } = $composer();
-  const { menu, presence } = $conversation();
+  const { menu, presence, seen } = $conversation();
   const toasts = $toasts();
 
   const calledOf = ({ key, title }: ConversationTarget): string => {
@@ -81,6 +81,7 @@ export const useConversationActions = (target: () => ConversationTarget | undefi
     ];
     return [
       [
+        ...(seen.keys[one.key] ? [{ id: "read" as const, label: "Mark as read", run: () => seen.see(one.key) }] : []),
         {
           id: "mention",
           label: "Mention",

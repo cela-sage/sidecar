@@ -22,6 +22,7 @@ const place = computed(() => {
   const job = card.speaker?.role === "OA" ? card.speaker.work : undefined;
   return [asker, job, view.value.step].filter(Boolean).join(" · ");
 });
+const canClear = computed(() => card.kind === "blocked" || card.kind === "mention");
 const canVisit = computed(() => !["dismiss", "setup", "stopped"].includes(card.kind));
 
 const isSending = computed(
@@ -142,6 +143,15 @@ const choose = (said: string): void => {
       <ErrorLine v-if="failure" class="failed" :text="failure" />
     </div>
     <IconButton v-if="isOpen" class="close" icon="chevronUp" label="Close" size="sm" @click="waiting.close" />
+    <IconButton
+      v-if="canClear"
+      class="close"
+      :disabled="isSending"
+      icon="x"
+      label="Dismiss"
+      size="sm"
+      @click="needs.clear(card)"
+    />
   </article>
 </template>
 

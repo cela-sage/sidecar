@@ -124,7 +124,7 @@ export const $needs = defineStore(() => {
       run: () => ticket.judge({ note, slug, verdict: "back" }),
     });
 
-  const seen = async (list: MentionCard[]): Promise<void> => {
+  const seen = async (list: { id: string }[]): Promise<void> => {
     await Promise.all(list.map(({ id }) => bell.answer(id, { pick: "read" }).catch(() => undefined)));
     await bell.load();
   };
@@ -150,6 +150,16 @@ export const $needs = defineStore(() => {
       },
     });
 
+  const clear = ({ id }: StackCard): Promise<void> =>
+    settle({
+      fallback: "It is still here",
+      id,
+      run: async () => {
+        await bell.answer(id, { pick: "done" });
+        return undefined;
+      },
+    });
+
   const continueAll = (card: StoppedCard): Promise<void> => stopped.press(card.pressable);
 
   watch(
@@ -163,6 +173,7 @@ export const $needs = defineStore(() => {
 
   return {
     approve,
+    clear,
     continueAll,
     dismiss,
     failures,
