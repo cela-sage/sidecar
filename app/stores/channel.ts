@@ -77,7 +77,7 @@ export const $channel = defineStore(() => {
     if (!room.value) return undefined;
     return {
       members: crew.value.map((one) => one.key),
-      tones: (text) => ChannelCast.tonesOf(text, cast.value),
+      namesIn: (said) => PromptNames.speakers(said, cast.value),
     };
   });
 
