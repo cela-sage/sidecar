@@ -91,6 +91,12 @@ export const Env = {
     heldMs: every("SIDECAR_OWNER_HELD_MS", 300_000),
     timeoutMs: every("SIDECAR_OWNER_MS", 60_000),
   },
+  plan: {
+    everyMs: every("SIDECAR_PLAN_MS", 3 * 60_000),
+    lookedMs: every("SIDECAR_PLAN_LOOKED_MS", 60_000),
+    recountMs: every("SIDECAR_PLAN_RECOUNT_MS", 60_000),
+    refusedMs: every("SIDECAR_PLAN_REFUSED_MS", 5 * 60_000),
+  },
   search: { delayMs: wait("SIDECAR_SEARCH_DELAY_MS", 30_000) },
   server: {
     aloneMs: every("SIDECAR_ALONE_MS", 5 * 60_000),

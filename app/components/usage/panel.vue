@@ -10,7 +10,10 @@ const plan = usePlan();
 const fill = useContextFill(() => conversation);
 const usd = computed(() => usage.of(conversation)?.usd);
 
-onMounted(() => void usage.load(conversation));
+onMounted(() => {
+  usage.looked();
+  void usage.load(conversation);
+});
 </script>
 
 <template>

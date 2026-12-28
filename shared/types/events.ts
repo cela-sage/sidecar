@@ -41,6 +41,7 @@ export interface Topics {
   "message.landed": { key: string; text: string; via?: "channel" };
   "commands.changed": { key?: string };
   "usage.changed": { key: string };
+  "plan.due": Record<string, never>;
   "relay.sent": RelaySent;
   "channel.changed": { slug: string } & ChannelSummary;
   "channel.raised": ChannelRaised;

@@ -1,4 +1,4 @@
-import { useDocumentVisibility, useEventSource } from "@vueuse/core";
+import { useDocumentVisibility, useEventListener, useEventSource } from "@vueuse/core";
 import { Json } from "~~/lib/json";
 import type { Topics } from "~~/shared/types/events";
 import type { SessionUsage } from "~~/shared/types/usage";
@@ -34,6 +34,11 @@ export const $usage = defineStore(() => {
   });
   const plan = computed(() => data.value ?? { limits: [] });
 
+  const { run: tellLooked } = useAction(api.usage.looked);
+  const looked = (): void =>
+    void tellLooked().catch((error: unknown) => console.error("[usage] could not ask for the limits", error));
+  useEventListener(window, "focus", looked);
+
   const shown = computed(() => [
     ...new Set([sidecar.sessionKey, draft.key].flatMap((key) => (key && !Unsaid.is(key) ? [key] : []))),
   ]);
@@ -68,5 +73,5 @@ export const $usage = defineStore(() => {
     { immediate: true },
   );
 
-  return { compact, heard, load, of, plan, read, release, reload };
+  return { compact, heard, load, looked, of, plan, read, release, reload };
 });

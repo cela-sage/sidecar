@@ -6,9 +6,11 @@ const { plan } = defineProps<{ plan: PlanView }>();
 const emit = defineEmits<{ leave: [] }>();
 
 const account = $account();
+const usage = $usage();
 const rows = computed(() => Plan.rows(plan));
 
 void account.load();
+usage.looked();
 </script>
 
 <template>
