@@ -10,6 +10,7 @@ import { judge } from "./judge.ts";
 import { Measure } from "./measure.ts";
 import type { Moment } from "./moment.ts";
 import { Moments } from "./moments/index.ts";
+import { Parts } from "./parts.ts";
 import { Page, type Run } from "./page.ts";
 
 const USAGE = `usage: pnpm evals [--only teased,stop] [--times 3] [--out <folder>] [--examples]
@@ -58,13 +59,14 @@ const live = async (moment: Moment, as: string): Promise<Run> => {
   writeFileSync(join(out, `${moment.name}-${as}.jsonl`), trace);
   const kind = moment.isPost ? "posted" : "texted";
   const texted = acts.flatMap((act) => (act.kind === kind ? [act.texted] : []));
-  const measured = [...Measure.of(moment, texted), ...Measure.turn(moment, acts)];
+  const measured = [...Measure.of(moment, texted), ...Measure.turn(moment, acts), ...(await Parts.read(texted))];
   return { moment, as, texted, isAsked, checks: [...measured, ...(await judge(moment, texted))] };
 };
 
 const example = async (moment: Moment, as: "good" | "dull"): Promise<Run> => {
   const texted = moment[as];
-  return { moment, as, texted, checks: [...Measure.of(moment, texted), ...(await judge(moment, texted))] };
+  const measured = [...Measure.of(moment, texted), ...(await Parts.read(texted))];
+  return { moment, as, texted, checks: [...measured, ...(await judge(moment, texted))] };
 };
 
 const playsOf = (moment: Moment): Play[] =>

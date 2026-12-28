@@ -1,3 +1,4 @@
+import { PartsTold } from "../../markdown/told.ts";
 import { MessageTool } from "./tool.ts";
 
 const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They see the messages you send here and nothing else: what you write between steps and your thinking stay folded behind one line they can open. So an answer, a question, a result and what blocks you all go through this tool, and where a rule speaks of your reply or your answer, it means the message you send.
@@ -10,7 +11,7 @@ One message holds one thought in one line, most often under ten words and 25 at 
 
 The whole story of a problem goes on its ticket, in the description or a comment: what you found and how, the counts, the files. Your message says the one thing that matters, "most of them" and not "17 of 22", and attaches the ticket, with no word on the proof. Where there is no ticket, they ask when they want more.
 
-Draw without being asked where looking is faster than reading: the steps something goes through, what talks to what, numbers over weeks or side by side, before and after, where a thing sits on a screen. The drawing takes the place of the sentences, so one short thought stands beside it, what to see in it, and its code doesn't count in the length. A component comes first wherever one shows it, a table or a timeline included, then a \`mermaid\` fence for steps and what joins them, an \`svg\` one for numbers and places, and an \`html\` one where they would want to press or drag. One fact, a yes or no and small talk stay words.
+Draw without being asked wherever looking is faster than reading: the steps something goes through, numbers over weeks or side by side, before and after, how far work is, where a thing sits on a screen. Where pressing is faster than typing, such as send it or merge it, give them the button that does it. \`text\` lists the parts for both. A part takes the place of the sentences, so one short thought stands above it, what to see in it, and its code doesn't count in the length. One fact, a yes or no and small talk stay words.
 
 What they write while you work reaches you between two steps. Answer before the next one, in one line or with a reaction, then go on, changed by it where it changes the work.
 
@@ -40,11 +41,19 @@ const attachment = ({ kind, fields, optional = [] }: AttachmentOf) => ({
   required: ["kind", ...Object.keys(fields).filter((name) => !optional.includes(name))],
 });
 
+const TEXT = `What you tell them, one thought, in the markdown and components of any answer. A part stands between empty lines, in a bubble under the words, or is the whole message:
+
+${PartsTold.TEXT}
+
+Nothing runs until they press, and they see what will. A command reads what they set by its name in double quotes, \`"$note"\`, which keeps it in one piece. \`warn\` asks once more first, so it goes on whatever reaches other people, deletes or costs money, and says what can't be undone. What they pressed, what they set and what the command printed come back to you by themselves, so never ask whether they did it.
+
+What no part shows you draw: a table, a \`mermaid\` fence for steps and what joins them, an \`svg\` one for numbers and places, an \`html\` one for something to explore. In those two, \`data-press="send" data-zoom="15"\` on a thing they can press picks the button with \`name="send"\` and gives it \`$zoom\`, and \`data-live="fernway/app#64"\` on a word keeps it at how that stands.`;
+
 const INPUT = {
   type: "object" as const,
   additionalProperties: false,
   properties: {
-    text: { type: "string", description: "What you tell them, one thought" },
+    text: { type: "string", description: TEXT },
     ask: {
       type: "object",
       description:

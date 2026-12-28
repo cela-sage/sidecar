@@ -7,7 +7,8 @@ export interface Texted {
   react?: string[];
 }
 
-export type Drawing = "html" | "mermaid" | "svg" | "table" | "timeline";
+export type Drawing =
+  "button" | "chart" | "html" | "mermaid" | "stat" | "status" | "steps" | "svg" | "table" | "timeline";
 
 export interface Room {
   messages: number;
