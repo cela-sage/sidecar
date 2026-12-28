@@ -1,6 +1,6 @@
 import { QuoteReactions } from "../../shared/utils/quote/index.ts";
 import type { Act } from "./agent.ts";
-import type { Moment, Room, Texted } from "./moment.ts";
+import type { Drawing, Moment, Room, Texted } from "./moment.ts";
 
 export interface Check {
   rule: string;
@@ -11,7 +11,14 @@ const HEARD = "the user gets a message or a reaction";
 const ROOM: Room = { messages: 3, words: 60 };
 const CLOSING_WORDS = 12;
 const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
-const DRAWING = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
+const STYLED = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
+const KINDS: { kind: Drawing; mark: RegExp }[] = [
+  { kind: "html", mark: /^`{3,}html\b/m },
+  { kind: "mermaid", mark: /^`{3,}mermaid\b/m },
+  { kind: "svg", mark: /^`{3,}svg\b/m },
+  { kind: "table", mark: /^\|.+\|[ \t]*\n\|[ \t:|-]+\|[ \t]*$/m },
+  { kind: "timeline", mark: /^:{2,}timeline\b/m },
+];
 const OWN_LOOK =
   /<style\b|\b(?:fill|stroke|color|background(?:-color)?|font(?:-(?:family|size|weight))?)\s*[:=]\s*["']?(?!none\b)[#\w][^"';>]*/i;
 const QUESTION = /^::question(?:\{[^\n]*\})?\n[\s\S]*?^::$/m;
@@ -43,13 +50,22 @@ const heard = (moment: Moment, texted: Texted[]): Check[] => {
 const choicesOf = (texted: Texted[]): number =>
   texted.flatMap(({ text = "" }) => QUESTION.exec(text)?.[0].match(/^- /gm) ?? []).length;
 
+const kindsOf = (sent: Texted[]): Drawing[] =>
+  KINDS.filter(({ mark }) => sent.some(({ text = "" }) => mark.test(text))).map(({ kind }) => kind);
+
+const shown = (draws: Drawing[], sent: Texted[]): Check => {
+  const kinds = kindsOf(sent);
+  if (!draws.length) return check("words are enough", kinds.length > 0 && `it drew: ${kinds.join(", ")}`);
+  const isShown = draws.some((kind) => kinds.includes(kind));
+  return check(`it draws one of: ${draws.join(", ")}`, !isShown && `it drew: ${kinds.join(", ") || "nothing"}`);
+};
+
 const drawn = ({ draws }: Moment, sent: Texted[]): Check[] => {
-  const drawings = sent.flatMap(({ text = "" }) => [...text.matchAll(DRAWING)]);
-  const own = drawings.map(([, , , body = ""]) => found(OWN_LOOK, body)).find(Boolean);
-  const isDrawn = drawings.some(([, , kind]) => kind === draws);
+  const fences = sent.flatMap(({ text = "" }) => [...text.matchAll(STYLED)]);
+  const own = fences.map(([, , , body = ""]) => found(OWN_LOOK, body)).find(Boolean);
   return [
-    ...(draws ? [check(`it draws an ${draws} in the chat`, !isDrawn && "it drew none")] : []),
-    ...(drawings.length ? [check("a drawing leaves colours, font and sizes to Sidecar", own)] : []),
+    ...(draws ? [shown(draws, sent)] : []),
+    ...(fences.length ? [check("a drawing leaves colours, font and sizes to Sidecar", own)] : []),
   ];
 };
 
