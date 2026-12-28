@@ -44,7 +44,7 @@ const SAME_SITE: Record<number, "lax" | "no_restriction" | "strict" | "unspecifi
 export class FilesBlocked extends Refusal {
   constructor() {
     super(
-      "macOS blocks Sidecar from Chrome's files. Allow it in System Settings, Privacy & Security, Files & Folders, then try again.",
+      "macOS keeps Chrome's files from Sidecar. Under Full Disk Access, turn on Sidecar or press + to add it, then try again once it reopens.",
     );
   }
 }

@@ -11,11 +11,12 @@ export interface ChromeCookies {
   held: Ref<ChromeCopy | undefined>;
   isBlocked: Ref<boolean>;
   isCopying: Ref<boolean>;
+  openSettings: () => void;
   reread: () => Promise<void>;
 }
 
 export const useChromeCookies = ({ onCopied }: ChromeCookiesOptions = {}): ChromeCookies => {
-  const { chromeCopy, importCookies, onCookies } = sidecarShell();
+  const { chromeCopy, importCookies, onCookies, openFilesSettings } = sidecarShell();
   const failure = ref<string>();
   const held = ref<ChromeCopy>();
   const isBlocked = ref(false);
@@ -40,6 +41,8 @@ export const useChromeCookies = ({ onCopied }: ChromeCookiesOptions = {}): Chrom
     }
   };
 
+  const openSettings = (): void => void openFilesSettings?.();
+
   const off = onCookies?.(() => {
     failure.value = undefined;
     void reread();
@@ -48,5 +51,5 @@ export const useChromeCookies = ({ onCopied }: ChromeCookiesOptions = {}): Chrom
   onScopeDispose(() => off?.());
   void reread();
 
-  return { copy, failure, held, isBlocked, isCopying, reread };
+  return { copy, failure, held, isBlocked, isCopying, openSettings, reread };
 };

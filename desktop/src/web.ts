@@ -77,7 +77,7 @@ const chromeCopy = (): ChromeCopy => {
 };
 
 const openFilesSettings = (): Promise<void> =>
-  shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders");
+  shell.openExternal("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles");
 
 const declineCookies = (): void => keepAnswer("no");
 

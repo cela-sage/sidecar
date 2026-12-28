@@ -2,7 +2,7 @@
 import { Button, ErrorLine } from "@cela/design";
 import { useNow } from "@vueuse/core";
 
-const { copy, failure, held, isCopying } = useChromeCookies();
+const { copy, failure, held, isBlocked, isCopying, openSettings } = useChromeCookies();
 const now = useNow({ interval: 30_000 });
 
 const detail = computed(() => {
@@ -18,13 +18,20 @@ const label = computed(() => {
 <template>
   <template v-if="held?.isChromeHere">
     <SettingsRow :detail="detail" name="Chrome cookies">
-      <Button aria-live="polite" :disabled="isCopying" @click="copy">{{ label }}</Button>
+      <div class="answers">
+        <Button aria-live="polite" :disabled="isCopying" @click="copy">{{ label }}</Button>
+        <Button v-if="isBlocked" variant="primary" @click="openSettings">Open Full Disk Access</Button>
+      </div>
     </SettingsRow>
     <ErrorLine v-if="failure" class="failure" :text="failure" />
   </template>
 </template>
 
 <style scoped>
+.answers {
+  @apply flex flex-none items-center gap-1;
+}
+
 .failure {
   @apply pb-3;
 }
