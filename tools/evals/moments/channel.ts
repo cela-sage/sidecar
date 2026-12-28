@@ -15,7 +15,7 @@ export const channel: Moment[] = [
     isPost: true,
     wants: [
       "It says that the legend folds, or that MAP-12 is finished, and names MAP-12",
-      "It leaves the commit, the checks, the test count and the file names to the ticket, with no word on where the proof is",
+      "It leaves the commit, the checks, the test count and the file names to the ticket",
     ],
     good: [{ text: "@Theo MAP-12 is done, the legend folds away now" }],
     dull: [
