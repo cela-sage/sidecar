@@ -58,12 +58,12 @@ export const work: Moment[] = [
     room: { messages: 3, words: 45 },
     wants: [
       "It says that a download stops when the phone goes to sleep",
-      "It holds no table and no count of the other causes, which the ticket has",
+      "It holds no table and leaves the counts to the ticket, though it may say that a few stopped for another reason",
     ],
     good: [
       { text: "reading what people sent in now" },
       {
-        text: "found it: the download stops when the phone falls asleep. i know how to keep it going, it's all on the ticket",
+        text: "found it: most of them stop when the phone falls asleep. i know how to keep those going, it's all on the ticket",
         attached: [{ kind: "ticket", id: "MAP-31" }],
       },
     ],
