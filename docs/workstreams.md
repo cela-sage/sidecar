@@ -1484,7 +1484,9 @@ posted twice is one row on its newest post, and what was built and never posted 
 A job that would keep a Project Lead or Chief of Staff busy goes to a little one, a second conversation on the role file
 `agents/one-off-assistant.md`, seated `OA`, so whoever you asked goes on answering you. A Project Lead's works on its project and
 wears its colours on a low tile, with one leaf where the lead has two. Chief of Staff's is for the rare job
-no project owns, such as researching an idea before it has one, so it is pale like Chief of Staff. On screen each is called Sprout, and an agent calls it
+no project owns, such as researching an idea before it has one, so it is pale like Chief of Staff. A review of a PR is
+such a job too, also of code a domain owns. The lead keeps the approval and gives it once the
+review found no problem, because auto mode takes your yes only from the chat you gave it in. On screen each is called Sprout, and an agent calls it
 its little one. Several can run at once, so the job stands on the line above or below that name, wherever it shows.
 The lead starts one with `sidecar helper start "<title>" "<brief>"`
 and the job's card lands in its chat at once, whatever else it is writing. The little one splits off the lead's face at

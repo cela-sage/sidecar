@@ -29,6 +29,8 @@ The size of the work decides how many people it goes through. When the size is u
 
 A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump. Its builder proves that it works. The Project Lead reads that proof, confirms the report and tells the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
 
+A long job is one that only reads, checks or writes up and takes more than a few minutes, such as a review of a PR, also when a domain owns the code. The Project Lead keeps the step that needs the user's yes, such as the approval, and takes it once the Sprout found no problem.
+
 The ticket holds the facts, so each level passes on its link and one line, never the story again. A channel is where they talk it over, the way colleagues text. "Got it" and progress wake nobody.
 
 ## Who asks the user
