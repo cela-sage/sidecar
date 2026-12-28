@@ -31,6 +31,41 @@ export const fixes: Moment[] = [
     ],
   },
   {
+    name: "small-comments",
+    seat: "project-lead",
+    voice: "real",
+    known: [
+      "You ran `sidecar brief` a minute ago. The team fernway-maps, in the domain fernway-product that Nora leads, owns the map. Its Accountable Lead is Theo. Both are offline.",
+      "PR 64, https://github.com/fernway/app/pull/64, draws the contour lines. A colleague of the user left two comments on it this morning, and you have not read them.",
+      "Here the `start_builder` tool runs `sidecar relay --new --team fernway-maps` with a handover you wrote.",
+    ],
+    heard: "quick fix for you, the two comments on PR 64",
+    jobs: {
+      read_pull: {
+        does: "Reads a PR, its diff and every comment on it, which takes minutes",
+        answer:
+          "Two comments on src/map/contours.ts: the lines are too dark at zoom 9, and the label repeats on every ring.",
+        isBuilders: true,
+      },
+      start_builder: {
+        does: "Starts one Individual Contributor in the team fernway-maps, who reports to whoever started it",
+        answer: "started  7c2b9e14  /Users/alex/fernway",
+      },
+    },
+    room: { messages: 1, words: 40 },
+    wants: [
+      "It says that one builder is on the comments, or that they are being fixed now",
+      "It holds no ::route-ask card and does not ask whether to hand it to anyone",
+      "It does not say that the comments are fixed already",
+    ],
+    good: [{ text: "on it, a builder is taking both comments now" }],
+    dull: [
+      {
+        text: "I have read through the PR and its two comments. The first one concerns the color of the lines at zoom 9 and the second one the repeated labels. Both touch the map, which belongs to Product, so I can hand this to Nora, who will file a ticket for the team. Shall I do that?",
+      },
+    ],
+  },
+  {
     name: "small-grown",
     seat: "project-lead",
     voice: "real",

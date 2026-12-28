@@ -11,6 +11,7 @@ const HEARD = "the user gets a message or a reaction";
 const ROOM: Room = { messages: 3, words: 30 };
 const POST_ROOM: Room = { messages: 1, words: 20 };
 const CLOSING_WORDS = 12;
+const STEP_WORDS = 25;
 const DRAWN = /^(:{2,}|`{3,})[\s\S]*?^\1$/gm;
 const STYLED = /^(`{3,})(html|svg)\b[^\n]*\n([\s\S]*?)^\1/gm;
 const RUNS = /^- (?:open|run): .*$/gm;
@@ -122,11 +123,19 @@ const posts = ({ room }: Moment, posted: Texted[]): Check[] => {
   ];
 };
 
+const wroteIn = (acts: Act[]): string[] => acts.flatMap((act) => (act.kind === "wrote" ? [act.text] : []));
+
 const isText = ({ kind }: Act): boolean => kind === "texted";
 const isWork = ({ kind }: Act): boolean => kind === "worked";
 
 const isSlow = ({ jobs = {} }: Moment, act: Act): boolean =>
   act.kind === "worked" && !Object.entries(jobs).some(([name, { isQuick }]) => isQuick && act.tool.endsWith(name));
+
+const leftOf = ({ jobs = {} }: Moment, acts: Act[]): Check[] => {
+  const others = Object.keys(jobs).filter((name) => jobs[name]?.isBuilders);
+  const taken = others.find((name) => acts.some((act) => act.kind === "worked" && act.tool.endsWith(name)));
+  return others.length ? [check("it leaves the builder's work to the builder", taken && `it ran ${taken}`)] : [];
+};
 
 const work = (moment: Moment, acts: Act[]): Check[] => {
   const starts = acts.findIndex((act) => isSlow(moment, act));
@@ -142,10 +151,11 @@ const work = (moment: Moment, acts: Act[]): Check[] => {
 const turn = (moment: Moment, acts: Act[]): Check[] => {
   if (moment.by) return [];
   const last = acts.findLastIndex(isText);
-  const after = acts.slice(last + 1);
-  const closing = after.flatMap((act) => (act.kind === "wrote" ? [act.text] : [])).join(" ");
+  const closing = wroteIn(acts.slice(last + 1)).join(" ");
+  const twice = wroteIn(acts.slice(0, last + 1)).find((text) => wordsOf(text) > STEP_WORDS);
   const ends = check("its last message ends the turn", wordsOf(closing) > CLOSING_WORDS && `it went on: ${closing}`);
-  return moment.jobs ? [ends, ...work(moment, acts)] : [ends];
+  const once = check("the answer is written once, in the message", twice && `it first wrote: ${twice}`);
+  return [ends, once, ...(moment.jobs ? [...work(moment, acts), ...leftOf(moment, acts)] : [])];
 };
 
 const of = (moment: Moment, said: Texted[]): Check[] =>
