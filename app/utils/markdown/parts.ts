@@ -37,6 +37,7 @@ import MarkdownTextColumn from "~/components/markdown/text/column.vue";
 import MarkdownTextColumns from "~/components/markdown/text/columns.vue";
 import MarkdownTextToggle from "~/components/markdown/text/toggle.vue";
 import MarkdownWritten from "~/components/markdown/written/index.vue";
+import ConversationYouImageRef from "~/components/conversation/you/image-ref.vue";
 import PressAction from "~/components/press/action.vue";
 import PressAsk from "~/components/press/ask.vue";
 import PressButton from "~/components/press/button.vue";
@@ -87,6 +88,7 @@ export const ProseParts = {
   a: ProseLink,
   buttons: PressButton,
   [MarkdownTree.WRITTEN]: MarkdownWritten,
+  "image-ref": ConversationYouImageRef,
   input: MarkdownCheck,
   "line-ref": ProseLine,
   "media-ref": ProseMediaRef,

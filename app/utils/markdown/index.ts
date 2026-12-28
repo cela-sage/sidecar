@@ -3,6 +3,7 @@ export { ProseKeys, type ProseReply } from "./keys.ts";
 export { ChannelRefs } from "./ref/channel.ts";
 export { ConversationRefs } from "./ref/conversation.ts";
 export { FileRefs, type FileRef } from "./ref/file.ts";
+export { ImageRefs } from "./ref/image.ts";
 export { MediaRefs } from "./ref/media.ts";
 export { MentionRefs } from "./ref/mention.ts";
 export { ProseTree, type Caption } from "./tree.ts";

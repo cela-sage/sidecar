@@ -3,6 +3,7 @@ import { NONE, plain, type InkShape } from "./entry.ts";
 
 export const CARDS = {
   ticket: plain({
+    bubble: "own",
     content: "atomic",
     example: '::ticket{id="ABC-12"}\n::',
     form: "block",
@@ -12,6 +13,7 @@ export const CARDS = {
     summary: "a ticket with its team and where it stands",
   }),
   agent: plain({
+    bubble: "own",
     content: "atomic",
     example: '::agent{id="nova"}\n::',
     form: "block",

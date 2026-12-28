@@ -39,10 +39,13 @@ const quoteOf = (text: string): string => {
   return shorten(Plain.of(opening), QUOTE_MAX);
 };
 
-const bubblesOf = (block: ConversationBlock): { spot: string; text: string }[] => {
+const bubblesOf = (
+  block: ConversationBlock,
+  pageOf: ReturnType<typeof usePageNames>,
+): { spot: string; text: string }[] => {
   if (block.kind === "you") return [{ spot: ChatSpot.of(block.turn), text: block.text }];
   if (block.kind !== "said") return [];
-  return Bubbles.ofTurn(block.turn).map(({ text }, at) => ({ spot: ChatSpot.of(block.turn, at), text }));
+  return Bubbles.ofTurn(block.turn, { pageOf }).map(({ text }, at) => ({ spot: ChatSpot.of(block.turn, at), text }));
 };
 
 const useKeptReactions = (talk: Talk): SpotReactions => {
@@ -79,6 +82,8 @@ const useKeptReactions = (talk: Talk): SpotReactions => {
 export const provideChatSpots = (talk: Talk): void => {
   const { draft } = $composer();
   const marked = ref<string>();
+  const pageOf = usePageNames();
+  const bubbles = computed(() => talk.blocks.value.flatMap((block) => bubblesOf(block, pageOf)));
   const settle = useTimeoutFn(() => (marked.value = undefined), MARK_MS, { immediate: false });
 
   const jump = (spot: string): void => {
@@ -98,10 +103,9 @@ export const provideChatSpots = (talk: Talk): void => {
     },
     reply: ({ message, source, text }) => draft.reply({ key: talk.key.value, message, quote: quoteOf(text), source }),
     spotOf: (quote) => {
-      const all = talk.blocks.value.flatMap(bubblesOf);
       const passage = Plain.of(quote);
-      const whole = all.findLast(({ text }) => quoteOf(text) === quote);
-      return (whole ?? all.findLast(({ text }) => Plain.of(text).includes(passage)))?.spot;
+      const whole = bubbles.value.findLast(({ text }) => quoteOf(text) === quote);
+      return (whole ?? bubbles.value.findLast(({ text }) => Plain.of(text).includes(passage)))?.spot;
     },
   });
 };

@@ -37,9 +37,19 @@ const TICKS: Record<BubbleTick, { icon: IconName; label: string }> = {
 </template>
 
 <style scoped>
+.bubble {
+  --bleed: --spacing(2);
+}
+
+/* A bubble is as wide as what it holds, so what scrolls in one asks for its own width before it scrolls. */
+.bubble :deep(:is(.ink-table__scroll, .scroller)) {
+  @apply contain-none;
+}
+
 .bubble[data-stamped="true"] {
   --stamp-width: --spacing(9.5);
   --stamp-line: --spacing(3.5);
+  @apply min-w-[calc(var(--stamp-width)+--spacing(8))];
 }
 
 .bubble[data-ticked="true"] {

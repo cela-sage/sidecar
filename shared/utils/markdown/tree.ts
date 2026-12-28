@@ -14,7 +14,7 @@ import { InkRegistry } from "./registry.ts";
 import { keepWildcards } from "./wildcard.ts";
 
 export interface MarkdownTreeOptions {
-  surface: "chat" | "documents";
+  surface: "chat" | "documents" | "typed";
 }
 
 export interface MarkdownTreeCheck {
@@ -162,6 +162,8 @@ const PLUGINS: Record<MarkdownTreeOptions["surface"], () => ComarkPlugin[]> = {
   chat: () => [taskList(), syntax(), wildcards()],
   // A document is a local file the user or Claude wrote, so raw tags render as written.
   documents: () => [frontmatter(), html(), alert(), taskList(), syntax()],
+  // What the user typed holds no component, so `::` stays the two colons they wrote.
+  typed: () => [taskList(), wildcards()],
 };
 
 const parser = ({ surface }: MarkdownTreeOptions): ((markdown: string) => Promise<MarkdownDocument>) => {

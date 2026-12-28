@@ -1,25 +1,13 @@
 import type { MarkdownDocument, Node } from "comark";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
+import { SvgFences } from "../../../shared/utils/markdown/svg.ts";
 
 type Element = Exclude<Node, string>;
 
-const parser = MarkdownTree.parser({ surface: "chat" });
+const PARSERS = { chat: MarkdownTree.parser({ surface: "chat" }), typed: MarkdownTree.parser({ surface: "typed" }) };
 
 const PROBE = "sidecar:open-fence";
-// A fence is matched first so an <svg> written inside one stays its text, and one left open runs to the end.
-const SVG_OR_FENCE =
-  /(?<=^|\n) {0,3}(`{3,}|~{3,})[^\n]*[\s\S]*?(?:\n {0,3}\1[`~]*[ \t]*(?=\n|$)|$)|(?<=^|\n[ \t]*\n) {0,3}(<svg[\s>][\s\S]*?<\/svg>)[ \t]*(?=\n[ \t]*\n|\n?$)/gi;
-
-const fenceOf = (svg: string): string => {
-  const ticks = "`".repeat(Math.max(2, ...(svg.match(/`+/g) ?? []).map((run) => run.length)) + 1);
-  return `${ticks}svg\n${svg}\n${ticks}`;
-};
-
-// The parser keeps html literal, so a reply's own <svg> block becomes an svg fence, which draws as a picture.
-const withSvgFences = (value: string): string =>
-  value.replace(SVG_OR_FENCE, (block, _fence?: string, svg?: string) => (svg ? fenceOf(svg) : block));
-
 const lastFenceOf = (nodes: Node[]): Element | undefined => {
   for (const node of nodes.toReversed()) {
     if (typeof node === "string") continue;
@@ -32,8 +20,9 @@ const lastFenceOf = (nodes: Node[]): Element | undefined => {
 };
 
 // comark hands back an unclosed fence just like a closed one, but only an open fence swallows what is written after it.
-const parse = async (value: string): Promise<MarkdownDocument> => {
-  const source = withSvgFences(value);
+const parse = async (value: string, surface: keyof typeof PARSERS = "chat"): Promise<MarkdownDocument> => {
+  const parser = PARSERS[surface];
+  const source = surface === "typed" ? value : SvgFences.of(value);
   const tree = await parser(source);
   const fence = lastFenceOf(tree.nodes);
   if (!fence) return tree;
@@ -66,6 +55,9 @@ const isNamed = (meta: ArtifactMeta, name: string): boolean => {
   if (name.includes("/")) return meta.path === name;
   return name === meta.slug || name === meta.path.split("/").pop();
 };
+
+const pageNamed = (pages: ArtifactMeta[], name: string): ArtifactMeta | undefined =>
+  pages.find((meta) => isNamed(meta, name));
 
 const linesOf = (children: Node[]): Node[][] => {
   let line: Node[] = [];
@@ -130,4 +122,4 @@ const withPages = (nodes: Node[], pages: ArtifactMeta[]): Node[] =>
     return out;
   });
 
-export const ProseTree = { captionOf, pagesOf, parse, withPages };
+export const ProseTree = { captionOf, pageNamed, pagesOf, parse, withPages };

@@ -5,6 +5,7 @@ const { isOver = false, isWide = false } = defineProps<{ isOver?: boolean; isWid
 <template>
   <ConversationBubble class="whole" :data-over="isOver" :data-spread="isWide" :is-over="isOver">
     <slot />
+    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
   </ConversationBubble>
 </template>
 
@@ -47,5 +48,9 @@ const { isOver = false, isWide = false } = defineProps<{ isOver?: boolean; isWid
 
 .whole :deep(.gone) {
   @apply px-4 pt-2.25;
+}
+
+.whole[data-over="true"] :deep(.gone:last-child) {
+  @apply pr-24 pb-2.25;
 }
 </style>

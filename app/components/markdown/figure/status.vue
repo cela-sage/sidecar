@@ -6,7 +6,7 @@ const { of, says } = defineProps<{ of: string; says?: string }>();
 
 const sidecar = $sidecar();
 const tree = useOrgTree();
-const frame = useChatFrame();
+const place = useFramePlace();
 
 const pull = computed(() => {
   const ref = Pulls.refOf(of);
@@ -14,15 +14,6 @@ const pull = computed(() => {
 });
 const isTicket = computed(() => !!TicketBoard.named(sidecar.catalogue, of));
 const isAgent = computed(() => !!Org.cardNamed(tree.value, of));
-const place = computed(
-  () =>
-    frame && {
-      above: frame.value.above,
-      arriving: frame.value.bubble.arriving,
-      at: frame.value.bubble.at,
-      below: frame.value.below,
-    },
-);
 </script>
 
 <template>
