@@ -29,6 +29,7 @@ const latest = computed((): LatestMessage | undefined => {
 });
 const mark = computed((): Mark => {
   if (helpers.all.some((one) => one.room === slug.value && helpers.isWaiting(one))) return "waits";
+  if (helpers.all.some((one) => one.room === slug.value && helpers.stateOf(one) === "working")) return "working";
   const [at, since] = [summary.value?.latest?.at, saved.channel.seen[slug.value]];
   return at && since && at > since ? "unseen" : "idle";
 });
