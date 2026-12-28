@@ -25,6 +25,16 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.382.0
+
+### Added
+
+- A small fix you ask for goes from the Project Lead straight to one builder ([#174](../../pull/174))
+
+### Fixed
+
+- Sidecar no longer trusts the compromised eMudhra certificates, on Electron 44.13.3 ([#173](../../pull/173))
+
 ## 0.381.0
 
 ### Added
