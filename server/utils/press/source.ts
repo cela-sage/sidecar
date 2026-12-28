@@ -8,6 +8,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { entryTurns } from "../conversation/row/entry.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { Scripted } from "../conversation/row/scripted.ts";
+import type { ConversationTurn } from "../conversation/turn/chat.ts";
 import { ChannelStore, type ChannelEntry } from "../channel/store.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { PressAuthors } from "./author.ts";
@@ -31,9 +32,9 @@ const parse = MarkdownTree.parser({ surface: "chat" });
 
 const WORDS = new Set(["narration", "answer", "message"]);
 
-const sayingOf = (entry: Record<string, unknown>): string | undefined => {
+const sayingOf = (entry: Record<string, unknown>): ConversationTurn | undefined => {
   if (entry.type !== "assistant") return undefined;
-  return entryTurns(entry).find((one) => one.role === "assistant" && WORDS.has(one.kind ?? ""))?.text;
+  return entryTurns(entry).find((one) => one.role === "assistant" && WORDS.has(one.kind ?? ""));
 };
 
 const checkedOf = async (text: string, author: Caller): Promise<Node[]> => {
@@ -62,7 +63,7 @@ const replyText = ({ conversation, turn }: ReplyOptions): string | undefined => 
   const ref = transcriptOf(conversation);
   const scripted = Scripted.entries(conversation).find(({ uuid }) => uuid === turn);
   const entry = scripted ?? (ref && entryOf(ref.path, turn));
-  return entry && sayingOf(entry);
+  return entry && sayingOf(entry)?.text;
 };
 
 const postText = ({ conversation, turn }: ReplyOptions, channel: string): string | undefined =>

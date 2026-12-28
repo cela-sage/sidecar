@@ -21,7 +21,7 @@ const items = computed(() => ToolGroup.itemsOf(turns));
         class="said"
         :data-kind="item.turn.kind"
         :conversation="conversation"
-        :turn="item.turn.id"
+        piece="log"
         :value="item.turn.isWriting ? Written.soFar(item.turn.text) : item.turn.text"
       />
       <ConversationBlockReport v-else-if="item.turn.out" :label="item.turn.text" :report="item.turn.out" />

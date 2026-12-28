@@ -19,6 +19,7 @@ export interface Job {
   does: string;
   answer: string;
   isQuick?: true;
+  isBuilders?: true;
 }
 
 export interface Moment {

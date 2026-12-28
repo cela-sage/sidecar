@@ -20,8 +20,10 @@ const {
   shown,
   turn,
   value,
-} = defineProps<ProseWritten & { isFramed?: boolean; piece?: "attached" | "words" }>();
+} = defineProps<ProseWritten & { isFramed?: boolean; piece?: "attached" | "log" | "words" }>();
 
+const isLog = piece === "log";
+const isWords = isLog || piece === "words";
 const linesOf = inject(ProseKeys.linesOf, undefined);
 const tree = shallowRef<Tree>();
 const drawn = computed(() => tree.value && { ...tree.value, nodes: tree.value.nodes.slice(0, shown) });
@@ -50,18 +52,19 @@ if (cast)
     ProseKeys.cast,
     computed<Cast>(() => cast ?? new Map()),
   );
-provide(ProseKeys.framed, framed && piece !== "words");
-provide(ProseKeys.typed, isTyped);
+provide(ProseKeys.framed, framed && !isWords);
+provide(ProseKeys.typed, isTyped || isLog);
 if (!useMessageParts()) provideMessageParts(() => value);
 provide(ProseKeys.reply, reply);
 
 const checkedOf = (nodes: Node[]): Node[] => {
+  if (isLog) return MarkdownTree.bare(nodes);
   const world = { catalogue: sidecar.catalogue, sessions: sidecar.sessions };
   const gated = reply.value ? PressGates.gate(nodes, PressWorlds.seatsOf(world, seat.value)) : nodes;
   return MarkdownTree.check(gated, reply.value ? { gate: true, writer: writer.value } : {});
 };
 
-const mediaOf = piece === "words" ? MediaRefs.withRefs : MediaRefs.withMedia;
+const mediaOf = isWords ? MediaRefs.withRefs : MediaRefs.withMedia;
 
 const cardsAbove = async (): Promise<number> =>
   above ? PressCards.cardsOf(checkedOf((await ProseTree.parse(above)).nodes)).length : 0;
