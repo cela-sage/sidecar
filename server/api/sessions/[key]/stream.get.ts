@@ -16,6 +16,7 @@ export default route({ key: Param }, ({ key, event }): Promise<void> => {
   const spacing = openSpacing({ behind: tellBehind, turned: push, written: write });
 
   const onTurned = (one: LiveTurned): void => void (one.key === key && spacing.turned(one));
+  const onReworded = (one: LiveWritten): void => void (one.key === key && spacing.turned(one));
   const onWritten = (one: LiveWritten): void => void (one.key === key && spacing.written(one.turns));
   const onMissed = (one: LivePlace): void => {
     if (one.key !== key) return;
@@ -30,12 +31,16 @@ export default route({ key: Param }, ({ key, event }): Promise<void> => {
   write(LiveTurns.written(key));
   tellBehind(false);
 
-  LiveTurns.heard.on("turned", onTurned).on("written", onWritten).on("missed", onMissed);
+  LiveTurns.heard.on("turned", onTurned).on("written", onWritten).on("missed", onMissed).on("reworded", onReworded);
   const leave = LiveTurns.watch(key);
   const unfollow = TurnStates.follow(key, (state) => void stream.push({ event: "state", data: JSON.stringify(state) }));
   stream.onClosed(() => {
     unfollow();
-    LiveTurns.heard.off("turned", onTurned).off("written", onWritten).off("missed", onMissed);
+    LiveTurns.heard
+      .off("turned", onTurned)
+      .off("written", onWritten)
+      .off("missed", onMissed)
+      .off("reworded", onReworded);
     spacing.clear();
     leave();
   });

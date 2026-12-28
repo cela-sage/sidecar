@@ -161,6 +161,16 @@ export const createReader = (): ConversationReader => {
     stream.value = stream.value.filter((turn) => !isRefused(turn));
   };
 
+  // Sidecar rewords a question it asked once those it names have stopped, so the same message comes again.
+  const reword = (turn: ConversationTurn): boolean => {
+    const isReworded = (one: ConversationTurn): boolean =>
+      one.kind === "message" && !!one.ref && one.ref === turn.ref && one.text !== turn.text;
+    if (turn.kind !== "message" || !turns.some(isReworded)) return false;
+    turns = turns.map((one) => (isReworded(one) ? turn : one));
+    stream.value = stream.value.map((one) => (isReworded(one) ? turn : one));
+    return true;
+  };
+
   // A queued or joined turn never settles the one in flight, and a compaction lands mid-turn without disturbing it.
   const append = (heard: ConversationTurn): void => {
     const turn = heard.role === "assistant" ? written(heard) : heard;
@@ -190,7 +200,7 @@ export const createReader = (): ConversationReader => {
       const pending = turns.findIndex((row) => row.queued && row.text === turn.text);
       if (pending >= 0) turns.splice(pending, 1);
     }
-    if (held(turn)) return;
+    if (reword(turn) || held(turn)) return;
     if (turn.role === "user") {
       if (!turn.queued && !turn.joined) {
         settle(turn);

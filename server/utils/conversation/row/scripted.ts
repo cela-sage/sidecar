@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isEqual, omit } from "es-toolkit";
 import z from "zod";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { MessageAsk } from "../../../../shared/types/conversation/turn/message.ts";
@@ -16,6 +17,7 @@ const Row = z.object({
   at: z.number(),
   text: z.string(),
   ask: MessageAsk.optional(),
+  card: z.string().optional(),
   isHis: z.boolean().optional(),
 });
 type Row = z.infer<typeof Row>;
@@ -26,8 +28,11 @@ export interface Script {
   key: string;
   text: string;
   ask?: MessageAsk;
+  card?: string;
   isHis?: boolean;
 }
+
+export type Rewording = Omit<Script, "card" | "isHis"> & { card: string };
 
 export type ScriptedWords = Pick<Script, "isHis" | "text">;
 
@@ -56,6 +61,16 @@ const write = ({ key, ...script }: Script): void => {
   const row = { id: randomUUID(), at: Date.now(), ...script };
   Documents.put({ kind: KIND, key, value: [...rowsOf(key), row] });
   LiveTurns.add(key, entryOf(row));
+};
+
+const reword = ({ key, card, text, ask }: Rewording): void => {
+  const rows = rowsOf(key);
+  const was = rows.findLast((row) => row.card === card);
+  if (!was) return;
+  const now = { ...omit(was, ["ask"]), text, ...filled({ ask }) };
+  if (isEqual(was, now)) return;
+  Documents.put({ kind: KIND, key, value: rows.map((row) => (row === was ? now : row)) });
+  LiveTurns.reword(key, entryTurns(entryOf(now)));
 };
 
 export interface ScriptedTalk {
@@ -104,4 +119,4 @@ const before = (key: string): string | undefined => {
   return said.length ? `This was said in this chat before you started. ${told(said)}` : undefined;
 };
 
-export const Scripted = { before, carry, entries, into, move, told, write };
+export const Scripted = { before, carry, entries, into, move, reword, told, write };
