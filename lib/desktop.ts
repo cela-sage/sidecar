@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { canWrite } from "./file.ts";
 import signers from "./signers.json" with { type: "json" };
 
 const NAME = "Sidecar";
@@ -10,8 +11,15 @@ const BUNDLE_ID = "local.sidecar.desktop";
 const EVERYONES = join("/Applications", `${NAME}.app`);
 const OWN = join(homedir(), "Applications", `${NAME}.app`);
 
-// A disk image installs into /Applications and a checkout's own build into ~/Applications, so the first one present wins.
-const app = (): string => (existsSync(EVERYONES) ? EVERYONES : OWN);
+const PLACES = [EVERYONES, OWN];
+
+const isRunning = (bundle: string): boolean => process.execPath.startsWith(join(bundle, "/"));
+
+// Another user's app stands in /Applications too, and nobody moves a folder they may not write in.
+const isMine = (bundle: string): boolean => [bundle, dirname(bundle)].every(canWrite);
+
+// An app's own code means that app, and any other the first that is its user's, since another user's can stand beside it.
+const app = (): string => PLACES.find(isRunning) ?? PLACES.find(isMine) ?? PLACES.find((one) => existsSync(one)) ?? OWN;
 const launcherIn = (bundle: string): string => join(bundle, "Contents", "Helpers", `${LAUNCHER}.app`);
 const launcherProgram = (bundle: string): string => join(launcherIn(bundle), "Contents", "MacOS", LAUNCHER);
 const program = (bundle: string): string => join(bundle, "Contents", "MacOS", NAME);
@@ -44,10 +52,13 @@ export const Desktop = {
   bundleId: BUNDLE_ID,
   everyones: EVERYONES,
   isInApp,
+  isMine,
   hello: { devPeer: "x-sidecar-dev-peer", header: "x-sidecar-desktop", path: "/api/desktop/hello" },
   launcher: { id: "local.sidecar.server", in: launcherIn, name: LAUNCHER, node, program: launcherProgram },
   name: NAME,
   noticeFlag: "--notice",
+  own: OWN,
+  places: PLACES,
   program,
   serverProgram,
   // Pinned in code, so an app re-signed under any other team never sets its own pin.

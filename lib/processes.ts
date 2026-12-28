@@ -4,6 +4,7 @@ import { isObject } from "./text.ts";
 export interface RunningProcess {
   pid: number;
   parent: number;
+  user: number;
   command: string;
 }
 
@@ -15,11 +16,12 @@ const ASKS_MS = 10_000;
 const ps = (...args: string[]): Promise<string> => Command.ask([PS, ...args], { timeoutMs: ASKS_MS });
 
 const list = async (): Promise<RunningProcess[]> => {
-  const table = await ps("-A", "-o", "pid=,ppid=,command=");
-  return [...table.matchAll(/^\s*(\d+)\s+(\d+)\s+(.*)$/gm)].map(([, pid, parent, command = ""]) => ({
+  const table = await ps("-A", "-o", "pid=,ppid=,uid=,command=");
+  return [...table.matchAll(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.*)$/gm)].map(([, pid, parent, user, command = ""]) => ({
     command,
     parent: Number(parent),
     pid: Number(pid),
+    user: Number(user),
   }));
 };
 

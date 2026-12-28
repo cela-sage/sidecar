@@ -56,16 +56,16 @@ const endServer = async (pid: number): Promise<void> => {
 
 /** Runs outside the server, which goes with it, and quits the app first, since an open one starts the server again. */
 const finish = async ({ isAppKept, server }: Uninstalling): Promise<string[]> => {
-  const app = Desktop.app();
-  await MacApp.quit(app);
+  const apps = Desktop.places.filter(Desktop.isMine);
+  for (const app of Desktop.places) await MacApp.quit(app);
   await LaunchAgent.uninstall();
   await endServer(server);
   await MacApp.forgetPermissions();
-  if (!isAppKept) await MacApp.uninstall(app);
+  if (!isAppKept) for (const app of apps) await MacApp.uninstall(app);
   SidecarLinks.remove();
   const going = files();
   for (const path of going) await MacApp.remove(path);
-  return [...(isAppKept ? [] : [app]), ...going].filter((path) => existsSync(path));
+  return [...(isAppKept ? [] : apps), ...going].filter((path) => existsSync(path));
 };
 
 export const Uninstall = { demandTerminal, files, finish };
