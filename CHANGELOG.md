@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.388.0
+
+### Fixed
+
+- The wrap-up question names only who is still working, and folds once nobody is ([#176](../../pull/176))
+
 ## 0.387.0
 
 ### Added
