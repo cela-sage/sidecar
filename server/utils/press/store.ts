@@ -27,6 +27,9 @@ const Outcome = z.object({
   channel: z.string().optional(),
   post: z.string().optional(),
   ticket: z.string().optional(),
+  run: z.string().optional(),
+  values: z.record(z.string(), z.string()).optional(),
+  did: z.number().optional(),
 }) satisfies z.ZodType<PressOutcome>;
 
 const Records = z.record(
@@ -54,6 +57,18 @@ const write = ({ slot, outcome, ...spot }: PressWrite): PressRecord => {
   return next;
 };
 
+/** What a press had going when the server went is over, and it can be pressed again. */
+const recover = (): void => {
+  for (const { key, value } of Documents.all(KIND, Records)) {
+    for (const [at, { card }] of Object.entries(value)) {
+      if (card?.state !== "running") continue;
+      const [turn = "", nth] = at.split(/:(?=\d+$)/);
+      const outcome: PressOutcome = { ...card, state: "failed", line: "Sidecar restarted while it ran" };
+      write({ conversation: key, turn, card: Number(nth), slot: "card", outcome });
+    }
+  }
+};
+
 const carry = ({ from, to }: Moved): void => {
   const records = all(from);
   if (!Object.keys(records).length) return;
@@ -62,4 +77,4 @@ const carry = ({ from, to }: Moved): void => {
   Events.publish({ topic: "press.changed", data: { key: to } });
 };
 
-export const PressStore = { all, carry, keyOf, of, outcomeOf, write };
+export const PressStore = { all, carry, keyOf, of, outcomeOf, recover, write };

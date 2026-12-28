@@ -5,6 +5,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import type { PressRequest, PressOutcome, PressRecord } from "../../../shared/types/press.ts";
 import { PressSays } from "../../../shared/utils/press/index.ts";
 import type { Caller } from "../workstream/caller.ts";
+import type { Reply } from "./source.ts";
 import { PressStore, type PressSlot, type PressSpot } from "./store.ts";
 
 export interface PressContext<C> {
@@ -13,6 +14,7 @@ export interface PressContext<C> {
   ask: PressRequest;
   author: Caller;
   name: string;
+  reply: Reply;
   spot: PressSpot;
 }
 

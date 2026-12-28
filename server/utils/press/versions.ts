@@ -24,8 +24,10 @@ interface Read {
   cards: Written[];
 }
 
-const OPENERS = ["::ask{", "::question{", "::route-ask{", "::ticket-action{"].map((one) => Buffer.from(one));
-const CARD = /::(?:ask|question|route-ask|ticket-action)\{[^}]*(?:\bid=|#)/;
+const OPENERS = ["::ask{", "::button{", "::question{", "::route-ask{", "::ticket-action{"].map((one) =>
+  Buffer.from(one),
+);
+const CARD = /::(?:ask|button|question|route-ask|ticket-action)\{[^}]*(?:\bid=|#)/;
 const TEXTED_ASK = Buffer.from('"ask":{');
 
 const kept = new Map<string, Read>();

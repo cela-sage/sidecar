@@ -15,6 +15,7 @@ import { PressPlaces } from "./places.ts";
 
 export interface Reply {
   nodes: Node[];
+  text: string;
   author: Caller;
 }
 
@@ -76,7 +77,7 @@ const of = async ({ channel, ...spot }: ReplyOptions): Promise<Reply> => {
   const holder = channel ? `post ${turn} by ${conversation} in #${channel}` : `reply ${turn} of ${conversation}`;
   if (!text) throw new Refusal(`no ${holder} holds this card, so nothing was done`, 2);
   const author = PressAuthors.of(conversation);
-  return { nodes: await checkedOf(text, author), author };
+  return { nodes: await checkedOf(text, author), author, text };
 };
 
 export const Replies = { checkedOf, of, sayingOf };
