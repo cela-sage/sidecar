@@ -19,7 +19,9 @@ const queuedOf = (entry: Record<string, unknown>): ConversationTurn[] => {
   if (!at) return [];
   const { content } = entry;
   const said = typeof content === "string" ? content : "";
-  if (entry.operation === "enqueue") return said.trim() ? spoke({ text: said, at, queued: true }) : [];
+  if (entry.operation === "enqueue") {
+    return said.trim() ? spoke({ text: said, at, queued: true }).filter((turn) => turn.via !== "job") : [];
+  }
   if (entry.operation === "remove") return [{ role: "system", kind: "drop", text: plain(said), at }];
   if (entry.operation === "dequeue" || entry.operation === "popAll") {
     return [{ role: "system", kind: "drop", text: "", at }];
@@ -50,8 +52,11 @@ const shellTurns = (row: ShellPiece, { at, queued }: Spoken): ConversationTurn[]
 const spoke = (spoken: Spoken): ConversationTurn[] => {
   const { text, at, id, queued = false, joined = false, via, isHis = false } = spoken;
   return readOut(text).flatMap((piece): ConversationTurn[] => {
-    if (piece.kind === "note")
-      return [{ role: "system", text: piece.label, at, kind: "note", ...filled({ out: piece.out }) }];
+    if (piece.kind === "note") {
+      const { isJob, label, out } = piece;
+      const job = isJob ? ({ via: "job" } as const) : {};
+      return [{ role: "system", text: label, at, kind: "note", ...job, ...filled({ out }) }];
+    }
     if (piece.kind === "command") return [{ role: "system", text: piece.line, at, kind: "command" }];
     if (piece.kind === "printed") return [{ role: "system", text: piece.text, at, kind: "printed" }];
     if (piece.kind === "shell") return shellTurns(piece.row, spoken);

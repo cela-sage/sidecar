@@ -57,7 +57,7 @@ const Turn = z.object({
   diff: Diff.optional().catch(undefined),
   attached: z.array(MessageAttachment).optional().catch(undefined),
   failed: z.literal(true).optional().catch(undefined),
-  via: z.enum(["terminal", "channel"]).optional().catch(undefined),
+  via: z.enum(["terminal", "channel", "job"]).optional().catch(undefined),
   picked: z
     .array(
       z.object({

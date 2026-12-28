@@ -48,7 +48,7 @@ export type ConversationBlock =
       told?: PressTold;
     }
   | { kind: "aside"; key: string; at: number; aside: Aside; isJoined?: true }
-  | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[] }
+  | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[]; said?: string }
   | { kind: "pictures"; key: string; at: number; isQueued: boolean; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
@@ -160,6 +160,7 @@ const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf
       endGroup();
       if (one) out.push(workedBlock(one));
     }
+    if (turn.via === "job") endGroup();
     const ask = turn.kind === "acting" && turn.tool === "AskUserQuestion" && turn.ref ? open[turn.ref] : undefined;
     if (detail === "default" && isStep(turn) && !ask) {
       between.push([turn, id]);

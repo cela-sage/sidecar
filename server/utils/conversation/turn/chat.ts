@@ -31,7 +31,7 @@ export type TurnKind =
   | "stop"
   | "end";
 
-export type TurnVia = "terminal" | "channel";
+export type TurnVia = "terminal" | "channel" | "job";
 
 export interface ShellDetail {
   id?: string;

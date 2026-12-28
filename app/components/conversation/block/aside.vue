@@ -53,7 +53,8 @@ const wrote = computed(() => {
   const [speaker] = speakers.value;
   const by = speaker ? speaker.name : aside.by;
   const many = aside.notes.length > 1 ? `${aside.notes.length} notes` : "a note";
-  return by ? `${by} left ${talker.value.name} ${many}` : `${talker.value.name} got ${many}`;
+  const from = by && !Asides.isBySidecar(aside) ? ` from ${by}` : "";
+  return `${talker.value.name} received ${many}${from}`;
 });
 
 const press = (): void => {

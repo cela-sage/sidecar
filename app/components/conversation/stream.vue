@@ -73,6 +73,7 @@ const stepOut = (el: Element): void => {
       :is-counting="talk.isCounting.value && place === lastWorked"
       :open="opened.has(block.key)"
       :results="talk.results.value"
+      :said="block.said"
       :work="block.work"
       :worked="block.worked"
       @update:open="setOpen($event, block.key)"
