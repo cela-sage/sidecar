@@ -10,6 +10,7 @@ import {
   mix,
   openStage,
   pour,
+  ring,
   route,
   scaled,
   share,
@@ -23,7 +24,7 @@ import { CROUCH, readingEnd } from "./reading";
 
 export interface DomainsFilm {
   bar: number;
-  chief: { at: Point; size: number };
+  chief: { at: Point; size: number; from?: Point };
   leads: {
     card: Point;
     face: Point;
@@ -39,7 +40,7 @@ const UP = 0.04;
 
 export const domains = (
   root: HTMLElement,
-  { bar, chief: { at: seat, size: grown }, leads, scene, size }: DomainsFilm,
+  { bar, chief: { at: seat, from: was, size: grown }, leads, scene, size }: DomainsFilm,
 ): Film => {
   const stage = openStage(root);
   const from = readingEnd(stage);
@@ -47,6 +48,10 @@ export const domains = (
   const first = leads[0]?.start ?? 0.4;
   const chief = actor(stage.cast, CHIEF);
   const tile = scaled(chief.silhouette, 1 / 15);
+  const glide = (now: number, [x, y]: Point): Point => {
+    const part = Ease.inOut(share(now, 0, first));
+    return [mix(x, seat[0], part), mix(y, seat[1], part)];
+  };
   const jump = leap({
     crouch: CROUCH,
     from: [from.x, from.y],
@@ -78,12 +83,12 @@ export const domains = (
     for (const { real } of people) real(isOver);
     if (isOver) return;
     const inks: Ink[] = [];
-    const formed = share(now, first + 0.12, 0.3);
+    const formed = was ? 1 : share(now, first + 0.12, 0.3);
     if (formed < 1) jump.run(now, inks);
     for (const { run } of people) run.run(now, inks);
-    const [x, y] = jump.at(now);
+    const [x, y] = was ? glide(now, was) : jump.at(now);
     chief.act({
-      open: spring(now - first - 0.3, { damping: 0.6, hz: 3.4 }),
+      open: was ? 1 : spring(now - first - 0.3, { damping: 0.6, hz: 3.4 }),
       opacity: formed > 0 ? 1 : 0,
       pose: {
         ...glance(
@@ -96,6 +101,7 @@ export const domains = (
           now,
         ),
         lid: blink(now, length - 0.12),
+        squash: was ? ring(now - first, { decay: 9, hz: 3 }) * -0.14 : 0,
       },
       ...(formed < 1 && {
         shape: blend(circle(15), chief.silhouette, spring(now - first - 0.12, { damping: 0.55, hz: 2.6 })),

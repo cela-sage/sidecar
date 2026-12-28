@@ -1,8 +1,8 @@
 import { keyBy, uniq } from "es-toolkit";
-import type { FolderScan, ProposedFace } from "~~/shared/types/project";
+import type { ChartWay, FolderScan, ProposedFace } from "~~/shared/types/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { Project } from "~~/shared/types/workstream/state";
-import type { ChartCut, DraftDomain, ProjectDraft } from "~/utils/project";
+import type { ChartCut, DraftChart, DraftDomain, ProjectDraft } from "~/utils/project";
 
 interface Face {
   icon?: string;
@@ -13,6 +13,7 @@ interface Past {
   domains: DraftDomain[];
   face: Face;
   ask?: symbol;
+  way?: ChartWay;
 }
 
 const clone = (): ProjectDraft => structuredClone(ProjectDrafts.EMPTY);
@@ -101,8 +102,8 @@ export const $editor = defineStore(() => {
 
   const keep = (): void => {
     if (asking && past.value.at(-1)?.ask === asking) return;
-    const { domains, icon, image } = draft.value;
-    past.value = [...past.value, { domains, face: { icon, image }, ...filled({ ask: asking }) }];
+    const { domains, icon, image, way } = draft.value;
+    past.value = [...past.value, { domains, face: { icon, image }, ...filled({ ask: asking, way }) }];
   };
 
   const setFace = ({ icon, image }: Face): void => {
@@ -129,11 +130,40 @@ export const $editor = defineStore(() => {
     draft.value.domains = domains;
   };
 
+  const forgetRuleOf = (names: string[]): void => {
+    const held = draft.value;
+    if (!held.isRuleTyped && ChartCuts.isNamedIn(held.rule, names)) held.rule = "";
+  };
+
   const cut = (change: ChartCut): void => {
     edit(ChartCuts.made(change));
+    draft.value.cut = uniq([...draft.value.cut, ...change.names]);
+    forgetRuleOf(change.names);
+  };
+
+  const turned = computed((): DraftChart | undefined => {
+    const { other, way } = draft.value;
+    const domains = ChartCuts.without(other?.domains ?? [], gone.value);
+    return other && way && domains.length ? { ...other, domains } : undefined;
+  });
+
+  // The chart that goes keeps its leads and their rules, so turning back finds it as it was left.
+  const put = (domains: DraftDomain[], way?: ChartWay): void => {
     const held = draft.value;
-    held.cut = uniq([...held.cut, ...change.names]);
-    if (!held.isRuleTyped && ChartCuts.isNamedIn(held.rule, change.names)) held.rule = "";
+    const { domains: was, way: left } = held;
+    if (left && way && left.split !== way.split) {
+      held.other = { ...left, domains: was };
+      forgetRuleOf(ChartCuts.goneFrom({ cut: ChartCuts.piecesOf(was).map(({ name }) => name), domains }));
+    }
+    held.way = way;
+    held.domains = domains;
+  };
+
+  const turn = (): void => {
+    if (!turned.value) return;
+    const { domains, ...way } = turned.value;
+    keep();
+    put(domains, way);
   };
 
   const editFor = <T>(ask: symbol, change: () => T): T => {
@@ -151,7 +181,7 @@ export const $editor = defineStore(() => {
     const last = past.value.at(-1);
     if (!last) return false;
     past.value = past.value.slice(0, -1);
-    draft.value.domains = ProjectDrafts.restored(last.domains, draft.value.domains);
+    put(ProjectDrafts.restored(last.domains, draft.value.domains), last.way);
     draft.value.icon = last.face.icon;
     draft.value.image = last.face.image;
     return true;
@@ -196,6 +226,8 @@ export const $editor = defineStore(() => {
     setToken,
     toFix,
     tokenClash,
+    turn,
+    turned,
     undo,
   };
 });

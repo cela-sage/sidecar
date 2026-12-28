@@ -99,13 +99,13 @@ export const $voices = defineStore(() => {
     return lead && { lead, voice };
   };
 
-  // A cut stops it too, because what is being written was told of the chart as it was.
+  // A cut or another way stops it too, because what is being written was told of the chart as it was.
   const stop = (): void => {
     stopper.abort();
     stopper = new AbortController();
     writing.value = [];
   };
-  watch(() => editor.gone.join(), stop, { flush: "sync" });
+  watch([() => editor.gone.join(), () => editor.draft.way?.split], stop, { flush: "sync" });
 
   const clear = (): void => {
     stop();

@@ -78,7 +78,7 @@ export const $lines = defineStore(() => {
       return [talk("OK, you name them."), talk('What\'s the first one? Say "add product", for example.', 0.6)];
     const [here, tap] = isPoured.value ? [1.1, 3.6] : [0, 0.8];
     return [
-      talk("Love it. Here's who I'd put on it.", here),
+      talk(ChartSaid.drawn(editor.draft.way?.why), here),
       ...(isReadable.value ? [line("Tap one to see how they work.", tap)] : []),
     ];
   };

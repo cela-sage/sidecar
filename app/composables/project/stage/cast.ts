@@ -19,12 +19,14 @@ export interface StageCast {
 }
 
 const COVERS_PX = 16;
+const SAID = { px: 28, width: 628 };
 const LOOSE = 1.12;
 
-const linesOf = (note: string, width: number): number => {
-  const wide = Pen.width(note, COVERS_PX);
+const linesIn = (text: string, { px, width }: { px: number; width: number }): number => {
+  const wide = Pen.width(text, px);
   return wide <= width ? 1 : Math.ceil((wide * LOOSE) / Math.max(1, width));
 };
+const linesOf = (note: string, width: number): number => linesIn(note, { px: COVERS_PX, width });
 
 export const useStageCast = ({ drawn, hung, room }: StageCastOptions): StageCast => {
   const { creation, editor, flow, rules, voices: voice } = $project();
@@ -32,8 +34,9 @@ export const useStageCast = ({ drawn, hung, room }: StageCastOptions): StageCast
   const count = computed(() => drawn.value.length);
   const indexOf = (id?: string): number => drawn.value.findIndex((one) => one.id === id);
 
+  const said = computed(() => linesIn(ChartSaid.drawn(editor.draft.way?.why), SAID));
   const chart = computed(() =>
-    StagePlaces.chartOf({ isBare: !hung.value.size, leads: drawn.value, linesOf, room: room() }),
+    StagePlaces.chartOf({ isBare: !hung.value.size, leads: drawn.value, linesOf, room: room(), said: said.value }),
   );
   const folders = computed(() => StagePlaces.foldersOf(room(), editor.scanned.length));
   const voices = computed(() => StagePlaces.voicesOf(room(), { count: count.value }));
