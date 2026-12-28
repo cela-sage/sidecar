@@ -5,7 +5,6 @@ import { Plain } from "../../../../shared/utils/plain.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { conversationOf, type ConversationTurn } from "../turn/chat.ts";
 import type { LivePlace, LiveTurned } from "../turn/live.ts";
-import { QuietTurns } from "../turn/quiet.ts";
 import type { TranscriptRef } from "./transcripts.ts";
 
 const WINDOWS = [64 * 1024, 1024 * 1024];
@@ -27,13 +26,11 @@ interface Heard {
   latest?: LatestMessage;
   remark?: LatestMessage;
   isTold?: boolean;
-  isAside?: boolean;
 }
 
 interface Known {
   heard: Heard;
   size?: number;
-  isUnread?: boolean;
 }
 
 const QUESTION = /^::question.*\n([\s\S]*?)^::$/gm;
@@ -58,16 +55,9 @@ const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
   return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
 };
 
-const newestOf = ({ latest, remark }: Heard): LatestMessage | undefined => remark ?? latest;
-
-// What an agent writes in a turn another agent started stays folded in the chat, so it is no latest message either.
 const next = (was: Heard, turn: ConversationTurn): Heard => {
   if (turn.isAfter) return was;
-  const opening = QuietTurns.openingOf(turn);
-  if (opening === "aside") return { latest: newestOf(was), isAside: true };
-  if (was.isAside && turn.role === "assistant" && turn.kind !== "message") return was;
-  const aside = was.isAside && !opening ? { isAside: true } : {};
-  if (isMessage(turn)) return { latest: lineOf(turn) ?? was.latest, isTold: turn.kind === "message", ...aside };
+  if (isMessage(turn)) return { latest: lineOf(turn) ?? was.latest, isTold: turn.kind === "message" };
   if (turn.kind === "acting") return { latest: was.latest };
   if (turn.kind === "narration" && !was.isTold && turn.text.trim() !== MessageTool.DONE)
     return { ...was, remark: lineOf(turn) };
@@ -80,20 +70,21 @@ const heardIn = (turns: ConversationTurn[], from: Heard = {}): Heard => {
   return heard;
 };
 
+const newestOf = ({ latest, remark }: Heard): LatestMessage | undefined => remark ?? latest;
+
 const hear = ({ path, turns }: LiveTurned): void => {
-  const { heard: was, isUnread = !was } = known.get(path) ?? {};
-  const heard = heardIn(turns, was);
-  known.set(path, { heard, isUnread: isUnread && !newestOf(heard) });
+  const heard = heardIn(turns, known.get(path)?.heard);
+  if (newestOf(heard)) known.set(path, { heard });
 };
 
 // Read back from the end, since a long turn writes megabytes of tool calls after the last thing anybody said.
 const of = ({ key, path, size }: TranscriptRef): LatestMessage | undefined => {
   const held = known.get(path);
-  if (held && !held.isUnread && (held.size ?? size) === size) return newestOf(held.heard);
+  if (held && (held.size ?? size) === size) return newestOf(held.heard);
   let heard: Heard = {};
   for (const bytes of WINDOWS) {
     if (newestOf(heard)) break;
-    heard = heardIn(conversationOf({ key, path, since: size - bytes }).turns, { isAside: size > bytes });
+    heard = heardIn(conversationOf({ key, path, since: size - bytes }).turns);
   }
   known.set(path, { heard, size });
   return newestOf(heard);

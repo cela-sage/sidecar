@@ -31,4 +31,4 @@ const heard = (key: string, turns: ConversationTurn[]): void => {
   }
 };
 
-export const QuietTurns = { heard, of: (key: string): Quiet | undefined => quiet.get(key), openingOf };
+export const QuietTurns = { heard, of: (key: string): Quiet | undefined => quiet.get(key) };

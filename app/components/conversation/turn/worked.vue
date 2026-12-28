@@ -7,14 +7,12 @@ const {
   conversation,
   isCounting = false,
   results,
-  said = "",
   work = [],
   worked,
 } = defineProps<{
   conversation: string;
   isCounting?: boolean;
   results: Map<string, ConversationTurn>;
-  said?: string;
   work?: ConversationTurn[];
   worked?: WorkedTurn;
 }>();
@@ -35,8 +33,7 @@ const cost = computed(() => (worked ? TurnFigures.workedWhole(worked) : ""));
         type="button"
         @click="isOpen = !isOpen"
       >
-        <span class="time">{{ line }}</span>
-        <span v-if="said" class="said">{{ said }}</span>
+        {{ line }}
         <Icon v-if="work.length" class="chevron" name="chevronDown" :size="14" />
       </button>
     </Tooltip>
@@ -66,15 +63,7 @@ const cost = computed(() => (worked ? TurnFigures.workedWhole(worked) : ""));
 }
 
 .line {
-  @apply box-border flex h-7 max-w-full items-center gap-1.5 rounded-full border-0 bg-transparent px-4 ink-text-small text-ink-tertiary tabular-nums transition-colors duration-quick ease-out;
-}
-
-.time {
-  @apply flex-none;
-}
-
-.said {
-  @apply max-w-110 min-w-0 truncate before:mr-1.5 before:content-["·"];
+  @apply flex h-7 max-w-full items-center gap-1.5 rounded-full border-0 bg-transparent px-4 ink-text-small text-ink-tertiary tabular-nums transition-colors duration-quick ease-out;
 }
 
 .line:enabled:hover {

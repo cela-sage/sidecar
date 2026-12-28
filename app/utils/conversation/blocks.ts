@@ -48,7 +48,7 @@ export type ConversationBlock =
       told?: PressTold;
     }
   | { kind: "aside"; key: string; at: number; aside: Aside; isJoined?: true }
-  | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[]; said?: string }
+  | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[] }
   | { kind: "pictures"; key: string; at: number; isQueued: boolean; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
