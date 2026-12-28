@@ -56,15 +56,15 @@ mkdirSync(out, { recursive: true });
 const live = async (moment: Moment, as: string): Promise<Run> => {
   const { acts, isAsked, trace } = await answer(moment);
   writeFileSync(join(out, `${moment.name}-${as}.jsonl`), trace);
-  const texted = acts.flatMap((act) => (act.kind === "texted" ? [act.texted] : []));
-  const measured = [...Measure.heard(moment, texted), ...Measure.turn(moment, acts), ...Measure.texts(moment, texted)];
+  const kind = moment.isPost ? "posted" : "texted";
+  const texted = acts.flatMap((act) => (act.kind === kind ? [act.texted] : []));
+  const measured = [...Measure.of(moment, texted), ...Measure.turn(moment, acts)];
   return { moment, as, texted, isAsked, checks: [...measured, ...(await judge(moment, texted))] };
 };
 
 const example = async (moment: Moment, as: "good" | "dull"): Promise<Run> => {
   const texted = moment[as];
-  const measured = [...Measure.heard(moment, texted), ...Measure.texts(moment, texted)];
-  return { moment, as, texted, checks: [...measured, ...(await judge(moment, texted))] };
+  return { moment, as, texted, checks: [...Measure.of(moment, texted), ...(await judge(moment, texted))] };
 };
 
 const playsOf = (moment: Moment): Play[] =>
