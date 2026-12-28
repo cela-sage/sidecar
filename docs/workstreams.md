@@ -28,7 +28,7 @@ Every screen is one window with two parts, the sidebar and one panel beside it. 
 
 The window opens on what was in front when it last closed, kept in the browser as `sc:place`, and on the Project Lead's chat when that is gone or there was nothing.
 
-A chat with one agent is made of bubbles. The agent's take a light tint of the agent's own colour and yours stay graphite. Each holds one thing, words or an attachment, and at its foot the time, with one tick beside it once Sidecar has yours and two once the agent has read it. A line between two bubbles names the day. An agent texts you: it sends a message when it has something to tell you, each one a bubble, and a picture, a file, a thread, a ticket, an agent or a link is a bubble of its own under the words. While it works, one line at the foot says what it is doing, in its own words where it wrote any, such as Checking how the labels are placed, and a press opens everything it did. Once the turn is over the line says Worked for 2 min and opens the same way. You can write while it works: it reads you as soon as the step under way is done, which is the second tick, answers and goes on. Whatever you write gets at least a message or a reaction: an agent that would end its turn without one is asked for it first, and if it still sends none, its last words stand as the answer. What somebody else says to the agent, a post that names it or another agent's message, is one quiet line with their face, their name and their words, and a press opens it where it was said. The time of an agent's last bubble says how long the turn took and what it cost when hovered. The head says who they are and where, with the plan, what they made and one menu. The one prompt sits at the foot, its face says who hears you, `+` holds files, and the row under it the branch, the lines to review, the mode, the model and the context. Settings, a screen of its own over the panel, holds the name agents call you, the theme, the last messages, how much of an agent's work the chat shows, the week's usage, the Claude Code version with Update or Check, and Put everyone to sleep, which asks first.
+A chat with one agent is made of bubbles. The agent's take a light tint of the agent's own colour and yours stay graphite. Each holds one thing, words with their formatting or an attachment, and at its foot the time, with one tick beside it once Sidecar has yours and two once the agent has read it. A line between two bubbles names the day. An agent texts you: it sends a message when it has something to tell you, each one a bubble, and a table, a drawing, a longer piece of code, a picture, a file, a thread, a ticket, an agent or a link is a bubble of its own. What you write is cut the same way. While it works, one line at the foot says what it is doing, in its own words where it wrote any, such as Checking how the labels are placed, and a press opens everything it did. Once the turn is over the line says Worked for 2 min and opens the same way. You can write while it works: it reads you as soon as the step under way is done, which is the second tick, answers and goes on. Whatever you write gets at least a message or a reaction: an agent that would end its turn without one is asked for it first, and if it still sends none, its last words stand as the answer. What somebody else says to the agent, a post that names it or another agent's message, is one quiet line with their face, their name and their words, and a press opens it where it was said. The time of an agent's last bubble says how long the turn took and what it cost when hovered. The head says who they are and where, with the plan, what they made and one menu. The one prompt sits at the foot, its face says who hears you, `+` holds files, and the row under it the branch, the lines to review, the mode, the model and the context. Settings, a screen of its own over the panel, holds the name agents call you, the theme, the last messages, how much of an agent's work the chat shows, the week's usage, the Claude Code version with Update or Check, and Put everyone to sleep, which asks first.
 
 When an agent asks you something, the answers you can give wait on your side as buttons, the one it advises filled, and the one you press becomes your message. A question about tickets shows each ticket as a bubble under it, and with several each has a button of its own, beside one that does them all. "Send it back" asks what should change first. Buttons stay until you press one, and you can write instead. Every press reaches the agent as your words, `On your card "Merge the tiles?": Merge it`, "Not now" and the presses on tickets and handovers included, through `PressTell` in `server/utils/press/tell.ts`, and the chat leaves that line out beside the question it answers. In a channel the question is part of the post, with its buttons under it.
 
@@ -360,7 +360,14 @@ while they follow the new key.
 
 ## The conversation as a chat
 
-A message holds parts beside its words, each in a bubble or with the ones it touches: `::chart`, `::stat`, `::progress`,
+`MessagePieces` in `shared/utils/conversation/message/pieces.ts` cuts what an agent says, what you write and what a post
+says into bubbles. A bubble of words holds bold, italic, strikethrough, code, links, lists, quotes, tags and up to eight
+lines of code. Whatever else a message holds stands in a bubble of its own, in the colour of the words around it: a table, a
+drawing, code that is longer or names its file, a change, a toggle, a picture, a video, a page and a part. A message may be
+only that. A list or a quote with one of these inside it goes along whole, so its order holds. In what you write a line
+break stays a line break, a `::` stays as typed, and a drawing's fence shows as code.
+
+The parts a message holds, each in a bubble or with the ones it touches, are `::chart`, `::stat`, `::progress`,
 `::steps`, a `::status` that follows a PR, a ticket or an agent, and what you set, `::field`, `::choice`,
 `::switch` and `::slider`. A `::button` says in lines what it does: run a command in the agent's folder, start, close or
 create a ticket, merge or close a PR through your own `gh`, open something, or tell the agent something. The chat
@@ -378,7 +385,7 @@ what a chat keeps out of sight is that the agent was told, unless its detail is 
 An answer can draw three things more. A closed ` ```mermaid ` fence draws as the SVG a `.md` page draws, from
 `POST /api/diagram`, which runs the page's one renderer and answers 422 for a fence that does not draw. The SVG sits in
 a shadow root so its bare `svg` and `text` rules stay inside it, and the theme's tokens inherit through, so both themes
-come from one draw. The drawing sits in the chat with no card, border, background or padding, and a small overlay at its top right, shown while the pointer is over it or focus is inside it, holds Show the source and Copy. Show the source swaps in the code card with its bar, whose toggle goes back to the drawing. A fence with no closing line stays code, and
+come from one draw. The bubble is the drawing's only box, and a small overlay at its top right, shown while the pointer is over it or focus is inside it, holds Show the source and Copy. Show the source swaps in the code with its bar, whose toggle goes back to the drawing. A fence with no closing line stays code, and
 so does a type the renderer lacks, an empty drawing and a flowchart cut off mid-line or written with a glued `A-->B`,
 because the renderer draws those wrong instead of failing. A closed ` ```svg ` or ` ```html ` fence runs live in an
 iframe with `srcdoc` and `sandbox="allow-scripts"`, never `allow-same-origin`, so its script cannot reach Sidecar, and
@@ -391,8 +398,8 @@ inside the frame. A part with `data-prompt="<text>"`, or an `onclick` that calls
 on a click or on Enter, and on hover or focus it shows Sidecar's own tip over it, `Ask:` and the text on one line.
 A bare `<svg>` block between blank lines draws the same way, and a fence that names its file stays
 code. The path or slug of a page, a markdown document or a notebook
-in the artifact folder, alone on its own line of a paragraph, draws a frame under that line with its title, a fixed
-height and Open. It runs sandboxed, as [Who reaches the API](who-reaches-the-api.md) says, it mounts when it first scrolls into view,
+in the artifact folder, alone on its own line of a paragraph, is a bubble that holds the page in a frame of a fixed
+height, and a click opens it. It runs sandboxed, as [Who reaches the API](who-reaches-the-api.md) says, it mounts when it first scrolls into view,
 it follows Sidecar's theme, and it takes the pointer only after a press, so a wheel over it scrolls the chat. A path in a sentence or a bullet
 stays a link, so the agent chooses by where it writes the path. Today a text block reaches the chat whole, so an open
 fence is an answer that was cut off.
@@ -452,7 +459,7 @@ every edit in Review.
 Claude's prose renders as everywhere else, with more in the chat, and leaves one blank line below every block, a
 paragraph, a list, a quote, a fence or a table, as the terminal does. It reads the way the terminal draws it too: a
 table is Ink's `Table` and scrolls inside itself when wide, and inline code is mono in the text's own color with no box,
-where a fence keeps its box. These rules live
+where a short fence keeps its box and a longer one takes the bubble for it. These rules live
 in `app/components/markdown/message.vue`, so they reach the chat, a post and a thread.
 
 A note from a channel renders through the same `Prose`, in a bubble, with its two commands as small code below the words,
@@ -467,7 +474,7 @@ area clips what is left.
 A fence named as `ts [src/menu.ts:3-9]`, or
 with the path bare after the language, gets a caption that opens Files at those lines with them selected, and
 every fence a Copy. An image, video or audio file named by its path in backticks stays a link to Files in the
-sentence and renders under its paragraph in the order named, the picture on the canvas, the video with its own
+sentence and fills a bubble under that paragraph, in the order named, the picture on its own, the video with its own
 glass controls, the audio with a waveform decoded from the file, each with the path and its type and size, and a
 path that is not on disk draws nothing, which `GET /api/sessions/:key/files/stat` answers with a 200 either
 way. A web link previews on hover with the page's image, title and host from `/api/web/preview`, which answers
@@ -1429,8 +1436,8 @@ the channel, so there are never more than two panes. Esc goes back one step at a
 Between agents open on the right the same way.
 
 A post's text draws as markdown through the same `Prose` the conversation and a Markdown page use: bold, links, quotes,
-lists, tables, headings and fenced code with its copy button show as written, a closed mermaid fence draws, and a page's
-path alone on its line frames. A mention keeps its colour inside a list or a quote, and one in backticks or a fence stays
+lists, headings and a few lines of code show as written. A table, a drawing, longer code, a picture, a part and a page whose
+path is alone on its line stand in a bubble of their own inside the post. A mention keeps its colour inside a list or a quote, and one in backticks or a fence stays
 a word, as the server reads it. It takes the agent's colour when it reaches a member, gray when it reaches an agent
 outside the channel and red for `@user`. A press on a face, a mention, a channel's tag or a ticket's opens what it names.
 Join, removed, archive and restore lines sit centred in small muted type, only on the day they happened. Who sleeps and
