@@ -1,8 +1,10 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
 import type { PromptSent } from "~/stores/composer/delivery";
+import type { Cast } from "~/utils/channel/cast";
 
-const { conversation, isArriving, sent } = defineProps<{
+const { cast, conversation, isArriving, sent } = defineProps<{
+  cast: Cast;
   conversation: string;
   isArriving: (one: PromptSent) => boolean;
   sent: PromptSent[];
@@ -24,6 +26,8 @@ const shown = computed(() =>
     <ConversationYouSent
       v-else-if="one.text"
       :at="one.at"
+      :cast="cast"
+      :conversation="conversation"
       :has-below="!!one.paths.length || !!one.pages.length"
       :is-arriving="one.isNew"
       :text="one.text"
