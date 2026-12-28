@@ -129,6 +129,7 @@ const HELD: Record<string, (words: string[]) => boolean> = {
   check: () => true,
   uninstall: () => true,
   seat: (words) => flagged(words, ["--team", "--domain", "--ticket"]),
+  wait: (words) => flagged(words, ["--run"]),
   relay: (words) => flagged(words, ["--new"]) && flagged(words, ["--cwd", "--model", "--effort"]),
 };
 

@@ -47,6 +47,9 @@ const USAGE = `usage: sidecar <command>
   helper [start "<title>" "<brief>" | done ["<result>"] | home <post>]
               a Project Lead's little ones: list them, or give one long job to a new one, which works on it in a
               thread of its Project Lead's room; a little one says done, and goes home once you have seen the result
+  wait [<event> <what> | --run "<command>" | stop <id>]
+              have Sidecar wait for a pull request, a ticket or an agent, or run a long command, and tell this
+              conversation when it is over, which wakes it if it sleeps; alone it lists what waits
   seat [<key>] [--team s|--domain <project-domain>|--ticket s] [--agent a]
               print where an agent sits, or move it, with the same refusals as relay --new
   probe -- <command> [args...]
@@ -117,6 +120,7 @@ const COMMANDS = {
   remember: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.remember(args),
   forget: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.forget(args),
   blocked: async () => (await import("./verbs/conversation/blocked.ts")).BlockedCommand.run(args),
+  wait: async () => (await import("./verbs/conversation/wait.ts")).WaitCommand.run(args),
   soul: async () => (await import("./verbs/conversation/soul.ts")).SoulCommand.run(args),
   profile: async () => (await import("./verbs/conversation/profile.ts")).ProfileCommand.run(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
