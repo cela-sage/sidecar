@@ -236,7 +236,7 @@ A component's tag comes from its path, with a repeated word dropped, so `channel
 
 **9. A button an agent wrote running a script.**
 
-1. `PressPieces` in `shared/utils/press/piece.ts` cuts a message into its words, its parts and its buttons, and `app/components/markdown/message.vue` gives each a bubble. `PressParts.wrongIn` in `server/utils/markdown/parts.ts` refused, as the agent sent it, whatever does not read.
+1. `MessagePieces` in `shared/utils/conversation/message/pieces.ts` cuts a message into its words, its parts and its buttons, and `app/components/markdown/message.vue` gives each a bubble. `PressParts.wrongIn` in `server/utils/markdown/parts.ts` refused, as the agent sent it, whatever does not read.
 2. `app/components/press/button.vue` shows what the press does, from the same `PressButtons` the server reads, and posts the button's name and what stands in the controls to `/api/presses`.
 3. `PressWork` in `server/utils/press/work.ts` finds the button in the transcript, checks each value against its control, and does the lines in order. A command goes to `ShellRuns.press`, which hands it the values as its environment, and a PR to `PullLooks.act`.
 4. `press.changed` brings each step to the page, and `app/components/press/run.vue` draws it.

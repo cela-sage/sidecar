@@ -1,20 +1,20 @@
 import { markdownItComponents } from "comark/plugins/components";
 import { createMarkdownExit } from "markdown-exit";
-import { InkRegistry } from "../markdown/registry.ts";
-import { PressCards } from "./card.ts";
+import { InkRegistry } from "../../markdown/registry.ts";
+import { PressCards } from "../../press/card.ts";
 
-export type PressPieceKind = "attached" | "card" | "row" | "words";
+export type MessagePieceKind = "attached" | "card" | "row" | "words";
 
-export interface PressPiece {
+export interface MessagePiece {
   above: string;
-  kind: PressPieceKind;
+  kind: MessagePieceKind;
   text: string;
 }
 
 interface Block {
   end: number;
   isJoining: boolean;
-  kind: PressPieceKind;
+  kind: MessagePieceKind;
   start: number;
 }
 
@@ -22,7 +22,7 @@ const BUBBLES = { own: "row", shared: "attached" } as const;
 
 const markdown = createMarkdownExit({ html: false }).use(markdownItComponents);
 
-const kindOf = (name: string): PressPieceKind | undefined => {
+const kindOf = (name: string): MessagePieceKind | undefined => {
   if (name === "button" || PressCards.isAsk(name)) return "card";
   const bubble = InkRegistry.of(name)?.bubble;
   return bubble && BUBBLES[bubble];
@@ -49,11 +49,11 @@ const joined = (blocks: Block[], lines: string[]): Block[] => {
   return out;
 };
 
-const of = (text: string): PressPiece[] => {
+const of = (text: string): MessagePiece[] => {
   const lines = text.split("\n");
-  const pieces: PressPiece[] = [];
+  const pieces: MessagePiece[] = [];
   let from = 0;
-  const take = (to: number, kind: PressPieceKind = "words"): void => {
+  const take = (to: number, kind: MessagePieceKind = "words"): void => {
     const piece = lines.slice(from, to).join("\n").trim();
     if (piece) pieces.push({ above: lines.slice(0, from).join("\n"), kind, text: piece });
     from = to;
@@ -66,4 +66,4 @@ const of = (text: string): PressPiece[] => {
   return pieces;
 };
 
-export const PressPieces = { of };
+export const MessagePieces = { of };

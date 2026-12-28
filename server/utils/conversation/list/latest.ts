@@ -1,9 +1,9 @@
 import type { LatestMessage } from "../../../../shared/types/conversation/status.ts";
 import type { MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
+import { MessagePieces } from "../../../../shared/utils/conversation/message/pieces.ts";
 import { MessageTool } from "../../../../shared/utils/conversation/message/tool.ts";
 import { InkRegistry } from "../../../../shared/utils/markdown/registry.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
-import { PressPieces } from "../../../../shared/utils/press/piece.ts";
 import { PressTold } from "../../../../shared/utils/press/told.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { conversationOf, type ConversationTurn } from "../turn/chat.ts";
@@ -69,7 +69,7 @@ const partOf = (text: string): string => {
 };
 
 const saidOf = (text: string): string => {
-  const pieces = PressPieces.of(text).map((piece) => piece.text);
+  const pieces = MessagePieces.of(text).map((piece) => piece.text);
   const words = pieces.filter((piece) => !isPart(piece)).join("\n\n");
   const [first] = pieces;
   if (!first) return "";
