@@ -4,7 +4,7 @@ import type { ElementNodeAttributes, Node as TreeNode } from "comark";
 import MarkdownInlineState from "~/components/markdown/inline/state.vue";
 import MarkdownTag from "~/components/markdown/tag.vue";
 import { MarkdownTree } from "~~/shared/utils/markdown";
-import { PressCards } from "~~/shared/utils/press";
+import { PressNodes } from "~~/shared/utils/press";
 
 const props = defineProps(nodeViewProps);
 
@@ -18,7 +18,7 @@ const component = computed(() => (name.value === "tag" ? MarkdownTag : MarkdownI
 
 const attrsOf = (nodes: TreeNode[]): ElementNodeAttributes | undefined => {
   for (const node of nodes) {
-    if (!PressCards.isElement(node)) continue;
+    if (!PressNodes.isElement(node)) continue;
     const [tag, attrs, ...children] = node;
     const found = tag === name.value ? attrs : attrsOf(children);
     if (found) return found;

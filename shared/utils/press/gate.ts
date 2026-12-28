@@ -3,7 +3,8 @@ import type { Seat } from "../../types/conversation/status.ts";
 import type { Role } from "../../types/workstream/state.ts";
 import { MarkdownTree } from "../markdown/tree.ts";
 import { Seated } from "../seated.ts";
-import { PressCards, type PressCard } from "./card.ts";
+import type { PressCard } from "./card.ts";
+import { PressNodes } from "./node.ts";
 import { filled } from "../filled.ts";
 
 export interface PressPlace {
@@ -43,11 +44,11 @@ const mayWrite = ({ card, ...seats }: PressWriteCheck): boolean =>
 // A lead's card that names a place outside its domain draws as written, so the gate runs on the raw tree that still holds the source.
 const gate = (nodes: Node[], seats: PressSeats): Node[] =>
   nodes.flatMap((node): Node[] => {
-    if (!PressCards.isElement(node)) return [node];
+    if (!PressNodes.isElement(node)) return [node];
     const [tag, attrs, ...children] = node;
     if (tag !== "route-ask") return [[tag, attrs, ...gate(children, seats)]];
     const to = typeof attrs.to === "string" ? attrs.to : undefined;
-    const hasRows = children.some((one) => PressCards.isNamed(one, "route"));
+    const hasRows = children.some((one) => PressNodes.isNamed(one, "route"));
     return mayRoute({ ...seats, hasRows, ...filled({ to }) }) ? [node] : MarkdownTree.fallbackOf(node);
   });
 
