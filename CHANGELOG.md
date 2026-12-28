@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.389.1
+
+### Fixed
+
+- Signing in with Chrome's cookies says what stopped it, and opens the setting or the page that helps ([#178](../../pull/178))
+
 ## 0.389.0
 
 ### Added
