@@ -75,6 +75,9 @@ const askThere = (place: Place): string => {
 const askHere = (): string =>
   `${SidecarConfig.userAtStart()} wrote to you and has had no message and no reaction since, and what you write outside the \`message\` tool never reaches them. Before you end this turn, send one with it: your answer, or an emoji in \`react\` alone where that says it all.`;
 
+const askPlan = (): string =>
+  `This has not run yet. ${SidecarConfig.userAtStart()} wrote to you and has read nothing from you since. First tell them in one short line what you will do, with the \`message\` tool, then run this again.`;
+
 const askRaised = (): string =>
   `Sidecar told you of something ${SidecarConfig.userAtStart()} has to hear about, and they have had no message from you since. Before you end this turn, text them with the \`message\` tool.`;
 
@@ -123,4 +126,11 @@ const ask = (key: string): string | undefined => {
   return [...all].join("\n\n");
 };
 
-export const Owed = { Words, ask, ended, owe, settle };
+const plan = (key: string): string | undefined => {
+  const asked = heldOf(key).words.find(
+    ({ isNote, isRaised, text }) => !isNote && !isRaised && !QuoteReactions.isAlone(text),
+  );
+  return asked && !hasTexted(key, asked.at) ? askPlan() : undefined;
+};
+
+export const Owed = { Words, ask, ended, owe, plan, settle };
