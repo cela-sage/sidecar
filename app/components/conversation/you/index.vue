@@ -34,6 +34,7 @@ const bubble = computed(() => ({
       :data-cmt-chat="spots?.key"
       :data-cmt-label="said"
       :data-cmt-tell="bubble.source"
+      :at="block.turn.at"
       :has-above="hasAbove"
       :has-below="hasBelow"
       :images="block.images"
@@ -45,7 +46,6 @@ const bubble = computed(() => ({
       :text="block.text"
     >
       <template v-if="!block.isBare" #aside>
-        <time class="time">{{ When.clock(block.turn.at) }}</time>
         <ConversationTools v-if="spots && !block.turn.queued" can-reply @reply="spots.reply(bubble)" />
         <ConversationYouRewind :ids="ids" :images="block.images" :text="block.text" :turn="block.turn" />
         <ConversationBlockCopy :text="block.text" />
@@ -61,15 +61,5 @@ const bubble = computed(() => ({
 
 .you .sent[data-arriving="true"] {
   animation-delay: var(--grown, 0s);
-}
-
-.time {
-  @apply px-1 ink-text-caption text-ink-tertiary tabular-nums;
-}
-
-@container conversation (max-width: 36rem) {
-  .time {
-    @apply hidden;
-  }
 }
 </style>

@@ -1,0 +1,51 @@
+<script lang="ts" setup>
+const { isOver = false, isWide = false } = defineProps<{ isOver?: boolean; isWide?: boolean }>();
+</script>
+
+<template>
+  <ConversationBubble class="whole" :data-over="isOver" :data-spread="isWide" :is-over="isOver">
+    <slot />
+  </ConversationBubble>
+</template>
+
+<style scoped>
+.whole {
+  @apply overflow-hidden p-0;
+}
+
+.whole[data-spread="true"] {
+  @apply w-110;
+}
+
+.whole[data-over="false"] {
+  @apply pb-6;
+}
+
+.whole:not(:has(:is(.media-set, .page-frame))) {
+  @apply hidden;
+}
+
+.whole :deep(:is(.media-set, .pictures)) {
+  @apply gap-0.5;
+}
+
+.whole[data-spread="true"] :deep(:is(.photo, .image, .media)) {
+  @apply w-full;
+}
+
+.whole[data-spread="false"] :deep(.media-set) {
+  @apply max-w-110;
+}
+
+.whole :deep(:is(.photo, .grid-of, .view, .media)) {
+  @apply rounded-none border-0 bg-transparent;
+}
+
+.whole :deep(.page-frame) {
+  @apply m-0;
+}
+
+.whole :deep(.gone) {
+  @apply px-4 pt-2.25;
+}
+</style>

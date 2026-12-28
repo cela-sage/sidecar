@@ -48,50 +48,52 @@ const press = (): Promise<void> => attempt(() => shell.run({ key: conversation, 
 </script>
 
 <template>
-  <section ref="root" class="command" aria-label="A command">
-    <div class="head">
+  <ConversationBubble aria-label="A command" role="group">
+    <div ref="root" class="head">
       <span class="mark"><Icon name="terminal" /></span>
       <span class="words">
         <code class="line">{{ command }}</code>
         <span class="look" :data-tone="look.tone" role="status">{{ look.text }}</span>
       </span>
-      <Button v-if="run && isRunning" size="sm" variant="secondary" @click="attempt(() => shell.stop(run))">
+      <Button v-if="run && isRunning" class="act" size="sm" variant="secondary" @click="attempt(() => shell.stop(run))">
         Stop
       </Button>
-      <Button v-else-if="message" size="sm" variant="secondary" @click="press">{{ runLabel }}</Button>
+      <Button v-else-if="message" class="act" size="sm" variant="secondary" @click="press">{{ runLabel }}</Button>
     </div>
     <ErrorLine v-if="failure" class="failure" :text="failure" />
     <div v-if="printed" class="printed" aria-label="What it printed" role="log" tabindex="0">
       <pre class="text">{{ printed }}</pre>
     </div>
-  </section>
+  </ConversationBubble>
 </template>
 
 <style scoped>
-.command {
-  --ink-fill: var(--line);
-
-  @apply box-border flex w-full min-w-0 flex-col rounded-lg bg-surface text-ink;
+.head {
+  @apply flex min-w-0 items-center gap-3;
 }
 
-.head {
-  @apply flex items-center gap-3 px-3 py-2.5;
+.head:has(.act) {
+  @apply min-h-10.5;
+}
+
+.act {
+  @apply -mt-0.5 flex-none self-start;
 }
 
 .mark {
-  @apply flex w-7 flex-none justify-center text-ink-secondary;
+  @apply grid size-7 flex-none place-items-center self-start rounded-md bg-ink/9 text-ink;
 }
 
 .words {
-  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  @apply flex min-w-0 flex-1 flex-col;
 }
 
 .line {
-  @apply ink-text-meta font-mono font-medium wrap-anywhere whitespace-pre-wrap;
+  @apply ink-text-meta-strong leading-5 wrap-anywhere whitespace-pre-wrap;
 }
 
 .look {
-  @apply ink-text-small text-pretty text-ink-secondary;
+  @apply stamp-room ink-text-small text-pretty text-ink-secondary;
 }
 
 .look[data-tone="error"] {
@@ -99,11 +101,11 @@ const press = (): Promise<void> => attempt(() => shell.run({ key: conversation, 
 }
 
 .failure {
-  @apply px-3 pb-2.5;
+  @apply mt-2;
 }
 
 .printed {
-  @apply flex max-h-48 scrollbar-thin flex-col-reverse overflow-y-auto border-t border-line px-3 py-2.5;
+  @apply mt-2.5 mb-(--stamp-line,0px) flex max-h-48 scrollbar-thin flex-col-reverse overflow-y-auto rounded-md bg-surface px-3 py-2.5;
 }
 
 .text {

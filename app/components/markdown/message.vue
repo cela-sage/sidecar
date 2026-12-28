@@ -1,6 +1,6 @@
 <script lang="ts">
 import { Table } from "@cela/design";
-import type { MarkdownDocument as Tree } from "comark";
+import type { MarkdownDocument as Tree, Node } from "comark";
 import type { Component } from "vue";
 import { type InkWritten, MarkdownTree } from "~~/shared/utils/markdown/index.ts";
 import { PressCards, PressGates } from "~~/shared/utils/press/index.ts";
@@ -82,6 +82,7 @@ const COMPONENTS = {
 
 <script lang="ts" setup>
 const {
+  above = "",
   cast,
   conversation,
   filesOf,
@@ -91,6 +92,7 @@ const {
   turn,
   value,
 } = defineProps<{
+  above?: string;
   cast?: Cast;
   conversation?: string;
   filesOf?: string;
@@ -132,16 +134,22 @@ if (cast)
 provide(ProseKeys.framed, framed);
 provide(ProseKeys.reply, reply);
 
+const checkedOf = (nodes: Node[]): Node[] => {
+  const world = { catalogue: sidecar.catalogue, sessions: sidecar.sessions };
+  const gated = reply.value ? PressGates.gate(nodes, PressWorlds.seatsOf(world, seat.value)) : nodes;
+  return MarkdownTree.check(gated, reply.value ? { gate: true, writer: writer.value } : {});
+};
+
+const cardsAbove = async (): Promise<number> =>
+  above ? PressCards.cardsOf(checkedOf((await ProseTree.parse(above)).nodes)).length : 0;
+
 watch(
   [() => value, known, pageSlugs, ticketKnown, writer, () => sidecar.ready, () => linesOf?.value],
   async ([next]) => {
     const hidden = MentionRefs.hide(next);
-    const parsed = await ProseTree.parse(hidden.text);
+    const [parsed, cards] = await Promise.all([ProseTree.parse(hidden.text), cardsAbove()]);
     if (next !== value) return;
-    const world = { catalogue: sidecar.catalogue, sessions: sidecar.sessions };
-    const gated = reply.value ? PressGates.gate(parsed.nodes, PressWorlds.seatsOf(world, seat.value)) : parsed.nodes;
-    const checked = MarkdownTree.check(gated, reply.value ? { gate: true, writer: writer.value } : {});
-    const carded = PressCards.withCards(checked, { isSeated: sidecar.ready });
+    const carded = PressCards.withCards(checkedOf(parsed.nodes), { above: cards, isSeated: sidecar.ready });
     const named = ConversationRefs.withRefs(carded, titles.value);
     const marked = MentionRefs.withMentions(named, { hidden, withHandles: !!cast });
     const paged = ProseTree.withPages(marked, pages.value);

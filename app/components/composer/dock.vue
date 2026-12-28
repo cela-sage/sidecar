@@ -46,7 +46,7 @@ const shelf = useTemplateRef<HTMLElement>("shelf");
 }
 
 .dock::before {
-  @apply pointer-events-none absolute inset-x-0 bottom-full h-6 content-[""];
+  @apply pointer-events-none absolute inset-x-0 bottom-full h-4 content-[""];
   background: linear-gradient(transparent, var(--surface));
 }
 

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { Agent, Bubble, ErrorLine, Tooltip } from "@cela/design";
+import { Agent, ErrorLine } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
+import type { ChatFrame } from "~/composables/conversation/bubble/frame";
 import type { Cast } from "~/utils/channel/cast";
 
 const {
@@ -30,22 +31,59 @@ const said = computed(() => {
   return block.by ? `what ${block.by.name} said at ${at}` : `your answer at ${at}`;
 });
 const tell = computed(() => `About ${said.value}:`);
-const bubbles = computed(() =>
-  Bubbles.ofTurn(block.turn).map((bubble, at) => {
-    const spot = ChatSpot.of(block.turn, at);
-    return {
-      ...bubble,
-      message: said.value,
-      reactions: spots.value?.reactionsOf(spot) ?? [],
-      source: tell.value,
-      spot,
-    };
-  }),
-);
-const last = computed(() => bubbles.value.length - 1);
-const attached = computed(() => block.turn.attached ?? []);
-const failures = computed(() => bubbles.value.flatMap(({ spot }) => spots.value?.failureOf(spot) ?? []));
+const time = computed(() => (block.isBare ? undefined : block.turn.at));
 const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked) : ""));
+
+const pieces = computed(() => Bubbles.ofTurn(block.turn));
+const attached = computed(() => block.turn.attached ?? []);
+
+interface Part {
+  bubble?: Bubble;
+  nth: number;
+}
+
+const parts = computed((): Part[] => {
+  const all = pieces.value.map((bubble, nth): Part => ({ bubble, nth }));
+  const under = pieces.value.findLastIndex(({ isCard }) => !isCard) + 1;
+  return attached.value.length ? all.toSpliced(under, 0, { nth: under }) : all;
+});
+
+const isAbove = (place: number): boolean => (place ? !parts.value[place - 1]?.bubble?.isCard : hasAbove);
+const isEnd = (place: number): boolean => place === parts.value.length - 1;
+const isBelow = (place: number): boolean => !isEnd(place) || (hasBelow && !block.answers);
+
+const frameOf = ({ text }: Bubble, nth: number): Omit<ChatFrame, "above" | "below"> => {
+  const spot = ChatSpot.of(block.turn, nth);
+  const isLast = nth === pieces.value.length - 1;
+  return {
+    bubble: {
+      arriving: isArriving,
+      marked: !!block.isMarked || !!spots.value?.isMarked(spot),
+      reactions: spots.value?.reactionsOf(spot) ?? [],
+      tip: isLast ? cost.value : "",
+      ...filled({ at: time.value }),
+    },
+    said: { message: said.value, source: tell.value, spot, text },
+    tick: block.isUnheard ? "sent" : "read",
+    ...(isLast ? { copies: block.turn.text } : {}),
+  };
+};
+
+const lines = computed(() =>
+  parts.value.map(({ bubble, nth }, place) => ({
+    above: isAbove(place),
+    below: isBelow(place),
+    nth,
+    piece: bubble && {
+      ...bubble,
+      frame: { ...frameOf(bubble, nth), above: isAbove(place), below: hasBelow && isEnd(place) },
+    },
+  })),
+);
+const failures = computed(() =>
+  lines.value.flatMap(({ piece }) => (piece && spots.value?.failureOf(piece.frame.said.spot)) ?? []),
+);
+const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []));
 </script>
 
 <template>
@@ -64,63 +102,62 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
       <ChannelFace is-openable :size="20" :speaker="block.by" />
       {{ block.by.name }}
     </span>
-    <template v-for="(bubble, at) in bubbles" :key="at">
-      <Bubble
+    <template v-for="({ above, below, nth, piece }, place) in lines" :key="place">
+      <ConversationAttached
+        v-if="!piece"
+        :at="time"
+        :attached="attached"
+        :conversation="conversation"
+        :has-above="above"
+        :has-below="below"
+        :is-arriving="isArriving"
+        :message="block.turn.ref ?? block.key"
+      />
+      <ConversationBubbleCard
+        v-else-if="piece.isCard"
+        :above="piece.above"
+        :cast="cast"
+        class="card"
+        :conversation="conversation"
+        :frame="piece.frame"
+        :turn="block.turn.id"
+        :value="piece.text"
+      />
+      <ConversationBubble
+        v-else
+        v-bind="piece.frame.bubble"
+        :above="above"
+        :below="below"
         class="bubble"
-        :above="at > 0 || hasAbove"
-        :arriving="isArriving"
-        :below="at < last || hasBelow"
-        :data-spot="bubble.spot"
-        :marked="block.isMarked || spots?.isMarked(bubble.spot)"
-        :reactions="bubble.reactions"
-        side="theirs"
-        :style="{ '--nth': at }"
-        :wide="bubble.isRich"
-        @react="spots?.react(bubble, $event)"
+        :data-spot="piece.frame.said.spot"
+        :style="{ '--nth': nth }"
+        :wide="piece.isRich"
+        @react="spots?.react(piece.frame.said, $event)"
       >
         <ConversationWords
-          v-if="bubble.text"
+          :above="piece.above"
           :cast="cast"
           :conversation="conversation"
           :turn="block.turn.id"
-          :value="bubble.text"
+          :value="piece.text"
         />
-        <template v-if="at === last && block.answers">
-          <QuestionAnswers
-            class="answers"
-            :options="block.answers.options"
-            :question="bubble.text"
-            @pick="emit('pick', $event)"
-          />
-          <ErrorLine v-if="block.answers.failure" class="missed" :text="block.answers.failure" />
-        </template>
-        <template v-if="at === last && attached.length" #attached>
-          <ConversationAttached
-            class="attached"
-            :at="block.turn.at"
-            :attached="attached"
-            :conversation="conversation"
-            :message="block.turn.ref ?? block.key"
-          />
-        </template>
         <template v-if="!block.isBare" #aside>
-          <ConversationTools
-            :can-react="!!spots && !!bubble.text"
-            :can-reply="!!spots && !!bubble.text"
-            :reactions="bubble.reactions"
-            @react="spots?.react(bubble, $event)"
-            @reply="spots?.reply(bubble)"
-          >
-            <template v-if="at === last">
-              <ConversationBlockCopy v-if="bubble.text" :text="block.turn.text" />
-              <Tooltip :label="cost" :open="cost ? undefined : false">
-                <time class="time" data-region="turn-worked">{{ When.clock(block.turn.at) }}</time>
-              </Tooltip>
-            </template>
-          </ConversationTools>
+          <ConversationBubbleBeside
+            :copies="piece.frame.copies"
+            :reactions="piece.frame.bubble.reactions"
+            :said="piece.frame.said"
+          />
         </template>
-      </Bubble>
+      </ConversationBubble>
     </template>
+    <PressPicks
+      v-if="picks.length"
+      class="answers"
+      :label="block.turn.text"
+      :picks="picks"
+      @pick="emit('pick', $event.label)"
+    />
+    <ErrorLine v-if="block.answers?.failure" class="missed" :text="block.answers.failure" />
     <ErrorLine v-for="line in failures" :key="line" data-slides :text="line" />
   </div>
 </template>
@@ -134,31 +171,21 @@ const cost = computed(() => (block.worked ? TurnFigures.workedWhole(block.worked
   @apply mb-1 flex items-center gap-2 ink-text-small text-ink-secondary;
 }
 
+.card:not(:last-child) {
+  @apply mb-2.75;
+}
+
 .answers {
-  @apply mb-1.5;
+  @apply mt-2.75;
 }
 
 .missed {
-  @apply mt-2;
+  @apply self-end;
 }
 
 /* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */
 .said[data-armed="true"] :deep(iframe) {
   @apply pointer-events-none;
-}
-
-.attached :deep(figure) {
-  @apply border-0;
-}
-
-.time {
-  @apply px-1 ink-text-caption text-ink-tertiary tabular-nums;
-}
-
-@container conversation (max-width: 36rem) {
-  .time {
-    @apply hidden;
-  }
 }
 
 .said[data-arrives="true"] .bubble {

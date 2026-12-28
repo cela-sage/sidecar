@@ -33,6 +33,45 @@ const resizeX = (el: HTMLElement, { duration: ms, ease: curve, width }: ResizeOp
   return motion;
 };
 
+interface Look {
+  background: string;
+  box: DOMRect;
+  color: string;
+}
+
+const lookOf = (el: Element): Look => {
+  const { backgroundColor: background, color } = getComputedStyle(el);
+  return { background, box: el.getBoundingClientRect(), color };
+};
+
+const grow = (el: Element, was: Look): void => {
+  if (isReduced()) return;
+  const now = lookOf(el);
+  const held = { overflow: "hidden", whiteSpace: "nowrap" };
+  const from = `translate(${was.box.right - now.box.right}px, ${was.box.top - now.box.top}px)`;
+  el.animate(
+    [
+      {
+        ...held,
+        backgroundColor: was.background,
+        color: was.color,
+        height: `${was.box.height}px`,
+        transform: from,
+        width: `${was.box.width}px`,
+      },
+      {
+        ...held,
+        backgroundColor: now.background,
+        color: now.color,
+        height: `${now.box.height}px`,
+        transform: "none",
+        width: `${now.box.width}px`,
+      },
+    ],
+    { duration: duration("slow"), easing: ease("out") },
+  );
+};
+
 const footOf = (el: Element): number => {
   const [, slid = ""] = getComputedStyle(el).translate.split(" ");
   return el.getBoundingClientRect().bottom - (Number.parseFloat(slid) || 0);
@@ -52,4 +91,4 @@ const glide = (parts: Element[]): (() => void) => {
   };
 };
 
-export const Motion = { duration, ease, glide, isReduced, resizeX };
+export const Motion = { duration, ease, glide, grow, isReduced, lookOf, resizeX };

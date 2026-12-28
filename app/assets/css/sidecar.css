@@ -103,6 +103,13 @@ body {
   }
 }
 
+/* The time stands in a bubble's corner, so its last line leaves room there and one that is full gives it a line of its own. */
+@utility stamp-room {
+  &::after {
+    @apply inline-block w-(--stamp-width,0px) content-[""];
+  }
+}
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
 }

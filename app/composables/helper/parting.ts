@@ -1,12 +1,12 @@
 import { useElementVisibility, useRafFn, useTimeoutFn, useWindowFocus } from "@vueuse/core";
-import type { Ref, ShallowRef, TemplateRef } from "vue";
+import type { ComputedRef, Ref, ShallowRef, TemplateRef } from "vue";
 import type { HelperPartingFilm } from "~/components/helper/parting.vue";
 import type { Helper } from "~~/shared/types/helper";
 import { LEAVE } from "~/utils/helper/timing";
 
 export interface HelperPartingOptions {
   at: () => number | undefined;
-  card: TemplateRef<HTMLElement>;
+  card: ComputedRef<HTMLElement | undefined>;
   face: TemplateRef<HTMLElement>;
   helper: () => Helper;
 }

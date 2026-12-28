@@ -23,6 +23,7 @@ const Outcome = z.object({
   state: z.enum(PressState),
   at: z.string(),
   line: z.string(),
+  said: z.string().optional(),
   channel: z.string().optional(),
   post: z.string().optional(),
   ticket: z.string().optional(),

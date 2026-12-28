@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Icon } from "@cela/design";
 import type { Channel } from "~~/shared/types/channel";
 
 const { at, channel: slug, post } = defineProps<{ at?: number; channel: string; post: string }>();
@@ -31,42 +32,50 @@ events.on("channel.changed", ({ data }) => {
 
 <template>
   <HelperCard v-if="helper" :at="at" :helper="helper" @open="channel.land({ slug, thread: helper.id })" />
-  <button
-    v-else-if="item"
-    class="thread plain-button focusable"
-    type="button"
-    @click="channel.land({ slug, thread: item.id })"
-  >
-    <span class="where"># {{ name }}</span>
-    <span class="head">
-      <ChannelFace :size="22" :speaker="item.speaker" />
-      <b class="name">{{ item.speaker.name }}</b>
-      <time class="at" :datetime="item.at">{{ When.stamp(item.at) }}</time>
-    </span>
-    <span class="text">{{ Plain.of(item.text) }}</span>
-    <span v-if="item.thread.count" class="replies">
-      <span class="pile">
-        <ChannelFace v-for="one in item.thread.who" :key="one.key" :size="20" :speaker="one" />
+  <ConversationBubble v-else-if="item" :at="at" class="bubble">
+    <button class="thread plain-button" type="button" @click="channel.land({ slug, thread: item.id })">
+      <span class="where"># {{ name }}</span>
+      <span class="head">
+        <ChannelFace :size="22" :speaker="item.speaker" />
+        <b class="name">{{ item.speaker.name }}</b>
+        <time class="at" :datetime="item.at">{{ When.stamp(item.at) }}</time>
       </span>
-      <b class="count">{{ count }}</b>
-      <span class="peek">{{ item.thread.peek }}</span>
-    </span>
-  </button>
+      <span class="text">{{ Plain.of(item.text) }}</span>
+      <span v-if="item.thread.count" class="replies">
+        <span class="pile">
+          <ChannelFace v-for="one in item.thread.who" :key="one.key" :size="20" :speaker="one" />
+        </span>
+        <b class="count">{{ count }}</b>
+        <span class="peek">{{ item.thread.peek }}</span>
+      </span>
+    </button>
+  </ConversationBubble>
   <ConversationAttachedRow
     v-else-if="room"
+    :at="at"
     detail="This thread is gone"
     :title="`# ${name}`"
     @open="channel.land({ slug })"
-  />
+  >
+    <Icon name="hash" />
+  </ConversationAttachedRow>
 </template>
 
 <style scoped>
-.thread {
-  @apply box-border flex w-full min-w-0 flex-col gap-2 rounded-lg border-0 bg-(--ink-fill,var(--surface-raised)) px-3 py-2.5 text-left text-ink transition-colors duration-quick ease-out;
+.bubble:has(.thread:hover) {
+  background-image: linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 0 0);
 }
 
-.thread:hover {
-  @apply bg-line;
+.thread {
+  @apply box-border flex w-full min-w-0 flex-col gap-2 border-0 bg-transparent p-0 pb-(--stamp-line,0px) text-left text-ink outline-none;
+}
+
+.thread::after {
+  @apply absolute inset-0 rounded-[inherit] content-[""];
+}
+
+.thread:focus-visible::after {
+  @apply outline-2 outline-offset-2 outline-focus-ring;
 }
 
 .where {

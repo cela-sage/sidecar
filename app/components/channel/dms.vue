@@ -23,7 +23,7 @@ const talk = talkOf({
   />
   <div class="scroll" data-region="channel-dms">
     <div v-if="open" class="log" role="log" :aria-label="open.names">
-      <ConversationStream has-times :talk="talk" />
+      <ConversationStream has-days :talk="talk" />
     </div>
     <template v-else>
       <ListRow v-for="dm in dms" :key="dm.id" class="row" @click="channel.show({ kind: 'dms', pair: dm.id })">

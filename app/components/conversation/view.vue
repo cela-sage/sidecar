@@ -48,7 +48,7 @@ watch(
         <div ref="top" />
         <p v-if="isEmpty" class="empty">Say hi to {{ talker.name }}</p>
         <ProjectLeadWelcome v-if="first" :status="first" />
-        <ConversationStream has-times :is-at-end="isAtEnd" :talk="talk" />
+        <ConversationStream has-days :is-at-end="isAtEnd" :talk="talk" />
       </div>
     </div>
     <ChiefThread :cards="section ?? undefined" :is-shown="chief.isInFront">

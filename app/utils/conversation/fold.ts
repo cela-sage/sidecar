@@ -1,5 +1,7 @@
 import type { WorkedTurn } from "~~/shared/types/conversation/turn/state";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import type { PressTold } from "~~/shared/utils/press/index.ts";
+import { Plain } from "~~/shared/utils/plain";
 import { Asides } from "./aside.ts";
 import type { ConversationBlock, SaidBlock } from "./blocks.ts";
 
@@ -88,10 +90,25 @@ const isReaction = (block?: ConversationBlock): boolean =>
   isNod(block) ||
   (!!block && isSaid(block) && block.turn.kind === "message" && !block.turn.text && !block.turn.attached?.length);
 
+const placeOfCard = (out: ConversationBlock[], { about, channel }: PressTold): number => {
+  const from = out.findLastIndex(({ kind }) => kind === "you") + 1;
+  const holds = (block: ConversationBlock): boolean => {
+    const texts = isSaid(block) ? [block.turn.text, Plain.of(block.turn.text)] : [];
+    return about.split(", ").every((name) => texts.some((text) => text.includes(name)));
+  };
+  return channel ? -1 : out.findLastIndex((block, at) => at >= from && holds(block));
+};
+
 export const join = (blocks: ConversationBlock[]): ConversationBlock[] => {
   const out: ConversationBlock[] = [];
   for (const [at, block] of blocks.entries()) {
     if (isReaction(block) || (block.kind === "worked" && !block.work && isReaction(blocks[at - 1]))) continue;
+    const place = block.kind === "you" && block.told ? placeOfCard(out, block.told) : -1;
+    const card = out[place];
+    if (block.kind === "you" && card && isSaid(card)) {
+      if (block.turn.queued) out.splice(place, 1, { ...card, isUnheard: true });
+      continue;
+    }
     const last = out.at(-1);
     const aside = block.kind === "aside" && last?.kind === "aside" && Asides.joined(last.aside, block.aside);
     if (block.kind === "worked" && !block.work && last && isSaid(last) && !last.worked)

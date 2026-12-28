@@ -13,7 +13,7 @@ const open = (): void => {
 </script>
 
 <template>
-  <ConversationAttachedRow v-if="card" :detail="card.step ?? card.work" :title="card.name" @open="open">
+  <ConversationAttachedRow v-if="card" :detail="card.step ?? card.work" has-face :title="card.name" @open="open">
     <AgentAvatar
       :asleep="isShut(card.role, card.presence)"
       :size="28"

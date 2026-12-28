@@ -23,6 +23,7 @@ export interface PressOutcome {
   state: PressState;
   at: string;
   line: string;
+  said?: string;
   channel?: string;
   post?: string;
   ticket?: string;

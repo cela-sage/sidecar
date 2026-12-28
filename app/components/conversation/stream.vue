@@ -2,37 +2,41 @@
 import type { Talk } from "~/composables/conversation/talk";
 
 const {
-  hasTimes = false,
+  hasDays = false,
   isAtEnd = () => true,
   talk,
-} = defineProps<{ hasTimes?: boolean; isAtEnd?: () => boolean; talk: Talk }>();
+} = defineProps<{ hasDays?: boolean; isAtEnd?: () => boolean; talk: Talk }>();
 const emit = defineEmits<{ pick: [block: string, answer: string] }>();
 
+const press = $press();
 const sidecar = $sidecar();
 if (talk.hears) provideChatSpots(talk);
 const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
 const blocks = computed(() => talk.blocks.value);
-const times = computed(() => (hasTimes ? ConversationBlocks.timesOf(blocks.value) : new Map<string, number>()));
-
-const timeOf = (block: ConversationBlock): string => {
-  const at = times.value.get(block.key);
-  return at ? When.stamp(at) : "";
-};
+const days = computed(() => (hasDays ? ConversationBlocks.daysOf(blocks.value) : new Map<string, string>()));
 
 const lastWorked = computed(() => blocks.value.findLastIndex(({ kind }) => kind === "worked"));
 const ending = computed(() => blocks.value.findLastIndex(({ kind }) => kind !== "worked"));
 
 const handOf = (block?: ConversationBlock): string | undefined => {
   if (block?.kind === "helper") return "said";
+  if (block?.kind === "pictures" || block?.kind === "shell") return "you";
   return block?.kind === "said" && block.by ? `said by ${block.by.key || block.by.name}` : block?.kind;
 };
 
 const conversationOf = (block: ConversationBlock): string =>
   (block.kind === "said" && block.by?.key) || talk.conversation.value;
 
+const lastHandOf = (block?: ConversationBlock): string | undefined => {
+  const card = block?.kind === "said" ? Bubbles.endCardOf(block.turn) : undefined;
+  if (block?.kind !== "said" || typeof card !== "number") return handOf(block);
+  const spot = { card, conversation: conversationOf(block), turn: block.turn.id ?? "" };
+  return PressWorlds.isAnswered(press.of(spot).card) ? "you" : undefined;
+};
+
 const follows = (place: number): boolean => {
   const block = blocks.value[place];
-  return !!block && handOf(blocks.value[place - 1]) === handOf(block) && !times.value.has(block.key);
+  return !!block && !days.value.has(block.key) && lastHandOf(blocks.value[place - 1]) === handOf(block);
 };
 
 const youIds = computed(() =>
@@ -60,7 +64,9 @@ const stepOut = (el: Element): void => {
 
 <template>
   <template v-for="(block, place) in blocks" :key="block.key">
-    <time v-if="timeOf(block)" class="stamp" :class="{ 'settle-late': isNew(block) }">{{ timeOf(block) }}</time>
+    <span v-if="days.has(block.key)" class="day" :class="{ 'settle-late': isNew(block) }">
+      {{ days.get(block.key) }}
+    </span>
     <ConversationTurnWorked
       v-if="block.kind === 'worked'"
       :conversation="talk.conversation.value"
@@ -118,8 +124,8 @@ const stepOut = (el: Element): void => {
   @apply -mt-2.75;
 }
 
-.stamp {
-  @apply self-center pt-1 ink-text-small text-ink-tertiary tabular-nums;
+.day {
+  @apply self-center pt-1 ink-text-caption text-ink-tertiary;
 }
 
 .line-leave-active {

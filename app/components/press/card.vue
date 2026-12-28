@@ -1,177 +1,149 @@
 <script lang="ts" setup>
-import { AgentAvatar, AskCard, Badge, Button, ErrorLine, Icon, type Agent, type AskRow } from "@cela/design";
+import { Button, ErrorLine, Icon, TextField } from "@cela/design";
+import type { ComponentPublicInstance } from "vue";
 import type { PressLook } from "~/composables/press";
+import type { PressPick } from "~/utils/press";
 
-const {
-  error,
-  face,
-  go,
-  isDanger = false,
-  isReady = true,
-  line,
-  no = "Not now",
-  pressed,
-  rows = [],
-  state,
-} = defineProps<
+const { isBusy, line, picks, risk, said, state, title } = defineProps<
   PressLook & {
-    title: string;
     label: string;
-    face?: Agent;
     line?: string;
+    picks: PressPick[];
     risk?: string;
-    go?: string;
-    no?: string;
-    open?: string;
-    isDanger?: boolean;
-    isReady?: boolean;
-    rows?: AskRow[];
+    title?: string;
   }
 >();
+const emit = defineEmits<{ pick: [pick: PressPick] }>();
+defineSlots<{ default?: () => unknown; picks?: () => unknown }>();
 
-const emit = defineEmits<{ go: []; no: []; open: []; row: [id: string] }>();
+const frame = useChatFrame();
+const answer = useTemplateRef<ComponentPublicInstance>("answer");
+const asking = ref<PressPick>();
+const note = ref("");
 
-const slots = defineSlots<{
-  default?: () => unknown;
-  face?: (held: { isLocked: boolean }) => unknown;
-  line?: () => unknown;
-  aside?: () => unknown;
-  place?: (held: { row: AskRow; isLocked: boolean }) => unknown;
-}>();
+const isOpen = computed(() => !said && !state && picks.length > 0);
 
-const isClosed = computed(() => state === "sent" || state === "replaced" || state === "returned");
-const held = computed(() => (state === "pressing" ? pressed : undefined));
-const isLocked = computed(() => !!held.value || rows.some((row) => row.pressing));
-const isRetrying = computed(() => state === "failed" || (state === "pressing" && !!error));
-const isSettled = (row: AskRow): boolean => !!(row.sent || row.returned);
-const canPress = (row: AskRow): boolean => !isSettled(row) && (!slots.place || !!row.target);
-const left = computed(() => rows.filter(canPress).length);
-const does = computed(() => {
-  if (isRetrying.value) return "Try again";
-  return rows.length ? `${go} ${left.value}` : go;
-});
+const send = async (pick: PressPick, from: Element): Promise<void> => {
+  const was = Motion.lookOf(from);
+  emit("pick", pick);
+  await nextTick();
+  if (answer.value) Motion.grow(answer.value.$el, was);
+};
+
+const pick = (one: PressPick, from: Element): void => {
+  if (one.asks) asking.value = one;
+  else void send(one, from);
+};
+
+const sendBack = (event: Event): void => {
+  const text = note.value.trim();
+  const from = event instanceof SubmitEvent && event.submitter;
+  if (asking.value && text && from) void send({ ...asking.value, text, label: `${asking.value.label}: ${text}` }, from);
+};
 </script>
 
 <template>
-  <AskCard
-    v-if="isClosed"
-    action=""
-    :error="error"
-    :open="open"
-    :rows="rows"
-    :sent="sent"
-    :state="state"
-    :title="title"
-    :when="when"
-    @open="emit('open')"
-  />
-  <section v-else class="ink-ask card" :aria-label="label" data-region="press-card">
-    <div class="head">
-      <slot :is-locked="isLocked" name="face">
-        <AgentAvatar v-if="face" v-bind="face" class="face" :size="44" />
-      </slot>
-      <div class="says">
-        <h3 class="title">
-          {{ title }}
-          <Badge v-if="risk">{{ risk }}</Badge>
-        </h3>
-        <p v-if="line || $slots.line" class="line">
-          <slot name="line">{{ line }}</slot>
-        </p>
-      </div>
-      <slot name="aside" />
-    </div>
+  <section :aria-label="label" class="card" data-region="press-card" :data-plain="!frame">
+    <PressWords v-if="title" :has-more="!!$slots.default">
+      <p class="words">{{ title }}</p>
+      <p v-if="line" class="words">{{ line }}</p>
+      <p v-if="risk" class="words" data-kind="risk">{{ risk }}</p>
+    </PressWords>
     <slot />
-    <div v-if="rows.length" class="rows">
-      <div v-for="row in rows" :key="row.id" class="ink-ask__row row">
-        <span class="ink-ask__line">
-          <span class="ink-ask__head">
-            <Badge v-if="row.badge">{{ row.badge }}</Badge>
-            <span class="ink-ask__name">{{ row.title }}</span>
-          </span>
-          <span v-if="row.detail" class="ink-ask__detail">{{ row.detail }}</span>
-          <slot v-if="!isSettled(row)" :is-locked="isLocked" name="place" :row="row" />
-        </span>
-        <span v-if="isSettled(row)" class="ink-ask__done" :class="{ 'ink-ask__returned': row.returned }">
-          <Icon :name="row.sent ? 'check' : 'x'" :size="14" />
-          <span>{{ row.sent ?? row.returned }}</span>
-        </span>
-        <Button
-          v-else
-          :aria-busy="row.pressing"
-          :aria-disabled="row.pressing"
-          :disabled="!canPress(row) || (isLocked && !row.pressing)"
-          size="sm"
-          @click="!isLocked && emit('row', row.id)"
-        >
-          {{ row.action }}
-        </Button>
+    <p v-if="earlier && isOpen" class="state" data-slides>You answered an earlier one at {{ earlier }}</p>
+    <form v-if="isOpen && asking" class="note" @submit.prevent="sendBack">
+      <TextField v-model="note" autofocus :label="asking.asks ?? ''" />
+      <div class="ends">
+        <Button :disabled="isBusy" size="lg" @click="asking = undefined">Cancel</Button>
+        <Button :disabled="isBusy || !note.trim()" size="lg" type="submit" variant="primary">{{ asking.label }}</Button>
       </div>
-    </div>
-    <ErrorLine v-if="isRetrying && error" :text="error" />
-    <div v-if="earlier" class="ink-ask__done">
+    </form>
+    <PressPicks
+      v-else-if="isOpen"
+      class="picks"
+      :is-busy="isBusy"
+      :is-plain="!frame"
+      :label="title ?? label"
+      :picks="picks"
+      @pick="pick"
+    >
+      <slot name="picks" />
+    </PressPicks>
+    <ConversationBubble
+      v-if="said && frame"
+      ref="answer"
+      :at="at"
+      :below="frame.below"
+      class="answer"
+      side="mine"
+      :tick="tick"
+    >
+      <p class="words">{{ said }}</p>
+    </ConversationBubble>
+    <p v-else-if="said" class="state" data-slides>
       <Icon name="check" :size="14" />
-      <span class="ink-ask__said">An earlier version was sent</span>
-      <span class="ink-ask__when">{{ earlier }}</span>
-    </div>
-    <div v-if="go" class="acts">
-      <Button
-        :aria-busy="held === 'action'"
-        :aria-disabled="held === 'action'"
-        :disabled="!isReady || (!!rows.length && !left) || (isLocked && held !== 'action')"
-        :variant="isDanger ? 'danger' : 'primary'"
-        @click="!isLocked && emit('go')"
-      >
-        {{ does }}
-      </Button>
-      <Button
-        :aria-busy="held === 'dismiss'"
-        :aria-disabled="held === 'dismiss'"
-        :disabled="isLocked && held !== 'dismiss'"
-        variant="ghost"
-        @click="!isLocked && emit('no')"
-      >
-        {{ no }}
-      </Button>
-    </div>
+      {{ said }}
+      <time>{{ When.clock(at) }}</time>
+    </p>
+    <p v-if="state" class="state" data-slides>{{ state }}</p>
+    <ErrorLine v-if="error" class="missed" data-slides :text="error" />
   </section>
 </template>
 
 <style scoped>
 .card {
-  --ink-fill: var(--surface-raised);
-  @apply flex flex-col gap-4 rounded-lg p-4;
+  @apply flex w-full flex-col gap-0.75;
 }
 
-.head {
-  @apply flex items-center gap-3;
+.card[data-plain="true"] {
+  @apply gap-1.5 [--ink-beside:0px];
 }
 
-.face {
-  @apply flex-none;
+.words,
+.card[data-plain="true"] .words {
+  @apply m-0;
 }
 
-.says {
-  @apply min-w-0 flex-1;
+.words + .words,
+.card[data-plain="true"] .words + .words {
+  @apply mt-2.5;
 }
 
-.title {
-  @apply m-0 ink-text-body-strong text-ink;
+.words[data-kind="risk"] {
+  @apply mt-1 ink-text-small text-ink-secondary;
 }
 
-.line {
-  @apply m-0 ink-text-small text-ink-secondary;
+.words:last-of-type {
+  @apply stamp-room;
 }
 
-.rows {
-  @apply flex flex-col divide-y divide-line border-t border-t-line;
+.picks,
+.note,
+.answer {
+  @apply mt-2.75;
 }
 
-.row {
-  @apply px-0;
+.note {
+  @apply flex w-90 max-w-full flex-col gap-1.5 self-end;
 }
 
-.acts {
-  @apply flex flex-wrap items-center gap-2;
+.note :deep(.ink-field) {
+  @apply max-w-none;
+}
+
+.ends {
+  @apply flex justify-end gap-1.5;
+}
+
+.state {
+  @apply m-0 mt-1.5 flex items-center gap-1.5 self-end ink-text-small text-ink-secondary tabular-nums;
+}
+
+.missed {
+  @apply mt-1.5 self-end;
+}
+
+.card[data-plain="true"] :is(.state, .missed, .note) {
+  @apply self-start;
 }
 </style>

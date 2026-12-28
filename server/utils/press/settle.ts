@@ -1,6 +1,9 @@
+import { range } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import type { PressRequest, PressOutcome, PressRecord } from "../../../shared/types/press.ts";
+import { PressSays } from "../../../shared/utils/press/index.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { PressStore, type PressSlot, type PressSpot } from "./store.ts";
 
@@ -20,9 +23,17 @@ export type PressFailed = Pick<PressOutcome, "state" | "line">;
 export interface SettleOptions {
   slot: PressSlot;
   run: () => PressMade | Promise<PressMade>;
+  said?: string;
   isDeclined?: boolean;
   failed?: (reason: string) => Promise<PressFailed>;
 }
+
+export interface AllOptions {
+  rows: number;
+  said: string;
+}
+
+const now = (): string => new Date().toISOString();
 
 const isSettled = (outcome?: PressOutcome): boolean => !!outcome && outcome.state !== "failed";
 
@@ -32,16 +43,16 @@ const isOpen = (record: PressRecord, slot: PressSlot): boolean =>
 // A failed press keeps the card open with what went wrong, so the error lands on the card instead of the request.
 const outcomeOf = async (
   spot: PressSpot,
-  { run, isDeclined = false, failed }: SettleOptions,
+  { run, said, isDeclined = false, failed }: SettleOptions,
 ): Promise<PressOutcome> => {
   try {
     const made = await run();
-    return { state: isDeclined ? "declined" : "done", at: new Date().toISOString(), ...made };
+    return { state: isDeclined ? "declined" : "done", at: now(), ...filled({ said }), ...made };
   } catch (error) {
     if (!(error instanceof Refusal)) console.error(`[press] ${spot.conversation} card ${spot.card} failed`, error);
-    const at = new Date().toISOString();
+    const at = now();
     const reason = errorText(error);
-    return { ...(failed ? await failed(reason) : { state: "failed", line: reason }), at };
+    return { ...(failed ? await failed(reason) : { state: "failed", line: reason }), ...filled({ said }), at };
   }
 };
 
@@ -51,9 +62,15 @@ const settle = async (spot: PressSpot, options: SettleOptions): Promise<PressRec
   return PressStore.write({ ...spot, slot: options.slot, outcome: await outcomeOf(spot, options) });
 };
 
+const all = (spot: PressSpot, { rows, said }: AllOptions): PressRecord => {
+  const record = PressStore.of(spot);
+  if (!range(rows).every((at) => isSettled(record.rows[String(at)]))) return record;
+  return PressStore.write({ ...spot, slot: "card", outcome: { state: "done", at: now(), said, line: said } });
+};
+
 const declined = (spot: PressSpot): Promise<PressRecord> =>
-  settle(spot, { slot: "card", run: () => ({ line: "Not now" }), isDeclined: true });
+  settle(spot, { slot: "card", said: PressSays.NO, run: () => ({ line: PressSays.NO }), isDeclined: true });
 
 const proposer = ({ name }: Pick<PressContext<unknown>, "name">): Caller => ({ who: "YOU", proposedBy: name });
 
-export const PressSettle = { declined, isOpen, proposer, settle };
+export const PressSettle = { all, declined, isOpen, proposer, settle };

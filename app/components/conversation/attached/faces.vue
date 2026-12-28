@@ -55,7 +55,7 @@ const more = async (): Promise<void> => {
 </script>
 
 <template>
-  <section v-if="picks && who" class="card" :aria-label="`Faces for ${name}`">
+  <ConversationBubble v-if="picks && who" :aria-label="`Faces for ${name}`" class="card" role="group">
     <div v-if="!isBare" class="choices" role="radiogroup" aria-label="Face" :data-worn="isLead">
       <button
         v-for="choice in picks.choices"
@@ -88,15 +88,13 @@ const more = async (): Promise<void> => {
         {{ moreLabel }}
       </Button>
     </div>
-  </section>
+  </ConversationBubble>
   <p v-else-if="error" class="gone">{{ failLine(error, "These faces can't be shown.") }}</p>
 </template>
 
 <style scoped>
 .card {
-  --ink-fill: var(--surface-raised);
-
-  @apply box-border flex w-full flex-col gap-3 rounded-lg bg-surface p-3;
+  @apply w-110 gap-3 pt-3 pb-[calc(--spacing(2.25)+var(--stamp-line,0px))];
 }
 
 .choices {
@@ -104,7 +102,7 @@ const more = async (): Promise<void> => {
 }
 
 .choice {
-  @apply box-border flex h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-md border-0 bg-transparent px-1 ring-ink transition-colors duration-quick ease-out ring-inset aria-checked:bg-surface-raised aria-checked:ring-2;
+  @apply box-border flex h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-md border-0 bg-transparent px-1 ring-ink transition-colors duration-quick ease-out ring-inset aria-checked:bg-(--ink-fill) aria-checked:ring-2;
 }
 
 .choices[data-worn="true"] .choice {
@@ -113,7 +111,7 @@ const more = async (): Promise<void> => {
 
 @media (hover: hover) and (pointer: fine) {
   button.choice:hover {
-    @apply bg-surface-raised;
+    @apply bg-(--ink-fill);
   }
 }
 
