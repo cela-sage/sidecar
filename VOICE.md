@@ -25,7 +25,7 @@ How Sidecar speaks to people outside the app: on its site, in an email, in a pos
 ## The reader's time
 
 - **Open with the news and the way out.** The first lines say what happened and where to go. The thinking comes after them, for whoever stays: "Sidecar is ready. If you don't feel like reading a wall of text, scroll down. The download is at the end."
-- **Say what isn't done yet as what you are doing about it**, with what it means until then: "I'm in the process of getting Sidecar approved by Apple. Until that's done, macOS stops the first open, and Chief of Staff shows you how to let it through."
+- **Say what isn't done yet as what you are doing about it**, with what it means until then: "I'm in the process of getting Sidecar approved by Apple. Until that's done, macOS will warn you the first time you open it, and Chief of Staff shows you how to let it through."
 
 ## An example
 
