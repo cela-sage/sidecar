@@ -6,13 +6,13 @@ How Sidecar speaks to people outside the app: on its site, in an email, in a pos
 
 **Say what you believe and why, then leave the decision to the reader.**
 
-| Write from | So the reader finds                    | As in                                                                                                                   |
-| ---------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Philosophy | What Sidecar believes about agents     | "When you trust people, you don't stand behind their chair."                                                            |
-| Depth      | The reason under the claim             | "They have names and faces, because it's easier to trust someone you know."                                             |
-| Vision     | How a day looks once it works          | "You tell them what matters, you let them work, and you're there when a decision is really yours."                      |
-| Leadership | A position someone could disagree with | "I think we got the relationship wrong."                                                                                |
-| Identity   | Who they get to be                     | "What's left for you is the part I never wanted to hand over: deciding what is worth making, and what good looks like." |
+| Write from | So the reader finds                    | As in                                                                                              |
+| ---------- | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Philosophy | What Sidecar believes about agents     | "When you trust people, you don't stand behind their chair."                                       |
+| Depth      | The reason under the claim             | "They have names and faces, because it's easier to trust someone you know."                        |
+| Vision     | How a day looks once it works          | "You tell them what matters, you let them work, and you're there when a decision is really yours." |
+| Leadership | A position someone could disagree with | "I think we got the relationship wrong."                                                           |
+| Identity   | Who they get to be                     | "You decide what to build, and whether it's good. That's the part I never want to give away."      |
 
 | Never from | Because it sounds like          |
 | ---------- | ------------------------------- |
@@ -24,7 +24,7 @@ How Sidecar speaks to people outside the app: on its site, in an email, in a pos
 
 ## The reader's time
 
-- **Open with the news and the way out.** The first lines say what happened and where to go. The thinking comes after them, for whoever stays: "Sidecar is ready. If you don't feel like reading a wall of text, scroll down. The download is at the end."
+- **Open with the news and the way out.** The first lines say what happened and where to go. The thinking comes after them, for whoever stays: "Sidecar is ready. If you'd rather try it than read about it, the download is at the end." The way out names what the reader gets, never the reading as a chore.
 - **Say what isn't done yet as what you are doing about it**, with what it means until then: "I'm in the process of getting Sidecar approved by Apple. Until that's done, macOS will warn you the first time you open it, and Chief of Staff shows you how to let it through."
 
 ## An example
