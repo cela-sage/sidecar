@@ -167,6 +167,7 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 | [The log](docs/log.md)                             | What Sidecar records on your Mac, and sending it with an issue       |
 | [Who reaches the API](docs/who-reaches-the-api.md) | Which callers Sidecar's server answers                               |
 | [Develop](docs/develop.md)                         | Commands, checks and where the code lives                            |
+| [Voice](VOICE.md)                                  | How Sidecar speaks on its site, in emails and in posts               |
 
 How Sidecar is built, process by process, is in [ARCHITECTURE.md](ARCHITECTURE.md).
 

@@ -70,6 +70,10 @@ Sidecar adds only what Ink lacks. `Popover` in `app/components/popover.vue` is I
 
 Nothing in the tree names a client, a ticket, a person or a private path, because every old commit stays readable to anyone given access. What the CLI and the notes call the user comes from `SidecarConfig.user()`.
 
+## Voice · fires: when writing for people outside the app, in the README, on the site, in an email or a post
+
+Follow [VOICE.md](VOICE.md). Write from philosophy, depth, vision, leadership and identity, never from hype, guarantees, discounts, tactics or goals, and open anything long with the news and the way out.
+
 ## The ask · fires: on every ask from the user, and on every line added to a rule, a role file, a doc or a comment
 
 The user's ask is the spec: do it as asked, add to it where it helps and never give a smaller, safer or easier version instead, and name a part you cannot do in one sentence, with what blocks it, beside the closest thing. A line you add is about something that is there, what a seat does or what the code does. What Sidecar lacks, what a change removed and what a thing used to be get no line, because absence is implicit, so only a rule that forbids something names what must stay out.
