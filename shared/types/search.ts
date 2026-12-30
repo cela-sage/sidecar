@@ -20,6 +20,18 @@ export interface ChannelResult {
   kind: "channel";
   slug: string;
   title: string;
+  byMeaning: boolean;
+}
+
+export interface DecisionResult {
+  kind: "decision";
+  id: string;
+  slug: string;
+  who: string;
+  at: string;
+  question: SearchSegment[];
+  line: SearchSegment[];
+  byMeaning: boolean;
 }
 
 interface Said {
@@ -69,6 +81,8 @@ export interface SearchAsk {
 export interface SearchAnswer {
   agents: SearchGroup<AgentResult>;
   channels: SearchGroup<ChannelResult>;
+  decisions: SearchGroup<DecisionResult>;
+  closest: DecisionResult[];
   threads: SearchGroup<ThreadResult | DmResult>;
   state: SearchState;
   ms: number;

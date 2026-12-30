@@ -1,5 +1,11 @@
-import { orderBy, sumBy, union, uniqBy } from "es-toolkit";
-import type { AgentResult, DmResult, SearchAnswer, ThreadResult } from "../../../shared/types/search.ts";
+import { orderBy, sortBy, sumBy, union, uniqBy } from "es-toolkit";
+import type {
+  AgentResult,
+  DecisionResult,
+  DmResult,
+  SearchAnswer,
+  ThreadResult,
+} from "../../../shared/types/search.ts";
 import { SearchDocs, type Doc, type DocOf } from "./docs.ts";
 import type { Near } from "./vectors.ts";
 import { SearchWords, type Marked } from "./words.ts";
@@ -21,7 +27,7 @@ interface Hit<D extends Doc = Doc> extends Omit<Fused, "row"> {
 }
 
 type Said = DocOf<"post" | "dm">;
-type Groups = Pick<SearchAnswer, "agents" | "channels" | "threads">;
+type Groups = Pick<SearchAnswer, "agents" | "channels" | "decisions" | "threads">;
 
 interface Known {
   best: Hit<Said>;
@@ -99,11 +105,24 @@ const agentsOf = (hits: Hit[]): Groups["agents"] => {
 };
 
 const channelsOf = (hits: Hit[]): Groups["channels"] => {
-  const rows = hits.flatMap(({ doc, marks }) =>
-    doc.kind === "channel" && marks
-      ? [{ kind: doc.kind, slug: doc.slug, title: doc.title.slice(doc.slug.length + 1) }]
+  const found = hits.flatMap(({ doc, marks }) =>
+    doc.kind === "channel"
+      ? [{ kind: doc.kind, slug: doc.slug, title: doc.title.slice(doc.slug.length + 1), byMeaning: !marks }]
       : [],
   );
+  const rows = sortBy(found, ["byMeaning"]);
+  return { total: rows.length, rows: rows.slice(0, PER_KIND) };
+};
+
+const decisionOf = ({ doc, marks }: Pick<Hit, "doc" | "marks">): DecisionResult[] => {
+  if (doc.kind !== "decision") return [];
+  const { at, head, id, kind, slug, title, who } = doc;
+  const question = SearchWords.segments(marks?.title || title);
+  return [{ kind, id, slug, who, at, question, line: SearchWords.segments(marks?.body || head), byMeaning: !marks }];
+};
+
+const decisionsOf = (hits: Hit[]): Groups["decisions"] => {
+  const rows = hits.flatMap(decisionOf);
   return { total: rows.length, rows: rows.slice(0, PER_KIND) };
 };
 
@@ -129,6 +148,21 @@ const threadsOf = (hits: Hit[]): Groups["threads"] => {
   return { total: threads.length, rows };
 };
 
+export interface ClosestAsk {
+  near: Near[];
+  found: Groups["decisions"];
+}
+
+// The model puts a decision asked in other words among the nearest more often than within the floor.
+export const closestOf = ({ near, found }: ClosestAsk): DecisionResult[] => {
+  const shown = new Set(found.rows.map(({ id }) => id));
+  const docs = SearchDocs.read(near.map(({ row }) => row));
+  return near
+    .flatMap(({ row }) => docs.get(row) ?? [])
+    .flatMap((doc) => decisionOf({ doc }))
+    .filter(({ id }) => !shown.has(id));
+};
+
 export const groupsOf = (found: Found): Groups => {
   const fused = fuse(found);
   const docs = SearchDocs.read(fused.map((one) => one.row));
@@ -136,5 +170,5 @@ export const groupsOf = (found: Found): Groups => {
     const doc = docs.get(row);
     return doc ? [{ ...one, doc }] : [];
   });
-  return { agents: agentsOf(hits), channels: channelsOf(hits), threads: threadsOf(hits) };
+  return { agents: agentsOf(hits), channels: channelsOf(hits), decisions: decisionsOf(hits), threads: threadsOf(hits) };
 };

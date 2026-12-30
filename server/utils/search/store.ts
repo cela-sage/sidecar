@@ -7,7 +7,7 @@ import { readRows } from "./rows.ts";
 import { Vectors } from "./vectors.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 
-const DocKind = ["agent", "channel", "post", "dm"] as const;
+const DocKind = ["agent", "channel", "decision", "post", "dm"] as const;
 export type DocKind = (typeof DocKind)[number];
 
 export interface SearchDoc {
@@ -25,7 +25,7 @@ export interface SearchDoc {
   body: string;
 }
 
-export type Scope = { kind: "agent" | "channel" } | { slug: string };
+export type Scope = { kind: "agent" | "channel" } | { kind: "decision" | "post"; slug: string };
 
 export interface Unread {
   row: number;
@@ -46,7 +46,7 @@ const EMBED_CHARS = 2000;
 const digestOf = (doc: SearchDoc): string => createHash("sha1").update(JSON.stringify(doc)).digest("hex");
 
 const whereOf = (scope: Scope): SQL | undefined =>
-  "slug" in scope ? and(eq(searchDocs.slug, scope.slug), eq(searchDocs.kind, "post")) : eq(searchDocs.kind, scope.kind);
+  and(eq(searchDocs.kind, scope.kind), "slug" in scope ? eq(searchDocs.slug, scope.slug) : undefined);
 
 const remove = (row: number): void => {
   db().delete(searchDocs).where(eq(searchDocs.row, row)).run();
@@ -149,6 +149,7 @@ const size = (): number => db().select({ all: count() }).from(searchDocs).get()?
 const TEXT_OF: Record<DocKind, (doc: UnreadRow) => string> = {
   agent: ({ names, title }) => `${names} ${title}`,
   channel: ({ title, body }) => `${title} ${body}`,
+  decision: ({ names, title, body }) => `${names} ${title} ${body}`,
   post: ({ body }) => body,
   dm: ({ body }) => body,
 };

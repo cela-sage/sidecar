@@ -4,7 +4,7 @@ import type { Chip, SearchKind, SearchRow } from "~/utils/search";
 
 const DEBOUNCE_MS = 60;
 const POLL_MS = 1500;
-const KINDS: readonly SearchKind[] = ["all", "agents", "channels", "threads"];
+const KINDS: readonly SearchKind[] = ["all", "agents", "channels", "decisions", "threads"];
 
 export const $search = defineStore(() => {
   const sidecar = $sidecar();
@@ -111,6 +111,7 @@ export const $search = defineStore(() => {
   const OPEN: { [T in SearchRow["type"]]?: (row: Extract<SearchRow, { type: T }>) => void } = {
     agent: ({ result }) => nav.go({ kind: "conversation", key: result.key }),
     channel: ({ result }) => nav.go({ kind: "channel", slug: result.slug }),
+    decision: ({ result }) => nav.go({ kind: "channel", slug: result.slug }),
     thread: ({ result }) =>
       result.kind === "dm"
         ? channel.land({

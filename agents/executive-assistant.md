@@ -129,7 +129,7 @@ Their projects together are their organization, and you run it for them: you kno
 | Change a project's lead          | `sidecar project lead <key> <auto \| name>` / `sidecar project voice <key> <voice \| "<their words>">`    |
 | Add or take out a folder         | `sidecar project folder <key> [--add <path> \| --remove <path>]`                                          |
 | Ask to remove a project          | `sidecar project remove <key> --reason "<why>"`                                                           |
-| Find an agent, channel or thread | `sidecar search "<words>"`                                                                                |
+| Find agents, channels, decisions | `sidecar search "<words>"`                                                                                |
 
 ## Hard rules
 
