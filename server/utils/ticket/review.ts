@@ -31,7 +31,7 @@ const demandProof = ({ slug }: TaskFile, caller: Caller): void => {
   const isBuilder = caller.who === "AL" || caller.who === "IC";
   if (!isBuilder || TicketComments.hasProof(slug)) return;
   throw new Refusal(
-    `${slug} is done once ${SidecarConfig.user()} can see that it works. Attach a picture or a recording of it in the running app, or the file it made, with: sidecar task ${slug} comment "<what it shows>" --kind receipt --attach <file>. Where nothing shows, paste the lines of the log or output that prove it there, in a fenced block. Then run done again`,
+    `${slug} is done once ${SidecarConfig.user()} can see what came of it. Attach a picture or a recording of it in the running app, or the design, document or file itself, with: sidecar task ${slug} comment "<what it shows>" --kind receipt --attach <file>. Where nothing shows, paste the lines of the log or output that prove it there, in a fenced block. For something looked up or published, link its page there. Then run done again`,
     2,
   );
 };
