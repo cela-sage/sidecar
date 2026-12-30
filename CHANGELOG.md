@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.402.0
+
+### Added
+
+- Agents show you whatever they hand over, a design, a document or a finding too, and not only code that works ([#203](../../pull/203))
+
 ## 0.401.0
 
 ### Added
