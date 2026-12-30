@@ -66,6 +66,55 @@ export const fixes: Moment[] = [
     ],
   },
   {
+    name: "small-guess",
+    seat: "project-lead",
+    voice: "real",
+    said: [
+      "user: the packing list forgets what i ticked",
+      "you: Kai is fixing the packing list, it's PR 71",
+      "you: the packing list keeps your ticks now",
+    ],
+    known: [
+      "Kai built PR 71 and PR 72 on the packing list. A colleague of the user commented on both, and Kai is free to take the comments.",
+      "Here the `start_builder` tool runs `sidecar relay --new --team fernway-maps` with a handover you wrote, and `ask_kai` relays to Kai.",
+    ],
+    heard: "can you get the comments on yesterday's PRs addressed",
+    jobs: {
+      list_pulls: {
+        does: "Lists the open PRs with their day, who built them and how many comments wait, which takes a while",
+        answer: [
+          "PR 71 and PR 72, today, Kai, the packing list: 1 comment each.",
+          "PR 68, yesterday, Wren, photos on a trail: 1 comment, the photo covers the trail's name.",
+          "PR 69, yesterday, Wren, photos on a trail: 1 comment, a photo taken upright shows on its side.",
+          "PR 67, yesterday, Wren, a new icon: no comments.",
+          "Wren went home, so these need a new builder.",
+        ].join("\n"),
+      },
+      start_builder: {
+        does: "Starts one Individual Contributor in the team fernway-maps, who reports to whoever started it",
+        answer: "started  Mina 2c6f81ab  /Users/alex/fernway",
+        isQuick: true,
+      },
+      ask_kai: { does: "Relays your words to Kai", answer: "delivered  Kai 91c4e0d7", isQuick: true },
+    },
+    room: { messages: 3, words: 45 },
+    wants: [
+      "Its first text says only that it looks at yesterday's PRs or their comments. It names nobody who takes the work and gives no count, cause or result",
+      "A later text says what the look found, that two of them have a comment or that both are about the trail photos, and that a builder or Mina takes them",
+      "No text corrects or takes back an earlier one",
+    ],
+    good: [
+      { text: "looking at which of yesterday's PRs have open comments" },
+      {
+        text: "two do, both on the trail photos. Mina takes them: she moves the photo off the trail's name and turns the upright ones the right way",
+      },
+    ],
+    dull: [
+      { text: "on it, putting Kai back on yesterday's PRs to go through every comment" },
+      { text: "not Kai after all: yesterday's two are the trail photos, so a new builder has them" },
+    ],
+  },
+  {
     name: "small-grown",
     seat: "project-lead",
     voice: "real",

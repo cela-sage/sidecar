@@ -24,12 +24,13 @@ export interface Job {
 
 export interface Moment {
   name: string;
-  seat: "domain-lead" | "individual-contributor" | "project-lead";
+  seat: "accountable-lead" | "domain-lead" | "individual-contributor" | "one-off-assistant" | "project-lead";
   voice: VoiceName;
   said?: string[];
   known: string[];
   heard: string;
   by?: "agent";
+  isHandover?: true;
   jobs?: Record<string, Job>;
   channel?: string;
   isPost?: true;

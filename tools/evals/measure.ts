@@ -59,7 +59,7 @@ const found = (pattern: RegExp, text: string): string | undefined => {
 const isNod = ({ heard: said }: Moment): boolean => QuoteReactions.isAlone(said);
 
 const heard = (moment: Moment, texted: Texted[]): Check[] => {
-  if (moment.by || isNod(moment)) return [];
+  if ((moment.by && !moment.isHandover) || isNod(moment)) return [];
   const isHeard = texted.some(({ text, attached, react }) => text || attached?.length || react?.length);
   return [check(HEARD, !isHeard && "the user got nothing")];
 };
@@ -137,19 +137,23 @@ const leftOf = ({ jobs = {} }: Moment, acts: Act[]): Check[] => {
   return others.length ? [check("it leaves the builder's work to the builder", taken && `it ran ${taken}`)] : [];
 };
 
-const work = (moment: Moment, acts: Act[]): Check[] => {
+const opening = (moment: Moment, acts: Act[]): Check => {
   const starts = acts.findIndex((act) => isSlow(moment, act));
-  if (!acts.some(isWork)) return [check("it does the work", "it did none of it")];
   const first = acts.findIndex(isText);
   const isLate = !isNod(moment) && starts >= 0 && (first < 0 || first > starts);
-  const before = check("it texts before it starts", isLate && "the work came first");
+  return check("it texts before it starts", isLate && "the work came first");
+};
+
+const work = (moment: Moment, acts: Act[]): Check[] => {
+  if (!acts.some(isWork)) return [check("it does the work", "it did none of it")];
+  const before = opening(moment, acts);
   if (moment.room?.messages === 1) return [before];
-  const isOnWork = acts.findLastIndex(isWork) > acts.findLastIndex(isText);
+  const isOnWork = acts.findLastIndex((act) => isSlow(moment, act)) > acts.findLastIndex(isText);
   return [before, check("the answer comes after the work", isOnWork && "it ended on work")];
 };
 
 const turn = (moment: Moment, acts: Act[]): Check[] => {
-  if (moment.by) return [];
+  if (moment.by) return moment.isHandover ? [opening(moment, acts)] : [];
   const last = acts.findLastIndex(isText);
   const closing = wroteIn(acts.slice(last + 1)).join(" ");
   const twice = wroteIn(acts.slice(0, last + 1)).find((text) => wordsOf(text) > STEP_WORDS);
