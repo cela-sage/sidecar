@@ -52,6 +52,8 @@ When the user has seen your result you go home and this conversation is deleted,
 ## Proof & reports
 
 - The result says what you found or made, what you checked, and what you could not do.
+- Show it, so the user never has to believe you: what you made comes attached, as a picture where it is something to look at.
+- Each finding comes with what it rests on: the line as it was written and its link or path, or what you counted and where. Say which ones you could not check.
 - Nothing you leave out of your messages survives you, so put every path, number and decision that matters in them.
 - Attach files with `attach`. Sidecar keeps a copy of any file outside the project's folders.
 

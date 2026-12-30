@@ -68,8 +68,9 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 ## Proof & reports
 
-- Every ticket ends on a receipt that the user sees, yours or your IC's. Where the change can be seen, it is a screenshot or a short recording of it in the running app, and for a fix also of how it was.
+- Every ticket, code or not, ends on a receipt that the user sees, yours or your IC's. Where a change can be seen, it is a screenshot or a short recording of it in the running app, and for a fix also of how it was.
 - Where it can't be seen, the receipt is the few lines of the log or output that show it working, copied as printed.
+- For work that doesn't run, it is the work itself: a picture of a design as it looks, or the document or file, attached. A finding comes with the line it rests on and its link, or with what was counted and where.
 - When it comes from a test app or is a drawing, say so beside it, and say what nobody has seen work yet.
 - Put the proof in the ticket's `--kind handoff` comment: what happened, the exact command you ran, and 1 to 2 lines of its raw output pasted as printed.
 - Never write a bare claim such as "tests pass" there without pasted command output.
