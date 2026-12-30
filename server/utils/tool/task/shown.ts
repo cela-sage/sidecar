@@ -2,11 +2,12 @@ import { SidecarConfig } from "../../../../lib/config.ts";
 import type { TicketComment } from "../../../../shared/types/ticket.ts";
 import type { HistoryEntry } from "../../../../shared/types/workstream/history.ts";
 import type { LaneShown } from "../../../../shared/types/workstream/lane.ts";
-import type { AskThread } from "../../../../shared/types/workstream/state.ts";
+import type { AskThread, TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { clip } from "../../../../shared/utils/text.ts";
 import { When } from "../../../../shared/utils/when.ts";
 import { HistoryLines } from "../../../../shared/utils/workstream/history.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { TaskTesting } from "./testing.ts";
 
 const LINE = 110;
 const LAST = 20;
@@ -27,6 +28,20 @@ const question = ({ ask, body, n }: AskThread): string[] => {
   ];
 };
 
+const ticket = ({ task }: TaskFile): string[] => {
+  if (!Workstreams.isTicket(task)) return [];
+  const { bug, domain, parent, priority, team } = task;
+  const told = [
+    bug ? "bug" : Workstreams.labelOf(task),
+    ...(priority ? [`${priority} priority`] : []),
+    ...(domain ? [`domain ${domain}`] : []),
+    ...(team ? [`with #${team}`] : []),
+    ...(parent ? [`part of ${parent}`] : []),
+    ...TaskTesting.told(task),
+  ];
+  return [told.join(" · ")];
+};
+
 const lane = ({ file, entries, asks, place }: LaneShown): string => {
   const { kind, lead, project, state } = file.task;
   const open = asks.filter(({ status }) => status !== "resolved");
@@ -42,7 +57,9 @@ const lane = ({ file, entries, asks, place }: LaneShown): string => {
   ].join(" · ");
   return [
     `${file.title}  ${where}`,
+    ...ticket(file),
     ...(file.description ? [file.description] : []),
+    `Its page: ${file.path}`,
     ...(open.length ? ["", "Waits on a decision", ...open.flatMap(question)] : []),
     ...(decisions.length ? ["", `${SidecarConfig.userAtStart()}'s decisions`, ...decisions.map(entry)] : []),
     "",

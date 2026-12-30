@@ -13,6 +13,8 @@ const thread = Words.describe("The number of the question, where more than one i
 const pick = z.number().int().min(1).describe("The number of the option you pick");
 const title = Words.describe("The title, in a few words");
 const domain = Words.describe("A domain as <project>-<domain>");
+const label = z.enum(TicketLabel);
+const priority = z.enum(Priority);
 const description = z.string().describe(`One line of at most ${Workstreams.DESCRIPTION_MAX} characters`);
 
 const ALL_BUT_SPROUT = ["EA", "PL", "DL", "AL", "IC", "QA"] as const;
@@ -29,7 +31,7 @@ export const TaskTool = {
   acts: {
     read: {
       words:
-        "where it stands: its state, what waits on a decision, what the user decided and its last steps. Read it before you ask anything about it",
+        "where it stands: its state, who tests it, what waits on a decision, what the user decided and its last steps. Read it before you ask anything about it",
       takes: { slug },
     },
     comments: { words: "what was said on a ticket, with the files on it", takes: { slug } },
@@ -46,7 +48,7 @@ export const TaskTool = {
     },
     new: {
       words:
-        "files a ticket and gives you its slug. It goes to the backlog of `domain`, of your own domain, or of the one Sidecar picks. `parent` makes it a part of that ticket, and a `bug` needs no refining. From inside a team it opens a side thread in the team's channel",
+        "files a ticket and gives you its slug. It goes to the backlog of `domain`, of your own domain, or of the one Sidecar picks, as a `draft` until its `label` says more. `parent` makes it a part of that ticket, and a `bug` needs no refining. From inside a team it opens a side thread in the team's channel",
       seats: FILERS,
       takes: {
         title,
@@ -54,6 +56,8 @@ export const TaskTool = {
         domain: domain.optional(),
         parent: slug.optional().describe("The ticket it is a part of"),
         bug: z.boolean().optional(),
+        label: label.optional(),
+        priority: priority.optional(),
         permanent: z.boolean().optional().describe("Opens a workstream that never closes in place of a ticket"),
         cwd: Words.optional().describe("The folder it is about, where it is not yours and Sidecar picks the domain"),
       },
@@ -67,8 +71,8 @@ export const TaskTool = {
         title: title.optional(),
         description: description.optional(),
         domain: domain.optional(),
-        label: z.enum(TicketLabel).optional(),
-        priority: z.enum(Priority).optional(),
+        label: label.optional(),
+        priority: priority.optional(),
         team: Words.optional().describe("The slug of the team that takes it"),
       },
     },

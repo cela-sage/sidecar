@@ -7,10 +7,10 @@ import type {
   LaneRaised,
   RaiseOutcome,
 } from "../../../../shared/types/workstream/lane.ts";
-import type { ArtifactTask, TaskFile } from "../../../../shared/types/workstream/state.ts";
+import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Count } from "../../../../shared/utils/count.ts";
-import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { TaskShown } from "./shown.ts";
+import { TaskTesting } from "./testing.ts";
 
 const PASSED_ON = "the Project Lead has it now, so pass nothing on";
 
@@ -44,22 +44,15 @@ const RAISED: Record<RaiseOutcome, (raised: LaneRaised) => string> = {
 
 const raised = (one: LaneRaised): string => RAISED[one.outcome](one);
 
-const waitsOn = ({ review, testing = [] }: ArtifactTask): string => {
-  const names = { ...Workstreams.TESTER_NAME, you: SidecarConfig.user() };
-  const steps = review ? testing.slice(testing.indexOf(review)) : [];
-  return steps.map((one) => names[one]).join(", then ");
-};
-
 const done = ({ slug, task }: TaskFile): string => {
-  if (task.state === "review") return `${slug} is in review, and waits on ${waitsOn(task)}`;
+  if (task.state === "review") return `${slug} is in review, and waits on ${TaskTesting.left(task)}`;
   if (task.state === "finished") return `${slug} is finished, and waits on ${SidecarConfig.user()}'s mark`;
   return `${slug} is ${task.state}`;
 };
 
 const placeOf = ({ assign, backlog, routed, team, thread }: LaneCreated): string => {
   if (team) return `a side thread of #${team}, talked about in its thread ${thread} there`;
-  if (backlog)
-    return `${routed ? "routed to" : "in"} the backlog of #${backlog}, with the label draft: \`set\` it to refine once it is`;
+  if (backlog) return `${routed ? "routed to" : "in"} the backlog of #${backlog}`;
   const known = assign ? `, one of ${assign.join(", ")}` : "";
   return `in the inbox, since Sidecar could not tell its domain: \`set\` its \`domain\`${known}`;
 };

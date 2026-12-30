@@ -1,4 +1,5 @@
 import { Refusal } from "../../../../lib/refusal.ts";
+import { errorText } from "../../../../lib/text.ts";
 import type { AskKind } from "../../../../shared/types/workstream/state.ts";
 import { Count } from "../../../../shared/utils/count.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
@@ -43,11 +44,17 @@ export const TaskRuns = ToolRuns.bind(TaskTool, {
     const { comments } = await TicketCli.comment({ given: slug, session, ...filled({ attach, kind, text }) });
     return `commented on ${slug} (${comments.length} total)`;
   },
-  new: async ({ permanent, cwd: given, ...asked }, session) => {
+  new: async ({ permanent, cwd: given, label, priority, ...asked }, session) => {
     const cwd = given ?? cwdOf(keyOf(session));
     const kind = permanent ? "permanent" : "temporary";
     const made = await TaskFiling.create({ ...asked, kind, session, ...filled({ cwd }) });
-    return TaskSaid.created(made, !!permanent);
+    const filed = TaskSaid.created(made, !!permanent);
+    if (!label && !priority) return filed;
+    const fields = filled({ label, priority });
+    const set = await TaskFields.set({ given: made.slug, session }, fields).catch(
+      (error: unknown) => `The rest did not go through: ${errorText(error)}`,
+    );
+    return `${filed}\n${set}`;
   },
   set: ({ slug, ...fields }, session) => TaskFields.set({ given: slug, session }, fields),
   state: async ({ slug, ...asked }, session) => {
