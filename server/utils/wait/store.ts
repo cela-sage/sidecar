@@ -14,6 +14,7 @@ const Kept = z.object({
   at: z.number(),
   event: z.enum(WaitEvent),
   of: z.string(),
+  about: z.string().optional(),
   ended: z.object({ at: z.number(), isMet: z.boolean(), isTold: z.boolean().optional(), line: z.string() }).optional(),
 }) satisfies z.ZodType<Wait>;
 

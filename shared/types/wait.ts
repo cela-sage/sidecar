@@ -1,9 +1,13 @@
-export const WaitEvent = ["pull.merged", "pull.closed", "pull.checked", "ticket.done", "agent.done"] as const;
+export const FollowedEvent = ["pull.merged", "pull.closed", "pull.checked", "ticket.done", "agent.done"] as const;
+export type FollowedEvent = (typeof FollowedEvent)[number];
+
+export const WaitEvent = [...FollowedEvent, "date.comes"] as const;
 export type WaitEvent = (typeof WaitEvent)[number];
 
 export interface Waited {
   event: WaitEvent;
   of: string;
+  about?: string;
 }
 
 export interface WaitVerdict {

@@ -1,4 +1,4 @@
-import { WaitEvent } from "../../types/wait.ts";
+import { FollowedEvent } from "../../types/wait.ts";
 
 export interface PartTold {
   example: string;
@@ -29,7 +29,7 @@ const PARTS = {
   },
   when: {
     example: '::when{event="pull.merged" of="fernway/app#64"}\n- show: Merged, the build is next\n::',
-    summary: `a status that tells you when it happens, even while you sleep, and shows them your words from then on. The event is ${WaitEvent.map((event) => `\`${event}\``).join(", ")}`,
+    summary: `a status that tells you when it happens, even while you sleep, and shows them your words from then on. The event is ${FollowedEvent.map((event) => `\`${event}\``).join(", ")}`,
   },
   field: {
     example: '::field{name="note" label="What\'s new"}\nMaps pick up where they stopped.\n::',

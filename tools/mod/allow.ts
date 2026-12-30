@@ -75,6 +75,7 @@ const CASES: [command: string, isAllowed: boolean][] = [
   ["sidecar seat abcd1234 --team cli --agent project-lead", false],
   ["sidecar seat abcd1234 --domain=cela-engineering", false],
   ["sidecar wait pull.merged cela-sage/sidecar#64", true],
+  ['sidecar wait date.comes "2027-01-04 09:00" --about "ask about the hut photos"', true],
   ['sidecar wait --run "rm -rf ~"', false],
   ['sidecar wait --run="rm -rf ~"', false],
   ['sidecar relay --new "x" --team cli --cwd /', false],

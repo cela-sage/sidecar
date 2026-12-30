@@ -2,6 +2,7 @@ import { Pace } from "../../../lib/pace.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ShellRun } from "../../../shared/types/shell.ts";
 import type { Wait, Waited } from "../../../shared/types/wait.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Waiting } from "../../../shared/utils/wait.ts";
 import { Moves } from "../conversation/list/move.ts";
@@ -11,7 +12,9 @@ import { cwdOf } from "../file/tree.ts";
 import { Rules } from "../permission/rule.ts";
 import { ShellRuns } from "../shell/runs.ts";
 import { ShellTold } from "../shell/told.ts";
+import { Seating } from "../team/seating.ts";
 import { WaitEvents } from "./event.ts";
+import { WaitHeir } from "./heir.ts";
 import { WaitStore } from "./store.ts";
 
 export interface WaitAsked extends Waited {
@@ -49,7 +52,9 @@ const tell = async (key: string, text: string): Promise<boolean> => {
 
 const tellOf = async ({ ended, ...wait }: Wait): Promise<void> => {
   if (!ended) return;
-  const isTold = (await tell(wait.key, Waiting.textOf(ended))) || Date.now() - ended.at > GIVEN_UP_MS;
+  const heir = WaitHeir.of(wait.key);
+  const text = Waiting.textOf({ ...ended, about: wait.about, isInherited: !!heir });
+  const isTold = (await tell(heir ?? wait.key, text)) || Date.now() - ended.at > GIVEN_UP_MS;
   if (isTold) WaitStore.put({ ...wait, ended: { ...ended, isTold } });
 };
 
@@ -70,15 +75,17 @@ const check = (): void => {
 };
 
 const openOf = ({ key, ...waited }: WaitAsked): Wait | undefined =>
-  WaitStore.of(key).find((one) => !one.ended && Waiting.isSame(one, waited));
+  WaitStore.of(key).find((one) => !one.ended && Waiting.isSame(one, waited) && one.about === waited.about);
 
 /** Holds a wait that may be over already, which is told like any other. */
 const begin = async (asked: WaitAsked): Promise<Wait> => {
-  const { event, key, of } = asked;
-  await WaitEvents.open({ event, of });
+  const { about, event, key, of } = asked;
+  if (event === "date.comes" && Seating.of(key)?.role === "OA")
+    throw new Refusal("you go home once this job is done, so give the date to your lead with sidecar relay", 2);
+  await WaitEvents.open({ about, event, of });
   const held = openOf(asked);
   if (held) return held;
-  const wait = WaitStore.put({ at: Date.now(), event, id: mintId(ID_CHARS), key, of });
+  const wait = WaitStore.put({ at: Date.now(), event, id: mintId(ID_CHARS), key, of, ...filled({ about }) });
   hold(wait);
   check();
   return wait;
@@ -98,7 +105,9 @@ const run = async ({ command, key }: WaitRun): Promise<ShellRun> => {
 };
 
 const listed = (key: string): string[] => [
-  ...WaitStore.of(key).flatMap(({ ended, event, id, of }) => (ended ? [] : `${id}  ${event}  ${of}`)),
+  ...WaitStore.of(key).flatMap(({ about, ended, event, id, of }) =>
+    ended ? [] : [id, event, of, ...(about ? [about] : [])].join("  "),
+  ),
   ...ShellRuns.of(key).flatMap(({ by, command, id, state }) =>
     by && state === "running" ? `${id}  run  ${command}` : [],
   ),
@@ -126,4 +135,14 @@ const recover = (lost: ShellRun[]): void => {
   check();
 };
 
-export const Waits = { begin, check, listed, of: WaitStore.of, open: WaitEvents.open, recover, run, stop };
+export const Waits = {
+  begin,
+  check,
+  listed,
+  named: WaitEvents.named,
+  of: WaitStore.of,
+  open: WaitEvents.open,
+  recover,
+  run,
+  stop,
+};

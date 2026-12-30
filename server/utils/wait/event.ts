@@ -5,11 +5,13 @@ import { Pulls } from "../../../shared/utils/pull/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { PullLooks } from "../pull.ts";
+import { WaitDate } from "./date.ts";
 import { Followed } from "./followed.ts";
 
 interface Way {
   look: (of: string) => WaitVerdict | undefined;
-  open?: (of: string) => Promise<unknown>;
+  named?: (of: string) => string;
+  open?: (waited: Waited) => Promise<unknown>;
   hold?: (of: string) => () => void;
 }
 
@@ -47,7 +49,7 @@ const pull = (look: (seen: PullSeen) => WaitVerdict | undefined): Way => ({
     const seen = PullLooks.last(nameOf(of));
     return seen && look(seen);
   },
-  open: (of) => PullLooks.view(of),
+  open: ({ of }) => PullLooks.view(of),
 });
 
 const ticketDone = (of: string): WaitVerdict | undefined => {
@@ -64,6 +66,7 @@ const agentDone = (of: string): WaitVerdict | undefined => {
 
 const WAYS: Record<WaitEvent, Way> = {
   "agent.done": { look: agentDone },
+  "date.comes": WaitDate,
   "pull.checked": pull(checked),
   "pull.closed": pull(closed),
   "pull.merged": pull(merged),
@@ -74,7 +77,7 @@ const look = ({ event, of }: Waited): WaitVerdict | undefined => WAYS[event].loo
 
 /** Refuses what can't be waited for, before anyone counts on hearing of it. */
 const open = async (waited: Waited): Promise<WaitVerdict | undefined> => {
-  await WAYS[waited.event].open?.(waited.of);
+  await WAYS[waited.event].open?.(waited);
   const verdict = look(waited);
   if (verdict && !verdict.isMet) throw new Refusal(`${verdict.line}, so there is nothing to wait for`, 2);
   return verdict;
@@ -82,4 +85,6 @@ const open = async (waited: Waited): Promise<WaitVerdict | undefined> => {
 
 const hold = ({ event, of }: Waited): (() => void) | undefined => WAYS[event].hold?.(of);
 
-export const WaitEvents = { hold, look, open };
+const named = ({ event, of }: Waited): string => WAYS[event].named?.(of) ?? of;
+
+export const WaitEvents = { hold, look, named, open };
