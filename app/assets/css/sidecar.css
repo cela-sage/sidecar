@@ -155,6 +155,11 @@ body {
   app-region: drag;
 }
 
+/* Drag regions ignore stacking, so a head under the open sidebar would take the presses meant for the sidebar's own buttons. */
+.shell[data-drags="true"][data-narrow="true"]:has(.side[data-held="true"], .side :focus-visible) .panes .window-head {
+  app-region: initial;
+}
+
 .shell[data-drags="true"] .window-head :is(a, button, input, [role="button"]),
 :is([role="dialog"], [role="menu"], .ink-popover) {
   app-region: no-drag;

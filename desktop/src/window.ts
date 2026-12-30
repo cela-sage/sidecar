@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import tokens from "@cela/design/tokens.json" with { type: "json" };
-import { BrowserWindow, type BrowserWindowConstructorOptions, Menu, type Rectangle } from "electron";
+import { BrowserWindow, type BrowserWindowConstructorOptions, Menu, type Rectangle, screen } from "electron";
 import { Desktop } from "../../lib/desktop.ts";
+import { Pace } from "../../lib/pace.ts";
 import { SidecarServer } from "../../lib/server/address.ts";
 import { Hello } from "./hello.ts";
 import { AppLog } from "./log.ts";
@@ -73,6 +74,19 @@ const placeLights = (win: BrowserWindow, room: Rect): void => {
   win.setWindowButtonVisibility(true);
 };
 
+const isPointerIn = (win: BrowserWindow, room: Rect): boolean => {
+  const pointer = screen.getCursorScreenPoint();
+  const area = win.getContentBounds();
+  const x = pointer.x - area.x - room.x;
+  const y = pointer.y - area.y - room.y;
+  return x >= 0 && x < room.width && y >= 0 && y < room.height;
+};
+
+/** Settles once the pointer is off a part of the page, also where macOS keeps it from the page, over a drag region or the window's buttons. */
+const pointerLeaves = async (win: BrowserWindow, room: Rect): Promise<void> => {
+  await Pace.until(() => win.isDestroyed() || !isPointerIn(win, room), { every: 80 });
+};
+
 const importCookies = (): void => void WebPages.importCookies().catch((error) => console.error(String(error)));
 
 const menu = (): Menu =>
@@ -93,4 +107,4 @@ const menu = (): Menu =>
     { role: "windowMenu" },
   ]);
 
-export const SidecarWindow = { create, frame, menu, placeLights, show };
+export const SidecarWindow = { create, frame, menu, placeLights, pointerLeaves, show };

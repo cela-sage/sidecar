@@ -59,6 +59,10 @@ const answerPage = (): void => {
   ipcMain.handle("shell:start-server", (_event, isAsked: unknown) => OwnServer.revive(isAsked === true));
   ipcMain.on("popup:place", (_event, { id, rect }: { id: number; rect: Rect }) => Popups.place(id, rect));
   ipcMain.on("popup:close", (_event, id: number) => Popups.close(id));
+  ipcMain.handle("pointer:leaves", (event, room: Rect) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    return win ? SidecarWindow.pointerLeaves(win, room) : undefined;
+  });
   ipcMain.on("lights:place", (event, room: Rect) => {
     const win = windowOf(event);
     if (win) SidecarWindow.placeLights(win, room);

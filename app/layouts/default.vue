@@ -96,7 +96,7 @@ useResizeObserver(dockEl, ([entry]) => {
       class="project"
       :data-space="chief.crossing === 'in' && !chief.isInFront ? 'project' : undefined"
     >
-      <ChromeSideFrame class="side" :inert="isDown || isBehind" />
+      <ChromeSideFrame class="side" :inert="isDown || isBehind" :open-width="side" />
 
       <PaneResizer
         v-if="!isNarrow"

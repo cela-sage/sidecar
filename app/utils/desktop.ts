@@ -35,6 +35,7 @@ export interface SidecarShell {
   pickImage?(): Promise<string | undefined>;
   placeLights(rect: ViewRect): void;
   placePopup(id: number, rect: ViewRect): void;
+  pointerLeaves?(rect: ViewRect): Promise<void>;
   startServer?(isAsked: boolean): Promise<boolean>;
   update?: ShellUpdate;
 }
