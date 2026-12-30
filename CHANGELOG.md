@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.397.0
+
+### Added
+
+- An agent that is handed a job tells you in one line what it will do, and names who takes it only once it has looked ([#197](../../pull/197))
+
 ## 0.396.3
 
 ### Fixed
