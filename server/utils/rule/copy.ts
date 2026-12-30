@@ -1,23 +1,28 @@
 import z from "zod";
 import { LayerLevel } from "../../../lib/rule/layers.ts";
+import { ChannelTool } from "../../../shared/utils/channel/tool.ts";
+import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts";
+import { ToolName } from "../../../shared/utils/tool/name.ts";
 import { Documents } from "../../db/documents.ts";
 
-export type RuleKind = "house-rule" | "roles" | "said-before" | `layer-${LayerLevel}`;
+export type RuleKind = "house-rule" | "roles" | "command-page" | "said-before" | `layer-${LayerLevel}`;
 export const RuleKind: RuleKind[] = [
   "house-rule",
   "roles",
+  "command-page",
   "said-before",
   ...LayerLevel.map((level) => `layer-${level}` as const),
 ];
 
-export type CopyKind = RuleKind | "seat-file" | "seat-file-read" | "tool-channel" | "tool-message" | "tool-post";
+const Told = [MessageTool.NAME, ChannelTool.POST.NAME, ChannelTool.READ.NAME, ...ToolName] as const;
+export type ToldTool = (typeof Told)[number];
+
+export type CopyKind = RuleKind | "seat-file" | "seat-file-read" | `tool-${ToldTool}`;
 export const CopyKind: CopyKind[] = [
   ...RuleKind,
   "seat-file",
   "seat-file-read",
-  "tool-channel",
-  "tool-message",
-  "tool-post",
+  ...Told.map((name) => `tool-${name}` as const),
 ];
 
 export interface CopySeen {

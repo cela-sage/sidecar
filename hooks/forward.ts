@@ -1,11 +1,12 @@
 import type { EngineInterface, HttpResponse } from "claude-code";
 
+import type { ToolName } from "../shared/utils/tool/name";
 import { isStranger } from "./agent";
 import { configFolder } from "./config-folder";
 
 interface Asked {
   api: string;
-  path: "channel/post" | "channel/react" | "channel/read" | "lane/heard" | "review";
+  path: `channel/${"post" | "react" | "read"}` | `tool/${ToolName}` | "lane/heard" | "review";
   body: Record<string, unknown>;
 }
 

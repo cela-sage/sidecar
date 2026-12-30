@@ -2,6 +2,7 @@ import type { EngineInterface } from "claude-code";
 
 import { type SeatTexts, seatTextsOf } from "./seat-texts";
 import { ask, tell } from "./tell";
+import { offerTools } from "./tool";
 
 const WAIT_MS = 3000;
 
@@ -17,4 +18,5 @@ export async function tellRules($: EngineInterface, api: string): Promise<void> 
   for (const text of note.texts)
     await $.session.append({ message: { type: "user", content: [{ type: "text", text }] } });
   await tell($, { api, path: "seat-file", body: { seen: note.seen } });
+  if (note.hasTools) await offerTools($, api);
 }
