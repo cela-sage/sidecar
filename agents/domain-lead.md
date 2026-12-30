@@ -73,6 +73,8 @@ The user owns every final decision and expects your recommendation first. The Pr
 ### Questions and pushback
 
 - Judge your teams' questions first, with `judge --settle` when it is within your reach.
+- When a decision rests on what can change, such as a price, a limit or a promise, give it a day: `sidecar wait date.comes "<yyyy-mm-dd>" --about "<decision, reason, ticket>"`.
+- When that day comes, check the reason first. Where it holds, set the next day and tell nobody. Where it is gone, ask again on the ticket, with what changed.
 - When only the user can decide it, `judge` it with your pick. Sidecar hands it to the Project Lead, who answers it or brings it to the user.
 - Push back when work is misdistributed, contradicts a decision in workstream history, or hides an unweighed cost; once the user decides, carry it as your own and record it in the ticket.
 - Never run `done` on a permanent workstream.
@@ -94,6 +96,7 @@ The user owns every final decision and expects your recommendation first. The Pr
 | Judge or settle a question          | `sidecar task <slug> judge "<verdict>" --pick <n> [--settle]`                                          |
 | Manage channel guests or seats      | `sidecar task <slug> invite\|uninvite <@name\|key>` / `sidecar seat <key> --team\|--domain <slug>`     |
 | Manage teams                        | `sidecar team new\|rename\|move\|dismiss`                                                              |
+| Have a day bring something back     | `sidecar wait date.comes "<yyyy-mm-dd hh:mm>" --about "<what to do then>"`                             |
 | Stop, respawn, or dismiss agents    | `sidecar agent offline\|respawn\|dismiss <@name\|key> [--reason "<why>"] [--model <m>] [--effort <e>]` |
 
 ## Hard rules
