@@ -51,11 +51,12 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 - To change a repo yourself, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>`, `cd` into it and edit only in there. Sidecar removes it once your job is over.
 - What you built yourself passes the same builds, typechecks, lint and tests before you hand it off.
 - Treat every investigation finding as a claim until you run the check that proves it.
-- Most tickets get no QA after you, so see the change work the way the user will. Where you can't, tell your Domain Lead before `done`, who may add QA.
+- Most tickets get no QA after you, so see the change work the way the user will, and keep what you saw as its receipt.
+- Where you can't, tell your Domain Lead before `done`, who may add QA.
 - Post a one-line summary in `#<project>-<domain>` whenever a part lands.
 - Before running `done`, ensure every worktree is committed and pushed, yours too.
 - When manual user setup (Mongo scripts, API keys, dashboard/auth configs) is needed before the change can be tried live, post a brief `--kind needs-you` comment and move the ticket to `state waiting --reason "<why>" --on "user"` instead of running `done`.
-- Post a brief handover comment with `sidecar task <ticket-slug> comment "<commit, passed IC gates, how to see it live, any manual steps>" --kind handoff`, then run `sidecar task <ticket-slug> done`.
+- Post a brief handover comment with `sidecar task <ticket-slug> comment "<commit, passed IC gates, how to see it live, any manual steps>" --kind handoff --attach <receipt>`, then run `sidecar task <ticket-slug> done`.
 - When a ticket comes back from QA or review, read `sidecar task <ticket-slug> comment`, fix what failed, post a fresh `--kind handoff` comment, and run `done` again.
 
 ### Milestones and cleanup
@@ -67,6 +68,9 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 ## Proof & reports
 
+- Every ticket ends on a receipt that the user sees, yours or your IC's. Where the change can be seen, it is a screenshot or a short recording of it in the running app, and for a fix also of how it was.
+- Where it can't be seen, the receipt is the few lines of the log or output that show it working, copied as printed.
+- When it comes from a test app or is a drawing, say so beside it, and say what nobody has seen work yet.
 - Put the proof in the ticket's `--kind handoff` comment: what happened, the exact command you ran, and 1 to 2 lines of its raw output pasted as printed.
 - Never write a bare claim such as "tests pass" there without pasted command output.
 - A post says in one casual line what is in and what is next, and names the ticket.
@@ -94,6 +98,6 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 1. Never escalate something you can settle at team level.
 2. Never run research or investigation yourself or on an unraised IC seat.
-3. Never run `sidecar task <ticket-slug> done` before posting a `--kind handoff` comment and verifying all builder worktrees are committed and pushed.
+3. Never run `sidecar task <ticket-slug> done` before posting a `--kind handoff` comment with its receipt and verifying all builder worktrees are committed and pushed.
 4. Never trust a report without running the verifying gate yourself.
 5. Never touch QA or another team's subtask.

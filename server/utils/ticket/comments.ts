@@ -37,6 +37,8 @@ const Stored = z.object({
   attachments: z.array(Attachment).optional(),
 });
 
+const PASTED = /^ *(?:`{3,}|~{3,}|:{2,}terminal\b)/m;
+
 const streamOf = (slug: string): string => `ticket-receipts:${slug}`;
 
 const ticketOf = (given: string): TaskFile => TaskFiles.openTicket(given, ", so it takes no comments");
@@ -46,6 +48,12 @@ const stored = (slug: string): TicketComment[] => Streams.read({ stream: streamO
 const read = (given: string): TicketComment[] => stored(ticketOf(given).slug);
 
 const has = (slug: string, kind: CommentKind): boolean => stored(slug).some((one) => one.kind === kind);
+
+const isProof = ({ attachments = [], kind, text, who }: TicketComment): boolean =>
+  who !== "YOU" && kind !== "needs-you" && (attachments.length > 0 || PASTED.test(text));
+
+/** Whether an agent put something to look at on the ticket: a file, or what a command or a log printed. */
+const hasProof = (slug: string): boolean => stored(slug).some(isProof);
 
 const authorNameOf = ({ who, from, key }: Caller): string | undefined => {
   if (who === "YOU") return undefined;
@@ -72,4 +80,4 @@ const add = async ({ given, caller, text, kind, attach = [] }: AddComment): Prom
   return stored(file.slug);
 };
 
-export const TicketComments = { add, has, read };
+export const TicketComments = { add, has, hasProof, read };

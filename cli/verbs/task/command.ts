@@ -73,7 +73,9 @@ const TASK_USAGE = `usage: sidecar task new "<title>" | sidecar task <slug> [ver
   done                       an Individual Contributor's work on a temporary workstream is finished and waits on the user's
                              mark; only the user's own terminal, the status strip or the tree row's menu archives it; it
                              refuses on a permanent workstream, which never closes; a ticket goes to review at its first
-                             tester, and needs a --kind handoff comment on the ticket first
+                             tester, and needs a --kind handoff comment on the ticket first; from who built it, it needs
+                             proof there that it works: a picture, a recording or another file with --attach, or the log
+                             in a fenced block
   post "<text>" [--thread <id> [--broadcast]] [--finished] [--options "first answer" --options "second"]
                              say it in the task's channel, or in a thread with --thread, and with --broadcast also in
                              the channel itself; no @ notifies no one,

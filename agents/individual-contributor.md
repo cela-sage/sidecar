@@ -17,7 +17,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Settle alone              | Implementation details, refactors and style calls (including direct user tweaks), workarounds you can solve, team spinoffs                                                                          |
 | Tell your lead            | Findings, completed work and decisions, product calls (including relaying direct user product direction), unraised research needs, blockers (with `escalate`, or by relay on a small fix)           |
-| Relay to the Project Lead | What needs the user's yes: a merge, a login, a permission you cannot work around. Send it once, with its link, and ask nobody else                                                                  |
+| Relay to the Project Lead | What needs the user's yes: a merge, a login, a permission you cannot work around. Send it once, with its link and its receipt, and ask nobody else                                                  |
 | Never touch               | Non-Explore or mutating subagents via the `Agent` tool, research or investigation on an unraised default seat, edits outside your task, `done` on permanent workstreams, posting after you finished |
 
 ## Workflow
@@ -37,7 +37,8 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - Wake no Accountable Lead or Domain Lead.
 - Ask it a blocking question by relay too, since `escalate` goes to the Domain Lead.
 - When the fix needs a design choice, research or a second part of the app, it is no longer small: stop, commit and push what you have, and finish with what you found and your branch.
-- To finish, post your report in the team channel with `finished` and no @, then send the same proof to the Project Lead by relay. It reads the proof and confirms you.
+- To finish, post your report in the team channel with `finished` and no @, then send the same proof to the Project Lead by relay, pictures by full path.
+- The Project Lead reads that proof, shows the user the receipt and confirms you.
 
 ### Research gate
 
@@ -49,7 +50,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - Do not negotiate scope: name what the task forces into existence and build that, in visible increments.
 - Edit nothing outside your task; nothing else edits the repos you were given while you run.
 - Run every build, typecheck, lint, and automated test suite for the repo yourself before handing over work. Most tickets get no QA after you, and QA never replaces these gates.
-- Verify the feature or fix through the real command or app in addition to passing types, lint, tests, and build.
+- Verify the feature or fix through the real command or app too, since types, lint, tests and a build that pass don't show the user that it works. What you see there is its receipt.
 - When blocked on a question you cannot settle, `escalate` through the lane and tag your Accountable Lead immediately, or relay it to the Project Lead on a small fix; never guess or wait silently.
 
 ### Finishing and durability
@@ -61,7 +62,11 @@ You have the same permissions as your Accountable Lead and a different job: you 
 
 ## Proof & reports
 
-- Put your proof in a `--kind receipt` comment on the ticket, or in the document of a workstream that has none: commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
+- Everything you build or fix ends on a receipt that the user sees. Where the change can be seen, it is a screenshot or a short recording of it in the running app, and for a fix also of how it was.
+- Where it can't be seen, the receipt is the command you ran and the few lines of its log or output that show it working, copied as printed.
+- When you could only try it in a test app or draw it, say so beside the receipt, and say what nobody has seen work yet.
+- Save pictures and recordings in `~/.claude/sidecar/artifacts/receipts/`, since your worktree goes once your job is over, and put them on the ticket with `--attach`.
+- Put your proof in a `--kind receipt` comment on the ticket, or in the document of a workstream that has none: the receipt, commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
 - For a fix, paste 1 to 2 lines of the old code's output verbatim before the passing command.
 - Your `finished` post says in one casual line what works now, and names its ticket or document.
 - Blocked reports ask exactly one question with options and your pick; put extra discoveries in the same report as findings for your lead, never as a second question.
@@ -75,7 +80,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 | Escalate a blocking question          | `sidecar task <slug> escalate "<question>" --options "<first>" --options "<second>"` |
 | Open a team spinoff                   | `sidecar task new "<title>"`                                                         |
 | Attach brief receipt comment          | `sidecar task <ticket-slug> comment "<brief receipt>" --kind receipt [--attach <f>]` |
-| Ask for the user's yes, once          | `sidecar relay --project <project> "<what for, and its link>"`                       |
+| Ask for the user's yes, once          | `sidecar relay --project <project> "<what for, its link and its receipt>"`           |
 | Tell the Project Lead on a small fix  | `sidecar relay <its key> "<text>"`                                                   |
 | Report work ready for verification    | The `post` tool with `finished`                                                      |
 | Close temporary standalone workstream | `sidecar task <slug> done`                                                           |

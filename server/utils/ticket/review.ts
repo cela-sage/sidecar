@@ -27,10 +27,20 @@ export interface LandingAsked {
 
 const STEP_NAME: Record<Tester, string> = { qa: "QA", you: "review", pr: "PR" };
 
+const demandProof = ({ slug }: TaskFile, caller: Caller): void => {
+  const isBuilder = caller.who === "AL" || caller.who === "IC";
+  if (!isBuilder || TicketComments.hasProof(slug)) return;
+  throw new Refusal(
+    `${slug} is done once ${SidecarConfig.user()} can see that it works. Attach a picture or a recording of it in the running app, or the file it made, with: sidecar task ${slug} comment "<what it shows>" --kind receipt --attach <file>. Where nothing shows, paste the lines of the log or output that prove it there, in a fenced block. Then run done again`,
+    2,
+  );
+};
+
 const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<ArtifactTask, "review" | "state">> => {
   const [first] = file.task.testing ?? [];
   const handsOff = state === "review" || (state === "finished" && caller.who !== "YOU");
   if (!Workstreams.isTicket(file.task) || !handsOff) return { state };
+  demandProof(file, caller);
   if (!first) return { state: "finished" };
   const handoff = join(dirname(file.path), `${Workstreams.handoffOf(file.slug)}.md`);
   if (!TicketComments.has(file.slug, "handoff") && !existsSync(handoff))
