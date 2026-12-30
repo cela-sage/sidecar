@@ -1196,8 +1196,9 @@ on the lead seat's model, effort and line, once per team, so no second ticket st
 The ticket's brief follows on the next sweep, which `task.changed` and `conversation.changed` start, and which runs once a minute without them. A start that fails leaves the ticket in Todo, logs `[dispatch] <team> got no
 Accountable Lead: <reason>`, and tries again after 60 seconds.
 
-A lead's `done` needs the handoff, `<slug>-handoff.md` in the artifacts folder, and moves the ticket to Review at its
-first tester. `done` also checks every worktree the ticket was built in: those of the conversation that runs it and of
+A builder's `done` needs proof on the ticket that the work works, a comment with a picture, a recording or another file
+attached, or with the log in a fenced block. With a tester it also needs the handoff, `<slug>-handoff.md` in the artifacts
+folder or a `handoff` comment, and moves the ticket to Review at its first tester. `done` also checks every worktree the ticket was built in: those of the conversation that runs it and of
 everyone on its team who was at work since the ticket moved to running, read from where their transcripts worked, so a lead in
 its project folder still answers for its builders' worktrees. It refuses while one has uncommitted changes or commits
 on no remote, naming the git command that clears it, and Sidecar removes each one once its conversation goes

@@ -54,7 +54,7 @@ const briefOf = ({ slug, title, path }: TaskFile): string => {
     ...(back ? [back] : []),
     "When one person can build it, build it yourself now. Otherwise split it into parts and send each Individual Contributor its own as a message.",
     `If manual user setup (Mongo scripts, API keys, dashboard/auth configs) is needed before QA can test live, post a brief comment with \`sidecar task ${slug} comment "<exact steps>" --kind needs-you\` and pause with \`sidecar task ${slug} state waiting --reason "<what you need>" --on "user"\` instead of running done.`,
-    `When ready for review, ensure builds, typechecks, lint, and tests passed on the final code, post a brief handover comment with \`sidecar task ${slug} comment "<commit, passed IC gates, how QA verifies live, any manual steps>" --kind handoff\`, then run: sidecar task ${slug} done`,
+    `When ready for review, ensure builds, typechecks, lint, and tests passed on the final code, post a brief handover comment with \`sidecar task ${slug} comment "<commit, passed IC gates, how QA verifies live, any manual steps>" --kind handoff --attach <receipt>\`, whose receipt is a picture or a recording of it working, or the log pasted in a fenced block where nothing shows, then run: sidecar task ${slug} done`,
     BRIEF_CLOSING,
   ].join(" ");
 };
