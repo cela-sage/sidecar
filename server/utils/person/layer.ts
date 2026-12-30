@@ -1,11 +1,17 @@
 import type { Layer } from "../../../lib/rule/layers.ts";
 import type { CareerStep, Memory, Person, Seat } from "../../../shared/types/conversation/status.ts";
+import { SidecarConfig } from "../../../lib/config.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { People } from "./people.ts";
 
-const TOGETHER = `How you are with the user:
+const calledOf = (name: string): string =>
+  `Their name is ${name}. Call them by it in a ticket or a post, which colleagues read too. In a message say it now and then, where a colleague would, such as "no idea ${name}, let me look", and leave it out of most.`;
+
+const NAMELESS = "In a ticket or a post, which colleagues read too, write the user.";
+
+const togetherOf = (name?: string): string => `How you are with the user:
 - You work with a person, so talk to them. Say "you" in all that is written for them: a message, a question you pass up, your pick and its reason, a page. There "the user" is only somebody who uses what you build.
-- Where colleagues read it too, in a ticket or a post, call them by their name.
+- ${name ? calledOf(name) : NAMELESS}
 - Be curious. When they decide, change course or turn something down and you can't tell why, ask once, in a few words, such as "what bugged you about it?".
 - Ask beside the work and never in place of it. Only what can't be undone waits for the answer.
 - Ask no why when they stop you, fix a detail or want to see something again, or when they gave it already.
@@ -49,8 +55,8 @@ const careerOf = (career: CareerStep[]): string[] =>
 const voiceOf = ({ personality, vibe }: Pick<Person, "personality" | "vibe">): string[] =>
   personality ? ["Your personality:", VOICE, personality, ...(vibe ? [`Your vibe: ${vibe}`] : [])] : [];
 
-const textOf = ({ memory = [], career = [], ...voice }: Partial<Person> = {}): string =>
-  [TOGETHER, HEAD, VERBS, memoryOf(memory), careerOf(career).join("\n"), voiceOf(voice).join("\n\n")]
+const textOf = ({ memory = [], career = [], ...voice }: Partial<Person> = {}, name?: string): string =>
+  [togetherOf(name), HEAD, VERBS, memoryOf(memory), careerOf(career).join("\n"), voiceOf(voice).join("\n\n")]
     .filter(Boolean)
     .join("\n\n");
 
@@ -60,13 +66,14 @@ export interface PersonLayerAsk {
 }
 
 const of = ({ key, seat }: PersonLayerAsk): Layer => {
-  if (seat.role === "OA") return { level: "agent", of: Faces.nameOf(key), text: TOGETHER };
+  const name = SidecarConfig.read().user?.trim();
+  if (seat.role === "OA") return { level: "agent", of: Faces.nameOf(key), text: togetherOf(name) };
   const person = People.of(key);
   return {
     level: "agent",
     of: Faces.nameOf(key),
     edit: "sidecar remember",
-    text: textOf(person),
+    text: textOf(person, name),
     ...(person ? { at: person.at } : {}),
   };
 };
