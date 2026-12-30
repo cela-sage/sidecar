@@ -14,11 +14,13 @@ import { forward } from "./forward";
 import { registerLogin } from "./account";
 import { registerAllow } from "./permission/allow";
 import { registerPick } from "./pick";
+import { owe } from "./conversation/owed";
 import { registerPlan } from "./conversation/plan";
 import { registerUsage, tellUsage } from "./usage";
 import { registerReview, startReview } from "./review";
 import { tellRunning } from "./conversation/running";
 import { registerSubagents } from "./conversation/subagents";
+import { SignedRelay } from "../shared/utils/conversation/relay";
 import type { AgentTurn } from "../types";
 
 // Each call takes the live session id, since a /clear moves the process to a new one without a session.start.
@@ -98,7 +100,7 @@ async function beginOnceHeard($: EngineInterface, asked: Begin): Promise<void> {
 // Chrome reads the named *.localhost; the mod's own calls take bare localhost, the loopback host it is known to reach.
 const loopbackOf = (url: string): string => url.replace(/^(https?:\/\/)[^/:]+\.localhost\b/, "$1localhost");
 
-// Only what the user typed at this prompt, since a relayed message reads the same and may be another lead's.
+// A handover starts a conversation as its first prompt, which reads as typed here, so its signature says it is not the user's.
 export const register: Register = (on, options) => {
   const api = loopbackOf(String(options.url ?? "http://sidecar.localhost:4747").replace(/\/$/, ""));
   registerReview(on, {
@@ -130,8 +132,12 @@ export const register: Register = (on, options) => {
 
   on("prompt.submit", async ($, e, next) => {
     await tellRules($, api).catch(() => undefined);
-    const own = e.origin.kind === "composer" || e.origin.kind === "bridge";
-    if (sidecar && own && !e.command && !e.isMeta && e.text.trim()) {
+    const isTyped = e.origin.kind === "composer" || e.origin.kind === "bridge";
+    if (isTyped && SignedRelay.parse(e.text)) {
+      await owe($, { api, text: e.text, isNote: false, isHandover: true }).catch(() => undefined);
+      return next(e);
+    }
+    if (sidecar && isTyped && !e.command && !e.isMeta && e.text.trim()) {
       const { hear } = sidecar;
       void hear({ kind: "message", text: e.text, sessionId: await $.session.id() });
       return next({ ...e, context: [...(e.context ?? []), TYPED] });

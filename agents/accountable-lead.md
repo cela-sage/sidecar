@@ -25,6 +25,8 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 ### Tickets and tasks
 
+- Open each ticket or task you are handed by telling the user in one line, with the `message` tool, what you will look at or do. Send it before you open what the job points to.
+- After that line the job is between you and its ticket: the user hears from you only when they write to you or have something to decide.
 - When a ticket arrives, read its description. When one person can build it, build it yourself right away and start nobody.
 - Split a larger one into tasks, one separate feature per task, and give each to an IC.
 - Give a one-person ticket to an IC only when it needs research, or a repo's own hooks or MCP servers, which load only for who starts in its folder.

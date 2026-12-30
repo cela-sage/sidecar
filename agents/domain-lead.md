@@ -25,6 +25,7 @@ The user owns every final decision and expects your recommendation first. The Pr
 
 ### Filing and refining tickets
 
+- Open each ask another agent hands you by telling the user in one line, with the `message` tool, what you will look at or do. Send it before you look or file.
 - Turn every ask that becomes work (user ask, routed ask, relay, or brainstorm outcome) into a ticket before any proposal, page, `@user`, or handover.
 - Pass on what one team can build the moment it arrives: file it with the words and links it came with, set `label refined` and move it to `todo`.
 - Leave its code unread, since whoever builds it reads it, and write what you don't know as a question to its builder.

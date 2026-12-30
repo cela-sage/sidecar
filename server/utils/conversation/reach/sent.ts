@@ -10,6 +10,7 @@ interface SentWords {
 }
 
 export interface Sending extends SentWords {
+  isHandover: boolean;
   isRaised: boolean;
   fromPlugin?: string;
 }
@@ -30,13 +31,13 @@ const prune = (now: number): void => {
   }
 };
 
-const record = ({ key, text, isRaised, fromPlugin }: Sending): void => {
+const record = ({ key, text, isHandover, isRaised, fromPlugin }: Sending): void => {
   const now = Date.now();
   prune(now);
   const isHis = fromPlugin === OwnPage.ORIGIN || fromPlugin === ChannelNote.HIS;
   const isNote = ChannelNote.isNote(fromPlugin);
   const id = idOf({ key, text });
-  kept.set(id, [...(kept.get(id) ?? []), { isHis, isNote, isRaised, until: now + Env.message.sentMs }]);
+  kept.set(id, [...(kept.get(id) ?? []), { isHandover, isHis, isNote, isRaised, until: now + Env.message.sentMs }]);
 };
 
 const take = (sent: SentWords): SentAnswer => {
@@ -46,8 +47,8 @@ const take = (sent: SentWords): SentAnswer => {
   if (!first) return { isSent: false };
   if (rest.length) kept.set(id, rest);
   else kept.delete(id);
-  const { isHis, isNote, isRaised } = first;
-  return { isSent: true, isHis, isNote, isRaised };
+  const { isHandover, isHis, isNote, isRaised } = first;
+  return { isSent: true, isHandover, isHis, isNote, isRaised };
 };
 
 export const Sent = { record, take };

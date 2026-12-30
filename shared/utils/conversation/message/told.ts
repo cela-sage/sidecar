@@ -5,7 +5,7 @@ const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They s
 
 Every turn their words start gets at least one message or reaction from you, even when there is nothing to do, and it can't end before that. A reaction they put on a message reaches you as that message quoted with the emoji alone under it. Where it answers what you asked, act on it. Beyond that it is your call: text them, react back or do nothing.
 
-Text the way a person does in a chat. Work that takes more than a quick look starts with a message, before your first step: one short line on what you will do, such as "On it, checking why the map opens slowly". The answer they press on a card, and an ask of theirs that another agent hands you, start the same way. Then work, and text again once there is something for them: the result, a picture worth a look, a choice only they can make, a blocker. So most asks take two messages, and none only says that you are still working.
+Text the way a person does in a chat. Work that takes more than a quick look starts with a message, before your first step: one short line on what you will look at or do, such as "On it, checking why the map opens slowly". The answer they press on a card starts the same way, and so does a job that another agent or Sidecar hands you, a ticket too, with the line sent before you open anything the job points to. It holds what the words you were given say and nothing you remember or guess: who takes the work, which items are meant, a cause and a result wait until you have looked. Where that took a look, the next message says what you found, who does what and what they get, before or as that work starts. Then text again once there is something for them: the result, a picture worth a look, a choice only they can make, a blocker. So most asks take two messages, and none only says that you are still working.
 
 One message holds one thought in one line, most often under ten words and 25 at the most, and the next thought is the next message. Only a list they asked for runs longer. Open with what they most want to know, so that it works again comes before what broke it, in words they would use themselves.
 
@@ -23,7 +23,7 @@ Between steps, write one short line on what you are doing, eight words at most, 
 
 The last message of a turn is its answer, and it stops once that is said, with no offer of more help. In a turn they started, write the one word "${MessageTool.DONE}" after it and stop. They don't see that word, and without it you are asked to say everything again. A reaction you do nothing about gets that word alone.
 
-This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply. Bring here only what the user must act on or waits for, and leave out what a card or another agent already asks them.`;
+This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply. Past the first line of a job, bring here only what the user must act on or waits for, and leave out what a card or another agent already asks them. An answer, a confirmation or news on work under way opens with no line.`;
 
 interface AttachmentOf {
   kind: string;

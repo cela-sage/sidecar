@@ -101,7 +101,7 @@ export interface RelayWakingOptions {
 }
 
 const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWakingOptions): Promise<RelayOutcome> => {
-  const sent = await deliverTo({ key, text, ...filled({ slug, from: me }) });
+  const sent = await deliverTo({ key, text, isHandover: true, ...filled({ slug, from: me }) });
   const entry = entryOf(key);
   if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
   return {
@@ -112,7 +112,7 @@ const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWak
 };
 
 const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Promise<RelaySaid> =>
-  saidOf(await sendTo(target, { text: me ? text : bySidecar(text), ...filled({ slug, from: me }) }));
+  saidOf(await sendTo(target, { text: me ? text : bySidecar(text), isHandover: true, ...filled({ slug, from: me }) }));
 
 const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   const { me, who, text, isSelf } = asked;

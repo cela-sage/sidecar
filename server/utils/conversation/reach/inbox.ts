@@ -31,6 +31,7 @@ interface SendOptions {
   slug?: string;
   from?: string;
   isRelay?: boolean;
+  isHandover?: boolean;
   isRaised?: boolean;
   fromPlugin?: string;
   isMarked?: boolean;
@@ -108,12 +109,12 @@ const isControl = (text: string): boolean => {
 };
 
 const sendToInbox = async (options: SendOptions): Promise<Delivery> => {
-  const { text, slug, from, isRelay = true, isRaised = false } = options;
+  const { text, slug, from, isRelay = true, isHandover = false, isRaised = false } = options;
   if (options.isMarked === false && claimsMarker(text)) return REFUSED;
   const to = recipientOf(options.socketPath);
   const said = isRelay ? signed({ text, from }) : text;
   const isHeard = !!to && options.isMarked !== false;
-  if (isHeard) Sent.record({ key: keyOf(to.id), text: said, isRaised, fromPlugin: options.fromPlugin });
+  if (isHeard) Sent.record({ key: keyOf(to.id), text: said, isHandover, isRaised, fromPlugin: options.fromPlugin });
   const landing =
     isHeard && !isControl(said)
       ? Landings.after({ key: keyOf(to.id), text: said.trim(), within: Env.message.verdictMs })

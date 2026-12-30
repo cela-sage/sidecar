@@ -105,7 +105,7 @@ const hand = async ({ team, files, sessions }: HandOptions): Promise<void> => {
       console.error(`[dispatch] ${team.slug} got no Accountable Lead: ${failureText(error)}`),
     );
   if (!isFree(lead) || !tries.take(next.slug)) return;
-  const sent = await deliver({ key: lead.key, text: briefOf(next) });
+  const sent = await deliver({ key: lead.key, text: briefOf(next), isHandover: true });
   if (!sent.delivered) return;
   tries.clear(next.slug);
   await TaskLane.state({

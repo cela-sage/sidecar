@@ -23,7 +23,7 @@ async function missingPlan($: EngineInterface, api: string): Promise<string | un
   return Json.text(Json.recordOf(said ?? "")?.missing);
 }
 
-/** The user reads a chat, so work they wait for starts with a word on it, and only a quick look goes without. */
+/** The user reads a chat, so work they or another agent hand over starts with a word on it, and only a quick look goes without. */
 export const registerPlan = (on: On, api: string): void => {
   on("tool.call", { tool: /./ }, async ($, e, next) => {
     if (e.agentId || !wroteAt || SPEAKS.has(e.tool)) return next(e);

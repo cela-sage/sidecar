@@ -30,7 +30,7 @@ export const spent =
   (list: string[]): string[] =>
     list.filter((one, at) => at !== list.indexOf(body));
 
-async function isTurnRunning($: EngineInterface): Promise<boolean> {
+export async function isTurnRunning($: EngineInterface): Promise<boolean> {
   return !!(await read($, runningTurn)).turnId;
 }
 
