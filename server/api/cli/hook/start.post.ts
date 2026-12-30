@@ -20,7 +20,7 @@ export default route({ body: Body }, async ({ body: { input, page, pages }, even
   const { source } = input;
   if (source === "compact" && page === 1)
     void Compacted.land(key).catch((error: unknown) => console.error(`[context] ${key} compacted unread`, error));
-  if (page === 1) StartRules.begin({ key, source });
+  if (page === 1) await StartRules.begin({ key, source });
   const told = await StartRules.page({ key, source, page, pages });
   if (!told || event.node.res.closed) return {};
   for (const one of told.seen) Copies.keep({ ...one, key });

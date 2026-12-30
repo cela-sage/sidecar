@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Pace } from "../../../lib/pace.ts";
 import { type Layer, type LayerLevel, Layers } from "../../../lib/rule/layers.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
+import type { Seat } from "../../../shared/types/conversation/status.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Scripted } from "../conversation/row/scripted.ts";
 import { PersonLayer } from "../person/layer.ts";
@@ -11,6 +12,7 @@ import { Profile } from "../person/profile.ts";
 import { Personality } from "../personality/index.ts";
 import { OwnAgents } from "../team/own.ts";
 import { SeatFiles } from "../team/seat-file.ts";
+import { CommandRules } from "./commands.ts";
 import { Copies, type CopySeen, RuleKind } from "./copy.ts";
 import { HouseRule } from "./house.ts";
 import { type RulePage, RulePages, type RuleText } from "./page.ts";
@@ -36,9 +38,7 @@ const CHANGING: Partial<Record<LayerLevel, string>> = {
 // Claude Code runs the hook of every page at once, and the first one marked as read would change what the others hold.
 const starts = Pace.kept<Promise<RulePage[]>>(10_000);
 
-const layers = async ({ key, source }: StartAsk): Promise<Layer[]> => {
-  const seat = await OwnAgents.seatOf(key);
-  if (!seat) return [];
+const layers = async ({ key, source, seat }: StartAsk & { seat: Seat }): Promise<Layer[]> => {
   await Personality.awaitOf(key, source === "startup" ? DRAFT_MS : 0);
   const ruled = await Layers.onPath(seat);
   return [...ruled, PersonLayer.of({ key, seat }), Profile.layer()].filter((one) => !!one);
@@ -56,6 +56,11 @@ const roles = (): RuleText => {
   return { kind: "roles", hash: hashOf(text), text };
 };
 
+const commands = (seat: Seat): RuleText => {
+  const text = CommandRules.pageFor(seat);
+  return { kind: "command-page", hash: hashOf(text), text };
+};
+
 const saidBefore = ({ key, source }: StartAsk): RuleText[] => {
   const text = source === "startup" ? Scripted.before(key) : undefined;
   return text ? [{ kind: "said-before", hash: hashOf(text), text }] : [];
@@ -66,7 +71,8 @@ const isHeld = (key: string, { kind, hash }: CopySeen): boolean =>
   Moves.before(key).some((one) => (kind === HouseRule.KIND ? HouseRule.isHeld(one) : Copies.held(kind, one) === hash));
 
 const of = async (ask: StartAsk): Promise<RuleText[]> => {
-  const own = (await layers(ask)).map(ruleOf);
+  const seat = await OwnAgents.seatOf(ask.key);
+  const own = seat ? [commands(seat), ...(await layers({ ...ask, seat })).map(ruleOf)] : [];
   const rules = [HouseRule.current(), roles(), ...own, ...saidBefore(ask)];
   return REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
 };
@@ -84,11 +90,14 @@ const changed = async (key: string): Promise<RuleText[]> => {
     const name = CHANGING[layer.level];
     return name ? renewedOf(name, ruleOf(layer)) : [];
   });
-  return [...renewedOf("Sidecar's rule on who does what", roles()), ...layered];
+  const own = commands(seat);
+  const isNew = !copies.some((one) => Copies.held(own.kind, one));
+  const told = isNew ? [own] : renewedOf("The page of your commands", own);
+  return [...renewedOf("Sidecar's rule on who does what", roles()), ...told, ...layered];
 };
 
-const begin = (ask: StartAsk): void => {
-  if (!REPLAYS.has(ask.source)) ToolRules.keep(ask.key);
+const begin = async (ask: StartAsk): Promise<void> => {
+  if (!REPLAYS.has(ask.source)) await ToolRules.keep(ask.key);
   SeatFiles.begin(ask);
 };
 
