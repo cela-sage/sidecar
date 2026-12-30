@@ -26,7 +26,6 @@
     "tools/*.ts",
     "tools/backup/*.ts",
     "tools/drawing/*.ts",
-    "tools/evals/**/*.ts",
     "tools/lint/*.ts",
     "tools/log/*.ts",
     "tools/mod/module.ts",

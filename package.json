@@ -23,7 +23,6 @@
     "test": "node --disable-warning=ExperimentalWarning --experimental-test-module-mocks --test-force-exit --test \"tests/*.test.ts\"",
     "check:dead": "pnpm dlx knip@6.42.1 --no-progress",
     "check:structure": "node tools/structure.ts",
-    "evals": "node --disable-warning=ExperimentalWarning tools/evals/run.ts",
     "try": "SIDECAR_URL=http://sidecar.localhost:4848 node --disable-warning=ExperimentalWarning tools/try/run.ts",
     "backup": "node --disable-warning=ExperimentalWarning tools/backup/make.ts",
     "restore": "node --disable-warning=ExperimentalWarning tools/backup/restore.ts",

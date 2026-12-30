@@ -11,7 +11,7 @@ const CASES: [command: string, isAllowed: boolean][] = [
   ['/repos/sidecar/bin/sidecar task new "x"', true],
   ["cd /tmp && /repos/sidecar/bin/sidecar relay | tail -3", true],
   ['cd /tmp && sidecar task new "x"', true],
-  ["cd ~/Notes/projects/Cela && /plugins/sidecar/bin/sidecar task cli post 'hi'", true],
+  ["cd ~/projects/fernway && /plugins/sidecar/bin/sidecar task cli post 'hi'", true],
   ["sidecar task cli channel --new 2>&1 | tail -3", true],
   ['sidecar task new "x" | tail -n 5 | head -2', true],
   ["sidecar relay 2>/dev/null | head -n 5", true],

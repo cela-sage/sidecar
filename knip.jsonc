@@ -18,7 +18,6 @@
         "tools/backup/{make,restore}.ts",
         "tools/drawing/how-it-works.ts",
         "tools/editor/save.ts",
-        "tools/evals/{run,server}.ts",
         "tools/icons/*.ts",
         "tools/mod/*.ts",
         "tools/shoot/{run,screen}.ts"
