@@ -63,6 +63,12 @@ is ejected.
 `desktop/disk/layout` is the `.DS_Store` of the disk's window: its size, where the icon stands and the picture behind it, `open-me.svg`. To change it, lay out a
 writable copy of the image in Finder and take its `.DS_Store`.
 
+## The icon on notifications
+
+macOS keeps the first icon it drew for a bundle id and puts that one on notifications, whatever icon a later version holds.
+So on every start the app has `desktop/icon-redraw` draw it again (`desktop/src/notices.ts`), through IconServices, a private
+framework of macOS. Notification Center keeps what it already shows until it next starts, which a login does.
+
 ## What macOS asks
 
 What Sidecar does asks in Sidecar's name, with a reason of its own under the question.

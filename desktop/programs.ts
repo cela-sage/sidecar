@@ -63,4 +63,10 @@ const buildChromeKey = (into: string): void => {
   });
 };
 
-export const Programs = { buildChromeKey, bundleLauncher };
+const buildIconRedraw = (into: string): void => {
+  const source = join(root, "icon-redraw", "main.m");
+  const out = join(into, Desktop.iconRedraw);
+  execFileSync("clang", ["-O2", "-fobjc-arc", "-framework", "Foundation", "-o", out, source], { stdio: "inherit" });
+};
+
+export const Programs = { buildChromeKey, buildIconRedraw, bundleLauncher };

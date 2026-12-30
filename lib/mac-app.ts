@@ -11,6 +11,7 @@ import { Quit } from "../shared/utils/quit.ts";
 const ON_DISK = new RegExp(`/Volumes/${Desktop.name}(?: \\d+)?(?=/)`);
 const QUITS_MS = 8000;
 const EJECTS_MS = 10_000;
+const REDRAWS_MS = 30_000;
 const MOVE = `require("node:fs").renameSync(...process.argv.slice(1))`;
 
 // Without the mark of a download, or macOS would ask about the copy again.
@@ -61,6 +62,9 @@ const uninstall = async (app: string): Promise<void> => {
 const forgetPermissions = async (): Promise<void> =>
   void (await Command.answer(["/usr/bin/tccutil", "reset", "All", Desktop.bundleId]));
 
+const redrawIcon = async (program: string): Promise<void> =>
+  void (await Command.run([program, Desktop.bundleId], { timeoutMs: REDRAWS_MS }));
+
 // macOS runs a download from a stand-in path, and only `security` says where it really lies.
 const diskOf = async (app: string): Promise<string | undefined> => {
   const original = await Command.ask(["/usr/bin/security", "translocate-original-path", app]);
@@ -80,6 +84,7 @@ export const MacApp = {
   open,
   openBehind,
   quit,
+  redrawIcon,
   remove,
   show,
   uninstall,

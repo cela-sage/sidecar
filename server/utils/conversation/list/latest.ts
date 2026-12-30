@@ -6,6 +6,7 @@ import { FileKind } from "../../../../shared/utils/file.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
 import { PressTold } from "../../../../shared/utils/press/told.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
+import { clipWords } from "../../../../shared/utils/text.ts";
 import { conversationOf, type ConversationTurn } from "../turn/chat.ts";
 import type { LivePlace, LiveTurned } from "../turn/live.ts";
 import type { TranscriptRef } from "./transcripts.ts";
@@ -102,7 +103,7 @@ const typedOf = (text: string): string => QuoteReactions.lineOf(PressTold.parse(
 
 const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
   const said = turn.role === "user" ? typedOf(turn.text) : saidOf(turn.text);
-  const text = said.slice(0, LINE_CHARS) || wordlessOf(turn.attached);
+  const text = clipWords(said, LINE_CHARS) || wordlessOf(turn.attached);
   return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
 };
 

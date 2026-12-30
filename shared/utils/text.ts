@@ -15,6 +15,15 @@ export const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim(
 
 export const clip = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
+const WORDS = new Intl.Segmenter("en", { granularity: "word" });
+
+/** Cut where a word starts, and inside one only where the first word alone is too long. */
+export const clipWords = (text: string, max: number): string => {
+  if (text.length <= max) return text;
+  const at = WORDS.segment(text).containing(max - 1)?.index;
+  return at ? `${text.slice(0, at).replace(/[\s.,:;]+$/, "")}…` : clip(text, max);
+};
+
 export const shortSha = (sha: string): string => sha.slice(0, 7);
 
 export const mintId = (chars: number): string => crypto.randomUUID().replaceAll("-", "").slice(0, chars);

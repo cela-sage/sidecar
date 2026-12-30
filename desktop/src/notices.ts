@@ -1,6 +1,9 @@
+import { join } from "node:path";
 import { app, BrowserWindow, Notification } from "electron";
 import z from "zod";
+import { Desktop } from "../../lib/desktop.ts";
 import { Json } from "../../lib/json.ts";
+import { MacApp } from "../../lib/mac-app.ts";
 import { MacLine, MacNotice } from "../../shared/types/notice.ts";
 import { api } from "./api.ts";
 import { ServerLines } from "./server/lines.ts";
@@ -76,4 +79,12 @@ const listen = (open: () => void): Promise<never> => {
   });
 };
 
-export const Notices = { goTo, listen, showAlone };
+// On every start, since macOS never says which icon it kept, and it redraws nothing where that one is right.
+const redrawIcon = async (): Promise<void> => {
+  if (!app.isPackaged) return;
+  await MacApp.redrawIcon(join(__dirname, Desktop.iconRedraw)).catch((error: unknown) =>
+    console.error("[notice] macOS may keep an old icon on them", error),
+  );
+};
+
+export const Notices = { goTo, listen, redrawIcon, showAlone };

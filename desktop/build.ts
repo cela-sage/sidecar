@@ -208,6 +208,7 @@ const main = async (): Promise<void> => {
   });
   await MoveInPage.build(dist);
   Programs.buildChromeKey(dist);
+  Programs.buildIconRedraw(dist);
   for (const map of globSync(join(dist, "*.map"))) LogSourceMap.trim({ from: map, repo: join(root, ".."), to: map });
   console.info(`built ${dist}`);
   const { values: asked } = parseArgs({
