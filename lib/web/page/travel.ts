@@ -1,5 +1,5 @@
 import type { WebArrival } from "../../../shared/types/web.ts";
-import { hasClosest } from "./blocks.ts";
+import { hasClosest, isShown } from "./blocks.ts";
 
 interface Watched {
   busy: (isBusy: boolean) => void;
@@ -20,8 +20,7 @@ const isRefused = (): boolean => {
   return load instanceof PerformanceNavigationTiming && [401, 403, 404].includes(load.responseStatus);
 };
 
-const asksPassword = (): boolean =>
-  [...document.querySelectorAll("input[type='password']")].some((field) => field.checkVisibility());
+const asksPassword = (): boolean => [...document.querySelectorAll("input[type='password']")].some(isShown);
 
 const wantsSignIn = (): boolean =>
   WAY_IN.test(`${location.hostname}${location.pathname}`) || isRefused() || asksPassword();

@@ -1,3 +1,5 @@
+import { styleOf } from "./blocks.ts";
+
 const CLEAR = "rgba(0, 0, 0, 0)";
 
 const isDark = (color: string): boolean => {
@@ -12,8 +14,8 @@ const isDark = (color: string): boolean => {
 };
 
 const paints = (el: Element): boolean => {
-  const { backgroundColor, backgroundImage } = getComputedStyle(el);
-  return backgroundColor !== CLEAR || backgroundImage !== "none";
+  const look = styleOf(el);
+  return !!look && (look.backgroundColor !== CLEAR || look.backgroundImage !== "none");
 };
 
 // Dark text on no background was written for a browser's white, so that page keeps the white in the dark theme too.
@@ -21,5 +23,5 @@ export const schemeOf = (theme: string): string => {
   const { body, documentElement: root } = document;
   root.style.colorScheme = "";
   if (!body || paints(root) || paints(body)) return theme;
-  return isDark(getComputedStyle(body).color) ? "light" : theme;
+  return isDark(styleOf(body)?.color ?? "") ? "light" : theme;
 };

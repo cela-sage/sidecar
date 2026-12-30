@@ -1,3 +1,5 @@
+import { isShown } from "./blocks.ts";
+
 const SKIP = new Set(["NOSCRIPT", "SCRIPT", "STYLE", "TEMPLATE", "TEXTAREA"]);
 const ALL = "sidecar-find";
 const NOW = "sidecar-find-now";
@@ -23,7 +25,7 @@ const stretchesOf = (root: FindRoot): { stretches: Stretch[]; text: string } => 
   const walker = docOf(root).createTreeWalker(top, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) => {
       const parent = node.parentElement;
-      if (!parent || SKIP.has(parent.tagName) || !parent.checkVisibility()) return NodeFilter.FILTER_REJECT;
+      if (!parent || SKIP.has(parent.tagName) || !isShown(parent)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     },
   });

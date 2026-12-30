@@ -1,4 +1,4 @@
-import { blockAt } from "./blocks.ts";
+import { blockAt, styleOf } from "./blocks.ts";
 import { framing, say } from "./channel.ts";
 import { framesIn, nameOf, pathOf, rectIn } from "./element.ts";
 import { type Indexed, indexBlocks, indexedOf, locate, measure, readAnchors, readPending } from "./marks.ts";
@@ -64,7 +64,7 @@ const heightOf = (): number => {
   if (!body?.scrollHeight) return documentElement.scrollHeight;
   if (body.scrollHeight >= window.innerHeight) return body.scrollHeight;
   const above = body.getBoundingClientRect().top + window.scrollY;
-  return Math.ceil(above + body.scrollHeight + (Number.parseFloat(getComputedStyle(body).marginBottom) || 0));
+  return Math.ceil(above + body.scrollHeight + (Number.parseFloat(styleOf(body)?.marginBottom ?? "") || 0));
 };
 
 const layout = (): void => {
