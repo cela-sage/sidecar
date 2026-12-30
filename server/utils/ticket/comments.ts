@@ -71,7 +71,7 @@ const authorNameOf = ({ who, from, key }: Caller): string | undefined => {
 const add = async ({ given, caller, text, kind, attach = [] }: AddComment): Promise<TicketComment[]> => {
   const file = ticketOf(given);
   const said = text.trim();
-  if (!said && !attach.length) throw new Refusal("a comment needs text or at least one --attach file", 2);
+  if (!said && !attach.length) throw new Refusal("a comment needs text or a file", 2);
   const attachments: TicketAttachment[] = [];
   for (const source of attach) attachments.push(await Uploads.copyTo({ slug: file.slug, source }));
   const from = authorNameOf(caller);

@@ -142,7 +142,7 @@ const demand = ({ slug, task }: TaskFile): void => {
         .join(", ")
     : "";
   throw new Refusal(
-    `${slug} sits in no domain, so no agent goes on it: sidecar task ${slug} assign <domain>${known ? `, one of ${known}` : ""}`,
+    `${slug} sits in no domain, so no agent goes on it: \`set\` its \`domain\` with your \`task\` tool${known ? `, one of ${known}` : ""}`,
     2,
   );
 };

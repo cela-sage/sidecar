@@ -6,7 +6,7 @@ import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { ChannelTool } from "../../../shared/utils/channel/tool.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Hearer } from "../../../shared/utils/hearer.ts";
-import { does } from "../../../shared/utils/text.ts";
+import { andList, does } from "../../../shared/utils/text.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { isKey } from "../conversation/list/paths.ts";
 import type { PostMentions } from "./store.ts";
@@ -118,10 +118,8 @@ interface AsideInput {
 }
 
 const aside = ({ slug, outside, seatOf }: AsideInput): string => {
-  const relays = uniq(outside.flatMap((key) => seatOf(key) ?? [])).map(
-    (domain) => `sidecar relay --domain ${domain} "<text>"`,
-  );
-  const relay = relays.length ? `, so ask a lead of another domain with ${relays.join(" or ")}` : "";
+  const domains = uniq(outside.flatMap((key) => seatOf(key) ?? []));
+  const relay = domains.length ? `, so ask the lead of ${andList(domains)} with your \`relay\` tool` : "";
   return `${listed(outside)} not in #${slug}, and an agent can @ only the channel's members${relay}`;
 };
 

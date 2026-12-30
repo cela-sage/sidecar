@@ -173,7 +173,7 @@ const roomOf = (file: TaskFile): string => {
   const home = homeOf(file);
   if (file.task.team) return `#${home}, where naming it links it`;
   if (home) return `#${home}, its domain's channel until it has a team, where naming it links it`;
-  return `its team's channel once it has a team: sidecar task ${file.slug} team <slug>`;
+  return `its team's channel once it has a \`team\``;
 };
 
 const open = (given: string, session?: string): TaskFile => {

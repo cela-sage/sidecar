@@ -43,7 +43,7 @@ const isMissing = (path: string): boolean => {
 const factsOf = ({ folders, key, name }: Project, gone: string[]): string => {
   const quoted = (path: string): string => `\`${path}\``;
   const beside = uniq(gone.map(dirname)).map((path) => quoted(`ls -lt "${path}"`));
-  const change = `sidecar project folder ${key} --remove "<old>"`;
+  const change = JSON.stringify({ do: "change", project: key, remove: "<old>" });
   const last =
     gone.length === folders.length
       ? ` ${name} keeps at least one folder, so when nothing of it is left, ask for another folder or whether to remove ${name}.`
@@ -51,7 +51,7 @@ const factsOf = ({ folders, key, name }: Project, gone: string[]): string => {
   return [
     `Sidecar can't find ${andList(gone.map(quoted))}, which ${name} works in. ${gone.length > 1 ? "They were" : "It was"} renamed, moved or deleted, and no agent can start there until ${name} knows the new place.`,
     `Look beside it first with ${andList(beside)}. Where a folder there is clearly the same one, by its files or its git remote, ask whether that is it.`,
-    `Once ${SidecarConfig.user()} answered, and never before, run one command for each folder: \`${change} --add "<new>"\` where it has a new place, and the agents that worked there carry on in it, or \`${change}\` where it is gone for good.${last}`,
+    `Once ${SidecarConfig.user()} answered, and never before, call your \`project\` tool once for each folder: \`${change}\`, with its new place in \`add\` where it has one, and the agents that worked there carry on in it.${last}`,
   ].join("\n\n");
 };
 
