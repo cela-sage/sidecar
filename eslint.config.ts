@@ -83,6 +83,13 @@ export default withNuxt(
       "no-restricted-syntax": ["error", ...Standards.syntax, ...Standards.gitRuns, ...Standards.looseFetches],
     },
   },
+  {
+    files: ["lib/web/page/**"],
+    ignores: ["lib/web/page/blocks.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...Standards.syntax, ...Standards.gitRuns, ...Standards.pageReads],
+    },
+  },
   { files: ["cli/**", "tools/**"], rules: { "no-console": "off" } },
   { files: ["shared/utils/when.ts"], rules: { "no-restricted-syntax": "off" } },
   { files: ["lib/git.ts"], rules: { "no-restricted-syntax": ["error", ...Standards.syntax] } },
