@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.403.0
+
+### Added
+
+- Agents handle tickets, relays, search, waits, projects and memory with tools of their own, and each role gets only what is its to use ([#204](../../pull/204))
+
 ## 0.402.0
 
 ### Added
