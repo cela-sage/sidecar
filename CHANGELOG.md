@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.396.3
+
+### Fixed
+
+- Notifications show Sidecar's new icon after an update, and long ones end at a whole word ([#196](../../pull/196))
+
 ## 0.396.2
 
 ### Fixed
