@@ -13,9 +13,28 @@ const MEDIA_MIN = 32;
 
 export const norm = (text = ""): string => oneLine(text);
 
-export const displayOf = (el: Element): string => {
-  return el.ownerDocument?.defaultView?.getComputedStyle(el).display ?? "block";
+const settled = new Set<Document>();
+
+// One pass can leave a skipped part pending in another, and Chromium ends the page on a style read then (electron/electron#56405).
+const settle = (doc: Document): void => {
+  if (settled.has(doc)) return;
+  settled.add(doc);
+  queueMicrotask(() => settled.delete(doc));
+  const all = doc.querySelectorAll("*");
+  for (const el of [...all, ...all]) el.getBoundingClientRect();
 };
+
+export const styleOf = (el: Element): CSSStyleDeclaration | undefined => {
+  settle(el.ownerDocument);
+  return el.ownerDocument.defaultView?.getComputedStyle(el);
+};
+
+export const isShown = (el: Element): boolean => {
+  settle(el.ownerDocument);
+  return el.checkVisibility();
+};
+
+export const displayOf = (el: Element): string => styleOf(el)?.display ?? "block";
 
 const flows = (el: Element): boolean => {
   const display = displayOf(el);

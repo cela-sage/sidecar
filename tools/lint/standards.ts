@@ -56,4 +56,15 @@ const bareCall = {
   message: SERVER,
 };
 
-export const Standards = { bareCall, gitRuns, imports, looseFetches, programs, syntax };
+const pageReads = [
+  {
+    selector: "CallExpression[callee.name='getComputedStyle'], CallExpression[callee.property.name='getComputedStyle']",
+    message: "Read a page's style with styleOf, in lib/web/page/blocks.ts, or Chromium can end the page.",
+  },
+  {
+    selector: "CallExpression[callee.property.name='checkVisibility']",
+    message: "Ask whether a page shows it with isShown, in lib/web/page/blocks.ts, or Chromium can end the page.",
+  },
+];
+
+export const Standards = { bareCall, gitRuns, imports, looseFetches, pageReads, programs, syntax };

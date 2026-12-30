@@ -1,6 +1,6 @@
 import type { PageElement } from "../../../shared/types/pick.ts";
 import { clip } from "../../../shared/utils/text.ts";
-import { hasClosest, norm } from "./blocks.ts";
+import { hasClosest, norm, styleOf } from "./blocks.ts";
 
 const OUTER = "html, body, head";
 const TEXT_MAX = 2000;
@@ -163,7 +163,7 @@ const textOf = (el: Element): string => {
 };
 
 const stylesOf = (el: Element): Record<string, string> => {
-  const look = el.ownerDocument.defaultView?.getComputedStyle(el);
+  const look = styleOf(el);
   const out: Record<string, string> = {};
   if (!look) return out;
   for (const [name, initial] of Object.entries(LOOK)) {
