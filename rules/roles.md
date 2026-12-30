@@ -27,7 +27,7 @@ The size of the work decides how many people it goes through. When the size is u
 | A larger change in one part | The Domain Lead gives it to a team, whose Accountable Lead builds it                          |
 | A big or risky change       | The Domain Lead gives it to a whole team, and to QA where a test can still change something   |
 
-A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump or the comments on an open PR. What the user calls quick or small is a small fix. Its builder proves that it works. The Project Lead reads that proof, confirms the report and tells the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
+A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump or the comments on an open PR. What the user calls quick or small is a small fix. Its builder proves that it works, with a picture or a recording of it, or with the log. The Project Lead reads that proof, confirms the report and shows it to the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
 
 An ask goes on the moment it arrives, with the user's words and links. Whoever builds it reads the code, and nobody before.
 
