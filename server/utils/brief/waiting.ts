@@ -13,8 +13,8 @@ import { ChannelSync } from "../channel/sync.ts";
 import { Threads } from "../comment/thread.ts";
 import { Blocked } from "../permission/blocked.ts";
 import { Faces } from "../conversation/list/avatar.ts";
-import { TaskHistory } from "../workstream/history.ts";
 import { Ask } from "../workstream/ask.ts";
+import { Decisions } from "../workstream/decisions.ts";
 
 const TEXT_CHARS = 280;
 const COMMENTS = /<!--[\s\S]*?-->/g;
@@ -104,25 +104,15 @@ const promptsOf = (sessions: LiveSession[]): Map<string, BriefWaiting[]> => {
   return prompts;
 };
 
-const decisionsOf = ({ slug, title }: TaskFile, sinceIso: string): BriefDecision[] => {
-  const entries = TaskHistory.read(slug);
-  return entries.flatMap((entry) => {
-    if (entry.at < sinceIso) return [];
-    if (entry.kind === "answer")
-      return [{ slug, title, at: entry.at, text: clipped(entry.text), question: clipped(entry.asked) }];
-    if (entry.kind !== "decide") return [];
-    const asked = entries.find((one) => one.kind === "ask" && one.thread === entry.thread);
-    return [
-      {
-        slug,
-        title,
-        at: entry.at,
-        text: clipped(entry.text),
-        ...(asked?.kind === "ask" ? { question: clipped(asked.text) } : {}),
-        ...filled({ recordedBy: entry.recordedBy }),
-      },
-    ];
-  });
-};
+const decisionsOf = ({ slug, title }: TaskFile, sinceIso: string): BriefDecision[] =>
+  Decisions.of(slug)
+    .filter((one) => one.at >= sinceIso && Decisions.isTheUsers(one))
+    .map(({ at, question, recordedBy, text }) => ({
+      slug,
+      title,
+      at,
+      text: clipped(text),
+      ...filled({ question: question && clipped(question), recordedBy }),
+    }));
 
 export const BriefWaits = { decisionsOf, ofWorkstream, promptsOf };
