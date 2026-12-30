@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.401.0
+
+### Added
+
+- A decision comes back once its reason is gone, and "remind me Friday" texts you on Friday ([#202](../../pull/202))
+
 ## 0.400.0
 
 ### Added
