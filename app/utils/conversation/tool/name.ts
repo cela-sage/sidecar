@@ -1,5 +1,5 @@
-import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { capital } from "../../text/label.ts";
+import { OwnTool } from "./own.ts";
 
 export interface ToolCalled {
   did: string;
@@ -38,11 +38,6 @@ const VERBS = new Map<string, Verb>([
   ["write", ["Wrote", "Writing"]],
 ]);
 
-const OWN = new Map<string, ToolCalled>([
-  [ChannelTool.POST.ID, { did: "Posted in", doing: "Posting in", what: "" }],
-  [ChannelTool.READ.ID, { did: "Read", doing: "Reading", what: "" }],
-]);
-
 const BRANDS = new Map(
   ["Atlassian", "Cloudflare", "Confluence", "Figma", "GitHub", "GitLab", "Gmail", "Google", "Jira", "Linear", "Loom"]
     .concat(["Notion", "Sentry", "Slack", "Stripe"])
@@ -73,8 +68,8 @@ const thingOf = (words: string[]): string => {
   return isMany(last) ? `the ${said(words)}` : oneOf(words);
 };
 
-const of = (tool: string): ToolCalled | undefined => {
-  const own = OWN.get(tool);
+const of = (tool: string, act?: string): ToolCalled | undefined => {
+  const own = OwnTool.of(tool, act);
   if (own || !tool.startsWith("mcp__")) return own;
   const [server = "", ...rest] = tool.slice("mcp__".length).split("__");
   const owner = IDENTIFIER.test(server) ? [] : splitOf(server.replace(/^claude_ai_/, ""));

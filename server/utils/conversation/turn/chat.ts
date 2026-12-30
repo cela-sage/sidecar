@@ -48,6 +48,7 @@ export interface ConversationTurn {
   row?: string;
   kind?: TurnKind;
   tool?: string;
+  act?: string;
   arg?: string;
   call?: ToolCall;
   ask?: Question[];

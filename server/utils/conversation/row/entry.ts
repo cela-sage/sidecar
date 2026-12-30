@@ -198,6 +198,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
       ...filled({ id }),
       kind: said.kind,
       tool: said.tool,
+      act: said.act,
       arg: said.arg,
       call: said.call,
       ref: said.ref,

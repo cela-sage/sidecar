@@ -5,6 +5,7 @@ import { QuoteNotes, QuoteReactions } from "../../../shared/utils/quote/index.ts
 import { TicketKey } from "../../../shared/utils/ticket/key.ts";
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { TicketOwner } from "../../../shared/utils/ticket/owner.ts";
+import { TaskTool } from "../../../shared/utils/tool/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
@@ -23,8 +24,14 @@ const noteOf = ({ slug, title }: TaskFile, text: string): string =>
   ChannelNote.format({
     words: `${SidecarConfig.userAtStart()} on the ticket ![${title}] (${slug}):${QuoteNotes.parse(text).notes.length ? "\n\n" : " "}${text}`,
     hints: [
-      { label: "Answer on the ticket", command: `sidecar task ${slug} comment "<reply>"` },
-      { label: "Read what was said on it", command: `sidecar task ${slug} comment` },
+      {
+        label: `Answer on the ticket with the ${TaskTool.name} tool`,
+        command: JSON.stringify({ do: "comment", slug, text: "<reply>" }),
+      },
+      {
+        label: `Read what was said on it with the ${TaskTool.name} tool`,
+        command: JSON.stringify({ do: "comments", slug }),
+      },
     ],
   });
 

@@ -7,6 +7,7 @@ import { ChannelNote, type NotePlace } from "../../../../shared/utils/channel/no
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { MessageTool } from "../../../../shared/utils/conversation/message/tool.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
+import { TaskTool } from "../../../../shared/utils/tool/index.ts";
 import { Documents } from "../../../db/documents.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
@@ -61,7 +62,10 @@ const hasReacted = (key: string, since: number): boolean => {
 };
 
 const ANSWER_IN: Record<NotePlace["kind"], (place: Place) => { where: string; how: string }> = {
-  ticket: ({ command, slug }) => ({ where: `on the ticket ${slug}`, how: `with \`${command}\`` }),
+  ticket: ({ command, slug }) => ({
+    where: `on the ticket ${slug}`,
+    how: `with the \`${TaskTool.name}\` tool, \`${command}\``,
+  }),
   channel: ({ command, slug }) => ({
     where: `in #${slug}`,
     how: `with the \`${ChannelTool.POST.NAME}\` tool, \`${command}\`, or with an emoji in its \`react\``,

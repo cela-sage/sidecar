@@ -10,6 +10,7 @@ export interface RowWords {
   text: string;
   kind: TurnKind;
   tool?: string;
+  act?: string;
   arg?: string;
   call?: ToolCall;
   ref?: string;
@@ -52,6 +53,7 @@ export const saidOf = (content: unknown): RowWords | undefined => {
   const spoken: string[] = [];
   const thought: string[] = [];
   let tool: string | undefined;
+  let act: string | undefined;
   let arg: string | undefined;
   let call: ToolCall | undefined;
   let ref: string | undefined;
@@ -66,6 +68,7 @@ export const saidOf = (content: unknown): RowWords | undefined => {
     else if (rec.type === "tool_use" && typeof rec.name === "string" && !tool) {
       tool = rec.name;
       message = AgentMessages.of(rec.name, rec.input);
+      act = ToolCalls.actOf(rec.name, rec.input);
       arg = ToolCalls.argOf(rec.name, rec.input);
       call = ToolCalls.callOf(rec.name, rec.input);
       ask = rec.name === "AskUserQuestion" ? asksOf(rec.input) : undefined;
@@ -79,6 +82,6 @@ export const saidOf = (content: unknown): RowWords | undefined => {
   if (think.trim()) return { text: think, kind: "thinking" };
   if (message) return { ...message, kind: "message", ref };
   return tool && tool !== AgentMessages.TOOL
-    ? { text: tool, kind: "acting", tool, arg, call, ref, bg, ask }
+    ? { text: tool, kind: "acting", tool, act, arg, call, ref, bg, ask }
     : undefined;
 };
