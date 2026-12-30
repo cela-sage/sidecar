@@ -51,6 +51,7 @@ export const Desktop = {
   asItself,
   bundleId: BUNDLE_ID,
   everyones: EVERYONES,
+  iconRedraw: "icon-redraw",
   isInApp,
   isMine,
   hello: { devPeer: "x-sidecar-dev-peer", header: "x-sidecar-desktop", path: "/api/desktop/hello" },

@@ -94,6 +94,7 @@ const launch = async (): Promise<void> => {
   void Hello.held();
   void Notices.listen(() => reopen([]));
   void Notices.goTo(opener);
+  void Notices.redrawIcon();
   void Power.follow();
 
   if (FROM_DISK) await Handover.leave(FROM_DISK);
