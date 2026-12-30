@@ -2,6 +2,7 @@ import z from "zod";
 import { keyOf } from "~~/server/utils/conversation/list/paths";
 import { RelayCli } from "~~/server/utils/conversation/reach/relay";
 import { route } from "~~/server/utils/route";
+import { RelaySaid } from "~~/server/utils/tool/relay";
 import { LaneCli } from "~~/server/utils/workstream/cli";
 import type { RelayOutcome } from "~~/shared/types/conversation/relay";
 
@@ -14,9 +15,12 @@ const Body = LaneCli.Asked.extend({
   project: z.string().min(1).optional(),
 });
 
-export default route({ body: Body }, ({ body }): Promise<RelayOutcome> => {
-  const { session, domain, project, ...asked } = body;
+const send = ({ domain, project, session, ...asked }: z.infer<typeof Body>): Promise<RelayOutcome> => {
   const me = keyOf(session);
   if (project) return RelayCli.toProject({ me, project, ...asked });
   return domain ? RelayCli.toDomain({ me, domain, ...asked }) : RelayCli.send({ me, ...asked });
-});
+};
+
+export default route({ body: Body }, async ({ body }): Promise<{ said: string }> => ({
+  said: RelaySaid.sent(await send(body)),
+}));
