@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.400.0
+
+### Added
+
+- Agents talk to you like a colleague, ask why when you gave no reason, and remember it ([#200](../../pull/200))
+
 ## 0.399.0
 
 ### Added
