@@ -114,13 +114,15 @@ const channelsOf = (hits: Hit[]): Groups["channels"] => {
   return { total: rows.length, rows: rows.slice(0, PER_KIND) };
 };
 
+const decisionOf = ({ doc, marks }: Pick<Hit, "doc" | "marks">): DecisionResult[] => {
+  if (doc.kind !== "decision") return [];
+  const { at, head, id, kind, slug, title, who } = doc;
+  const question = SearchWords.segments(marks?.title || title);
+  return [{ kind, id, slug, who, at, question, line: SearchWords.segments(marks?.body || head), byMeaning: !marks }];
+};
+
 const decisionsOf = (hits: Hit[]): Groups["decisions"] => {
-  const rows = hits.flatMap(({ doc, marks }): DecisionResult[] => {
-    if (doc.kind !== "decision") return [];
-    const { at, head, id, kind, slug, title, who } = doc;
-    const question = SearchWords.segments(marks?.title || title);
-    return [{ kind, id, slug, who, at, question, line: SearchWords.segments(marks?.body || head), byMeaning: !marks }];
-  });
+  const rows = hits.flatMap(decisionOf);
   return { total: rows.length, rows: rows.slice(0, PER_KIND) };
 };
 
@@ -144,6 +146,21 @@ const threadsOf = (hits: Hit[]): Groups["threads"] => {
     return { ...said, kind: "thread", ...thread };
   });
   return { total: threads.length, rows };
+};
+
+export interface ClosestAsk {
+  near: Near[];
+  found: Groups["decisions"];
+}
+
+// The model puts a decision asked in other words among the nearest more often than within the floor.
+export const closestOf = ({ near, found }: ClosestAsk): DecisionResult[] => {
+  const shown = new Set(found.rows.map(({ id }) => id));
+  const docs = SearchDocs.read(near.map(({ row }) => row));
+  return near
+    .flatMap(({ row }) => docs.get(row) ?? [])
+    .flatMap((doc) => decisionOf({ doc }))
+    .filter(({ id }) => !shown.has(id));
 };
 
 export const groupsOf = (found: Found): Groups => {

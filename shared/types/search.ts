@@ -82,6 +82,7 @@ export interface SearchAnswer {
   agents: SearchGroup<AgentResult>;
   channels: SearchGroup<ChannelResult>;
   decisions: SearchGroup<DecisionResult>;
+  closest: DecisionResult[];
   threads: SearchGroup<ThreadResult | DmResult>;
   state: SearchState;
   ms: number;

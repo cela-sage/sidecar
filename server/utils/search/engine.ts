@@ -8,7 +8,7 @@ import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { Embedder, type Embed, type Model } from "./embedder.ts";
-import { groupsOf } from "./groups.ts";
+import { closestOf, groupsOf } from "./groups.ts";
 import { SearchSource } from "./source.ts";
 import { SearchStore } from "./store.ts";
 import { SearchTerms } from "./terms.ts";
@@ -17,6 +17,7 @@ import { SearchWords } from "./words.ts";
 
 const BATCH = 16;
 const NEIGHBOURS = 100;
+const CLOSEST = 3;
 const MIN_MEANING_CHARS = 3;
 const FLUSH_MS = 300;
 const AGENTS_MS = 5000;
@@ -184,7 +185,10 @@ const query = async ({ q, mode = "both" }: SearchAsk): Promise<SearchAnswer> => 
   const among = vector ? SearchWords.among(terms.narrowed) : undefined;
   const near = vector ? Vectors.nearest({ vector, k: NEIGHBOURS, ...filled({ among }) }) : [];
   const marked = mode === "meaning" ? [] : SearchWords.find(terms);
-  return { ...groupsOf({ marked, near, floor: setting.floor }), state, ms: performance.now() - began };
+  const groups = groupsOf({ marked, near, floor: setting.floor });
+  const nearest = vector ? Vectors.nearest({ vector, k: CLOSEST, among: SearchWords.decisions(terms.narrowed) }) : [];
+  const closest = closestOf({ near: nearest, found: groups.decisions });
+  return { ...groups, closest, state, ms: performance.now() - began };
 };
 
 const rebuild = async (): Promise<void> => {

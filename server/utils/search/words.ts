@@ -71,4 +71,10 @@ const among = (narrowed: Narrowed): number[] | undefined => {
   return readRows(ask).map((one) => one.row);
 };
 
-export const SearchWords = { among, find, isHit, segments };
+const decisions = (narrowed: Narrowed): number[] => {
+  const { sql, params } = filterOf(narrowed);
+  const all = `SELECT d.row FROM search_docs d WHERE d.kind = 'decision' ${sql}`;
+  return readRows({ query: "decision rows", sql: all, params, schema: RowNumber }).map((one) => one.row);
+};
+
+export const SearchWords = { among, decisions, find, isHit, segments };

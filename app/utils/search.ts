@@ -220,6 +220,11 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
     groupKind: "decisions",
     toRow: (result) => ({ type: "decision", id: result.id, result, selectable: true }),
   });
+  if (kind === "decisions" && !answer.decisions.total && answer.closest.length)
+    out.push(
+      head("Closest, may not fit", answer.closest.length),
+      ...answer.closest.map((result): SearchRow => ({ type: "decision", id: result.id, result, selectable: true })),
+    );
   rowsFor({
     group: answer.threads,
     label: "Threads",

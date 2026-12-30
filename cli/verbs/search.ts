@@ -18,9 +18,9 @@ const tagOf = (one: ThreadResult | DmResult): string => {
   return one.inReply ? " · in a reply" : "";
 };
 
-const decisionText = ({ at, byMeaning, line, question, slug, who }: DecisionResult): string =>
+const decisionText = ({ at, line, question, slug, who }: DecisionResult, tag: string): string =>
   [
-    `decision #${slug}  ${at.slice(0, 10)}  ${plain(question)}${byMeaning ? " · by meaning" : ""}`,
+    `decision #${slug}  ${at.slice(0, 10)}  ${plain(question)}${tag}`,
     ...`${who}: ${plain(line)}`.split("\n").map((one) => `         ${one}`),
   ].join("\n");
 
@@ -34,14 +34,15 @@ const STATE: Record<SearchAnswer["state"]["phase"], (state: SearchAnswer["state"
 const print = (answer: SearchAnswer): void => {
   const note = STATE[answer.state.phase](answer.state);
   if (note) console.error(note);
-  const { agents, channels, decisions, threads, ms } = answer;
+  const { agents, channels, closest, decisions, threads, ms } = answer;
   for (const one of agents.rows) {
     const knows = one.knows ? ` · ${one.knows.posts} posts in #${one.knows.slug}` : "";
     console.log(`agent    ${one.key}  ${one.name}  ${plain(one.line).slice(0, 120)}${knows}`);
   }
   for (const one of channels.rows)
     console.log(`channel  #${one.slug}  ${one.title}${one.byMeaning ? " · by meaning" : ""}`);
-  for (const one of decisions.rows) console.log(decisionText(one));
+  for (const one of decisions.rows) console.log(decisionText(one, one.byMeaning ? " · by meaning" : ""));
+  for (const one of closest) console.log(decisionText(one, " · among the closest, may not fit"));
   for (const one of threads.rows) {
     const tag = tagOf(one);
     const where = one.kind === "dm" ? `${one.who} to ${one.whom}` : `${one.who} ${one.post}`;
