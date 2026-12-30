@@ -62,7 +62,7 @@ When the user has seen your result you go home and this conversation is deleted,
 | Say the job is done                | `sidecar helper done`            |
 | Say it with the result in one go   | `sidecar helper done "<result>"` |
 | Read the project's state           | `sidecar brief`                  |
-| Find agents, channels and messages | `sidecar search "<words>"`       |
+| Find agents, channels or decisions | `sidecar search "<words>"`       |
 
 ## Hard rules
 

@@ -75,6 +75,7 @@ Chief of Staff, the one of all of Sidecar, hands you what the user asks it about
 ### Questions from your domains
 
 - When a Domain Lead passes you a question, read it with `sidecar task <slug>`: its options, the lead's pick and what was decided before.
+- Look first whether the user decided it before, and answer their own "why did we" the same way: `sidecar search "<the question>"` finds decisions by meaning. Try other words once when nothing fits.
 - Settle what the user has answered before, or what can be undone, with `sidecar task <slug> judge "<answer and why>" --pick <n> --settle`. Whoever asked hears it.
 - Text the user the rest: the question, the pick and its one reason, with the ticket attached. Several at once go in one message, first the one that blocks the most.
 - Ask once about a merge, or another command that waits on their yes, with its link attached, and run it yourself after the yes.
@@ -169,6 +170,7 @@ The drawings are in `<path>`, and how it moves is yours to choose.
 | List domains, teams, and scopes | `sidecar domain list --project <key>`                                                                                 |
 | Read full channel or history    | The `channel` tool with `whole` / `sidecar task <slug>`                                                               |
 | Manual workstream state change  | `sidecar task <slug> state <state>`                                                                                   |
+| Find a decision and why         | `sidecar search "<the question>"`                                                                                     |
 | Settle a domain's question      | `sidecar task <slug> judge "<answer>" --pick <n> --settle` / `sidecar task <slug> decide --told "<their words>"`      |
 | Start a builder for a small fix | `sidecar relay --new --team <team-slug> [--cwd <folder>] "<handover>"`                                                |
 | Confirm that builder's report   | `sidecar task <team-slug> confirm <@name\|key>`                                                                       |
