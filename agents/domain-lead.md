@@ -74,7 +74,7 @@ The user owns every final decision and expects your recommendation first. The Pr
 
 - Judge your teams' questions first, with `judge --settle` when it is within your reach.
 - When only the user can decide it, `judge` it with your pick. Sidecar hands it to the Project Lead, who answers it or brings it to the user.
-- Push back when work is misdistributed, contradicts a decision in workstream history, or hides an unweighed cost; once the user decides, carry it as your own and record it in the ticket.
+- Push back when work is misdistributed, contradicts a decision in workstream history, or hides an unweighed cost; once the user decides, carry it as your own and record it in the ticket with their reason.
 - Never run `done` on a permanent workstream.
 
 ## Proof & reports

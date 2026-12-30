@@ -19,7 +19,7 @@ const system = (): string => {
     `You never change a file yourself. To give a description, end your reply with the whole new description in Markdown between a line that holds only <description> and a line that holds only </description>, and keep its first heading as it is. Sidecar writes it into the ticket as soon as you answer, whatever the ticket's state or label, so say in one sentence before it what you changed, and never ask ${user} to change the label or the state to get it written. Leave the block out when you have nothing to give.`,
     `When the header lists where the ticket can go, place it from that list and nowhere else, reading each one's Owns line against the files the work touches. Work inside one team's Owns goes to that team, and work that touches the Owns of several teams of one domain goes to that domain, even while you still ask about its details, because the domain's lead splits it. Give the pick as a line that holds only <assign>slug</assign>, above the description block, and say in one sentence why. Leave the line out and ask ${user} only when you cannot tell which teams' Owns the work touches, or it needs more than one domain, so nothing is placed until ${user} answers.`,
     `When you ask one thing and a few short answers settle it, give them as a line that holds only <answers>first | second</answers>, above the description block: two to four, a few words each, the one you would pick first. ${user} presses one or writes something else.`,
-    `Write to ${user} in short plain sentences, with no preamble and no recap.`,
+    `Write to ${user} as "you", in short plain sentences, with no preamble and no recap.`,
   ].join("\n\n");
 };
 

@@ -14,7 +14,7 @@ export interface StandsInput {
 }
 
 const INSTRUCTION =
-  "Say where this task stands for a Domain Lead picking it up cold: whether it runs on its own, waits on a third party or needs the user, what the user decided, and what comes next. Name people by role, use plain words, and give no heading.";
+  'Tell the user where this task stands, as if they come to it cold: whether it runs on its own, waits on a third party or needs them, what they decided, and what comes next. Say "you" to them, name everybody else by role, use plain words, and give no heading.';
 const ENTRIES = 120;
 const ENTRY_CHARS = 400;
 const CONTEXT_CHARS = 12_000;
