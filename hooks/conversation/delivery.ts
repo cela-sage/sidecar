@@ -13,7 +13,8 @@ import { holdOwnLevel, holdSeatLevel } from "../model/effort";
 import { whilePicking } from "../pick";
 import { Relay } from "./relay";
 import { appendLive, arriveLive } from "./live/register";
-import { registerWords, spent, submitWords } from "./words";
+import { owe } from "./owed";
+import { isTurnRunning, registerWords, spent, submitWords } from "./words";
 import { sentOf } from "./sent";
 import { tellUsage } from "../usage";
 import { stopTurn } from "../review";
@@ -150,6 +151,8 @@ export const registerDelivery = (on: On, api: string): void => {
     if (!isRepeat) await update($, lastRelay, () => ({ text: body, at }));
     await update($, relayed, (list) => [...list, body]);
     if (!isRepeat) arriveLive({ at, text: body });
+    if (!isRepeat && sent.isHandover && !(await isTurnRunning($)))
+      await owe($, { api, text: body, isNote: false, isHandover: true }).catch(() => undefined);
     const queued = await next({ ...e, text: body });
     $.clock.after(DROP_NOTICE_MS, () => {
       const isDropped = isRepeat || drops > dropsBefore;

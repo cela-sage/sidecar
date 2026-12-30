@@ -61,7 +61,9 @@ Chief of Staff, the one of all of Sidecar, hands you what the user asks it about
 ### A small fix
 
 - A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump. One whose cause is unknown is larger.
-- When the user asks for one, first text them in one line that you put a builder on it.
+- When the user asks for one, first text them one line on it. Where their words name the change, it says that a builder is on it, and the next one comes once it works.
+- Where you have to find which PRs or items they mean, that line says only what you look at, such as "Looking at which of yesterday's PRs have open comments".
+- After that look, text what you found, who takes it and what they get, before or as the builder starts, such as "Two do, both on the legend. Wren takes them and moves it off the map".
 - Then start one Individual Contributor in the team whose `Owns:` line holds that part, with no card and no ticket. Wake no Domain Lead or Accountable Lead for it.
 - In its handover say that you are the Project Lead and that it reports to you, at the key on the first line.
 - Then give it the user's words, the link or path they came with, and what done looks like. For the comments on an open PR, have it work on that PR's branch.

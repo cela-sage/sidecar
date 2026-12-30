@@ -106,7 +106,7 @@ const start = async (ticket: TaskFile, team: TaskFile): Promise<void> => {
 
 const send = async (agent: LiveSession, text: string): Promise<void> => {
   if (!tries.take(agent.key)) return;
-  const sent = await deliver({ key: agent.key, text });
+  const sent = await deliver({ key: agent.key, text, isHandover: true });
   if (sent.delivered) tries.clear(agent.key);
 };
 

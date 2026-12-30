@@ -29,6 +29,7 @@ const Words = z.object({
   at: z.number(),
   text: z.string(),
   isNote: z.boolean(),
+  isHandover: z.boolean().optional(),
   isRaised: z.boolean().optional(),
 }) satisfies z.ZodType<OwedWords>;
 const Held = z.object({ words: z.array(Words), asks: z.number() });
@@ -75,8 +76,14 @@ const askThere = (place: Place): string => {
 const askHere = (): string =>
   `${SidecarConfig.userAtStart()} wrote to you and has had no message and no reaction since, and what you write outside the \`message\` tool never reaches them. Before you end this turn, send one with it: your answer, or an emoji in \`react\` alone where that says it all.`;
 
+const OPENING =
+  "with the `message` tool, in one short line what you will look at or do, and leave out who takes the work, a cause or a result until you have looked";
+
 const askPlan = (): string =>
-  `This has not run yet. ${SidecarConfig.userAtStart()} wrote to you and has read nothing from you since. First tell them in one short line what you will do, with the \`message\` tool, then run this again.`;
+  `This has not run yet. ${SidecarConfig.userAtStart()} wrote to you and has read nothing from you since. First tell them, ${OPENING}, then run this again.`;
+
+const askHandover = (): string =>
+  `This has not run yet. You have words from another agent or from Sidecar, and ${SidecarConfig.user()} has read nothing from you on them. When they hand you work, first tell the user, ${OPENING}, then run this again. When they are an answer, a confirmation or news on work already under way, run this again and text nothing.`;
 
 const askRaised = (): string =>
   `Sidecar told you of something ${SidecarConfig.userAtStart()} has to hear about, and they have had no message from you since. Before you end this turn, text them with the \`message\` tool.`;
@@ -118,19 +125,22 @@ const ended = (key: string, at: number): void => {
 };
 
 const ask = (key: string): string | undefined => {
-  const { words, asks } = heldOf(key);
+  const { words: held, asks } = heldOf(key);
+  const words = held.filter(({ isHandover }) => !isHandover);
   if (!words[0] || asks >= ASKS_MAX || hasTexted(key, words[0].at)) return undefined;
   const all = new Set(words.flatMap((one) => askOf(key, one) ?? []));
   if (!all.size) return undefined;
-  Documents.put({ kind: KIND, key, value: { words, asks: asks + 1 } });
+  Documents.put({ kind: KIND, key, value: { words: held, asks: asks + 1 } });
   return [...all].join("\n\n");
 };
 
 const plan = (key: string): string | undefined => {
-  const asked = heldOf(key).words.find(
+  const waited = heldOf(key).words.filter(
     ({ isNote, isRaised, text }) => !isNote && !isRaised && !QuoteReactions.isAlone(text),
   );
-  return asked && !hasTexted(key, asked.at) ? askPlan() : undefined;
+  const asked = waited.find(({ isHandover }) => !isHandover) ?? waited[0];
+  if (!asked || hasTexted(key, asked.at)) return undefined;
+  return asked.isHandover ? askHandover() : askPlan();
 };
 
 export const Owed = { Words, ask, ended, owe, plan, settle };
