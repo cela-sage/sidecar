@@ -10,10 +10,10 @@ const sidecar = $sidecar();
 const place = computed(() => Tasks.nameOf(sidecar.catalogue, SearchRows.slugOf(result, search.here)));
 const isRemoved = computed(() => result.by !== "YOU" && !sidecar.sessionOf(result.by));
 
+const isByMeaning = computed(() => result.kind === "thread" && result.byMeaning);
 const meta = computed((): { label: string; tip?: string } | undefined => {
   if (result.kind === "dm")
     return { label: "direct message", tip: "Between two agents, and you can read it. It opens on their DMs" };
-  if (result.byMeaning) return { label: "by meaning", tip: "None of your words are here. It matched on what it means" };
   if (result.inReply) return { label: "in a reply", tip: "The words are in a reply, and the thread opens on it" };
   return result.replies ? { label: plural(result.replies, "reply") } : undefined;
 });
@@ -32,7 +32,8 @@ const meta = computed((): { label: string; tip?: string } | undefined => {
       </Tag>
       <time class="meta">{{ When.stamp(result.at) }}</time>
       <span class="spacer" />
-      <Tooltip v-if="meta" :label="meta.tip ?? ''" :open="meta.tip ? undefined : false">
+      <SearchRowMeaning v-if="isByMeaning" />
+      <Tooltip v-else-if="meta" :label="meta.tip ?? ''" :open="meta.tip ? undefined : false">
         <span class="meta">{{ meta.label }}</span>
       </Tooltip>
     </span>

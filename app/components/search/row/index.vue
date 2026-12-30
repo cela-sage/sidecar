@@ -32,6 +32,7 @@ const search = $search();
   >
     <SearchRowAgent v-if="row.type === 'agent'" :result="row.result" />
     <SearchRowChannel v-else-if="row.type === 'channel'" :result="row.result" />
+    <SearchRowDecision v-else-if="row.type === 'decision'" :result="row.result" />
     <SearchRowThread v-else-if="row.type === 'thread'" :result="row.result" />
     <SearchRowPlace v-else-if="row.type === 'place'" :place="row.place" />
     <SearchRowWords v-else :name="row.label">
@@ -73,10 +74,11 @@ const search = $search();
   @apply box-border flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5;
 }
 
-.row:not([data-type="thread"]) {
+.row:not([data-type="decision"], [data-type="thread"]) {
   @apply min-h-9.5;
 }
 
+.row[data-type="decision"],
 .row[data-type="thread"] {
   @apply items-start py-1.75;
 }

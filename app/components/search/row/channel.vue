@@ -22,6 +22,7 @@ const where = computed(() => {
       <span v-if="found?.state === 'archived'" class="chip">Archived</span>
     </template>
     {{ result.title === place.name ? "" : result.title }}
+    <template v-if="result.byMeaning" #tail><SearchRowMeaning /></template>
   </SearchRowWords>
 </template>
 

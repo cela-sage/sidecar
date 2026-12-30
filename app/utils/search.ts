@@ -1,13 +1,20 @@
 import { uniq } from "es-toolkit";
 import type { ChannelMember } from "~~/shared/types/channel";
-import type { SearchAnswer, AgentResult, ChannelResult, DmResult, ThreadResult } from "~~/shared/types/search";
+import type {
+  SearchAnswer,
+  AgentResult,
+  ChannelResult,
+  DecisionResult,
+  DmResult,
+  ThreadResult,
+} from "~~/shared/types/search";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { Place } from "~~/shared/types/place";
 
 export type RecentPlace = Extract<Place, { kind: "conversation" | "channel" }>;
 
-export type SearchKind = "all" | "agents" | "channels" | "threads";
+export type SearchKind = "all" | "agents" | "channels" | "decisions" | "threads";
 
 export interface Chip {
   key: "in" | "from";
@@ -32,6 +39,7 @@ export type SearchRow =
   | (Base & { type: "offer"; chip: Chip; label: string; note: string; isYou?: boolean; key?: string })
   | (Base & { type: "agent"; result: AgentResult })
   | (Base & { type: "channel"; result: ChannelResult })
+  | (Base & { type: "decision"; result: DecisionResult })
   | (Base & { type: "thread"; result: ThreadResult | DmResult });
 
 export interface RowsInput {
@@ -49,7 +57,8 @@ export interface RowsInput {
 }
 
 const OFFER = /(^|\s)(in|from):[#@]?(\S*)$/i;
-const CAPS = { agents: 3, channels: 3, threads: 4 };
+const CAPS = { agents: 3, channels: 3, decisions: 3, threads: 4 };
+const NARROWED: ReadonlySet<SearchKind> = new Set(["decisions", "threads"]);
 const RECENT_MAX = 4;
 
 const offerOf = (text: string): Offer | undefined => {
@@ -182,7 +191,7 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
     groupKind,
     toRow,
   }: SearchRowsForOptions<T>): void => {
-    if (!wants(groupKind) || !group.total || (narrowed && groupKind !== "threads")) return;
+    if (!wants(groupKind) || !group.total || (narrowed && !NARROWED.has(groupKind))) return;
     out.push(head(label, group.total));
     const cap = kind === "all" && !narrowed ? CAPS[groupKind] : group.rows.length;
     for (const [at, one] of group.rows.slice(0, cap).entries()) out.push(toRow(one, at));
@@ -203,6 +212,13 @@ const resultRows = ({ answer, chips, kind }: RowsInput): SearchRow[] => {
     noun: "channel",
     groupKind: "channels",
     toRow: (result) => ({ type: "channel", id: `c:${result.slug}`, result, selectable: true }),
+  });
+  rowsFor({
+    group: answer.decisions,
+    label: "Decisions",
+    noun: "decision",
+    groupKind: "decisions",
+    toRow: (result) => ({ type: "decision", id: result.id, result, selectable: true }),
   });
   rowsFor({
     group: answer.threads,

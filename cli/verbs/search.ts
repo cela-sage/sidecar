@@ -1,7 +1,8 @@
 import z from "zod";
-import type { DmResult, SearchAnswer, SearchSegment, ThreadResult } from "../../shared/types/search.ts";
+import type { DecisionResult, DmResult, SearchAnswer, SearchSegment, ThreadResult } from "../../shared/types/search.ts";
 import { SearchMode } from "../../shared/types/search.ts";
 import { filled } from "../../shared/utils/filled.ts";
+import { andList, plural } from "../../shared/utils/text.ts";
 import { Args } from "../args.ts";
 import { ServerCall } from "../client.ts";
 
@@ -17,6 +18,12 @@ const tagOf = (one: ThreadResult | DmResult): string => {
   return one.inReply ? " · in a reply" : "";
 };
 
+const decisionText = ({ at, byMeaning, line, question, slug, who }: DecisionResult): string =>
+  [
+    `decision #${slug}  ${at.slice(0, 10)}  ${plain(question)}${byMeaning ? " · by meaning" : ""}`,
+    ...`${who}: ${plain(line)}`.split("\n").map((one) => `         ${one}`),
+  ].join("\n");
+
 const STATE: Record<SearchAnswer["state"]["phase"], (state: SearchAnswer["state"]) => string> = {
   model: () => "the search model is still coming down, so this searched words only",
   reading: () => "the index is still reading the history, so this searched words only",
@@ -27,19 +34,27 @@ const STATE: Record<SearchAnswer["state"]["phase"], (state: SearchAnswer["state"
 const print = (answer: SearchAnswer): void => {
   const note = STATE[answer.state.phase](answer.state);
   if (note) console.error(note);
-  const { agents, channels, threads, ms } = answer;
+  const { agents, channels, decisions, threads, ms } = answer;
   for (const one of agents.rows) {
     const knows = one.knows ? ` · ${one.knows.posts} posts in #${one.knows.slug}` : "";
     console.log(`agent    ${one.key}  ${one.name}  ${plain(one.line).slice(0, 120)}${knows}`);
   }
-  for (const one of channels.rows) console.log(`channel  #${one.slug}  ${one.title}`);
+  for (const one of channels.rows)
+    console.log(`channel  #${one.slug}  ${one.title}${one.byMeaning ? " · by meaning" : ""}`);
+  for (const one of decisions.rows) console.log(decisionText(one));
   for (const one of threads.rows) {
     const tag = tagOf(one);
     const where = one.kind === "dm" ? `${one.who} to ${one.whom}` : `${one.who} ${one.post}`;
     const slug = one.kind === "dm" ? one.slugs.join(" #") : one.slug;
     console.log(`thread   #${slug}  ${where}${one.byMeaning ? " · by meaning" : tag}\n         ${plain(one.line)}`);
   }
-  console.error(`${agents.total} agents, ${channels.total} channels, ${threads.total} threads in ${ms.toFixed(0)} ms`);
+  const counts = [
+    plural(agents.total, "agent"),
+    plural(channels.total, "channel"),
+    plural(decisions.total, "decision"),
+    plural(threads.total, "thread"),
+  ];
+  console.error(`${andList(counts)} in ${ms.toFixed(0)} ms`);
 };
 
 const run = async (args: string[]): Promise<number> => {

@@ -48,6 +48,7 @@ const KINDS = [
   { id: "all", label: "All" },
   { id: "agents", label: "Agents" },
   { id: "channels", label: "Channels" },
+  { id: "decisions", label: "Decisions" },
   { id: "threads", label: "Threads" },
 ] satisfies { id: SearchKind; label: string }[];
 
@@ -55,9 +56,10 @@ const kinds = computed(() => {
   const a = search.answer;
   if (!a || !search.text.trim() || search.chips.length) return [];
   const counts: Record<SearchKind, number> = {
-    all: a.agents.total + a.channels.total + a.threads.total,
+    all: a.agents.total + a.channels.total + a.decisions.total + a.threads.total,
     agents: a.agents.total,
     channels: a.channels.total,
+    decisions: a.decisions.total,
     threads: a.threads.total,
   };
   return KINDS.map(({ id, label }) => ({ id, label, count: counts[id] }));
@@ -68,9 +70,10 @@ const pickKind = (id?: string): void => {
 };
 
 const KIND_WORDS: Record<SearchKind, string> = {
-  all: "No agent, channel or thread",
+  all: "No agent, channel, decision or thread",
   agents: "No agent",
   channels: "No channel",
+  decisions: "No decision",
   threads: "No thread",
 };
 
@@ -85,7 +88,7 @@ const emptyText = computed(() => {
   if (search.chips.length) {
     const from = search.chips.find((one) => one.key === "from")?.value;
     const within = search.chips.find((one) => one.key === "in")?.value;
-    return `No message ${from ? `from ${from} ` : ""}${within ? `in #${within} ` : ""}matches ${q}`;
+    return `No message or decision ${from ? `from ${from} ` : ""}${within ? `in #${within} ` : ""}matches ${q}`;
   }
   return `${KIND_WORDS[search.kind]} matches ${q}`;
 });
@@ -137,7 +140,7 @@ useShortcuts({}, { dismiss: search.close, layer: Layer.Overlay, when: () => sear
             aria-expanded="true"
             aria-label="Search"
             class="input"
-            placeholder="Search agents, channels and threads"
+            placeholder="Search agents, channels, decisions and threads"
             role="combobox"
             spellcheck="false"
           />

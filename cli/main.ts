@@ -89,7 +89,8 @@ const USAGE = `usage: sidecar <command>
               an agent's calls that auto mode stopped and that the user has yet to answer: list them, or take one
               back that it no longer needs, which clears its notification
   search "<words>" [in:#channel] [from:@name] [--json] | search --rebuild
-              find agents, channels and threads by their words and what they mean, and rebuild the index
+              find agents, channels, decisions and threads by their words and what they mean, and rebuild the
+              index
   uninstall
               remove Sidecar from this Mac, or everything but the app: it lists what goes and what stays, then
               asks for the user's Touch ID; only the user runs it, in their own terminal

@@ -28,6 +28,7 @@ const SHAPE = 2;
 const FOLLOWED = [
   "channel.changed",
   "task.changed",
+  "task.decided",
   "session.spawned",
   "session.moved",
   "agent.changed",
@@ -94,11 +95,15 @@ const pump = (): void => {
     });
 };
 
-const syncChannel = (slug: string): number => {
-  const { posts, dms } = existsSync(join(Sidecar.artifacts(), `${slug}.md`))
-    ? SearchSource.channel(slug)
-    : { posts: [], dms: [] };
-  return SearchStore.reconcile({ slug }, posts) + SearchStore.reconcileDms(slug, dms);
+const syncSlug = (slug: string): number => {
+  const { decisions, dms, posts } = existsSync(join(Sidecar.artifacts(), `${slug}.md`))
+    ? SearchSource.of(slug)
+    : { decisions: [], dms: [], posts: [] };
+  return (
+    SearchStore.reconcile({ kind: "decision", slug }, decisions) +
+    SearchStore.reconcile({ kind: "post", slug }, posts) +
+    SearchStore.reconcileDms(slug, dms)
+  );
 };
 
 const syncAgents = (): number => SearchStore.reconcile({ kind: "agent" }, SearchSource.agents());
@@ -106,7 +111,7 @@ const syncAgents = (): number => SearchStore.reconcile({ kind: "agent" }, Search
 const syncWorkstreams = (): number => SearchStore.reconcile({ kind: "channel" }, SearchSource.workstreams());
 
 const syncAll = (): void => {
-  for (const slug of SearchSource.channels()) syncChannel(slug);
+  for (const slug of SearchSource.slugs()) syncSlug(slug);
   syncAgents();
   syncWorkstreams();
 };
@@ -119,7 +124,7 @@ const follow = (): void => {
 
   const flush = (): void => {
     flushTimer = undefined;
-    for (const slug of slugs) syncChannel(slug);
+    for (const slug of slugs) syncSlug(slug);
     slugs.clear();
     if (isStreams) syncWorkstreams();
     isStreams = false;
@@ -135,11 +140,12 @@ const follow = (): void => {
 
   Events.follow(FOLLOWED, (landed) => {
     for (const one of landed) {
-      if (one.topic === "channel.changed") slugs.add(one.data.slug);
-      else if (one.topic === "task.changed") isStreams = true;
-      else syncAgentsLater();
+      if (one.topic === "channel.changed" || one.topic === "task.changed" || one.topic === "task.decided") {
+        slugs.add(one.data.slug);
+        isStreams ||= one.topic === "task.changed";
+      } else syncAgentsLater();
     }
-    if (slugs.size || isStreams) flushTimer ??= setTimeout(flush, FLUSH_MS);
+    if (slugs.size) flushTimer ??= setTimeout(flush, FLUSH_MS);
   });
 };
 
