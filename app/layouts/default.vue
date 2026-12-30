@@ -96,14 +96,7 @@ useResizeObserver(dockEl, ([entry]) => {
       class="project"
       :data-space="chief.crossing === 'in' && !chief.isInFront ? 'project' : undefined"
     >
-      <aside
-        class="side"
-        aria-label="Every team and conversation"
-        data-region="workspace-tree"
-        :inert="isDown || isBehind"
-      >
-        <ChromeSide />
-      </aside>
+      <ChromeSideFrame class="side" :inert="isDown || isBehind" />
 
       <PaneResizer
         v-if="!isNarrow"
@@ -191,10 +184,6 @@ useResizeObserver(dockEl, ([entry]) => {
   @apply relative col-start-3 row-start-2 self-center justify-self-end;
 }
 
-.side {
-  @apply absolute inset-y-0 left-0 z-24 col-start-1 col-end-2 row-start-1 row-end-3 flex min-h-0 w-[min(var(--side-w),100%)] flex-col overflow-hidden bg-canvas transition-[width,box-shadow] duration-base ease-out motion-reduce:transition-none;
-}
-
 .shell[data-full="true"] :is(.side, .edge, .limits) {
   @apply invisible;
 }
@@ -206,10 +195,6 @@ useResizeObserver(dockEl, ([entry]) => {
 
 .low {
   @apply row-start-2 min-w-0;
-}
-
-.shell[data-narrow="true"] .side:is(:hover, :has(:focus-visible), :has([aria-expanded="true"][aria-haspopup])) {
-  @apply w-(--side-open) shadow-float delay-150;
 }
 
 .desk {
