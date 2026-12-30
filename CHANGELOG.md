@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.399.0
+
+### Added
+
+- Agents show you that finished work works, with a picture or a log, before they ask to merge ([#199](../../pull/199))
+
 ## 0.398.0
 
 ### Added
