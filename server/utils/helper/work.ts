@@ -99,7 +99,7 @@ const hear = async ({ room, author, text, thread }: HelperWords): Promise<Channe
   const helper = root ? HelperStore.of(root) : undefined;
   if (helper) return await askLittle(helper, { by, text });
   if (who === "YOU") return await askLead({ room, text, ...filled({ thread: root }) });
-  if (!root) throw new Refusal('a new job here starts with sidecar helper start "<title>" "<brief>"', 2);
+  if (!root) throw new Refusal("a new job here starts with `start` of your `helper` tool", 2);
   return HelperThread.post({ room, by, text, thread: root });
 };
 
@@ -130,10 +130,7 @@ const done = async ({ session, result }: HelperDone): Promise<Helper> => {
   if (result) await HelperThread.text({ helper, key, text: result });
   const told = HelperThread.newestOf(helper, key);
   if (!told.length)
-    throw new Refusal(
-      `${SidecarConfig.user()} has read nothing of yours yet, so give the result: sidecar helper done "<result>"`,
-      2,
-    );
+    throw new Refusal(`${SidecarConfig.user()} has read nothing of yours yet, so give it as \`result\``, 2);
   const phase = HelperJob.next(helper.phase, "done");
   const finished = HelperStore.put({ ...helper, phase, doneAt: new Date().toISOString() });
   void tellLead(finished, told).catch((error: unknown) =>

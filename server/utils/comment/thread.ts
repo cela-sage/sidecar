@@ -5,6 +5,13 @@ import { StoredComments } from "./store.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Thread } from "../../../shared/types/workstream/state.ts";
+import { mintId } from "../../../shared/utils/text.ts";
+
+export interface ThreadAnswer {
+  n: number;
+  text?: string;
+  resolve?: boolean;
+}
 
 const asThreads = (value: unknown): Thread[] => {
   if (!Array.isArray(value)) return [];
@@ -44,28 +51,32 @@ const render = (threads: Thread[], slug: string): string => {
       out.push(`    ${who}: ${first}`, ...rest.map((line) => `    ${" ".repeat(Array.from(who).length)}  ${line}`));
     }
   }
-  if (opens.length) {
-    out.push(`\nAnswer one:   sidecar comments ${slug} --reply <n> "..."`);
-    out.push(`Close one:    sidecar comments ${slug} --resolve <n> "what changed"`);
-  }
   return out.join("\n");
 };
 
-const reply = ({ path, n, body, resolve }: { path: string; n: string; body: string; resolve: boolean }): Thread => {
-  const threads = read(path);
-  const thread = threads.find((t) => String(t.n) === n);
-  if (!thread) throw new Refusal(`no comment #${n} on this artifact`);
-  if (body) {
-    const replies = asThreads(thread.replies);
-    thread.replies = [...replies, { id: `c${replies.length + 1}${n}`, by: "claude", at: now(), body }];
-  }
-  if (resolve) {
-    thread.status = "resolved";
-    thread.resolvedBy = "claude";
-  }
-  thread.updated = now();
-  write(path, threads);
-  return thread;
+const answered = (thread: Thread, { text = "", resolve }: ThreadAnswer): Thread => {
+  const at = now();
+  const reply = { id: mintId(8), by: "claude", at, body: text };
+  return {
+    ...thread,
+    ...(text ? { replies: [...asThreads(thread.replies), reply] } : {}),
+    ...(resolve ? { status: "resolved", resolvedBy: "claude" } : {}),
+    updated: at,
+  };
 };
 
-export const Threads = { read, render, reply, write };
+/** Saves every answer or, where one can't be saved, none, so an agent never has to work out which went in. */
+const answer = (path: string, answers: ThreadAnswer[]): Thread[] => {
+  let threads = read(path);
+  for (const one of answers) {
+    if (!threads.some(({ n }) => n === one.n))
+      throw new Refusal(`There is no comment #${one.n} on this page, so none of your answers was saved`);
+    if (!one.text && !one.resolve)
+      throw new Refusal(`Your answer to #${one.n} has no \`text\` and no \`resolve\`, so none of them was saved`);
+    threads = threads.map((thread) => (thread.n === one.n ? answered(thread, one) : thread));
+  }
+  write(path, threads);
+  return threads.filter(({ n }) => answers.some((one) => one.n === n));
+};
+
+export const Threads = { answer, read, render, write };

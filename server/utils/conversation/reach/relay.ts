@@ -116,7 +116,7 @@ const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Pr
 
 const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   const { me, who, text, isSelf } = asked;
-  if (isSelf && !me) throw new Refusal("--self needs the conversation this runs in");
+  if (isSelf && !me) throw new Refusal("only a conversation writes to itself");
   const all = agents();
   const needle = (isSelf ? me : who).toLowerCase();
   const live = all.filter((one) =>
@@ -145,11 +145,11 @@ const seated = async (asked: RelayStart): Promise<Seated> => {
   const probe = Probes.ownerOf(asked);
   if (home && home.folders.length > 1 && isBuilder(agent) && !asked.cwd && !probe)
     throw new Refusal(
-      `${home.name} has ${home.folders.length} folders, so say which one the job changes: --cwd ${home.folders.join(" or --cwd ")}`,
+      `${home.name} has ${home.folders.length} folders, so say in \`cwd\` which one the job changes: ${home.folders.join(" or ")}`,
       2,
     );
   const cwd = asked.cwd ?? probe ?? (await ProjectHome.folderFor(seat));
-  if (!cwd) throw new Refusal(`${where.slug} has no project folder to start in, so pass --cwd`, 2);
+  if (!cwd) throw new Refusal(`${where.slug} has no project folder to start in, so give its \`cwd\``, 2);
   const team = seat.team ? TaskFiles.open(seat.team) : undefined;
   const { role } = seat;
   const capped = team && Teams.isCapped(role) ? { team, role } : undefined;
@@ -178,11 +178,11 @@ const demandBuilder = (me: string, agent?: string): void => {
 const raisedFor = ({ me, model, effort }: RelayStart, { team, agent }: Seated): Raised => {
   if (!team || !isBuilder(agent))
     throw new Refusal(
-      "--raised starts an Individual Contributor in a team, so it takes --team and no other --agent",
+      "`raised` starts an Individual Contributor in a team, so it takes a `team` and no other `agent`",
       2,
     );
   if (model || effort)
-    throw new Refusal("--raised sets the model and the effort, so it takes no --model or --effort", 2);
+    throw new Refusal("`raised` sets the model and the effort, so it takes no `model` or `effort`", 2);
   const caller = TaskCaller.of(me);
   Allocations.demand(caller);
   return { team, caller };
@@ -222,10 +222,7 @@ const toDomain = async ({ domain, ...asked }: RelayDomain): Promise<RelayOutcome
   const home = Projects.find(file.task.project);
   const lead = home && Roles.leadOf(home, file.task.domain);
   if (!lead)
-    throw new Refusal(
-      `no Domain Lead of #${file.slug} is running, so start one with relay --new --agent domain-lead`,
-      2,
-    );
+    throw new Refusal(`no Domain Lead of #${file.slug} is running, so \`start\` one with \`agent\` domain-lead`, 2);
   return send({ ...asked, who: lead.key, slug: file.slug });
 };
 

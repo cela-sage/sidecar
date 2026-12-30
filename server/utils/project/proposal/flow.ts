@@ -277,4 +277,16 @@ const readAgain = (id: string, { folders }: Asked): ProjectProposal => {
   return job;
 };
 
-export const ProjectProposals = { Asked, Current, Gone, of, onboard, readAgain, readsOf, retry, start, stop };
+export const ProjectProposals = {
+  Asked,
+  Current,
+  Gone,
+  isRunning,
+  of,
+  onboard,
+  readAgain,
+  readsOf,
+  retry,
+  start,
+  stop,
+};

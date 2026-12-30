@@ -81,7 +81,7 @@ const openOf = ({ key, ...waited }: WaitAsked): Wait | undefined =>
 const begin = async (asked: WaitAsked): Promise<Wait> => {
   const { about, event, key, of } = asked;
   if (event === "date.comes" && Seating.of(key)?.role === "OA")
-    throw new Refusal("you go home once this job is done, so give the date to your lead with sidecar relay", 2);
+    throw new Refusal("you go home once this job is done, so give the date to your lead with your result", 2);
   await WaitEvents.open({ about, event, of });
   const held = openOf(asked);
   if (held) return held;
@@ -121,7 +121,7 @@ const stop = (key: string, id: string): string => {
     return `${wait.event} ${wait.of}`;
   }
   const going = ShellRuns.of(key).find((one) => one.id === id && one.state === "running");
-  if (!going) throw new Refusal(`nothing waits as ${id}: sidecar wait lists what does`, 2);
+  if (!going) throw new Refusal(`nothing waits as ${id}, and \`list\` shows what does`, 2);
   void ShellRuns.stop(id);
   return going.command;
 };

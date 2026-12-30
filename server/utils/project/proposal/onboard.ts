@@ -25,13 +25,8 @@ const OWNER: Caller = { who: "YOU" };
 const authorised = (session: string, told?: string): Caller => {
   const caller = TaskCaller.of(session);
   const user = SidecarConfig.user();
-  if (caller.who === "YOU") {
-    if (told) throw new Refusal(`you are ${user}, so onboard without --told`, 2);
-    return caller;
-  }
-  if (!told?.trim())
-    throw new Refusal(`onboarding a project is ${user}'s, so an agent runs it only with --told "<their words>"`, 2);
-  return caller;
+  if (caller.who === "YOU" || told) return caller;
+  throw new Refusal(`onboarding a project is ${user}'s, so an agent asks for it only with their words in \`told\``, 2);
 };
 
 export interface OnboardPlacedOptions {

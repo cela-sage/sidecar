@@ -115,18 +115,20 @@ const create = async ({
   const caller = TaskCaller.of(session);
   const where = cwd ? { cwd } : {};
   const more = description ? { description } : {};
-  if (domain && (parent || asked === "permanent"))
-    throw new Refusal("--domain files a ticket into that domain's backlog, so it takes no --parent or --permanent", 2);
+  if (asked === "permanent" && (bug || domain || parent))
+    throw new Refusal(
+      "a bug, a subtask and what goes in a domain's backlog are tickets, and `permanent` opens none",
+      2,
+    );
+  if (domain && parent)
+    throw new Refusal("a subtask goes in its parent's domain, so give no `domain` with `parent`", 2);
   if (domain) {
     const { slug } = TaskLane.create({ title, kind: asked, caller, ...filled({ bug }), ...more });
     return await intoBacklog({ slug, caller, domain });
   }
-  if (parent) {
-    if (asked === "permanent") throw new Refusal("a subtask is a ticket, and a permanent workstream is none", 2);
-    return createSubtask({ title, caller, parent, ...filled({ bug }), ...more });
-  }
+  if (parent) return createSubtask({ title, caller, parent, ...filled({ bug }), ...more });
   const team = asked === "temporary" ? Teams.inside(caller.seat) : undefined;
-  if (bug && asked === "temporary") return await createBug({ title, caller, ...more, ...where, ...filled({ team }) });
+  if (bug) return await createBug({ title, caller, ...more, ...where, ...filled({ team }) });
   if (team) {
     const line = TaskLane.descriptionOf(description ?? "");
     return Spinoff.open({

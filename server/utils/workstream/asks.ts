@@ -198,7 +198,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = fals
   const { ask } = held.thread;
   const text = verdict.trim();
   const standing = !text && settles ? ask.verdict : undefined;
-  if (!text && !standing) throw new Refusal('judge needs the verdict in quotes: judge "<verdict>" --pick <n>', 2);
+  if (!text && !standing) throw new Refusal("`judge` needs your verdict in `text`", 2);
   const chosen = Ask.pickOf(ask.options, pick ?? standing?.pick);
   const said = saidBy(caller);
   const judged = standing ?? {
@@ -227,7 +227,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = fals
 const decide = ({ given, caller, answer: words, thread: n, recordedBy }: DecideInput): Decided => {
   if (caller.who !== "YOU" && !recordedBy)
     throw new Refusal(
-      `only ${SidecarConfig.user()} decides, so this stays open. If they told you their answer, record their words with decide --told "<their words>". A lead settles what is within its reach with judge --settle`,
+      `only ${SidecarConfig.user()} decides, so this stays open. If they told you their answer, record their words with \`decide\` and \`told\`. A lead settles what is within its reach with \`judge\` and \`settle\``,
       2,
     );
   if (!words.trim()) throw new Refusal("decide needs an option's number or your own words", 2);
