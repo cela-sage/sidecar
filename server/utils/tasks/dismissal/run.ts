@@ -109,7 +109,7 @@ const run = async (
   if (!session) return { said: await land() };
   const user = SidecarConfig.user();
   const why = reason?.trim();
-  if (!why) throw new Refusal(`dismissing asks ${user}, so say why with --reason "<why>"`, 2);
+  if (!why) throw new Refusal(`dismissing asks ${user}, so give the reason`, 2);
   const detail: DismissDetail = {
     target: kind,
     asker,

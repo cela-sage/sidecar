@@ -58,8 +58,7 @@ const ticketOf = (token: string): string | undefined => {
 const formerOf = (token: string): string | undefined => stampedIds().find((one) => isFormer(token, one))?.path;
 
 const path = (given: string, sid?: string): string => {
-  if (given.includes("/") && /\.(ipynb|md)$/.test(given) && isFile(expandHome(given)))
-    return resolvePath(expandHome(given));
+  if (given.includes("/") && isFile(expandHome(given))) return resolvePath(expandHome(given));
   const token = given.replace(/\.(html|ipynb|md)$/, "");
   const ticket = ticketOf(token);
   if (ticket) return ticket;

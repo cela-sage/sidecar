@@ -7,6 +7,7 @@ import { SidecarConfig } from "../../../../lib/config.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import type { Moved, SessionStatus } from "../../../../shared/types/conversation/status.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
+import { TaskTool } from "../../../../shared/utils/tool/index.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import type { MoveInput } from "../../channel/crew.ts";
 import { Channels } from "../../channel/index.ts";
@@ -253,13 +254,12 @@ const noteOf = (key: string, opening: string): string | undefined => {
   const slugs = Channels.memberOf(key);
   if (!face) return undefined;
   const title = entryOf(key)?.name;
-  const slug = slugs.length === 1 ? slugs[0] : "<slug>";
   const who = [
     `You are still ${face.name}`,
     title ? `titled "${title}"` : "",
     slugs.length ? `a member of ${slugs.map((one) => `#${one}`).join(", ")}` : "",
   ];
-  const read = `Before you act on the next message, read where your workstream stands with \`sidecar task ${slug}\`, and its channel with your \`${ChannelTool.READ.NAME}\` tool and \`whole\`.`;
+  const read = `Before you act on the next message, read where your workstream stands with your \`${TaskTool.name}\` tool, and its channel with your \`${ChannelTool.READ.NAME}\` tool and \`whole\`.`;
   return [opening, `${who.filter(Boolean).join(", ")}.`, ...(slugs.length ? [read] : [])].join(" ");
 };
 

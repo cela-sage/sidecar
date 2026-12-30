@@ -109,9 +109,9 @@ const rowOf = ({ turn, status, key, result }: Called): ToolRow => {
       ...out,
     };
   }
-  const { arg = "", tool = "Tool" } = turn;
+  const { act, arg = "", tool = "Tool" } = turn;
   const other = { ...base, kind: "other", look: LOOKS[tool] ?? "tool", ...out } as const;
-  const called = ToolName.of(tool);
+  const called = ToolName.of(tool, act);
   if (called) {
     const target = [called.what, arg].filter(Boolean).join(": ");
     return { ...other, label: isLive ? called.doing : called.did, target };

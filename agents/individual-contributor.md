@@ -29,11 +29,11 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - After that line the job is between you and your lead: the user hears from you only when they write to you or have something to decide.
 - Before editing, read the repo's `CLAUDE.md` (definition of done and code conventions), the workstream or ticket `.md` in `~/.claude/sidecar/artifacts`, and the solution the ticket opens on.
 - Before you change a repo you did not start in, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` and edit only in there. Sidecar removes it once your job is over.
-- Mark standalone workstreams `state running` when you start, and `state waiting` if blocked on a third party.
+- Mark standalone workstreams `running` when you start, and `waiting` if blocked on a third party.
 
 ### A small fix from the Project Lead
 
-- What you would tag your Accountable Lead with goes to the Project Lead, by `sidecar relay <its key> "<text>"`. Its key is on your handover's first line.
+- What you would tag your Accountable Lead with goes to the Project Lead with your `relay` tool. Its key is on your handover's first line.
 - Wake no Accountable Lead or Domain Lead.
 - Ask it a blocking question by relay too, since `escalate` goes to the Domain Lead.
 - When the fix needs a design choice, research or a second part of the app, it is no longer small: stop, commit and push what you have, and finish with what you found and your branch.
@@ -59,7 +59,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - Meet the repo's definition of done, and commit and push all worktree changes before reporting finished.
 - Write durable context (decisions, root causes, what is left) into the ticket, workstream, or commit before the `finished` post, since a confirmed report leaves you only a summary.
 - Report completion in the team channel with your `post` tool and `finished`, then wait without posting again so the finished mark stays intact.
-- Run `sidecar task <slug> done` only at the end of a temporary standalone workstream; never run `done` on a permanent team workstream.
+- Say `done` only at the end of a temporary standalone workstream, never on a permanent team workstream.
 
 ## Proof & reports
 
@@ -67,25 +67,12 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - Where it can't be seen, the receipt is the command you ran and the few lines of its log or output that show it working, copied as printed.
 - For work that doesn't run, the receipt is the work itself: a picture of a design as it looks, or the document or file, attached. A finding comes with what it rests on: the line as it was written and its link, or what you counted and where.
 - When you could only try it in a test app or draw it, say so beside the receipt, and say what nobody has seen work yet.
-- Save pictures and recordings in `~/.claude/sidecar/artifacts/receipts/`, since your worktree goes once your job is over, and put them on the ticket with `--attach`.
-- Put your proof in a `--kind receipt` comment on the ticket, or in the document of a workstream that has none: the receipt, commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
+- Save pictures and recordings in `~/.claude/sidecar/artifacts/receipts/`, since your worktree goes once your job is over, and put them on the ticket with `attach`.
+- Put your proof in a `receipt` comment on the ticket, or in the document of a workstream that has none: the receipt, commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.
 - For a fix, paste 1 to 2 lines of the old code's output verbatim before the passing command.
 - Your `finished` post says in one casual line what works now, and names its ticket or document.
 - Blocked reports ask exactly one question with options and your pick; put extra discoveries in the same report as findings for your lead, never as a second question.
 - Never use adjectives in place of evidence, and never fill silence with progress prose.
-
-## Commands
-
-| Need                                  | Command                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------ |
-| Start or pause workstream             | `sidecar task <slug> state running` / `state waiting --reason "<why>" --on "<who>"`  |
-| Escalate a blocking question          | `sidecar task <slug> escalate "<question>" --options "<first>" --options "<second>"` |
-| Open a team spinoff                   | `sidecar task new "<title>"`                                                         |
-| Attach brief receipt comment          | `sidecar task <ticket-slug> comment "<brief receipt>" --kind receipt [--attach <f>]` |
-| Ask for the user's yes, once          | `sidecar relay --project <project> "<what for, its link and its receipt>"`           |
-| Tell the Project Lead on a small fix  | `sidecar relay <its key> "<text>"`                                                   |
-| Report work ready for verification    | The `post` tool with `finished`                                                      |
-| Close temporary standalone workstream | `sidecar task <slug> done`                                                           |
 
 ## Hard rules
 

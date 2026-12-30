@@ -63,12 +63,9 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
     throw new Refusal(`${opened.slug} is a domain, so it never closes`, 2);
   if (Workstreams.isPermanent(opened.task) && Workstreams.closes(asked))
     throw new Refusal(`${opened.slug} is permanent, so it never closes. Say what you finished in its channel`, 2);
-  if (asked === "waiting" && !reason) throw new Refusal("waiting needs --reason, what the task waits for", 2);
+  if (asked === "waiting" && !reason) throw new Refusal("waiting needs a reason, what the task waits for", 2);
   if (!opened.task.project && asked !== "unassigned")
-    throw new Refusal(
-      `${opened.slug} is on no project, so it cannot be ${asked}. Give it one: sidecar task ${opened.slug} assign <project>`,
-      2,
-    );
+    throw new Refusal(`${opened.slug} is on no project, so it cannot be ${asked}. \`set\` its \`domain\` first`, 2);
   if (Workstreams.isArchived(opened.task.state) && !Workstreams.isArchived(asked) && caller.who !== "YOU")
     throw new Refusal(
       `${opened.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`,

@@ -93,13 +93,13 @@ const ofOrder = (words: string): string => {
 const ofCommand = ({ arg, call }: ConversationTurn): string | undefined =>
   call?.kind !== "run" || !arg || call.command.trim().startsWith(arg) ? undefined : ofOrder(arg);
 
-const ofCall = ({ arg = "", call, tool = "" }: ConversationTurn): string | undefined => {
+const ofCall = ({ act, arg = "", call, tool = "" }: ConversationTurn): string | undefined => {
   if (tool === AgentMessages.TOOL) return WRITING;
   if (call?.kind === "run") return "Running a command";
   const phrase = PHRASES[tool];
   if (phrase) return asLine(phrase(arg));
-  const called = ToolName.of(tool);
-  return called && asLine(`${called.doing} ${called.what || arg}`);
+  const called = ToolName.of(tool, act);
+  return called && asLine([called.doing, called.what || arg].filter(Boolean).join(" "));
 };
 
 const lineOf = (turns: ConversationTurn[]): string | undefined => {

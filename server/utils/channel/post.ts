@@ -170,13 +170,13 @@ export const post = async (input: PostInput): Promise<ChannelPost> => {
   if (Workstreams.isRoom(file.task))
     return await HelperWork.hear({ room: file.slug, author, text: input.text, ...filled({ thread }) });
   if (broadcast && !thread)
-    throw new Refusal("a reply goes to the channel too only from its thread: add --thread <id>", 2);
+    throw new Refusal("a reply goes to the channel too only from its thread, so name the thread", 2);
   if (finished && Reach.isPrivileged(author)) throw new Refusal("only an agent marks its own report as finished", 2);
   const root = thread ? rootOf(folded, thread) : undefined;
   const place: Place = { ...synced, members: Members.of(folded, sessions), ...filled({ root }) };
   const mentions = aimed(place, input);
   if (options.length && !mentions.user)
-    throw new Refusal(`--options are answers for the user to press, so the post needs @${Handles.USER}`, 2);
+    throw new Refusal(`options are answers for the user to press, so the post needs @${Handles.USER}`, 2);
   const text = input.text.trim();
   if (mentions.user && author.who !== "YOU") SameAsks.refuseAgain(text);
   const { id: saved } = ChannelStore.append(file.slug, {

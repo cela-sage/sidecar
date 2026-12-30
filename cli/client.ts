@@ -10,6 +10,7 @@ import { SidecarConfig } from "../lib/config.ts";
 import { SidecarServer } from "../lib/server/address.ts";
 import { Env } from "../lib/env.ts";
 import { Pace } from "../lib/pace.ts";
+import type { ToolName } from "../shared/utils/tool/name.ts";
 
 export interface ServerAsk<T> {
   path: string;
@@ -42,6 +43,7 @@ const NEVER_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EADDRNOTA
 const HEADERS = { "content-type": "application/json", accept: "application/json", connection: "close" };
 
 const Said = z.object({ said: z.string() });
+const Told = z.object({ text: z.string() });
 const Cause = z.object({ code: z.string().optional() }).catch({});
 const Failure = z.object({ message: z.string().optional(), data: z.object({ code: z.number() }).optional() }).catch({});
 
@@ -125,6 +127,17 @@ const say = async (path: string, body: object): Promise<number> => {
   return 0;
 };
 
+/** Does what an agent's tool of that name does, for a terminal and for an agent that has no tools yet. */
+const told = async (name: ToolName, input: object): Promise<string> => {
+  const { text } = await ask({ path: `tool/${name}`, body: input, reply: Told, isOnce: true });
+  return text;
+};
+
+const tool = async (name: ToolName, input: object): Promise<number> => {
+  console.log(await told(name, input));
+  return 0;
+};
+
 /** Asks for a hook of Claude Code, which goes on without Sidecar, so nobody is told of a server that stays down. */
 const hook = async <T>({ path, waitMs, answerMs, ...rest }: HookAsk<T>): Promise<T | undefined> => {
   for (const end = Date.now() + waitMs; ; await sleep(POLL_MS)) {
@@ -137,4 +150,15 @@ const hook = async <T>({ path, waitMs, answerMs, ...rest }: HookAsk<T>): Promise
 const onTask = <T>({ slug, fields, ...rest }: TaskAsk<T>): Promise<T> =>
   ask({ ...rest, body: { given: givenOf(slug), ...fields } });
 
-export const ServerCall = { address: SidecarServer.url, ask, hook, loopback: address, onTask, post, say };
+export const ServerCall = {
+  address: SidecarServer.url,
+  ask,
+  givenOf,
+  hook,
+  loopback: address,
+  onTask,
+  post,
+  say,
+  told,
+  tool,
+};

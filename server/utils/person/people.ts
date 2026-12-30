@@ -144,7 +144,7 @@ const remember = ({ key, ...line }: Remembering): Recalled => {
   const size = textOf(memory).length;
   if (size > MEMORY_CHARS)
     throw new Refusal(
-      `that line makes your memory ${size} characters, past its ${MEMORY_CHARS}, so nothing was written: merge or drop lines first with sidecar forget <n> --reason "<why>"`,
+      `that line makes your memory ${size} characters, past its ${MEMORY_CHARS}, so nothing was written: merge or drop lines first with your \`forget\` tool`,
       2,
     );
   write({ id, value: { ...value, memory }, change: { change: "remembered", line: added } });

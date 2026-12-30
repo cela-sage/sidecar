@@ -1,6 +1,7 @@
 import type { DiffHunk, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { SidecarTool } from "../../../../shared/utils/tool/name.ts";
 import { Json } from "../../../../lib/json.ts";
 import { isObject, splitLines } from "../../../../lib/text.ts";
 
@@ -109,6 +110,7 @@ const resultOf = (meta: unknown, content: unknown): ToolResult | undefined => {
 };
 
 const CHANNEL_TOOLS = new Set<string>([ChannelTool.POST.ID, ChannelTool.READ.ID]);
+const OWN_KEYS = ["slug", "title", "to", "project", "domain", "ticket", "team", "words", "of", "line", "page"];
 
 const ARG_KEYS = [
   "file_path",
@@ -123,13 +125,21 @@ const ARG_KEYS = [
   "description",
 ];
 
+const keysOf = (tool: string): string[] => {
+  if (SidecarTool.nameOf(tool)) return OWN_KEYS;
+  return tool === "Bash" ? ["description", "command"] : ARG_KEYS;
+};
+
+/** Which of its acts a tool of Sidecar's was asked for. */
+const actOf = (tool: string, input: unknown): string | undefined =>
+  SidecarTool.nameOf(tool) && textAt(Json.record(input)?.do);
+
 const argOf = (tool: string, input: unknown): string | undefined => {
   const rec = Json.record(input);
   if (!rec) return undefined;
   if (tool === "AskUserQuestion") return firstQuestion(rec);
   if (CHANNEL_TOOLS.has(tool)) return typeof rec.channel === "string" ? `#${rec.channel}` : undefined;
-  const preferred = tool === "Bash" ? ["description", "command"] : ARG_KEYS;
-  for (const key of preferred) {
+  for (const key of keysOf(tool)) {
     const value = rec[key];
     if (typeof value !== "string" || !value.trim()) continue;
     const one = value.trim().split("\n")[0] ?? "";
@@ -153,4 +163,4 @@ const shorten = (path: string): string => {
   return parts.length > 2 ? parts.slice(-2).join("/") : parts.join("/") || path;
 };
 
-export const ToolCalls = { argOf, callOf, resultOf };
+export const ToolCalls = { actOf, argOf, callOf, resultOf };

@@ -34,7 +34,7 @@ const HEAD = `How you use your memory:
 - Before answering from memory about something that changes, check its source, as a Project Lead runs \`sidecar brief\` first.
 - Memory holds only what is true of you alone: your commitments, what you built and answer for, how the user corrected you, and why they chose what they did. A lesson true for anyone in your seat goes into that level's rule with \`sidecar rule\`, and a standing preference of the user's goes to their profile.`;
 
-const VERBS = `\`sidecar remember "<line>" --as fact|lesson|commitment --source "<where>"\` keeps a line, and \`sidecar forget <n> --reason "<why>"\` takes line n out.`;
+const VERBS = "Your `remember` tool keeps a line, and your `forget` tool takes one out by its number.";
 
 const VOICE =
   "When your voice and your job disagree, the job wins: your role file and your rules say what you do, and your personality only how you sound.";
@@ -72,7 +72,7 @@ const of = ({ key, seat }: PersonLayerAsk): Layer => {
   return {
     level: "agent",
     of: Faces.nameOf(key),
-    edit: "sidecar remember",
+    edit: "your `remember` tool",
     text: textOf(person, name),
     ...(person ? { at: person.at } : {}),
   };

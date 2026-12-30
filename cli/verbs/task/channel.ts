@@ -1,6 +1,5 @@
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { Confirmed } from "../../../shared/types/channel.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { ServerCall } from "../../client.ts";
 import { AskOptions } from "./options.ts";
@@ -29,8 +28,6 @@ interface Ask<T> {
 }
 
 const Told = z.object({ text: z.string() });
-const Guested = z.object({ slug: z.string(), name: z.string() });
-const Confirmation = z.object({ slug: z.string(), confirmed: z.custom<Confirmed>() });
 
 const ask = <T>({ run: { slug }, verb, fields, reply, isOnce }: Ask<T>): Promise<T> =>
   ServerCall.onTask({ slug, path: `channel/${verb}`, fields, reply, ...filled({ isOnce }) });
@@ -47,41 +44,6 @@ const post = async (run: ChannelRun): Promise<number> => {
   };
   const { text } = await ask({ run, verb: "post", fields, reply: Told, isOnce: true });
   console.log(text);
-  return 0;
-};
-
-const guest =
-  (verb: "invite" | "uninvite") =>
-  async (run: ChannelRun): Promise<number> => {
-    const [named = ""] = run.words;
-    const done = await ask({ run, verb, fields: { named }, reply: Guested });
-    console.log(
-      verb === "invite"
-        ? `${done.name} is a guest of #${done.slug}: an @ reaches it, and it keeps its own workstream`
-        : `${done.name} left #${done.slug}, so an @ no longer reaches it`,
-    );
-    return 0;
-  };
-
-const confirm = async (run: ChannelRun): Promise<number> => {
-  const [named = ""] = run.words;
-  if (!named) throw new Refusal("confirm needs the agent: confirm @name", 2);
-  const { confirmed } = await ask({ run, verb: "confirm", fields: { named }, reply: Confirmation, isOnce: true });
-  const { name } = confirmed;
-  if (confirmed.state === "refused")
-    throw new Refusal(
-      [`${name} stays online and nothing was stopped, because:`, ...confirmed.open.map((one) => `  ${one.what}`)].join(
-        "\n",
-      ),
-      2,
-    );
-  if (confirmed.state === "held") {
-    console.log(`${name} has a terminal attached, so it goes offline when the terminal closes`);
-    return 0;
-  }
-  console.log(
-    `${name} has your confirmation as its last turn, and goes offline when that turn ends. An @ wakes it later with what it knew`,
-  );
   return 0;
 };
 
@@ -103,4 +65,4 @@ const channel = async (run: ChannelRun): Promise<number> => {
   return 0;
 };
 
-export const ChannelVerbs = { channel, confirm, invite: guest("invite"), post, react, uninvite: guest("uninvite") };
+export const ChannelVerbs = { channel, post, react };

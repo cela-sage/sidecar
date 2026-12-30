@@ -22,7 +22,7 @@ const demandTicket = ({ author, text }: RaiseAsked): void => {
   if (author.who !== "DL" || !isRaise(text)) return;
   if (!namesPage(text) || TicketMentions.ticketsNamed(text).length) return;
   throw new Refusal(
-    `a proposal to ${SidecarConfig.user()} is a ticket, and this @${Handles.USER} names a page and no ticket: sidecar task new "<title>", put the proposal in its description, then sidecar task <slug> label refine. An @${Handles.USER} about a ticket names its slug`,
+    `a proposal to ${SidecarConfig.user()} is a ticket, and this @${Handles.USER} names a page and no ticket. File one with your \`task\` tool, put the proposal in its description and \`set\` its label to refine. An @${Handles.USER} about a ticket names its slug`,
     2,
   );
 };

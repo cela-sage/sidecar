@@ -26,8 +26,7 @@ const look = (of: string): WaitVerdict | undefined =>
 
 const open = async ({ about, of }: Waited): Promise<void> => {
   if (look(of)) throw new Refusal(`${named(of)} has passed already, so pick a later one`, 2);
-  if (!about)
-    throw new Refusal("say with --about what to do then, since you may remember nothing of it by that day", 2);
+  if (!about) throw new Refusal("say in `about` what to do then, since you may remember nothing of it by that day", 2);
 };
 
 export const WaitDate = { look, named, open };

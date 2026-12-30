@@ -50,7 +50,7 @@ const demandTodo = ({ file, caller, testing }: TodoAsked): void => {
     throw new Refusal(`${file.slug} is not refined yet, and only a refined ticket or a bug moves to todo`, 2);
   if (!file.task.team)
     throw new Refusal(
-      `${file.slug} has no team yet, and a team's lead takes it from todo: sidecar task ${file.slug} team <slug>`,
+      `${file.slug} has no team yet, and a team's lead takes it from todo, so \`set\` its \`team\` first`,
       2,
     );
   if (caller.who !== "YOU" && !hasVisual(file))

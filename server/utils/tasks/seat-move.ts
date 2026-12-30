@@ -55,7 +55,7 @@ export interface SeatMoving extends Omit<Moving, "was"> {
 const run = ({ key, session, ...moving }: SeatMoving): Seat => {
   const caller = TaskCaller.of(session);
   const was = Seating.of(key);
-  if (!was) throw new Refusal(`${key} is no agent of Sidecar's. Start one there with \`sidecar relay --new\``, 2);
+  if (!was) throw new Refusal(`${key} is no agent of Sidecar's. \`start\` one there with your \`relay\` tool`, 2);
   const seat = Places.placed({ was, ...moving });
   if (caller.who !== "YOU") gate({ caller, key, was, seat });
   Places.sit({ key, was, seat });

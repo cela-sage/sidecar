@@ -95,9 +95,9 @@ const judge = async ({ verdict, pick, thread: n, settle, ...asked }: JudgeAsked)
 
 // An agent that was told the user's answer files their words under its own name, so the record never reads as them typing.
 const toldBy = ({ who, from, key }: Caller, answer: string): string => {
-  if (who === "YOU") throw new Refusal(`you are ${SidecarConfig.user()}, so decide without --told`, 2);
-  if (!from) throw new Refusal("--told is for an agent's conversation, which has a title", 2);
-  if (answer.trim()) throw new Refusal('give their words once, as decide --told "<their words>"', 2);
+  if (who === "YOU") throw new Refusal(`you are ${SidecarConfig.user()}, so decide without \`told\``, 2);
+  if (!from) throw new Refusal("`told` is for an agent's conversation, which has a title", 2);
+  if (answer.trim()) throw new Refusal("give their words once, in `told`", 2);
   return (key && Faces.all().get(key)?.name) || "An agent";
 };
 

@@ -40,14 +40,13 @@ const blocksOf = (text: string): [string, string] | undefined => {
   return hints.length ? [words, text.slice(words.length + 2)] : undefined;
 };
 
-const COMMAND = /^sidecar task (\S+) (\w+)(?:.* --thread (\S+))?/;
-
 const placeOf = ({ command }: NoteHint): NotePlace | undefined => {
   const call = Json.recordOf(command);
-  const [, named, verb, under] = COMMAND.exec(command) ?? [];
-  const slug = Json.text(call?.channel) ?? named;
-  const thread = Json.text(call?.thread) ?? under;
-  return slug ? { kind: verb === "comment" ? "ticket" : "channel", slug, ...(thread ? { thread } : {}) } : undefined;
+  const ticket = Json.text(call?.slug);
+  if (ticket) return { kind: "ticket", slug: ticket };
+  const slug = Json.text(call?.channel);
+  const thread = Json.text(call?.thread);
+  return slug ? { kind: "channel", slug, ...(thread ? { thread } : {}) } : undefined;
 };
 
 const isAnswerable = (text: string): boolean => {

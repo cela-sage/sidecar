@@ -21,14 +21,15 @@ export interface Placing {
   agent?: string;
 }
 
-const PLACES = "--team <slug>, --domain <project>-<domain> or --ticket <slug>";
+const PLACES = "a team, a domain or a ticket";
 
 const workstreamOf = ({ team, domain, ticket }: Where): TaskFile => {
   const given = [team, domain, ticket].filter(Boolean);
   if (given.length !== 1) throw new Refusal(`a seat takes one place: ${PLACES}`, 2);
   if (domain) return Domains.bySlug(domain);
   const file = TaskFiles.open(team ?? ticket ?? "");
-  if (team && !Workstreams.isTeam(file.task)) throw new Refusal(`${file.slug} is not a team, so pass --ticket`, 2);
+  if (team && !Workstreams.isTeam(file.task))
+    throw new Refusal(`${file.slug} is not a team, so give it as the ticket`, 2);
   if (ticket && !Workstreams.isTicket(file.task)) throw new Refusal(`${file.slug} is not a ticket`, 2);
   return file;
 };
@@ -48,10 +49,10 @@ const FITS: Record<Role, (where: TaskFile) => boolean> = {
 const REFUSED: Record<Role, string> = {
   EA: "Chief of Staff starts with your first message to it, so nothing else seats one",
   PL: "a Project Lead starts with your first message to it, so nothing else seats one",
-  OA: "a little one is started by Chief of Staff or a Project Lead for one job, with sidecar helper start",
-  DL: "a Domain Lead sits on its domain, so it takes --domain <project>-<domain>",
-  AL: "an Accountable Lead runs its team, so it takes --team <slug>",
-  IC: "an Individual Contributor works in a team, so it takes --team <slug>, or --ticket for a ticket a team builds",
+  OA: "a little one is started by Chief of Staff or a Project Lead for one job, with `start` of their `helper` tool",
+  DL: "a Domain Lead sits on its domain, so it takes a domain as <project>-<domain>",
+  AL: "an Accountable Lead runs its team, so it takes a team",
+  IC: "an Individual Contributor works in a team, so it takes a team, or a ticket that a team builds",
 };
 
 const builderAt = ({ task }: TaskFile): string | undefined =>

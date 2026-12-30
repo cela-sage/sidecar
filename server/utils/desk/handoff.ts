@@ -53,7 +53,7 @@ const schedule = ({ file, project }: HandoffInput): Handed => {
   if (!project.folder) return {};
   const { domain } = file.task;
   const lead = Roles.leadOf(project, domain);
-  const text = `You're the Domain Lead of ${project.name}. ${SidecarConfig.user()} put ${file.title} on it from the Desk, it's ${file.path}. Assess it, then spawn an Individual Contributor or fold it into one already running. sidecar task ${file.slug} has its history.`;
+  const text = `You're the Domain Lead of ${project.name}. ${SidecarConfig.user()} put ${file.title} on it from the Desk, it's ${file.path}. Assess it, then spawn an Individual Contributor or fold it into one already running. Your \`task\` tool reads its history.`;
   if (lead) {
     later(file.slug, () => send({ ...lead, text, slug: file.slug }));
     return { lead: lead.name };

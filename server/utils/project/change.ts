@@ -20,9 +20,9 @@ const Body = ProjectEdit.Whole.omit({ folders: true })
   .extend({
     session: z.string(),
     project: z.string().min(1),
-    drawn: IconDrawing.Asked.shape.told.optional(),
-    added: ProjectEdit.Path.optional(),
-    removed: ProjectEdit.Path.optional(),
+    draw: IconDrawing.Asked.shape.told.optional(),
+    add: ProjectEdit.Path.optional(),
+    remove: ProjectEdit.Path.optional(),
     color: Palette.Given.optional(),
     lead: z.string().trim().min(1).optional(),
     voice: Voices.Picked.shape.told,
@@ -41,7 +41,7 @@ const demand = (session: string, key: string): void => {
   const seated = TaskCaller.seatedOf(caller);
   if (seated === key) return;
   throw new Refusal(
-    `a Project Lead changes ${seated} only, so hand this to ${key}'s Project Lead with sidecar relay --project ${key} "<text>"`,
+    `a Project Lead changes ${seated} only, so hand this to ${key}'s Project Lead with your \`relay\` tool`,
     2,
   );
 };
@@ -77,11 +77,11 @@ const imageOf = ({ image }: Project, move?: FolderMove): string | undefined => {
 };
 
 const change = async (body: Body): Promise<Project> => {
-  const { session, project: given, added, removed, drawn, color, lead, voice, ...fields } = body;
+  const { session, project: given, add: added, remove: removed, draw, color, lead, voice, ...fields } = body;
   const now = asked(session, given);
   const { folder: _folder, key, ...row } = now;
   const { icon: held, name } = now;
-  const icon = drawn ? await IconDrawing.draw({ asked: { name, now: held, told: drawn } }) : fields.icon;
+  const icon = draw ? await IconDrawing.draw({ asked: { name, now: held, told: draw } }) : fields.icon;
   const move = moveOf({ now, added, removed });
   const face = icon ? { icon, image: undefined } : {};
   if (lead) LeadPerson.rename({ project: now, name: lead });

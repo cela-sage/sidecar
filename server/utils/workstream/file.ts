@@ -73,7 +73,7 @@ const describe = ({ path, text, pages }: Described): TaskFile | undefined => {
 const notTask = (given: string, { team, thread }: StampFields): string =>
   team
     ? `${given} is a spinoff of #${team}, so it has no lane or channel of its own: speak in the thread ${thread} of #${team}`
-    : `${given} is not a task, since its stamp holds no state. A new one opens with sidecar task new "<title>"`;
+    : `${given} is not a task, since its stamp holds no state. \`new\` of the \`task\` tool opens one`;
 
 const open = (given: string, session?: string): TaskFile => {
   const path = Resolve.path(given, session);

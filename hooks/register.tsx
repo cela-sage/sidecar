@@ -20,6 +20,7 @@ import { registerUsage, tellUsage } from "./usage";
 import { registerReview, startReview } from "./review";
 import { tellRunning } from "./conversation/running";
 import { registerSubagents } from "./conversation/subagents";
+import { offerTools, registerTools } from "./tool";
 import { SignedRelay } from "../shared/utils/conversation/relay";
 import type { AgentTurn } from "../types";
 
@@ -88,6 +89,7 @@ async function begin($: EngineInterface, { api, cwd, isInteractive }: Begin): Pr
   if (!isInteractive) return;
   await offerMessage($).catch(() => undefined);
   await offerChannel($).catch(() => undefined);
+  await offerTools($, api).catch(() => undefined);
   void tellRunning($, { api, turn: false, compact: false }).catch(() => undefined);
   void reportUntilHeard($, api).catch(() => undefined);
   void tellUsage($, { api }).catch(() => undefined);
@@ -150,6 +152,7 @@ export const register: Register = (on, options) => {
   registerAllow(on, api);
   registerMessage(on, api);
   registerChannel(on, api);
+  registerTools(on, api);
   registerEffort(on, api);
   registerSubagents(on, api);
   registerLive(on, api);

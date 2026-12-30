@@ -31,7 +31,7 @@ const demandProof = ({ slug }: TaskFile, caller: Caller): void => {
   const isBuilder = caller.who === "AL" || caller.who === "IC";
   if (!isBuilder || TicketComments.hasProof(slug)) return;
   throw new Refusal(
-    `${slug} is done once ${SidecarConfig.user()} can see what came of it. Attach a picture or a recording of it in the running app, or the design, document or file itself, with: sidecar task ${slug} comment "<what it shows>" --kind receipt --attach <file>. Where nothing shows, paste the lines of the log or output that prove it there, in a fenced block. For something looked up or published, link its page there. Then run done again`,
+    `${slug} is done once ${SidecarConfig.user()} can see what came of it. Attach a picture or a recording of it in the running app, or the design, document or file itself, to a \`receipt\` comment. Where nothing shows, paste the lines of the log or output that prove it there, in a fenced block. For something looked up or published, link its page there. Then say \`done\` again`,
     2,
   );
 };
@@ -45,7 +45,7 @@ const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<Arti
   const handoff = join(dirname(file.path), `${Workstreams.handoffOf(file.slug)}.md`);
   if (!TicketComments.has(file.slug, "handoff") && !existsSync(handoff))
     throw new Refusal(
-      `${file.slug} goes to review with a handover comment. Post what you built, passed IC gates, and any manual steps with: sidecar task ${file.slug} comment "<brief handover>" --kind handoff, then run done again`,
+      `${file.slug} goes to review with a handover. Add a brief \`handoff\` comment with what you built, the passed IC gates and any manual steps, then say \`done\` again`,
       2,
     );
   await TicketWorktrees.demandLanded({ slug: file.slug, ...filled({ team: file.task.team }), caller });
@@ -74,7 +74,7 @@ const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => 
     const report = join(dirname(file.path), `${Workstreams.qaOf(file.slug)}.md`);
     if (!TicketComments.has(file.slug, "qa") && !existsSync(report))
       throw new Refusal(
-        `${file.slug} closes QA with a receipt comment. Attach your user-side receipts with: sidecar task ${file.slug} comment "<brief verdict & receipts>" --kind qa [--attach <file>], then run ${verdict} again`,
+        `${file.slug} closes QA with a receipt comment. Add a \`qa\` comment with your brief verdict and your user-side receipts, then \`${verdict}\` again`,
         2,
       );
   }

@@ -46,6 +46,7 @@ const Turn = z.object({
   row: z.string().min(1).optional().catch(undefined),
   kind: Kind.optional().catch(undefined),
   tool: z.string().min(1).optional().catch(undefined),
+  act: z.string().min(1).optional().catch(undefined),
   arg: z.string().min(1).optional().catch(undefined),
   call: Call.optional().catch(undefined),
   ref: z.string().min(1).optional().catch(undefined),

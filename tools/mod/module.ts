@@ -8,14 +8,14 @@ import { Json } from "../../lib/json.ts";
 
 const Manifest = z.object({ hooks: z.unknown(), modules: z.array(z.string()) });
 
-// Hashed as a minified bundle, so a file in shared/ counts, and a comment or a move of a file does not.
+// Hashed as a minified bundle, so a comment or a move of a file changes nothing, with the tools the server hands the mod.
 const fingerprintOf = async (root: string): Promise<string> => {
   const hooks = join(root, "hooks");
   const manifest = Json.parse(Manifest, readFileSync(join(hooks, "hooks.json"), "utf8"));
   if (!manifest) throw new Error("hooks/hooks.json names no modules");
   const out = await build({
     bundle: true,
-    entryPoints: manifest.modules.map((path) => join(hooks, path)),
+    entryPoints: [...manifest.modules.map((path) => join(hooks, path)), join(root, "shared/utils/tool/index.ts")],
     format: "esm",
     legalComments: "none",
     minify: true,
