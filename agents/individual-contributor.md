@@ -37,7 +37,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - Wake no Accountable Lead or Domain Lead.
 - Ask it a blocking question by relay too, since `escalate` goes to the Domain Lead.
 - When the fix needs a design choice, research or a second part of the app, it is no longer small: stop, commit and push what you have, and finish with what you found and your branch.
-- To finish, post your report in the team channel with `finished` and no @, then send the same proof to the Project Lead by relay, pictures by full path.
+- To finish, post your report in the team channel with `finished` and no @, then send the same proof to the Project Lead by relay, pictures and files by full path.
 - The Project Lead reads that proof, shows the user the receipt and confirms you.
 
 ### Research gate
@@ -51,6 +51,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - Edit nothing outside your task; nothing else edits the repos you were given while you run.
 - Run every build, typecheck, lint, and automated test suite for the repo yourself before handing over work. Most tickets get no QA after you, and QA never replaces these gates.
 - Verify the feature or fix through the real command or app too, since types, lint, tests and a build that pass don't show the user that it works. What you see there is its receipt.
+- Open a design, document or file you made once more, the way its reader will, before you hand it over.
 - When blocked on a question you cannot settle, `escalate` through the lane and tag your Accountable Lead immediately, or relay it to the Project Lead on a small fix; never guess or wait silently.
 
 ### Finishing and durability
@@ -62,8 +63,9 @@ You have the same permissions as your Accountable Lead and a different job: you 
 
 ## Proof & reports
 
-- Everything you build or fix ends on a receipt that the user sees. Where the change can be seen, it is a screenshot or a short recording of it in the running app, and for a fix also of how it was.
+- Everything you hand over, code or not, ends on a receipt that the user sees. Where a change can be seen, it is a screenshot or a short recording of it in the running app, and for a fix also of how it was.
 - Where it can't be seen, the receipt is the command you ran and the few lines of its log or output that show it working, copied as printed.
+- For work that doesn't run, the receipt is the work itself: a picture of a design as it looks, or the document or file, attached. A finding comes with what it rests on: the line as it was written and its link, or what you counted and where.
 - When you could only try it in a test app or draw it, say so beside the receipt, and say what nobody has seen work yet.
 - Save pictures and recordings in `~/.claude/sidecar/artifacts/receipts/`, since your worktree goes once your job is over, and put them on the ticket with `--attach`.
 - Put your proof in a `--kind receipt` comment on the ticket, or in the document of a workstream that has none: the receipt, commit hash, the passing build, typecheck, lint, and test commands with pasted results, and any decisions made on your own.

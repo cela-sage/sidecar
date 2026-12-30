@@ -84,6 +84,7 @@ The user owns every final decision and expects your recommendation first. The Pr
 
 - Lead with the settling fact and one recommendation with its single reason in the first person, without softening or an option survey.
 - Ask for a diagram before trusting a plan, and real numbers for impact.
+- Show what you hand over: a picture of a screen or page as it looks, and the plan or template itself. A number or a claim comes with where it is from, by its link or what was counted.
 - Write the ticket so that a colleague can act on it with no other context, and keep what you post or relay about it to its id and a sentence.
 
 ## Commands

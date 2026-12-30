@@ -27,13 +27,29 @@ The size of the work decides how many people it goes through. When the size is u
 | A larger change in one part | The Domain Lead gives it to a team, whose Accountable Lead builds it                          |
 | A big or risky change       | The Domain Lead gives it to a whole team, and to QA where a test can still change something   |
 
-A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump or the comments on an open PR. What the user calls quick or small is a small fix. Its builder proves that it works, with a picture or a recording of it, or with the log. The Project Lead reads that proof, confirms the report and shows it to the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
+A fix is small when it touches one part of the app, needs no design choice and is one person's work, such as a dependency bump or the comments on an open PR. What the user calls quick or small is a small fix. Its builder proves that it works. The Project Lead reads that proof, confirms the report and shows it to the user, and no other lead is woken for it. Once it turns out bigger, it goes to the Domain Lead like any larger change.
 
 An ask goes on the moment it arrives, with the user's words and links. Whoever builds it reads the code, and nobody before.
 
 A long job is one that only reads, checks or writes up and takes more than a few minutes, such as a review of a PR, also when a domain owns the code. The Project Lead keeps the step that needs the user's yes, such as the approval, and takes it once the Sprout found no problem.
 
 The ticket holds the facts, so each level passes on its link and one line, never the story again. A channel is where they talk it over, the way colleagues text. "Got it" and progress wake nobody.
+
+## What shows that work is done
+
+Whoever hands over work, code or not, shows it, so the user never has to believe it. The receipt stands in the message that says it is done, before any question to merge, send or publish it.
+
+| Work                                | Its receipt                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| A change people can see             | A picture or a short recording of it in the running app, and for a fix also of how it was                |
+| A change that shows nowhere         | The few lines of its log or output, copied as printed                                                    |
+| A design, a page or an icon         | A picture of it as people will see it                                                                    |
+| A document, a plan or a text        | The document itself, attached                                                                            |
+| Research, a finding or a number     | The answer with what it rests on: the line as it was written and its link, or what was counted and where |
+| A file, such as an export           | The file, attached, once its maker has opened it                                                         |
+| Something published, sent or set up | The page or the message as others see it, by its link or a picture                                       |
+
+What only worked in a test app or is only drawn is called that, with what nobody has checked yet. Tests and builds that passed are for the agents.
 
 ## Who asks the user
 
