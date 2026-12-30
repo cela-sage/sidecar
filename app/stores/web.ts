@@ -4,7 +4,7 @@ import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { WebArrival, WebOpenReply, WebTrail } from "~~/shared/types/web";
 import { Trail } from "~~/shared/utils/web";
 
-export type WebState = "down" | "live" | "starting";
+export type WebState = "crashed" | "down" | "live" | "starting";
 
 export interface WebOpenOptions {
   reuse?: boolean;

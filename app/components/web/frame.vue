@@ -99,6 +99,12 @@ const onFail = (event: { errorCode: number; isMainFrame: boolean }): void => {
   web.isBusy = false;
 };
 
+const onGone = ({ details }: { details: { reason: string } }): void => {
+  if (details.reason === "clean-exit") return;
+  web.state = "crashed";
+  web.isBusy = false;
+};
+
 // The webview carries the agent's messages over its host channel, since a real page cannot postMessage Sidecar's window.
 const onIpc = (event: { args: unknown[]; channel: string }): void => {
   if (event.channel !== IPC) return;
@@ -138,6 +144,7 @@ watch(
       @dom-ready="onReady"
       @found-in-page="onFound"
       @ipc-message="onIpc"
+      @render-process-gone="onGone"
       @update-target-url="onTarget"
     />
     <p v-if="web.state === 'starting'" class="pending ink-breathe">Opening the page…</p>

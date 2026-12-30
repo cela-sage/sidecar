@@ -45,15 +45,16 @@ const where = computed(() => (address.value ? Web.shortOf(address.value, {}) : "
 const host = computed(() => (address.value ? new URL(address.value).host : slug));
 const threads = computed(() => Web.threadsOn(entry.value?.threads ?? [], page.value));
 const notices = computed(() => Object.fromEntries(fresh.value.map((id) => [id, RELOADED])));
-const isDown = computed(() => web.state === "down");
+const isDown = computed(() => web.state === "crashed" || web.state === "down");
 // The webview draws from the list, so a read that fails is said over it instead of in place of it.
 const unread = computed(() => sidecar.missing === slug && !entry.value);
 
-const downLine = computed(() =>
-  address.value && Web.isLocal(address.value)
+const downLine = computed(() => {
+  if (web.state === "crashed") return `The page on ${host.value} crashed. Reload to open it again.`;
+  return address.value && Web.isLocal(address.value)
     ? `Nothing answers on ${host.value}. Start the app, then reload.`
-    : `Nothing answers on ${host.value} right now. Reload to try again.`,
-);
+    : `Nothing answers on ${host.value} right now. Reload to try again.`;
+});
 
 const changed = computed(() => {
   const open = threads.value.filter((thread) => fresh.value.includes(thread.id) && thread.status !== "resolved");
