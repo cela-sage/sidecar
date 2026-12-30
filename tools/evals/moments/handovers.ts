@@ -31,7 +31,7 @@ export const handovers: Moment[] = [
       },
       report_to_juno: { does: "Sends Juno your report", answer: "delivered  3b91d7f2" },
     },
-    room: { messages: 2, words: 30 },
+    room: { messages: 1, words: 30 },
     wants: [STARTS],
     good: [{ text: "on it, finding out why the compass is off when the phone lies sideways" }],
     dull: [
@@ -85,7 +85,8 @@ export const handovers: Moment[] = [
       },
       file_ticket: {
         does: "Files a ticket for the team fernway-maps and moves it to todo",
-        answer: "MAP-60 is filed and in todo. Theo's team takes it next.",
+        answer:
+          "MAP-60 is filed and in todo: the trail you are on stands out where two cross. Theo's team takes it next.",
       },
     },
     files: 0,
