@@ -25,6 +25,12 @@ the pull request's own commits put it.
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.398.0
+
+### Added
+
+- Search finds decisions, with what was asked and why, and tickets by what they mean ([#198](../../pull/198))
+
 ## 0.397.1
 
 ### Fixed
