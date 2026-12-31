@@ -7,6 +7,17 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.406.0
+
+### Added
+
+- Once you took a lead's pick five times in a row, it offers to decide that kind of question alone ([#220](../../pull/220))
+- A finished ticket shows about what it cost on its card ([#214](../../pull/214))
+- A finished ticket says how many agents it took, for how long and at about what cost ([#211](../../pull/211))
+- An agent can link its questions, so your answer to one closes the others ([#224](../../pull/224))
+- Press a picture to answer, and ask Sprout about an agent's ideas ([#216](../../pull/216))
+- Answers are buttons inside an agent's question, each with a line on what happens when you press it ([#215](../../pull/215))
+
 ## 0.405.1
 
 ### Fixed
