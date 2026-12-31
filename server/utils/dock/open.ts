@@ -7,26 +7,27 @@ import { Env } from "../../../lib/env.ts";
 import { Pace } from "../../../lib/pace.ts";
 import { Pty } from "../../../lib/pty.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { DockSize, DockTab } from "../../../shared/types/dock.ts";
+import type { DockTab } from "../../../shared/types/dock.ts";
 import type { RunConfig } from "../../../shared/types/run.ts";
+import type { TerminalSize } from "../../../shared/types/terminal.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { hasJob, heldJobOf, jobOf } from "../conversation/list/jobs.ts";
 import { entryOf } from "../conversation/list/registry.ts";
 import { SuggestionHint } from "../suggestion/hint.ts";
 import { Terminals } from "./live.ts";
 
-interface ShellOpening extends DockSize {
+interface ShellOpening extends TerminalSize {
   project: string;
   folder?: string;
 }
 
-interface SessionOpening extends DockSize {
+interface SessionOpening extends TerminalSize {
   project: string;
   key: string;
   typed?: string;
 }
 
-interface RunOpening extends DockSize {
+interface RunOpening extends TerminalSize {
   project: string;
   config: RunConfig;
 }
@@ -87,7 +88,7 @@ const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab =
 const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockTab> => {
   const before = Terminals.runOf(project, config.id);
   if (before) await Terminals.end(before);
-  for (const viewer of before?.viewers ?? []) viewer.send(RESET);
+  before?.wire.print(RESET);
   const args = ["-l", "-c", config.command];
   const pty = Pty.spawn({ file: Env.machine.shell, args, cwd: folderOr(config.folder), cols, rows });
   return Terminals.keep({
@@ -100,7 +101,7 @@ const rerun = async ({ project, config, cols, rows }: RunOpening): Promise<DockT
       status: "running",
     },
     pty,
-    viewers: before?.viewers,
+    viewers: before?.wire.viewers,
   });
 };
 

@@ -2,9 +2,10 @@ import { isAbsolute } from "node:path";
 import z from "zod";
 import { DockTabs } from "~~/server/utils/dock";
 import { ownRoute } from "~~/server/utils/route";
-import { DockSize, type DockTab } from "~~/shared/types/dock";
+import type { DockTab } from "~~/shared/types/dock";
+import { TerminalSize } from "~~/shared/types/terminal";
 
-const Body = DockSize.extend({
+const Body = TerminalSize.extend({
   project: z.string().min(1),
   folder: z.string().refine(isAbsolute, "an absolute folder").optional(),
 });

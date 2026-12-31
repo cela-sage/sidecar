@@ -3,42 +3,17 @@ import type { DockTab } from "~~/shared/types/dock";
 
 const { isShown, tab } = defineProps<{ isShown: boolean; tab: DockTab }>();
 
-type Link = "connecting" | "open" | "closed";
-type Sent = { kind: "input"; data: string } | { kind: "resize"; cols: number; rows: number };
-
 const host = useTemplateRef<HTMLElement>("host");
 const stage = useTemplateRef<HTMLElement>("stage");
-const link = ref<Link>("connecting");
 const lift = ref(0);
 const { term } = useDockTerminal({ host, isShown: () => isShown });
-let socket: WebSocket | undefined;
-
-const send = (message: Sent): void => {
-  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
-};
-
-const type = (data: string): void => send({ kind: "input", data });
+const { link, type } = useTerminalLink({
+  path: `/api/dock/${encodeURIComponent(tab.id)}`,
+  take: (data) => tab.kind === "shell" && asking.take(data),
+  term,
+});
 const asking = useDockAsk({ id: tab.id, send: type, term });
 const isAsking = computed(() => !["idle", "checking"].includes(asking.phase.value.kind));
-
-onMounted(() => {
-  const open = term.value;
-  if (!open) return;
-  socket = new WebSocket(TerminalPage.socketUrl(tab.id));
-  socket.addEventListener("open", () => {
-    link.value = "open";
-    send({ kind: "resize", cols: open.cols, rows: open.rows });
-  });
-  socket.addEventListener("close", () => (link.value = "closed"));
-  socket.addEventListener("message", (event: MessageEvent<string>) => open.write(event.data));
-  open.onData((data) => {
-    if (tab.kind !== "shell" || !asking.take(data)) type(data);
-  });
-  open.onBinary(type);
-  open.onResize(({ cols, rows }) => send({ kind: "resize", cols, rows }));
-});
-
-onBeforeUnmount(() => socket?.close());
 </script>
 
 <template>

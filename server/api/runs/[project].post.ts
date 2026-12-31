@@ -3,9 +3,10 @@ import { DockTabs } from "~~/server/utils/dock";
 import { Projects } from "~~/server/utils/project";
 import { Param, ownRoute } from "~~/server/utils/route";
 import { RunConfigs } from "~~/server/utils/run/configs";
-import { DockSize, type DockTab } from "~~/shared/types/dock";
+import type { DockTab } from "~~/shared/types/dock";
+import { TerminalSize } from "~~/shared/types/terminal";
 
-const Body = DockSize.extend({
+const Body = TerminalSize.extend({
   config: z.string().min(1),
 });
 

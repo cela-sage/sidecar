@@ -36,8 +36,8 @@ const isDockKey = (event: KeyboardEvent): boolean =>
   isSearchKey(event) ||
   kOf(event) === "prompt";
 
-const socketUrl = (id: string): string => {
-  const url = new URL(`/api/dock/${encodeURIComponent(id)}`, location.href);
+const socketUrl = (path: string): string => {
+  const url = new URL(path, location.href);
   url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
   return url.toString();
 };

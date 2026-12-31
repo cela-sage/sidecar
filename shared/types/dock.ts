@@ -1,4 +1,3 @@
-import z from "zod";
 import type { RunStatus } from "./run.ts";
 
 export const DockKind = ["shell", "session", "run"] as const;
@@ -20,9 +19,3 @@ export interface DockTab {
 export interface DockPrompt {
   isReady: boolean;
 }
-
-export const DockSize = z.object({
-  cols: z.number().int().min(2).max(500),
-  rows: z.number().int().min(2).max(300),
-});
-export type DockSize = z.infer<typeof DockSize>;

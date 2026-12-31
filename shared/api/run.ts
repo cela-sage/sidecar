@@ -1,8 +1,9 @@
-import type { DockSize, DockTab } from "../types/dock.ts";
+import type { DockTab } from "../types/dock.ts";
+import type { TerminalSize } from "../types/terminal.ts";
 import type { RunGroup } from "../types/run.ts";
 import { request, route } from "./request.ts";
 
-export interface RunStart extends DockSize {
+export interface RunStart extends TerminalSize {
   config: string;
 }
 

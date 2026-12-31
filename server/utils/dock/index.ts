@@ -1,8 +1,6 @@
 import { Terminals } from "./live.ts";
 import { DockOpening } from "./open.ts";
 
-export type { DockViewer } from "./live.ts";
-
 export const DockTabs = {
   close: Terminals.close,
   isWaiting: DockOpening.isWaiting,

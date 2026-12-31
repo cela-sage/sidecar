@@ -1,4 +1,5 @@
-import type { DockSize, DockTab } from "~~/shared/types/dock";
+import type { DockTab } from "~~/shared/types/dock";
+import type { TerminalSize } from "~~/shared/types/terminal";
 import type { Project } from "~~/shared/types/workstream/state";
 
 export type DockTool = "run" | "terminal";
@@ -28,7 +29,7 @@ export const $dock = defineStore(() => {
   const held = ref<DockTab[]>([]);
   const every = computed(() => [...held.value, ...agents.tabs]);
   const picked = ref<Record<string, string>>({});
-  const size = ref<DockSize>({ cols: 100, rows: 16 });
+  const size = ref<TerminalSize>({ cols: 100, rows: 16 });
   const isQuiet = ref(false);
 
   // Before both lists land, a conversation reads as No project, and its shell would open in the wrong folder.
