@@ -20,7 +20,7 @@ const label = computed(() => {
     <SettingsRow :detail="detail" name="Chrome cookies">
       <div class="answers">
         <Button aria-live="polite" :disabled="isCopying" @click="copy">{{ label }}</Button>
-        <Button v-if="isBlocked" variant="primary" @click="openSettings">Open Full Disk Access</Button>
+        <Button v-if="isBlocked" variant="primary" @click="openSettings">Open Files & Folders</Button>
       </div>
     </SettingsRow>
     <ErrorLine v-if="failure" class="failure" :text="failure" />
