@@ -87,6 +87,11 @@ const INPUT = {
           description:
             "The ids of questions you asked here that go with this one, because any answer to one settles them all, such as two ways into the same decision. Once they answer one, the others close by themselves and say why, so never tell them which to skip. Where only some answers do that, leave it out and withdraw the other once you hear",
         },
+        about: {
+          type: "string",
+          description:
+            "Its kind in two or three words, where more like it will come, such as map colours, the same words each time. Sidecar counts how often they take your pick, and tells you when to offer to decide that kind alone. Left out where it costs money, reaches other people or can't be undone",
+        },
         choices: {
           type: "array",
           description: "The answers, yours first",

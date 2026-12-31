@@ -39,6 +39,7 @@ const textOf = ({ text, ask }: Said, ref?: string): string => {
     ...(id ? [`id="${id}"`] : []),
     ...(asked.link?.length ? [`link="${asked.link.join(" ")}"`] : []),
     ...(asked.ideas ? ["ideas"] : []),
+    ...(asked.about ? [`about="${asked.about}"`] : []),
   ].join(" ");
   const opened = marks ? `::question{${marks}}` : "::question";
   const question = asked.question ? `${oneLine(asked.question)}\n\n` : "";
