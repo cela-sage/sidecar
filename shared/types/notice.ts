@@ -3,11 +3,12 @@ import type { Ask } from "./asks.ts";
 import type { RemovedMember } from "./channel.ts";
 import type { ChannelRaised } from "./events.ts";
 import { Place } from "./place.ts";
+import type { Answer } from "./question.ts";
 
 export interface NoticeRaise extends ChannelRaised {
   at: string;
   finished?: true;
-  options?: string[];
+  options?: Answer[];
   speaker?: Omit<RemovedMember, "key">;
 }
 

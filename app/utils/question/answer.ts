@@ -1,10 +1,18 @@
-import type { QuestionOption } from "../../../shared/types/question.ts";
+import type { Question, QuestionOption } from "../../../shared/types/question.ts";
 
-const PAST = { label: 32, options: 3 };
+export interface PressedAnswer extends QuestionOption {
+  tone?: "danger" | "primary" | "secondary";
+}
 
-const isLettered = (options: QuestionOption[], isMulti = false): boolean =>
+export interface ShownQuestion extends Omit<Question, "options"> {
+  options: PressedAnswer[];
+}
+
+const BUTTONS = { chars: 32, count: 2 };
+
+const isList = (options: QuestionOption[], isMulti = false): boolean =>
   isMulti ||
-  options.length > PAST.options ||
-  options.some(({ description, label }) => !!description || label.length > PAST.label);
+  options.length > BUTTONS.count ||
+  options.some(({ description, label }) => !!description || label.length > BUTTONS.chars);
 
-export const QuestionAnswer = { isLettered };
+export const QuestionAnswer = { isList };

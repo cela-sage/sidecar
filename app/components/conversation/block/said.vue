@@ -54,7 +54,7 @@ const parts = computed((): Part[] => {
 
 const isAbove = (place: number): boolean => (place ? parts.value[place - 1]?.bubble?.kind !== "card" : hasAbove);
 const isEnd = (place: number): boolean => place === parts.value.length - 1;
-const isBelow = (place: number): boolean => !isEnd(place) || (hasBelow && !block.answers);
+const isBelow = (place: number): boolean => !isEnd(place) || hasBelow;
 
 const frameOf = ({ text }: Bubble, nth: number): Omit<ChatFrame, "above" | "below"> => {
   const spot = ChatSpot.of(block.turn, nth);
@@ -87,7 +87,11 @@ const lines = computed(() =>
 const failures = computed(() =>
   lines.value.flatMap(({ piece }) => (piece && spots.value?.failureOf(piece.frame.said.spot)) ?? []),
 );
-const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []));
+const options = computed(() => block.answers?.options ?? []);
+const isList = computed(() => QuestionAnswer.isList(options.value));
+const isAsked = (place: number): boolean =>
+  !!options.value.length && isEnd(place) && parts.value[place]?.bubble?.kind === "words";
+const isAskedBelow = computed(() => !!options.value.length && !isAsked(parts.value.length - 1));
 </script>
 
 <template>
@@ -137,11 +141,21 @@ const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []
         class="bubble"
         :conversation="conversation"
         :data-spot="piece.frame.said.spot"
+        :is-full="isAsked(place) && isList"
         :piece="piece"
         :style="{ '--nth': nth }"
         :turn="block.turn.id"
         @react="spots?.react(piece.frame.said, $event)"
       >
+        <template v-if="isAsked(place)" #answers>
+          <QuestionAnswers
+            :by="block.answers?.by"
+            class="answers"
+            :options="options"
+            :question="block.turn.text"
+            @pick="emit('pick', $event)"
+          />
+        </template>
         <template v-if="!block.isBare" #aside>
           <ConversationBubbleBeside
             :copies="piece.frame.copies"
@@ -151,13 +165,15 @@ const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []
         </template>
       </ConversationBubblePiece>
     </template>
-    <PressPicks
-      v-if="picks.length"
-      class="answers"
-      :label="block.turn.text"
-      :picks="picks"
-      @pick="emit('pick', $event.label)"
-    />
+    <ConversationBubble v-if="isAskedBelow" above :below="hasBelow" class="bubble" :is-full="isList">
+      <QuestionAnswers
+        :by="block.answers?.by"
+        class="answers"
+        :options="options"
+        :question="block.turn.text"
+        @pick="emit('pick', $event)"
+      />
+    </ConversationBubble>
     <ErrorLine v-if="block.answers?.failure" class="missed" :text="block.answers.failure" />
     <ErrorLine v-for="line in failures" :key="line" data-slides :text="line" />
   </div>
@@ -177,11 +193,11 @@ const picks = computed(() => PressChoices.ofOptions(block.answers?.options ?? []
 }
 
 .answers {
-  @apply mt-2.75;
+  @apply bubble-answers;
 }
 
 .missed {
-  @apply self-end;
+  @apply self-start;
 }
 
 /* A frame swallows the pointer, so while armed it lets it through and its visual is picked whole. */

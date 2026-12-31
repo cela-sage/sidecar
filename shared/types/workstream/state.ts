@@ -1,5 +1,6 @@
 import type { VoicePick } from "../../utils/project/voice.ts";
 import type { LeadColor } from "../look.ts";
+import type { Answer } from "../question.ts";
 
 export const TaskState = [
   "unassigned",
@@ -65,7 +66,7 @@ export interface AskDecision {
 export interface TaskAsk {
   kind: AskKind;
   from?: string;
-  options: string[];
+  options: Answer[];
   verdict?: AskVerdict;
   decision?: AskDecision;
 }

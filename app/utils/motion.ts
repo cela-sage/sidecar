@@ -91,4 +91,10 @@ const glide = (parts: Element[]): (() => void) => {
   };
 };
 
-export const Motion = { duration, ease, glide, grow, isReduced, lookOf, resizeX };
+// A drawing inside may move for ever, so only what turned from one look to another is waited for.
+const settled = async (el: Element): Promise<void> => {
+  const turning = el.getAnimations({ subtree: true }).filter((one) => one instanceof CSSTransition);
+  await Promise.allSettled(turning.map(({ finished }) => finished));
+};
+
+export const Motion = { duration, ease, glide, grow, isReduced, lookOf, resizeX, settled };

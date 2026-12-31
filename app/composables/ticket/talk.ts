@@ -7,6 +7,7 @@ import type { EscalationCard } from "~/utils/notice/card/kind";
 import type { TicketStep } from "~/utils/ticket/steps";
 import { TicketThread, type TicketLine } from "~/utils/ticket/thread";
 import type { TaskMeta } from "~/utils/workstream/look";
+import type { Answer } from "~~/shared/types/question";
 import type { TicketComment } from "~~/shared/types/ticket";
 import { useTicketSteps } from "./steps.ts";
 
@@ -72,7 +73,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
       !!last.value?.options?.length &&
       thread.value.lines.at(-1)?.id === last.value.id,
   );
-  const presses = computed(() => (acts.ask?.acts ?? []).map(({ label }) => label));
+  const presses = computed((): Answer[] => (acts.ask?.acts ?? []).map(({ label }) => ({ label })));
 
   const cardOf = ({ asks }: TicketLine): EscalationCard | undefined =>
     needs.here.cards.find((one): one is EscalationCard => one.kind === "escalation" && one.thread === asks);
@@ -80,12 +81,12 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const isNewest = ({ asks, id }: TicketLine): boolean =>
     thread.value.lines.findLast((one) => one.asks === asks)?.id === id;
 
-  const optionsOf = (said: TicketLine): string[] => {
+  const optionsOf = (said: TicketLine): Answer[] => {
     const options = (isNewest(said) && cardOf(said)?.options) || [];
     return uniq(compact([said.pick && options[said.pick - 1], ...options]));
   };
 
-  const labelsOf = (said: TicketLine): string[] => {
+  const answersTo = (said: TicketLine): Answer[] => {
     if (said.asks) return optionsOf(said);
     if (said.id !== last.value?.id) return [];
     return isAsking.value ? (said.options ?? []) : presses.value;
@@ -96,8 +97,11 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
     return said.id === last.value?.id ? acts.failure : undefined;
   };
 
-  const answersOf = (labels: string[], failure?: string): SaidAnswers | undefined =>
-    labels.length ? { options: labels.map((label) => ({ label })), ...filled({ failure }) } : undefined;
+  const answersOf = (options: Answer[], more: Omit<SaidAnswers, "options"> = {}): SaidAnswers | undefined =>
+    options.length ? { ...more, options } : undefined;
+
+  const answered = (said: TicketLine): SaidAnswers | undefined =>
+    answersOf(answersTo(said), filled({ by: said.asks ? said.speaker?.name : undefined, failure: failureOf(said) }));
 
   const closing = (): ConversationBlock[] => {
     const text = acts.ask?.line;
@@ -106,7 +110,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
       ConversationBlocks.bareOf({
         id: `closing:${text}`,
         text,
-        ...filled({ answers: answersOf(presses.value, acts.failure) }),
+        ...filled({ answers: answersOf(presses.value, filled({ failure: acts.failure })) }),
       }),
     ];
   };
@@ -114,7 +118,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const blocks = computed((): ConversationBlock[] => [
     ...thread.value.blocks.map((block) => {
       const said = block.kind === "said" && lines.value.get(block.key);
-      return said ? { ...block, ...filled({ answers: answersOf(labelsOf(said), failureOf(said)) }) } : block;
+      return said ? { ...block, ...filled({ answers: answered(said) }) } : block;
     }),
     ...closing(),
   ]);

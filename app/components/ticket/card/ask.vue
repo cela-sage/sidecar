@@ -11,7 +11,6 @@ const view = computed(() => AskCards.viewOf(card));
 const face = computed(() => askerFace(card));
 const color = computed(() => face.value && Agent.hue(Agent.colorOf(face.value)));
 const isOther = computed(() => !!card.speaker?.key && card.speaker.key !== by);
-const options = computed(() => card.options.map((label) => ({ label })));
 const failure = computed(() => needs.failures[card.id]);
 </script>
 
@@ -25,10 +24,12 @@ const failure = computed(() => needs.failures[card.id]);
       </div>
     </div>
     <QuestionAnswers
+      :by="card.name"
+      class="answers"
       :is-answering="needs.sending[card.id]"
-      is-inline
-      :options="options"
+      :options="card.options"
       :question="view.headline"
+      size="sm"
       @pick="needs.reply(card, { pick: $event })"
     />
     <ErrorLine v-if="failure" class="failed" :text="failure" />
@@ -66,6 +67,11 @@ const failure = computed(() => needs.failures[card.id]);
   @apply ink-text-small text-ink-secondary;
 }
 
+.answers {
+  @apply ink-text-body;
+}
+
+.answers[data-list="true"],
 .failed {
   @apply w-full;
 }

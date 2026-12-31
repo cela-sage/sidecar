@@ -1,5 +1,6 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
+import type { Answer } from "../../../shared/types/question.ts";
 import type { LaneAsked, LaneDecided, LaneJudged, LaneWithdrawn } from "../../../shared/types/workstream/lane.ts";
 import type { AskKind, AskThread, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -14,7 +15,7 @@ import { TaskHistory } from "./history.ts";
 export interface EscalateAsked extends OnTask {
   kind: AskKind;
   text: string;
-  options?: string[];
+  options?: Answer[];
   quote?: string;
   thread?: string;
 }
@@ -49,7 +50,7 @@ interface Telling extends Pick<Climbing, "caller" | "file"> {
 
 const wordsOf = ({ file: { slug }, isAgain, thread }: Omit<Climbing, "caller">): string => {
   const { kind, options, verdict } = thread.ask;
-  const pick = verdict?.pick && options[verdict.pick - 1];
+  const pick = verdict?.pick && options[verdict.pick - 1]?.label;
   const what = kind === "hire" ? "hire" : "question";
   return [
     `${isAgain ? `My ${what} on ${slug} is now` : `A ${what} on ${slug} is beyond me`}: "${Ask.questionOf(thread)}"`,

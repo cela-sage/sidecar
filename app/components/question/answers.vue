@@ -1,75 +1,124 @@
 <script lang="ts" setup>
 import { Button, Tooltip } from "@cela/design";
-import type { QuestionOption } from "~~/shared/types/question";
+import type { PressedAnswer } from "~/utils/question/answer";
 
 const {
+  by,
   isAnswering = false,
-  isInline = false,
+  size = "lg",
   isMulti = false,
   options,
   question,
   write,
 } = defineProps<{
+  by?: string;
   isAnswering?: boolean;
-  isInline?: boolean;
+  size?: "lg" | "md" | "sm";
   isMulti?: boolean;
-  options: QuestionOption[];
+  options: PressedAnswer[];
   question: string;
   write?: string;
 }>();
-const emit = defineEmits<{ pick: [answer: string]; write: [] }>();
+const emit = defineEmits<{ pick: [answer: string, from?: Element]; write: [] }>();
 
-const isLettered = computed(() => QuestionAnswer.isLettered(options, isMulti));
-const size = computed(() => (isInline ? "sm" : "md"));
-const lettered = computed(() => ({
+const pressed = ref<string>();
+const isLighting = ref(false);
+const root = useTemplateRef<HTMLElement>("root");
+const shown = useStill(
+  () => options,
+  () => root.value ?? undefined,
+);
+const isList = computed(() => QuestionAnswer.isList(shown.value, isMulti));
+const listed = computed(() => ({
   closed: true as const,
-  options,
+  options: shown.value,
   question,
   ...(isMulti ? { multi: true as const } : {}),
 }));
+
+const isHeld = computed(() => isAnswering || isLighting.value);
+
+const variantOf = ({ label, tone }: PressedAnswer, at: number): PressedAnswer["tone"] => {
+  if (pressed.value) return pressed.value === label ? "primary" : "secondary";
+  return tone ?? (at ? "secondary" : "primary");
+};
+
+const pick = async (label: string, from?: Element): Promise<void> => {
+  if (isMulti || !from) return emit("pick", label, from);
+  pressed.value = label;
+  isLighting.value = true;
+  await nextTick();
+  await Motion.settled(from);
+  isLighting.value = false;
+  emit("pick", label, from);
+};
+
+const press = (label: string, { currentTarget }: MouseEvent): Promise<void> =>
+  pick(label, currentTarget instanceof Element ? currentTarget : undefined);
+
+watch(
+  () => isAnswering,
+  (is) => {
+    if (!is) pressed.value = undefined;
+  },
+);
 </script>
 
 <template>
-  <QuestionOptions
-    v-if="isLettered"
-    class="lettered"
-    :is-answering="isAnswering"
-    is-bare
-    :question="lettered"
-    @pick="emit('pick', $event)"
-  />
-  <div v-if="(!isLettered && options.length) || write" class="answers" :data-inline="isInline">
-    <template v-if="!isLettered">
-      <Tooltip
-        v-for="(one, at) in options"
-        :key="one.label"
-        :label="one.reason ?? ''"
-        :open="one.reason ? undefined : false"
-      >
-        <Button
-          :disabled="isAnswering"
-          :size="size"
-          :variant="at ? 'secondary' : 'primary'"
-          @click="emit('pick', one.label)"
+  <div ref="root" class="answers" :data-list="isList" :data-size="size">
+    <slot />
+    <QuestionOptions
+      v-if="isList"
+      :by="by"
+      :is-answering="isHeld"
+      is-bare
+      :picked="pressed"
+      :question="listed"
+      @pick="pick"
+    />
+    <div v-if="write || (!isList && shown.length)" :aria-label="question" class="buttons" role="group">
+      <template v-if="!isList">
+        <Tooltip
+          v-for="(one, at) in shown"
+          :key="one.label"
+          :label="one.reason ?? ''"
+          :open="one.reason ? undefined : false"
         >
-          {{ one.label }}
-        </Button>
-      </Tooltip>
-    </template>
-    <Button v-if="write" :size="size" variant="secondary" @click="emit('write')">{{ write }}</Button>
+          <Button
+            :data-pressed="pressed === one.label"
+            :disabled="isHeld"
+            :size="size"
+            :variant="variantOf(one, at)"
+            @click="press(one.label, $event)"
+          >
+            {{ one.label }}
+          </Button>
+        </Tooltip>
+      </template>
+      <slot name="buttons" />
+      <Button v-if="write" :size="size" variant="secondary" @click="emit('write')">{{ write }}</Button>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.lettered {
-  @apply mt-1.5 -ml-2;
-}
-
 .answers {
-  @apply mt-3 flex flex-wrap gap-2;
+  @apply mt-3 flex flex-col gap-3;
 }
 
-.answers[data-inline="true"] {
-  @apply mt-0 gap-1.5;
+.answers[data-size="sm"] {
+  @apply mt-0;
+}
+
+.buttons {
+  @apply flex flex-wrap gap-2;
+}
+
+.buttons :deep(:is(.ink-btn--secondary, .ink-btn--danger):enabled) {
+  @apply bg-ink/12 hover:bg-ink/20;
+}
+
+.buttons :deep(.ink-btn[data-pressed="true"]:disabled) {
+  @apply bg-invert text-on-invert;
 }
 </style>

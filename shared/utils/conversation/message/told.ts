@@ -1,3 +1,4 @@
+import { Answers } from "../../answer.ts";
 import { PartsTold } from "../../markdown/told.ts";
 import { MessageTool } from "./tool.ts";
 
@@ -77,8 +78,8 @@ const INPUT = {
         },
         choices: {
           type: "array",
-          description: "The answers, a few words each, yours first",
-          items: { type: "string" },
+          description: "The answers, yours first",
+          items: Answers.INPUT,
           minItems: 2,
           maxItems: 5,
         },

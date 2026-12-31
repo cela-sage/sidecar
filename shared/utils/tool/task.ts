@@ -1,4 +1,5 @@
 import z from "zod";
+import { Answer } from "../../types/question.ts";
 import { CommentKind, TicketTaskState } from "../../types/ticket.ts";
 import { Priority, TaskState, Tester, TicketLabel } from "../../types/workstream/state.ts";
 import { Workstreams } from "../workstream/name.ts";
@@ -130,7 +131,7 @@ export const TaskTool = {
       takes: {
         slug,
         text,
-        options: z.array(Words).optional().describe("The answers to pick from, one text each"),
+        options: z.array(Answer).optional().describe("The answers to pick from, yours first"),
         quote: Words.optional().describe("The words of its page that the question is about"),
         thread: thread.optional(),
       },

@@ -44,7 +44,7 @@ const threadOf = (id: string, said: HistoryEntry[]): Decision[] => {
   const asked = said.find(isKind("ask"));
   const judged = said.findLast(isKind("judge"));
   const decided = said.findLast(isKind("decide"));
-  const picked = judged?.pick ? asked?.options[judged.pick - 1] : undefined;
+  const picked = judged?.pick ? asked?.options[judged.pick - 1]?.label : undefined;
   const question = asked?.text;
   if (decided) {
     const { at, recordedBy, text, who } = decided;

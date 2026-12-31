@@ -123,6 +123,46 @@ body {
   }
 }
 
+/* An answer stands out from whatever is under it, so it reads as a button and not as a box, and only the main one is filled. */
+@utility answer {
+  @apply m-0 box-border border-0 bg-ink/12 text-left text-ink transition-[background-color,color,opacity] duration-quick ease-out;
+
+  &[data-main="true"] {
+    @apply bg-invert text-on-invert;
+  }
+
+  &[data-main="true"]:is(button:enabled:hover, button:enabled:hover *) {
+    @apply opacity-88;
+  }
+
+  &[data-main="false"]:is(button:enabled:hover, button:enabled:hover *) {
+    @apply bg-ink/20;
+  }
+
+  &[data-main="false"]:is(button:enabled:active, button:enabled:active *) {
+    @apply bg-ink/28;
+  }
+
+  &[data-main="false"]:is(button:disabled, button:disabled *) {
+    @apply text-ink/45;
+  }
+}
+
+/* Answers end as far from a bubble's edge as they stand from its sides, and both shapes leave the time its corner. */
+@utility bubble-answers {
+  @apply mb-1.5;
+
+  &:first-child {
+    @apply mt-1.5;
+  }
+  &[data-list="true"] {
+    @apply mb-[calc(var(--stamp-line,0px)+--spacing(2))];
+  }
+  &[data-list="false"] {
+    @apply pr-(--stamp-width,0px);
+  }
+}
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
 }

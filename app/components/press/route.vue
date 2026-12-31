@@ -37,14 +37,12 @@ const title = computed(() => {
 });
 
 const picks = computed((): PressPick[] => {
-  const no: PressPick = { act: "no", label: PressSays.NO };
+  const { NO } = PressChoices;
   if (!routes.value.length)
-    return hand.value
-      ? [no, { act: "go", label: PressSays.HAND, tone: "primary", ...filled({ to: picked.value }) }]
-      : [no];
+    return hand.value ? [{ act: "go", label: PressSays.HAND, ...filled({ to: picked.value }) }, NO] : [NO];
   if (!left.value) return [];
   const all = PressSays.handAllOf(routes.value.length, left.value);
-  return isPlaced.value ? [no, { act: "go", isAll: true, label: all, places: placed.value, tone: "primary" }] : [no];
+  return isPlaced.value ? [{ act: "go", isAll: true, label: all, places: placed.value }, NO] : [NO];
 });
 
 const opening = computed(() =>
@@ -69,9 +67,9 @@ const openThread = (): void => {
     <PressTicket
       v-for="(row, at) in routes"
       :key="at"
-      above
+      :above="!!at || frame?.above"
       :at="frame?.bubble.at"
-      :below="at < routes.length - 1"
+      below
       :given="row.ticket"
       :outcome="record.rows[at]"
     >
@@ -102,9 +100,9 @@ const openThread = (): void => {
     <template v-if="!routes.length">
       <ConversationAttachedRow
         v-if="hand"
-        above
+        :above="frame?.above"
         :at="frame?.bubble.at"
-        :below="!!card.handover.length"
+        below
         :can-open="!!outcome?.channel"
         :detail="outcome?.channel ? outcome.line : hand.says"
         :has-face="!!hand.face"
@@ -118,6 +116,7 @@ const openThread = (): void => {
         v-if="card.handover.length"
         above
         :at="frame?.bubble.at"
+        below
         :detail="isRead ? undefined : opening"
         :title="`What ${hand?.name ?? 'they'} ${hand ? 'gets' : 'get'}`"
         @open="isRead = !isRead"
@@ -128,9 +127,11 @@ const openThread = (): void => {
         </template>
       </ConversationAttachedRow>
     </template>
-    <template v-if="isLeads && !routes.length" #picks>
+    <template v-if="isLeads && !routes.length" #buttons>
       <PressPlace :find="FIND.all" :groups="groupsOf(true)" :left-out="hand?.ids" @pick="picked = $event">
-        <Button size="lg" :variant="hand ? 'secondary' : 'primary'">{{ hand ? "Someone else" : "Pick who" }}</Button>
+        <Button class="who" :data-first="!hand" size="lg" :variant="hand ? 'secondary' : 'primary'">
+          {{ hand ? "Someone else" : "Pick who" }}
+        </Button>
       </PressPlace>
     </template>
   </PressCard>
@@ -138,6 +139,10 @@ const openThread = (): void => {
 </template>
 
 <style scoped>
+.who[data-first="true"] {
+  @apply -order-1;
+}
+
 .place {
   @apply relative z-1 inline-flex max-w-full items-center gap-1 rounded-sm border-0 bg-transparent p-0 ink-text-small text-ink-secondary;
 }

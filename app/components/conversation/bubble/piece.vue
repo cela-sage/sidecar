@@ -25,6 +25,7 @@ const files = computed(() => written.filesOf ?? written.conversation ?? "");
   <ConversationBubble v-else v-bind="$attrs" :wide="piece.isRich">
     <ConversationWords v-if="piece.kind === 'words'" v-bind="written" :above="piece.above" :value="piece.text" />
     <ConversationDrawn v-else v-bind="written" :above="piece.above" :value="piece.text" />
+    <slot name="answers" />
     <template v-if="$slots.aside" #aside><slot name="aside" /></template>
   </ConversationBubble>
 </template>

@@ -6,6 +6,7 @@ import type { PressPick } from "~/utils/press";
 
 const { isBusy, line, picks, risk, said, state, title } = defineProps<
   PressLook & {
+    by?: string;
     label: string;
     line?: string;
     picks: PressPick[];
@@ -14,14 +15,21 @@ const { isBusy, line, picks, risk, said, state, title } = defineProps<
   }
 >();
 const emit = defineEmits<{ pick: [pick: PressPick] }>();
-defineSlots<{ after?: () => unknown; default?: () => unknown; picks?: () => unknown }>();
+defineSlots<{ after?: () => unknown; before?: () => unknown; buttons?: () => unknown; default?: () => unknown }>();
 
 const frame = useChatFrame();
 const answer = useTemplateRef<ComponentPublicInstance>("answer");
+const answers = useTemplateRef<ComponentPublicInstance>("answers");
 const asking = ref<PressPick>();
 const note = ref("");
 
-const isOpen = computed(() => !said && !state && picks.length > 0);
+const isSettled = useStill(
+  () => !!state,
+  () => answers.value?.$el,
+);
+const isOpen = computed(() => !said && !isSettled.value && picks.length > 0);
+const isAnswerable = computed(() => isOpen.value && !asking.value);
+const isList = computed(() => isAnswerable.value && QuestionAnswer.isList(picks));
 
 const send = async (pick: PressPick, from: Element): Promise<void> => {
   const was = Motion.lookOf(from);
@@ -30,9 +38,10 @@ const send = async (pick: PressPick, from: Element): Promise<void> => {
   if (answer.value) Motion.grow(answer.value.$el, was);
 };
 
-const pick = (one: PressPick, from: Element): void => {
-  if (one.asks) asking.value = one;
-  else void send(one, from);
+const pick = (label: string, from?: Element): void => {
+  const one = picks.find((pressed) => pressed.label === label);
+  if (one?.asks) asking.value = one;
+  else if (one && from) void send(one, from);
 };
 
 const sendBack = (event: Event): void => {
@@ -43,13 +52,28 @@ const sendBack = (event: Event): void => {
 </script>
 
 <template>
-  <section :aria-label="label" class="card" data-region="press-card" :data-plain="!frame">
-    <PressWords v-if="title" :has-more="!!$slots.default">
-      <p class="words">{{ title }}</p>
+  <section :aria-label="label" class="card" :data-answered="!!said" data-region="press-card" :data-plain="!frame">
+    <slot />
+    <PressWords v-if="title || isAnswerable" :has-above="!!$slots.default" :is-full="isList" :is-last="!said">
+      <p v-if="title" class="words">{{ title }}</p>
       <p v-if="line" class="words">{{ line }}</p>
       <p v-if="risk" class="words" data-kind="risk">{{ risk }}</p>
+      <Transition name="fold">
+        <QuestionAnswers
+          v-if="isAnswerable"
+          ref="answers"
+          :by="by"
+          class="answers"
+          :is-answering="isBusy"
+          :options="picks"
+          :question="title ?? label"
+          @pick="pick"
+        >
+          <slot name="before" />
+          <template #buttons><slot name="buttons" /></template>
+        </QuestionAnswers>
+      </Transition>
     </PressWords>
-    <slot />
     <p v-if="earlier && isOpen" class="state" data-slides>You answered an earlier one at {{ earlier }}</p>
     <form v-if="isOpen && asking" class="note" @submit.prevent="sendBack">
       <TextField v-model="note" autofocus :label="asking.asks ?? ''" />
@@ -58,17 +82,6 @@ const sendBack = (event: Event): void => {
         <Button :disabled="isBusy || !note.trim()" size="lg" type="submit" variant="primary">{{ asking.label }}</Button>
       </div>
     </form>
-    <PressPicks
-      v-else-if="isOpen"
-      class="picks"
-      :is-busy="isBusy"
-      :is-plain="!frame"
-      :label="title ?? label"
-      :picks="picks"
-      @pick="pick"
-    >
-      <slot name="picks" />
-    </PressPicks>
     <ConversationBubble
       v-if="said && frame"
       ref="answer"
@@ -114,11 +127,23 @@ const sendBack = (event: Event): void => {
   @apply mt-1 ink-text-small text-ink-secondary;
 }
 
-.words:last-of-type {
+.words:last-of-type:not(:has(~ .answers)) {
   @apply stamp-room;
 }
 
-.picks,
+.card[data-plain="false"] .answers {
+  @apply bubble-answers;
+}
+
+.fold-leave-active {
+  @apply overflow-hidden transition-[height,margin,opacity] duration-base ease-out;
+  interpolate-size: allow-keywords;
+}
+
+.fold-leave-to {
+  @apply my-0 h-0 opacity-0;
+}
+
 .note,
 .answer {
   @apply mt-2.75;
@@ -137,14 +162,18 @@ const sendBack = (event: Event): void => {
 }
 
 .state {
-  @apply m-0 mt-1.5 flex items-center gap-1.5 self-end ink-text-small text-ink-secondary tabular-nums;
+  @apply m-0 mt-1.5 flex items-center gap-1.5 self-start ink-text-small text-ink-secondary tabular-nums;
 }
 
 .missed {
-  @apply mt-1.5 self-end;
+  @apply mt-1.5 self-start;
 }
 
-.card[data-plain="true"] :is(.state, .missed, .note) {
+.card[data-answered="true"]:not([data-plain="true"]) :is(.state, .missed) {
+  @apply self-end;
+}
+
+.card[data-plain="true"] .note {
   @apply self-start;
 }
 </style>

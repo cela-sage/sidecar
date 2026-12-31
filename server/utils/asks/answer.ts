@@ -36,7 +36,7 @@ const needs = (what: string): never => {
 const onlyDone: Handler<AskType> = () => Promise.resolve(needs("Done only"));
 
 const decide: Handler<"escalation" | "hire"> = async ({ detail }, { body: { pick, text } }) => {
-  const option = pick ? detail.options.indexOf(pick) + 1 : 0;
+  const option = pick ? detail.options.findIndex(({ label }) => label === pick) + 1 : 0;
   const answer = option ? String(option) : (text ?? needs("an option or your own words"));
   return TaskAsks.answer({ given: detail.slug, answer, thread: detail.thread });
 };

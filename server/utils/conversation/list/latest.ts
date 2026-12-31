@@ -65,7 +65,7 @@ const FENCE = /^(?:`{3,}|~{3,})(\w*)/;
 const TABLE = /^\|/;
 const DRAWN = new Set(["html", "mermaid", "svg"]);
 const QUESTION = /^::question.*\n([\s\S]*?)^::$/gm;
-const CHOICE = /^- .*$/gm;
+const CHOICE = /^- .*(?:\n {2}.*)*$/gm;
 
 const known = new Map<string, Known>();
 

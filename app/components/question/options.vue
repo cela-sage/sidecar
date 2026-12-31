@@ -1,29 +1,32 @@
 <script lang="ts" setup>
-import { Button, QuestionOption } from "@cela/design";
-import type { Question } from "~~/shared/types/question";
+import { Button, Icon } from "@cela/design";
+import type { ShownQuestion } from "~/utils/question/answer";
 
 const {
+  by,
+  isAnswering = false,
   isBare = false,
-  question,
   picked,
-  isAnswering,
+  question,
 } = defineProps<{
-  isBare?: boolean;
-  question: Question;
-  picked?: string;
+  by?: string;
   isAnswering?: boolean;
+  isBare?: boolean;
+  picked?: string;
+  question: ShownQuestion;
 }>();
-const emit = defineEmits<{ pick: [answer: string] }>();
+const emit = defineEmits<{ pick: [answer: string, from?: Element] }>();
 
-const LETTERS = "ABCDEFGHIJ";
 const chosen = ref<string[]>([]);
 const other = ref("");
 const typed = computed(() => other.value.trim());
 
+const lit = computed(() => picked ?? (by && !isAnswering ? question.options[0]?.label : undefined));
+
 const isOn = (label: string): boolean => (question.multi ? chosen.value.includes(label) : picked === label);
 
-const press = (label: string): void => {
-  if (!question.multi) return emit("pick", label);
+const press = (label: string, { currentTarget }: MouseEvent): void => {
+  if (!question.multi) return emit("pick", label, currentTarget instanceof Element ? currentTarget : undefined);
   chosen.value = isOn(label) ? chosen.value.filter((one) => one !== label) : [...chosen.value, label];
 };
 
@@ -42,21 +45,21 @@ const send = (): void => {
     </span>
     <h3 v-if="!isBare" class="text">{{ question.question }}</h3>
     <div :aria-label="question.question" class="options" role="group">
-      <QuestionOption
+      <QuestionRow
         v-for="(option, at) in question.options"
         :key="option.label"
+        :aria-pressed="isOn(option.label)"
+        :description="option.description ?? option.reason"
         :disabled="isAnswering"
+        :is-danger="option.tone === 'danger'"
+        :is-main="!question.multi && lit === option.label"
+        :is-multi="question.multi"
+        :is-picked="isOn(option.label)"
         :label="option.label"
-        :letter="LETTERS.charAt(at)"
-        :pressed="isOn(option.label)"
-        :reason="option.description"
-        @click="press(option.label)"
+        :mark="by && !at ? `${by}'s pick` : undefined"
+        @click="press(option.label, $event)"
       />
-      <QuestionOption
-        v-if="!question.closed"
-        :letter="LETTERS.charAt(question.options.length)"
-        :pressed="!question.multi && !!typed && picked === typed"
-      >
+      <label v-if="!question.closed" class="other">
         <input
           v-model="other"
           class="other-input"
@@ -75,7 +78,8 @@ const send = (): void => {
         >
           Send
         </Button>
-      </QuestionOption>
+        <Icon v-if="!question.multi && typed && picked === typed" name="check" />
+      </label>
     </div>
     <Button
       v-if="question.multi"
@@ -92,7 +96,7 @@ const send = (): void => {
 
 <style scoped>
 .question {
-  @apply flex flex-col gap-1;
+  @apply flex flex-col gap-2;
 }
 
 .header {
@@ -104,14 +108,18 @@ const send = (): void => {
 }
 
 .options {
-  @apply flex flex-col;
+  @apply flex flex-col gap-2;
+}
+
+.other {
+  @apply flex min-h-10 items-center gap-2 rounded-full bg-(--ink-fill,var(--surface-raised)) py-1 pr-1.5 pl-4;
 }
 
 .other-input {
-  @apply min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
+  @apply min-h-5 min-w-0 flex-1 border-0 bg-transparent p-0 ink-text-body text-ink outline-none placeholder:text-ink-tertiary;
 }
 
 .send {
-  @apply mx-2 self-start;
+  @apply self-start;
 }
 </style>

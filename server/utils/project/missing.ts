@@ -57,9 +57,9 @@ const factsOf = ({ folders, key, name }: Project, gone: string[]): string => {
 
 const cardOf = (card: string, gone: string[]): string => {
   const user = SidecarConfig.user();
-  const ask = JSON.stringify({ id: card, choices: ["<answer>", "<answer>"] });
+  const ask = JSON.stringify({ id: card, choices: [{ label: "<answer>", description: "<what you do next>" }] });
   const names = andList(gone.map((path) => basename(path)));
-  return `Text ${user} once, in one or two short lines: that you can't find ${names}, by name and never by path, and what you found instead. The answers go in \`ask\`, two or three of a few words each that say what you do next, the likeliest first: \`${ask}\`.`;
+  return `Text ${user} once, in one or two short lines: that you can't find ${names}, by name and never by path, and what you found instead. The answers go in \`ask\`, two or three of a few words each with a line on what you do next, the likeliest first: \`${ask}\`.`;
 };
 
 const look = async (project: Project): Promise<void> => {

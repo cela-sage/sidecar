@@ -3,6 +3,7 @@ import type { TicketCard, TicketComment } from "../../../../shared/types/ticket.
 import type { HistoryEntry } from "../../../../shared/types/workstream/history.ts";
 import type { LaneShown } from "../../../../shared/types/workstream/lane.ts";
 import type { AskThread, TaskFile } from "../../../../shared/types/workstream/state.ts";
+import { Answers } from "../../../../shared/utils/answer.ts";
 import { clip } from "../../../../shared/utils/text.ts";
 import { When } from "../../../../shared/utils/when.ts";
 import { HistoryLines } from "../../../../shared/utils/workstream/history.ts";
@@ -26,7 +27,9 @@ const question = ({ ask, body, n }: AskThread): string[] => {
   return [
     `  #${String(n)} ${kind}${from ? ` from ${from}` : ""}: ${String(body)}`,
     ...(verdict ? [`     ${judge}: ${verdict.text}`] : []),
-    ...options.map((one, i) => `     ${i + 1}. ${one}${verdict?.pick === i + 1 ? `  (${judge}'s pick)` : ""}`),
+    ...options.map(
+      (one, i) => `     ${i + 1}. ${Answers.lineOf(one)}${verdict?.pick === i + 1 ? `  (${judge}'s pick)` : ""}`,
+    ),
   ];
 };
 

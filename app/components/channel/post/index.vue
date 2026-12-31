@@ -106,7 +106,7 @@ const copyLink = (): void => {
       <ChannelPostAnswers v-if="isAsked" :item="item" />
       <p v-if="item.raise === 'withdrawn'" class="over">No longer needed</p>
       <ErrorLine v-if="channel.failures[item.id]" :text="channel.failures[item.id] ?? ''" />
-      <ChannelPostReplies v-if="isRoot && (item.thread.count || !isAsked)" :item="item" />
+      <ChannelPostReplies v-if="isRoot && (item.thread.count || item.answers.length || !isAsked)" :item="item" />
     </div>
     <ChannelPostBar
       v-if="canReact"

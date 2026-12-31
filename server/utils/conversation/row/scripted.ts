@@ -53,7 +53,7 @@ const entryOf = ({ id, at, text, ask, isHis }: Row): ScriptedEntry => {
     const origin = { kind: "plugin", name: "sidecar", asUser: true };
     return { ...row, type: "user", origin, message: { content: [{ type: "text", text }] } };
   }
-  const input = { text, ...filled({ ask }) };
+  const input = ask ? { ask: { question: text, ...ask } } : { text };
   return { ...row, type: "assistant", message: { content: [{ type: "tool_use", id, name: MessageTool.ID, input }] } };
 };
 

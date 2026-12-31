@@ -24,7 +24,7 @@ const { lines, warn = "" } = defineProps<{ lines: PressLine[]; warn?: string }>(
 }
 
 .line {
-  @apply flex w-full items-start justify-end gap-1.5 pr-4 ink-text-small text-ink-secondary;
+  @apply flex w-full items-start gap-1.5 ink-text-small text-ink-secondary;
 }
 
 .line[data-warns="true"] {

@@ -1,3 +1,4 @@
+import { Answers } from "../answer.ts";
 import { MessageTool } from "../conversation/message/tool.ts";
 
 const POST = {
@@ -28,8 +29,8 @@ A chat with the user is not a channel: what you tell them there goes through \`$
       },
       options: {
         type: "array",
-        items: { type: "string" },
-        description: "The answers the user can press on an @user post, one text each",
+        items: Answers.INPUT,
+        description: "The answers the user can press on an @user post, yours first",
       },
       withdraw: {
         type: "array",

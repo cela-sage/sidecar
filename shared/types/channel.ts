@@ -1,5 +1,6 @@
 import type { AgentAct, AgentFace, Presence, SessionStatus } from "./conversation/status.ts";
 import type { MessageAttachment } from "./conversation/turn/message.ts";
+import type { Answer } from "./question.ts";
 import type { Role } from "./workstream/state.ts";
 
 export interface ChannelMember {
@@ -53,7 +54,7 @@ export interface ChannelPost {
   attached?: MessageAttachment[];
   broadcast?: true;
   finished?: true;
-  options?: string[];
+  options?: Answer[];
   reach: PostReach;
   answered?: string;
   withdrawn?: string;

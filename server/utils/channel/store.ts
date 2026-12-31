@@ -3,6 +3,7 @@ import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
 import { AgentAct } from "../../../shared/types/conversation/status.ts";
 import { MessageAttachment } from "../../../shared/types/conversation/turn/message.ts";
+import { Answer } from "../../../shared/types/question.ts";
 import { Role, type Renamed } from "../../../shared/types/workstream/state.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 
@@ -21,7 +22,7 @@ const Entry = z.discriminatedUnion("kind", [
     attached: z.array(MessageAttachment).optional(),
     broadcast: z.literal(true).optional(),
     finished: z.literal(true).optional(),
-    options: z.array(z.string()).optional(),
+    options: z.array(Answer).optional(),
     mentions: z.object({
       keys: Keys,
       outside: Keys,

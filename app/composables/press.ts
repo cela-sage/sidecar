@@ -21,6 +21,7 @@ export interface PressSending extends PressPick {
 }
 
 export interface PressCardState {
+  name: ComputedRef<string>;
   record: ComputedRef<PressRecord>;
   outcome: ComputedRef<PressOutcome | undefined>;
   seat: ComputedRef<Seat | undefined>;
@@ -60,7 +61,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     if (!stamp || pressing.value) return;
     if (!spot.value) return refuse("this copy of the card cannot act, so press it where its agent wrote it");
     pressing.value = { ...pick, at: new Date().toISOString() };
-    const asked = omit(pick, ["asks", "detail", "label", "tone"]);
+    const asked = omit(pick, ["asks", "description", "label", "reason", "tone"]);
     refuse(await press.press({ ...spot.value, name: stamp.name, ...asked }));
     pressing.value = undefined;
   };
@@ -91,6 +92,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   };
   const seat = computed(() => author.value?.seat);
   return {
+    name,
     record,
     outcome: computed(() => record.value.card),
     seat,

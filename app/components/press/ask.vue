@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { PressSays, type PressStamp } from "~~/shared/utils/press/index.ts";
+import type { PressStamp } from "~~/shared/utils/press/index.ts";
 import type { PressPick } from "~/utils/press";
 
 defineOptions({ inheritAttrs: false });
@@ -10,10 +10,7 @@ const card = computed(() => (press?.card.kind === "ask" ? press.card : undefined
 const { kickerOf, lookOf, outcome, send } = usePressCard(() => press);
 const picks = computed((): PressPick[] =>
   card.value
-    ? [
-        { act: "no", label: PressSays.NO },
-        { act: "go", label: card.value.action, tone: card.value.isDanger ? "danger" : "primary" },
-      ]
+    ? [{ act: "go", label: card.value.action, tone: card.value.isDanger ? "danger" : "primary" }, PressChoices.NO]
     : [],
 );
 </script>

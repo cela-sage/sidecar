@@ -5,6 +5,7 @@ const { item } = defineProps<{ item: PostItem }>();
 
 const channel = $channel();
 const isSending = ref(false);
+const isOnlyWritten = computed(() => !item.answers.length && channel.thread !== item.thread.root);
 
 const pick = async (label: string): Promise<void> => {
   const reply = item.answers.find((one) => one.label === label)?.reply;
@@ -18,10 +19,11 @@ const pick = async (label: string): Promise<void> => {
 <template>
   <div class="answers">
     <QuestionAnswers
+      :by="item.speaker.name"
       :is-answering="isSending"
       :options="item.answers"
       :question="item.text"
-      :write="channel.thread === item.thread.root ? undefined : 'Reply'"
+      :write="isOnlyWritten ? 'Reply' : undefined"
       @pick="pick"
       @write="channel.openThread(item.thread.root)"
     />
@@ -30,6 +32,6 @@ const pick = async (label: string): Promise<void> => {
 
 <style scoped>
 .answers {
-  @apply flex flex-col items-start pb-1.5;
+  @apply max-w-140 pb-1.5;
 }
 </style>
