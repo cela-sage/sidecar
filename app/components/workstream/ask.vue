@@ -64,7 +64,7 @@ const sendWords = (): void => {
 
 <style scoped>
 .ask {
-  @apply flex flex-col ink-text-body [--ink-fill:var(--surface-raised)];
+  @apply flex flex-col ink-text-body;
 }
 
 .kicker {

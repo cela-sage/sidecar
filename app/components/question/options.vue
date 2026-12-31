@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, Icon } from "@cela/design";
 import type { ShownQuestion } from "~/utils/question/answer";
 
 const {
@@ -50,12 +50,14 @@ const send = (): void => {
         :description="option.description ?? option.reason"
         :disabled="isAnswering"
         :is-danger="option.tone === 'danger'"
+        :is-main="!!by && !at && !question.multi && option.tone !== 'danger'"
+        :is-multi="question.multi"
         :is-picked="isOn(option.label)"
         :label="option.label"
         :mark="by && !at ? `${by}'s pick` : undefined"
         @click="press(option.label, $event)"
       />
-      <QuestionRow v-if="!question.closed" :is-picked="!question.multi && !!typed && picked === typed">
+      <label v-if="!question.closed" class="other">
         <input
           v-model="other"
           class="other-input"
@@ -74,7 +76,8 @@ const send = (): void => {
         >
           Send
         </Button>
-      </QuestionRow>
+        <Icon v-if="!question.multi && typed && picked === typed" name="check" />
+      </label>
     </div>
     <Button
       v-if="question.multi"
@@ -103,7 +106,11 @@ const send = (): void => {
 }
 
 .options {
-  @apply flex flex-col gap-0.75;
+  @apply flex flex-col gap-1.5;
+}
+
+.other {
+  @apply flex min-h-10 items-center gap-2 rounded-full bg-(--ink-fill,var(--surface-raised)) py-1 pr-1.5 pl-4;
 }
 
 .other-input {

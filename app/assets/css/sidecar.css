@@ -123,16 +123,24 @@ body {
   }
 }
 
-/* Under the pointer an answer takes a line and keeps its fill, since a lighter one is lost in a grey bubble. */
+/* An answer stands out from whatever is under it, so it reads as a button and not as a box, and lights up as it is pressed. */
 @utility answer {
-  @apply m-0 box-border cursor-pointer rounded-lg border-0 bg-(--ink-fill,var(--surface-raised)) text-left text-ink transition-shadow duration-quick ease-out;
+  @apply m-0 box-border border-0 bg-ink/12 text-left text-ink transition-[background-color,color,opacity] duration-quick ease-out;
 
-  &:hover:not(:disabled) {
-    @apply inset-ring inset-ring-line-strong;
+  &:is(button:enabled:hover, button:enabled:hover *) {
+    @apply bg-ink/20;
   }
 
-  &:disabled {
-    @apply cursor-default text-ink-disabled;
+  &:is([data-main="true"], button:enabled:active, button:enabled:active *) {
+    @apply bg-invert text-on-invert;
+  }
+
+  &[data-main="true"]:is(button:enabled:hover, button:enabled:hover *) {
+    @apply opacity-88;
+  }
+
+  &:is(button:disabled, button:disabled *) {
+    @apply bg-ink/12 text-ink-disabled;
   }
 }
 

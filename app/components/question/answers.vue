@@ -85,4 +85,12 @@ const pick = (label: string, { currentTarget }: MouseEvent): void =>
 .buttons {
   @apply flex flex-wrap gap-1.5;
 }
+
+.answers:has(button:enabled:active) :deep([role="group"] button:not(:active)) {
+  @apply opacity-50;
+}
+
+.buttons :deep(:is(.ink-btn--secondary, .ink-btn--danger):enabled) {
+  @apply bg-ink/12 hover:bg-ink/20;
+}
 </style>
