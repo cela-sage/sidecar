@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.403.1
+
+### Fixed
+
+- Chrome sign-in asks for Chrome's files alone, not Full Disk Access, and goes on by itself ([#206](../../pull/206))
+
 ## 0.403.0
 
 ### Added
