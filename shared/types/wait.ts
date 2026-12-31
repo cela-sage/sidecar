@@ -21,3 +21,11 @@ export interface Wait extends Waited {
   at: number;
   ended?: WaitVerdict & { at: number; isTold?: boolean };
 }
+
+export interface Reminder {
+  id: string;
+  key: string;
+  about: string;
+  at: number;
+  project?: string;
+}

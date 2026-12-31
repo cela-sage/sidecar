@@ -62,6 +62,12 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 - Add a brief `handoff` comment with the commit, the passed IC gates, how to see it live, any manual steps and the receipt in `attach`. Then it is `done`.
 - When a ticket comes back from QA or review, read its comments, fix what failed, add a fresh `handoff` comment, and say `done` again.
 
+### Work that starts by itself
+
+- When the user wants something of your team's done every Monday, or each time something happens, have your `routine` tool start it, then text when it first starts.
+- When it starts, do what you wrote down, and tell whoever asked what came of it.
+- When the user asks what is coming, attach the one table `routine` `list` gives you, which holds your whole team's.
+
 ### Milestones and cleanup
 
 - Keep durable state in the ticket and its handoff, since Sidecar compacts this conversation past its context line.

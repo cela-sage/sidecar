@@ -20,6 +20,7 @@ const { waiting } = $notice();
 const chief = $chief();
 const cover = $cover();
 const ticket = $ticket();
+const routine = $routine();
 
 const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
 const isScoped = computed(() => scoped.value.length > 0);
@@ -38,8 +39,10 @@ const isAtBoard = computed(() => !cover.isOpen && (nav.here?.kind === "board" ||
 const spaceOf = (project: string): string | undefined =>
   chief.crossing && !list.value?.scrollTop ? `project:${project}` : undefined;
 
+const isAtComing = computed(() => !cover.isOpen && nav.here?.kind === "coming");
+
 const openBoard = (): void => {
-  if (ticket.project) return ticket.toBoard();
+  if (ticket.slug) return ticket.toBoard();
   if (bar.project) nav.go({ kind: "board", project: bar.project.key });
 };
 
@@ -88,6 +91,16 @@ events.on("task.decided", heard);
         <HelperRow :project="bar.project.key" />
         <OrgRow data-region="board-place" :is-front="isAtBoard" mark="idle" name="Board" @open="openBoard">
           <template #lead><Icon name="board" /></template>
+        </OrgRow>
+        <OrgRow
+          v-if="isAtComing || routine.hasAny(bar.project.key)"
+          data-region="coming-place"
+          :is-front="isAtComing"
+          mark="idle"
+          name="Coming up"
+          @open="nav.go({ kind: 'coming', project: bar.project.key })"
+        >
+          <template #lead><Icon name="clock" /></template>
         </OrgRow>
       </template>
 

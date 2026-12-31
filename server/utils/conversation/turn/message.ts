@@ -31,12 +31,14 @@ import { ProjectChange } from "../../project/change.ts";
 import { PressAuthors } from "../../press/author.ts";
 import { PressClose, type PressWithdrawn } from "../../press/close.ts";
 import { Replies } from "../../press/source.ts";
+import { Coming, Routines } from "../../routine/index.ts";
 import { Seating } from "../../team/seating.ts";
 import { Followed, Waits } from "../../wait/index.ts";
 import { TicketTasks } from "../../ticket/card/tasks.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { TaskNotes } from "../../workstream/notes.ts";
+import { Latest } from "../list/latest.ts";
 import { Owed } from "../reach/owed.ts";
 import { Reactions } from "./reactions.ts";
 
@@ -105,6 +107,7 @@ const missing = async (one: MessageAttachment, key: string): Promise<string | un
   if (one.kind === "ticket") return missingTicket(one.id);
   if (one.kind === "colors") return missingLook(key, () => DomainLooks.colors(one.domain));
   if (one.kind === "project-color") return refusalOf(() => ProjectChange.asked(key, one.project));
+  if (one.kind === "coming") return refusalOf(() => Coming.demand(key, one.ids));
   if (one.kind === "faces") return missingLook(key, () => LookPicks.of({ key: one.agent }));
   return one.kind === "agent" ? missingAgent(one.key) : undefined;
 };
@@ -170,6 +173,7 @@ const land = async ({ key, text, attach, nodes, react }: Landing): Promise<void>
   if (helper && (text || attach.length)) await HelperThread.text({ helper, key, text, attached });
   for (const one of attached) if (one.kind === "faces") LookPicks.offer(one.agent);
   if (text || attach.length) ringFor(key);
+  if (text || attach.length) Routines.heard(key, Latest.sentOf({ attached, text }));
   if (text) TaskNotes.heard({ caller: TaskCaller.of(key), kind: "turn", text });
   if (text || attach.length) Owed.settle(key);
   for (const waited of PressParts.waitsOf(nodes)) await Waits.begin({ key, ...waited });

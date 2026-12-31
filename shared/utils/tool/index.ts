@@ -7,4 +7,5 @@ export { ProjectTool } from "./project.ts";
 export { RelayTool } from "./relay.ts";
 export { SearchTool } from "./search.ts";
 export { TaskTool } from "./task.ts";
+export { RoutineTool } from "./routine.ts";
 export { WaitTool } from "./wait.ts";

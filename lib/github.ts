@@ -31,6 +31,92 @@ const View = z.object({
 });
 type View = z.output<typeof View>;
 
+const REPO = `query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    defaultBranchRef {
+      name
+      target {
+        ... on Commit {
+          messageHeadline
+          url
+          statusCheckRollup {
+            state
+            contexts(first: 100) {
+              nodes {
+                ... on CheckRun { name conclusion }
+                ... on StatusContext { context state }
+              }
+            }
+          }
+        }
+      }
+    }
+    pullRequests(last: 20, orderBy: { field: CREATED_AT, direction: ASC }) {
+      nodes { number title url state author { login } }
+    }
+  }
+}`;
+
+const Context = z.object({
+  name: z.string().optional(),
+  context: z.string().optional(),
+  conclusion: z.string().nullish(),
+  state: z.string().nullish(),
+});
+
+const Repo = z.object({
+  data: z.object({
+    repository: z.object({
+      defaultBranchRef: z
+        .object({
+          name: z.string(),
+          target: z.object({
+            messageHeadline: z.string(),
+            url: z.url(),
+            statusCheckRollup: z
+              .object({ state: z.string(), contexts: z.object({ nodes: z.array(Context) }) })
+              .nullish(),
+          }),
+        })
+        .nullish(),
+      pullRequests: z.object({
+        nodes: z.array(
+          z.object({
+            number: z.number(),
+            title: z.string(),
+            url: z.url(),
+            state: z.string(),
+            author: z.object({ login: z.string() }).nullish(),
+          }),
+        ),
+      }),
+    }),
+  }),
+});
+
+export interface MainSeen {
+  branch: string;
+  failed: string[];
+  state: "failed" | "passed" | "waiting";
+  title: string;
+  url: string;
+}
+
+export interface RepoPull {
+  isOpen: boolean;
+  number: number;
+  title: string;
+  url: string;
+  by?: string;
+}
+
+export interface RepoSeen {
+  main?: MainSeen;
+  pulls: RepoPull[];
+}
+
+const ROLLUPS: Record<string, MainSeen["state"]> = { ERROR: "failed", FAILURE: "failed", SUCCESS: "passed" };
+
 const REVIEWS: Record<string, PullSeen["review"]> = {
   APPROVED: "approved",
   CHANGES_REQUESTED: "changes",
@@ -52,10 +138,9 @@ const reasonOf = (stderr: string): string => {
   return stderr.trim().split("\n").at(-1) || "GitHub didn't answer";
 };
 
-const run = async (args: string[], { number, repo }: PullRef): Promise<string> => {
-  const [act = "", ...flags] = args;
+const gh = async (args: string[]): Promise<string> => {
   const { isOk, stderr, stdout } = await limit(() =>
-    Command.answer(["gh", "pr", act, String(number), "--repo", repo, ...flags], {
+    Command.answer(["gh", ...args], {
       env: Env.inherit({ GH_NO_UPDATE_NOTIFIER: "1", GH_PROMPT_DISABLED: "1" }),
       timeoutMs: WAITS_MS,
     }),
@@ -63,6 +148,9 @@ const run = async (args: string[], { number, repo }: PullRef): Promise<string> =
   if (!isOk) throw new Refusal(reasonOf(stderr));
   return stdout;
 };
+
+const run = async ([act = "", ...flags]: string[], { number, repo }: PullRef): Promise<string> =>
+  gh(["pr", act, String(number), "--repo", repo, ...flags]);
 
 const STATES: Record<View["state"], (view: View) => PullState> = {
   CLOSED: () => "closed",
@@ -91,7 +179,28 @@ const pull = async (ref: PullRef): Promise<PullSeen> => {
   };
 };
 
+const hasFailed = ({ conclusion, state }: z.output<typeof Context>): boolean => {
+  const end = conclusion || state || "";
+  return !PASSED.has(end) && !WAITING.has(end);
+};
+
+/** How a repo's main branch and its newest PRs stand, in one question, since it is asked again every few minutes. */
+const repo = async (of: string): Promise<RepoSeen> => {
+  const [owner = "", name = ""] = of.split("/");
+  const said = await gh(["api", "graphql", "-f", `query=${REPO}`, "-f", `owner=${owner}`, "-f", `name=${name}`]);
+  const { defaultBranchRef: main, pullRequests } = Repo.parse(JSON.parse(said)).data.repository;
+  const pulls = pullRequests.nodes.map(({ author, state, ...one }) => ({
+    ...one,
+    ...filled({ by: author?.login }),
+    isOpen: state === "OPEN",
+  }));
+  if (!main) return { pulls };
+  const { messageHeadline: title, statusCheckRollup: checks, url } = main.target;
+  const failed = (checks?.contexts.nodes ?? []).filter(hasFailed).flatMap((one) => one.name ?? one.context ?? []);
+  return { main: { branch: main.name, failed, state: ROLLUPS[checks?.state ?? ""] ?? "waiting", title, url }, pulls };
+};
+
 const act = async (ref: PullRef, how: PullAct): Promise<void> => void (await run(FLAGS[how], ref));
 
 /** GitHub through the user's own `gh`, so Sidecar holds no key of its own. */
-export const Github = { act, pull };
+export const Github = { act, pull, repo };

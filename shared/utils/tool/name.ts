@@ -3,6 +3,7 @@ export const ToolName = [
   "relay",
   "search",
   "wait",
+  "routine",
   "project",
   "helper",
   "remember",

@@ -17,6 +17,7 @@ const LINE_CHARS = 140;
 const SENT: Record<MessageAttachment["kind"], string> = {
   agent: "Sent an agent",
   colors: "Sent colors to pick from",
+  coming: "Sent what is coming up",
   command: "Sent a command to run",
   faces: "Sent faces to pick from",
   file: "Sent a file",
@@ -101,9 +102,12 @@ const saidOf = (text: string): string => {
 
 const typedOf = (text: string): string => QuoteReactions.lineOf(PressTold.parse(text)?.said ?? text);
 
+/** What an agent texted, in the one line that stands for it in a list. */
+const sentOf = ({ attached, text }: Pick<ConversationTurn, "attached" | "text">): string =>
+  clipWords(saidOf(text), LINE_CHARS) || wordlessOf(attached);
+
 const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
-  const said = turn.role === "user" ? typedOf(turn.text) : saidOf(turn.text);
-  const text = clipWords(said, LINE_CHARS) || wordlessOf(turn.attached);
+  const text = turn.role === "user" ? clipWords(typedOf(turn.text), LINE_CHARS) : sentOf(turn);
   return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
 };
 
@@ -142,4 +146,10 @@ const of = ({ key, path, size }: TranscriptRef): LatestMessage | undefined => {
   return newestOf(heard);
 };
 
-export const Latest = { forget: ({ path }: LivePlace): void => void known.delete(path), hear, isMessage, of };
+export const Latest = {
+  forget: ({ path }: LivePlace): void => void known.delete(path),
+  hear,
+  isMessage,
+  of,
+  sentOf,
+};

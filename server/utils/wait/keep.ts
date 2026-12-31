@@ -1,7 +1,8 @@
+import { sortBy } from "es-toolkit";
 import { Pace } from "../../../lib/pace.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ShellRun } from "../../../shared/types/shell.ts";
-import type { Wait, Waited } from "../../../shared/types/wait.ts";
+import type { Reminder, Wait, Waited } from "../../../shared/types/wait.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Waiting } from "../../../shared/utils/wait.ts";
@@ -13,6 +14,7 @@ import { Rules } from "../permission/rule.ts";
 import { ShellRuns } from "../shell/runs.ts";
 import { ShellTold } from "../shell/told.ts";
 import { Seating } from "../team/seating.ts";
+import { WaitDate } from "./date.ts";
 import { WaitEvents } from "./event.ts";
 import { WaitHeir } from "./heir.ts";
 import { WaitStore } from "./store.ts";
@@ -113,13 +115,34 @@ const listed = (key: string): string[] => [
   ),
 ];
 
+/** What comes back to an agent on a day, a decision too, nearest first. */
+const reminders = (): Reminder[] =>
+  sortBy(
+    WaitStore.all().flatMap(({ about, ended, event, id, key, of }) => {
+      if (ended || event !== "date.comes" || !about) return [];
+      const teller = WaitHeir.of(key) ?? Moves.latest(key);
+      const { project } = Seating.of(teller) ?? {};
+      return [{ about, at: WaitDate.dateOf(of).getTime(), id, key: teller, ...filled({ project }) }];
+    }),
+    ["at"],
+  );
+
+const drop = (wait: Wait): string => {
+  release(wait);
+  WaitStore.drop(wait);
+  return `${wait.event} ${wait.of}`;
+};
+
+/** The user takes one back, whichever agent holds it. */
+const forget = (id: string): string => {
+  const wait = WaitStore.all().find((one) => one.id === id && !one.ended);
+  if (!wait) throw new Refusal("it came back already", 2);
+  return drop(wait);
+};
+
 const stop = (key: string, id: string): string => {
   const wait = WaitStore.of(key).find((one) => one.id === id && !one.ended);
-  if (wait) {
-    release(wait);
-    WaitStore.drop(wait);
-    return `${wait.event} ${wait.of}`;
-  }
+  if (wait) return drop(wait);
   const going = ShellRuns.of(key).find((one) => one.id === id && one.state === "running");
   if (!going) throw new Refusal(`nothing waits as ${id}, and \`list\` shows what does`, 2);
   void ShellRuns.stop(id);
@@ -138,11 +161,13 @@ const recover = (lost: ShellRun[]): void => {
 export const Waits = {
   begin,
   check,
+  forget,
   listed,
   named: WaitEvents.named,
   of: WaitStore.of,
   open: WaitEvents.open,
   recover,
+  reminders,
   run,
   stop,
 };

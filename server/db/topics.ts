@@ -58,6 +58,10 @@ const slugOf = (data: Fields): { slug: string } | undefined => {
   const slug = text(data.slug);
   return slug ? { slug } : undefined;
 };
+const idOf = (data: Fields): { id: string } | undefined => {
+  const id = text(data.id);
+  return id ? { id } : undefined;
+};
 const placeOf = (data: Fields): { key: string; id: string } | undefined => {
   const [key, id] = [text(data.key), text(data.id)];
   return key && id ? { key, id } : undefined;
@@ -130,14 +134,8 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const [project, domain, team] = [text(data.project), text(data.domain), text(data.team)];
     return project ? { project, ...filled({ domain, team }) } : undefined;
   },
-  "proposal.changed": (data) => {
-    const id = text(data.id);
-    return id ? { id } : undefined;
-  },
-  "helper.changed": (data) => {
-    const id = text(data.id);
-    return id ? { id } : undefined;
-  },
+  "proposal.changed": idOf,
+  "helper.changed": idOf,
   "git.changed": keyOf,
   "transcript.changed": keyOf,
   "folder.changed": (data) => FolderShape.safeParse(data).data,
@@ -212,6 +210,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return of && state ? { of, state } : undefined;
   },
   "wait.changed": keyOf,
+  "routine.changed": idOf,
   "look.changed": (data) => {
     const project = text(data.project);
     return project ? { project } : undefined;

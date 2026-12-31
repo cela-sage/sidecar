@@ -49,6 +49,30 @@ const homesOf = (files: readonly { slug: string; task: ArtifactTask }[]): Readon
 const isOnDomain = (seat: Seat | undefined, { project, domain, teams }: DomainOptions): boolean =>
   seat?.project === project && domainOf(seat, teams)?.toLowerCase() === domain.toLowerCase();
 
+const isSameHome = (one: string | undefined, other: string | undefined): boolean =>
+  !!one && one.toLowerCase() === other?.toLowerCase();
+
+export interface SeatView {
+  seat: Seat;
+  other: Seat;
+  teams: ReadonlyMap<string, string>;
+}
+
+const isOnTeam = ({ other, seat }: SeatView): boolean => isSameHome(seat.team, other.team);
+
+const VIEWS: Record<Role, (view: SeatView) => boolean> = {
+  AL: isOnTeam,
+  DL: ({ other, seat, teams }) => isSameHome(seat.domain, domainOf(other, teams)),
+  EA: () => true,
+  IC: isOnTeam,
+  OA: () => false,
+  PL: () => true,
+};
+
+/** What a seat has in view of what others hold: a project, a domain with its teams, or one team. */
+const hasInView = (view: SeatView): boolean =>
+  (view.seat.role === "EA" || isSameHome(view.seat.project, view.other.project)) && VIEWS[view.seat.role](view);
+
 const isQa = (seat?: Seat): boolean => seat?.agent === QaSeat.AGENT;
 
 const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket : undefined);
@@ -66,6 +90,7 @@ const nameOf = ({ agent, cwd, key, name, seat }: Named): string =>
 export const Seated = {
   CALLED,
   domainOf,
+  hasInView,
   homesOf,
   isCalled,
   isOnDomain,

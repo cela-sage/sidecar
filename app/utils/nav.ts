@@ -14,7 +14,7 @@ const CAP = 50;
 
 const idOf = (place: Place): string => {
   if (place.kind === "conversation") return place.key;
-  return place.kind === "board" ? place.project : place.slug;
+  return "project" in place ? place.project : place.slug;
 };
 
 const sameAs = (a: Place | undefined, b: Place): boolean => !!a && a.kind === b.kind && idOf(a) === idOf(b);

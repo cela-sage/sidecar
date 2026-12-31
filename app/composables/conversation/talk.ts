@@ -70,6 +70,12 @@ export const hasLanded = ({ at, text }: PromptSent, turns: ConversationTurn[]): 
   );
 };
 
+/** A job that started by itself and brought nothing new leaves no line behind. */
+const hasAnswer = (blocks: ConversationBlock[], place: number): boolean => {
+  const next = blocks.slice(place + 1).find(({ kind }) => kind === "said" || kind === "aside" || kind === "you");
+  return next?.kind === "said";
+};
+
 export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const sidecar = $sidecar();
   const { busy, presence, turn } = $conversation();
@@ -123,7 +129,11 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     const { blocks, doing } = ConversationBlocks.fold({ blocks: all, isLive: isBusy.value });
     const started = helpers.startedBy(key.value);
     const joined = (list: ConversationBlock[]): ConversationBlock[] => {
-      const told = list.filter((block) => block.kind !== "aside" || !isUntold(block.aside));
+      const isTold = (block: ConversationBlock, place: number): boolean => {
+        if (block.kind !== "aside") return true;
+        return Asides.routineOf(block.aside) ? hasAnswer(list, place) : !isUntold(block.aside);
+      };
+      const told = list.filter(isTold);
       return ConversationBlocks.withHelpers({ blocks: ConversationBlocks.join(told), helpers: started, since: from });
     };
     if (saved.chat.detail === "default") return { blocks: joined(blocks), doing, work: doing.turns };

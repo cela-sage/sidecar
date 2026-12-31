@@ -80,6 +80,7 @@ const lineOf = (place: number): { above: boolean; arriving: boolean; at?: number
         :project="one.project"
       />
       <ConversationAttachedFaces v-else-if="one.kind === 'faces'" v-bind="lineOf(place)" :agent="one.agent" />
+      <RoutineAttached v-else-if="one.kind === 'coming'" v-bind="lineOf(place)" :ids="one.ids" />
       <ConversationAttachedLink v-else v-bind="lineOf(place)" :title="one.title" :url="one.url" />
     </template>
   </div>
