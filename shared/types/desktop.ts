@@ -10,6 +10,8 @@ export interface StillNeeded {
   commands: number;
   resuming: number;
   resumesAt?: number;
+  starting: number;
+  startsAt?: number;
 }
 
 const MenuBarLine = z.object({ label: z.string(), place: Place.optional() });

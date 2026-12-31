@@ -74,6 +74,8 @@ mock.module(pathToFileURL(createRequire(new URL("../desktop/", import.meta.url))
     ipcMain: Object.assign(ipcMain, {
       handle: (name: string, handler: () => unknown) => handlers.set(name, handler),
     }),
+    Menu: {},
     session: { fromPartition: () => Object.assign(downloads, { downloadURL }) },
+    Tray: {},
   },
 });

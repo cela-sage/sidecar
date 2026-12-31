@@ -5,6 +5,7 @@ import { failReason } from "../../shared/api/refusal.ts";
 import type { StillNeeded } from "../../shared/types/desktop.ts";
 import { type AskedToQuit, Quit, type QuitEvent, type QuitPhase } from "../../shared/utils/quit.ts";
 import { api } from "./api.ts";
+import { MenuBar } from "./mac/menu-bar.ts";
 
 const COUNT_MS = 4000;
 const STOP_ALL_MS = 40_000;
@@ -42,7 +43,7 @@ const stopAll = async (awake: string[]): Promise<AskedToQuit> => {
     failed.reason = reasonOf(error);
     return { still: awake };
   });
-  return { needed: { awake: still, commands: 0, resuming: 0 }, failed };
+  return { needed: { awake: still, commands: 0, resuming: 0, starting: 0 }, failed };
 };
 
 const show = (keys: string[]): void => {
@@ -53,6 +54,7 @@ const put = async (asked: AskedToQuit): Promise<number> => {
   question = new AbortController();
   const options = { ...Quit.question(asked), noLink: true, signal: question.signal, type: "warning" as const };
   const [window] = BrowserWindow.getAllWindows();
+  if (!window) app.focus({ steal: true });
   return (await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options))).response;
 };
 
@@ -66,7 +68,12 @@ const close = async (event: "stopped" | "unneeded"): Promise<void> => {
 
 const settle = async (asked: AskedToQuit): Promise<void> => {
   const { awake } = asked.needed;
-  const answered = step(Quit.answerOf(await put(asked)));
+  const answer = Quit.answerOf(await put(asked));
+  if (answer === "keep" && asked.hasIcon) {
+    step("stay");
+    return MenuBar.stay();
+  }
+  const answered = step(answer);
   if (answered === "open") show([]);
   if (answered !== "stopping") return;
   if (awake.length) {
@@ -83,7 +90,7 @@ const ask = async (): Promise<void> => {
   const needed = await count();
   if (!needed) return void step("unasked");
   if (!Quit.isNeeded(needed)) return close("unneeded");
-  if (step("needed") === "asking") await settle({ needed });
+  if (step("needed") === "asking") await settle({ hasIcon: MenuBar.isShown(), needed });
 };
 
 const guard = (): void => {
