@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.405.1
+
+### Fixed
+
+- A picture sits in its sender's bubble, with the heart and reply beside it ([#223](../../pull/223))
+
 ## 0.405.0
 
 ### Added
