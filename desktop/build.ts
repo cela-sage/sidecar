@@ -8,6 +8,7 @@ import { build, type BuildOptions } from "esbuild";
 import z from "zod";
 import { Desktop } from "../lib/desktop.ts";
 import { writeIcns } from "../tools/icons/icns.ts";
+import { writeMenuBarIcon } from "../tools/icons/menu-bar.ts";
 import { LogSourceMap } from "../tools/log/source-map.ts";
 import { DiskImage } from "./disk-image.ts";
 import { generate } from "./generate.ts";
@@ -207,6 +208,7 @@ const main = async (): Promise<void> => {
     target: "node22",
   });
   await MoveInPage.build(dist);
+  await writeMenuBarIcon(join(dist, Desktop.menuBarIcon));
   Programs.buildChromeKey(dist);
   Programs.buildIconRedraw(dist);
   for (const map of globSync(join(dist, "*.map"))) LogSourceMap.trim({ from: map, repo: join(root, ".."), to: map });

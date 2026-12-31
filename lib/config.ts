@@ -31,6 +31,7 @@ export interface Settings {
   assistant?: AssistantSettings;
   projects?: ProjectRow[];
   searchModel?: SearchModelSetting;
+  showsMenuBarIcon?: boolean;
   softCap?: Partial<Record<"IC" | "AL", number>>;
   user?: string;
 }

@@ -5,6 +5,7 @@ import { agent } from "../../shared/api/agent.ts";
 import { claude } from "../../shared/api/claude.ts";
 import { desktop } from "../../shared/api/desktop.ts";
 import { follow } from "../../shared/api/follow.ts";
+import { menuBar } from "../../shared/api/menu-bar.ts";
 import { connect } from "../../shared/api/request.ts";
 import { Hello } from "./hello.ts";
 
@@ -23,4 +24,4 @@ connect({
   },
 });
 
-export const api = { agent, claude, desktop, follow };
+export const api = { agent, claude, desktop, follow, menuBar };

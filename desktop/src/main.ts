@@ -8,6 +8,7 @@ import { Quit } from "../../shared/utils/quit.ts";
 import { FirstRun } from "./first-run.ts";
 import { Hello } from "./hello.ts";
 import { AppLog } from "./log.ts";
+import { MenuBar } from "./mac/menu-bar.ts";
 import { Notices } from "./mac/notices.ts";
 import { Power } from "./mac/power.ts";
 import { Handover, MoveIn } from "./move-in/index.ts";
@@ -103,6 +104,7 @@ const launch = async (): Promise<void> => {
 
   if (FROM_DISK) await Handover.leave(FROM_DISK);
   SidecarWindow.create(FROM_DISK && { bounds: FROM_DISK.bounds, onShown: () => void Handover.end(FROM_DISK) });
+  void MenuBar.follow(() => reopen([]));
   app.on("activate", () => {
     if (!BrowserWindow.getAllWindows().length) SidecarWindow.create();
   });
@@ -128,7 +130,5 @@ if (isDebuggable()) {
   void launch();
   Quitting.guard();
   app.on("will-quit", OwnServer.stop);
-  app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit();
-  });
+  app.on("window-all-closed", MenuBar.settle);
 }
