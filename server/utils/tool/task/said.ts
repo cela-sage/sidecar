@@ -5,6 +5,7 @@ import type {
   LaneDecided,
   LaneJudged,
   LaneRaised,
+  LaneWithdrawn,
   RaiseOutcome,
 } from "../../../../shared/types/workstream/lane.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
@@ -34,6 +35,8 @@ const asked = ({ file, n, decisions, isPassedOn }: LaneAsked): string =>
     "You hear the decision here.",
   ].join("\n");
 
+const withdrawn = ({ file, n }: LaneWithdrawn): string => `withdrew #${n} on ${file.slug}, which is ${file.task.state}`;
+
 const RAISED: Record<RaiseOutcome, (raised: LaneRaised) => string> = {
   raised: ({ key, model, effort, line, file }) =>
     `raised ${key} to ${model} at ${effort} effort with a ${Count.whole(line)} line on ${file.slug}, and told it`,
@@ -60,4 +63,4 @@ const placeOf = ({ assign, backlog, routed, team, thread }: LaneCreated): string
 const created = (made: LaneCreated, isPermanent: boolean): string =>
   isPermanent ? made.slug : `${made.slug}\n${placeOf(made)}`;
 
-export const TaskSaid = { asked, created, done, judged, raised, settled };
+export const TaskSaid = { asked, created, done, judged, raised, settled, withdrawn };

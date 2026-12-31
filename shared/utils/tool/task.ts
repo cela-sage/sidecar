@@ -109,14 +109,21 @@ export const TaskTool = {
     },
     escalate: {
       words:
-        "asks the one question you can't go on without, with the answers you see in `options`. The ticket is blocked until somebody above you settles it, and you hear the answer here",
+        "asks the one question you can't go on without, with the answers you see in `options`. The ticket is blocked until somebody above you settles it, and you hear the answer here. With the `thread` of your open question it changes that one, once its words or answers no longer hold",
       seats: ["DL", ...BUILDERS],
       takes: {
         slug,
         text,
         options: z.array(Words).optional().describe("The answers to pick from, one text each"),
         quote: Words.optional().describe("The words of its page that the question is about"),
+        thread: thread.optional(),
       },
+    },
+    withdraw: {
+      words:
+        "takes your open question or hire back as soon as it needs no answer anymore, and unblocks the ticket. Never tell anyone to ignore one",
+      seats: ["DL", ...BUILDERS],
+      takes: { slug, thread: thread.optional() },
     },
     hire: {
       words: "asks the user for a specialist: who, why and on which model",

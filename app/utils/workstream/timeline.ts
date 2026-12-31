@@ -32,8 +32,7 @@ export interface TaskStory {
 
 const FOLD_MS = 30 * 60_000;
 
-const threadOf = (entry: HistoryEntry): string | undefined =>
-  entry.kind === "ask" || entry.kind === "judge" || entry.kind === "decide" ? entry.thread : undefined;
+const threadOf = (entry: HistoryEntry): string | undefined => ("thread" in entry ? entry.thread : undefined);
 
 const sameRun = (row: TimelineRow, entry: HistoryEntry): boolean => {
   if (row.kind !== entry.kind || row.who !== entry.who) return false;

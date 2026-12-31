@@ -73,6 +73,11 @@ const ticketed = ({ bug, label, priority, team }: EntryOf["ticket"]): string => 
   return `${upperFirst(andList(parts))}.`;
 };
 
+const askedLead = ({ again, ask }: EntryOf["ask"]): string => {
+  if (again) return "Changed the question: ";
+  return ask === "hire" ? "Proposed a hire: " : "Escalated: ";
+};
+
 const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
   turn: ({ text }) => ({ lead: "", text }),
   "no-lead": ({ why }) => ({ lead: "No Domain Lead started: ", text: why }),
@@ -95,10 +100,8 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     lead: by ? BY_NAME[by] : "",
     text: `${by ? "wrote" : "Edited"} ${parts.length ? andList(parts) : "the document"}.`,
   }),
-  ask: ({ ask, text }) => ({
-    lead: ask === "hire" ? "Proposed a hire: " : "Escalated: ",
-    text,
-  }),
+  ask: (entry) => ({ lead: askedLead(entry), text: entry.text }),
+  withdraw: ({ ask, text }) => ({ lead: ask === "hire" ? "Withdrew the hire: " : "Withdrew the question: ", text }),
   judge: ({ settled, text }) => ({
     lead: settled ? "Settled it: " : "Judged it: ",
     text,

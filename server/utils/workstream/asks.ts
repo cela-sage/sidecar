@@ -3,15 +3,8 @@ import { upperFirst } from "es-toolkit";
 import * as Events from "../../db/events.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { HistoryEntry, Move, Said, TaskDecided } from "../../../shared/types/workstream/history.ts";
-import type {
-  AskKind,
-  AskThread,
-  TaskAsk,
-  TaskFile,
-  TaskState,
-  Thread,
-} from "../../../shared/types/workstream/state.ts";
+import type { HistoryEntry, Said, TaskDecided } from "../../../shared/types/workstream/history.ts";
+import type { AskKind, AskThread, TaskAsk, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -20,7 +13,7 @@ import { Threads } from "../comment/thread.ts";
 import { deliver, type DeliverOptions } from "../conversation/reach/inbox.ts";
 import { Hires } from "../tasks/hires.ts";
 import { TaskRecord } from "../tasks/record.ts";
-import { Ask, type AskAnswer } from "./ask.ts";
+import { Ask, type AskAnswer, type MovedAsk, type PendingAsk } from "./ask.ts";
 import { TaskCaller, type Caller } from "./caller.ts";
 import { TaskFiles } from "./file.ts";
 import { TaskHistory } from "./history.ts";
@@ -32,6 +25,18 @@ export interface AskInput {
   text: string;
   options?: string[];
   quote?: string;
+  thread?: string;
+}
+
+export interface WithdrawInput {
+  given: string;
+  caller: Caller;
+  thread?: string;
+}
+
+export interface Withdrawn {
+  file: TaskFile;
+  thread: AskThread;
 }
 
 export interface JudgeInput {
@@ -70,17 +75,6 @@ export interface Decided {
   text: string;
 }
 
-interface Moved {
-  file: TaskFile;
-  move?: Move;
-}
-
-interface Pending {
-  opened: TaskFile;
-  threads: Thread[];
-  thread: AskThread;
-}
-
 interface Settling {
   answer: AskAnswer;
   said: Said;
@@ -88,7 +82,7 @@ interface Settling {
   resolvedBy: "claude" | "user";
 }
 
-interface Settled extends Moved {
+interface Settled extends MovedAsk {
   decided: Decided;
 }
 
@@ -101,12 +95,6 @@ const HIRE = ["Approve", "Refuse"];
 const H2 = /^##[ \t]+(.+?)[ \t#]*$/;
 
 const { append: record, now, saidBy } = TaskRecord;
-
-const move = (file: TaskFile, now: TaskState): Moved => {
-  const was = file.task.state;
-  if (was === now) return { file };
-  return { file: TaskFiles.restamp(file, { ...file.task, state: now }), move: { was, now } };
-};
 
 const sectionOf = (text: string, quote: string): string | undefined => {
   const at = text.indexOf(quote);
@@ -121,7 +109,7 @@ const sectionOf = (text: string, quote: string): string | undefined => {
 const decisionsOf = (slug: string): HistoryEntry[] =>
   TaskHistory.read(slug).filter((entry) => entry.kind === "answer" || (entry.kind === "decide" && entry.who === "YOU"));
 
-const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput): Asked => {
+const raise = ({ given, caller, kind, text, options = [], quote }: AskInput): Asked => {
   const opened = TaskFiles.open(given);
   const threads = Threads.read(opened.path);
   const at = now();
@@ -145,7 +133,7 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
   };
   Threads.write(opened.path, [...threads, thread]);
   const blocks = kind === "escalation" && !!opened.task.project && !Workstreams.isArchived(opened.task.state);
-  const { file, move: moved } = blocks ? move(opened, "blocked") : { file: opened };
+  const { file, move: moved } = blocks ? Ask.move(opened, "blocked") : { file: opened };
   TaskHistory.append(file.slug, {
     ...saidBy(caller),
     kind: "ask",
@@ -162,30 +150,47 @@ const escalate = ({ given, caller, kind, text, options = [], quote }: AskInput):
   return { file, thread, decisions: decisionsOf(file.slug) };
 };
 
-const pendingOn = (given: string, n?: string): Pending => {
-  const opened = TaskFiles.open(given);
-  const threads = Threads.read(opened.path);
-  return { opened, threads, thread: Ask.pending(threads, n) };
-};
-
-const save = ({ opened, threads, thread }: Pending): Thread[] => {
-  const saved = threads.map((one) => (one.id === thread.id ? thread : one));
-  Threads.write(opened.path, saved);
-  return saved;
-};
-
-const settle = ({ opened, threads, thread }: Pending, { answer, said, recordedBy, resolvedBy }: Settling): Settled => {
-  const decision = { ...said, ...answer, ...filled({ recordedBy }) };
-  const ask = { ...thread.ask, decision };
-  const saved = save({
-    opened,
-    threads,
-    thread: { ...thread, ask, status: "resolved", resolvedBy, updated: said.at },
-  });
-  const isStillBlocked = Ask.of(saved).some((one) => one.status !== "resolved" && one.ask.kind === "escalation");
-  const unblocks = ask.kind === "escalation" && opened.task.state === "blocked" && !isStillBlocked;
-  const moved = unblocks ? move(opened, "running") : { file: opened };
+const settle = (held: PendingAsk, { answer, said, recordedBy, resolvedBy }: Settling): Settled => {
+  const { thread } = held;
+  const ask = { ...thread.ask, decision: { ...said, ...answer, ...filled({ recordedBy }) } };
+  const moved = Ask.resolve(held, { ask, at: said.at, resolvedBy });
   return { ...moved, decided: { file: moved.file, question: Ask.questionOf(thread), ask, text: answer.text } };
+};
+
+const revise = ({ given, caller, text, options, thread: n }: AskInput): Asked => {
+  const { thread: was, ...held } = Ask.ownOn({ given, caller, ...filled({ n }) });
+  const said = saidBy(caller);
+  const { verdict: _overtaken, ...ask } = { ...was.ask, ...filled({ options }) };
+  const thread: AskThread = { ...was, ask, body: text, updated: said.at };
+  Ask.save({ ...held, thread });
+  record(held.opened, {
+    ...said,
+    kind: "ask",
+    thread: String(thread.id),
+    ask: ask.kind,
+    text,
+    options: ask.options,
+    again: true,
+  });
+  return { file: held.opened, thread, decisions: decisionsOf(held.opened.slug) };
+};
+
+const escalate = (input: AskInput): Asked => (input.thread ? revise(input) : raise(input));
+
+const withdraw = ({ given, caller, thread: n }: WithdrawInput): Withdrawn => {
+  const held = Ask.ownOn({ given, caller, ...filled({ n }) });
+  const { thread } = held;
+  const said = saidBy(caller);
+  const { file, move: moved } = Ask.resolve(held, { ask: thread.ask, at: said.at, resolvedBy: "claude" });
+  record(file, {
+    ...said,
+    kind: "withdraw",
+    thread: String(thread.id),
+    ask: thread.ask.kind,
+    text: Ask.questionOf(thread),
+    ...filled({ move: moved }),
+  });
+  return { file, thread };
 };
 
 const announce = ({ file, question, ask, text }: Decided, { said, thread }: Announcement): void => {
@@ -194,7 +199,7 @@ const announce = ({ file, question, ask, text }: Decided, { said, thread }: Anno
 };
 
 const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = false }: JudgeInput): Judged => {
-  const held = pendingOn(given, n);
+  const held = Ask.on(given, n);
   const { ask } = held.thread;
   const text = verdict.trim();
   const standing = !text && settles ? ask.verdict : undefined;
@@ -212,7 +217,7 @@ const judge = ({ given, caller, verdict, pick, thread: n, settle: settles = fals
   const id = String(thread.id);
   const entry = { ...said, kind: "judge" as const, thread: id, text: judged.text, ...filled({ pick: chosen }) };
   if (!settles) {
-    save({ ...held, thread });
+    Ask.save({ ...held, thread });
     record(held.opened, entry);
     return { file: held.opened, thread };
   }
@@ -231,7 +236,7 @@ const decide = ({ given, caller, answer: words, thread: n, recordedBy }: DecideI
       2,
     );
   if (!words.trim()) throw new Refusal("decide needs an option's number or your own words", 2);
-  const held = pendingOn(given, n);
+  const held = Ask.on(given, n);
   const answer = Ask.answerOf(held.thread, words);
   const said = saidBy(caller);
   const {
@@ -275,4 +280,4 @@ const answer = async (given: Omit<DecideInput, "caller">): Promise<TaskDecided> 
   return { text: decided.text, state: decided.file.task.state, told };
 };
 
-export const TaskAsks = { answer, decide, escalate, judge, tell };
+export const TaskAsks = { answer, decide, escalate, judge, tell, withdraw };

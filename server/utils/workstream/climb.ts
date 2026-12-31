@@ -1,6 +1,6 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
-import type { LaneAsked, LaneDecided, LaneJudged } from "../../../shared/types/workstream/lane.ts";
+import type { LaneAsked, LaneDecided, LaneJudged, LaneWithdrawn } from "../../../shared/types/workstream/lane.ts";
 import type { AskKind, AskThread, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Faces } from "../conversation/list/avatar.ts";
@@ -9,12 +9,18 @@ import { Ask } from "./ask.ts";
 import { TaskAsks, type Decided } from "./asks.ts";
 import type { Caller } from "./caller.ts";
 import { LaneCli, type OnTask } from "./cli.ts";
+import { TaskHistory } from "./history.ts";
 
 export interface EscalateAsked extends OnTask {
   kind: AskKind;
   text: string;
-  options: string[];
+  options?: string[];
   quote?: string;
+  thread?: string;
+}
+
+export interface WithdrawAsked extends OnTask {
+  thread?: string;
 }
 
 export interface JudgeAsked extends OnTask {
@@ -34,43 +40,72 @@ interface Climbing {
   caller: Caller;
   file: TaskFile;
   thread: AskThread;
+  isAgain?: boolean;
 }
 
-const wordsOf = ({ file: { slug }, thread }: Omit<Climbing, "caller">): string => {
+interface Telling extends Pick<Climbing, "caller" | "file"> {
+  text: string;
+}
+
+const wordsOf = ({ file: { slug }, isAgain, thread }: Omit<Climbing, "caller">): string => {
   const { kind, options, verdict } = thread.ask;
   const pick = verdict?.pick && options[verdict.pick - 1];
+  const what = kind === "hire" ? "hire" : "question";
   return [
-    `${kind === "hire" ? "A hire" : "A question"} on ${slug} is beyond me: "${Ask.questionOf(thread)}"`,
+    `${isAgain ? `My ${what} on ${slug} is now` : `A ${what} on ${slug} is beyond me`}: "${Ask.questionOf(thread)}"`,
     ...(pick ? [`My pick: ${pick}`] : []),
     ...(verdict ? [`Why: ${verdict.text}`] : []),
     `Settle it, or bring it to ${SidecarConfig.user()}.`,
   ].join("\n");
 };
 
-const climb = async ({ caller, file, thread }: Climbing): Promise<boolean> => {
-  const { project } = file.task;
-  if (caller.who !== "DL" || !caller.key || !project) return false;
-  const sent = await RelayCli.toProject({ project, me: caller.key, text: wordsOf({ file, thread }) }).catch(
-    (error: unknown) => console.error(`[task] no Project Lead heard the question on ${file.slug}`, error),
+const tellProject = async ({ caller: { key }, file: { slug, task }, text }: Telling): Promise<boolean> => {
+  if (!key || !task.project) return false;
+  const sent = await RelayCli.toProject({ project: task.project, me: key, text }).catch((error: unknown) =>
+    console.error(`[task] no Project Lead heard of the question on ${slug}`, error),
   );
   return sent?.kind === "sent" && sent.said === "delivered";
 };
 
-const escalate = async ({ kind: asked, text, options, quote, ...rest }: EscalateAsked): Promise<LaneAsked> => {
+// What a Domain Lead asked or judged went on to the Project Lead, who may have asked the user by now.
+const isPassedOn = ({ caller, file, thread }: Climbing): boolean =>
+  caller.who !== "PL" &&
+  TaskHistory.read(file.slug).some(
+    (one) => (one.kind === "ask" || one.kind === "judge") && one.thread === thread.id && one.who === "DL",
+  );
+
+const climb = async (asked: Climbing): Promise<boolean> =>
+  isPassedOn(asked) && (await tellProject({ ...asked, text: wordsOf(asked) }));
+
+const escalate = async ({
+  kind: asked,
+  text,
+  options,
+  quote,
+  thread: n,
+  ...rest
+}: EscalateAsked): Promise<LaneAsked> => {
   const target = LaneCli.targetOf(rest);
   const { file, thread, decisions } = TaskAsks.escalate({
     ...target,
     kind: asked,
     text,
-    options,
-    ...filled({ quote }),
+    ...filled({ options, quote, thread: n }),
   });
   return {
     file,
     n: String(thread.n),
     decisions,
-    isPassedOn: await climb({ caller: target.caller, file, thread }),
+    isPassedOn: await climb({ caller: target.caller, file, isAgain: !!n, thread }),
   };
+};
+
+const withdraw = async ({ thread: n, ...asked }: WithdrawAsked): Promise<LaneWithdrawn> => {
+  const { caller, given } = LaneCli.targetOf(asked);
+  const { file, thread } = TaskAsks.withdraw({ given, caller, ...filled({ thread: n }) });
+  const text = `The question on ${file.slug} needs no answer anymore: "${Ask.questionOf(thread)}". Withdraw it where you asked ${SidecarConfig.user()}.`;
+  if (isPassedOn({ caller, file, thread })) await tellProject({ caller, file, text });
+  return { file, n: String(thread.n) };
 };
 
 const HIS = { isHis: true } as const;
@@ -111,4 +146,4 @@ const decide = async ({ answer, thread, told, ...asked }: DecideAsked): Promise<
   return settledOf(TaskAsks.decide({ given, caller, answer, ...more }), HIS);
 };
 
-export const ClimbCli = { decide, escalate, judge };
+export const ClimbCli = { decide, escalate, judge, withdraw };

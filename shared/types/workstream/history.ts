@@ -38,7 +38,8 @@ export type HistoryEntry =
   | (Said & { kind: "review"; step: Tester; verdict: ReviewVerdict; note?: string; move?: Move })
   | (Said & { kind: "assign"; project: string; move?: Move })
   | (Said & { kind: "content"; parts: string[] })
-  | (Said & { kind: "ask"; thread: string; ask: AskKind; text: string; options: string[]; move?: Move })
+  | (Said & { kind: "ask"; thread: string; ask: AskKind; text: string; options: string[]; again?: true; move?: Move })
+  | (Said & { kind: "withdraw"; thread: string; ask: AskKind; text: string; move?: Move })
   | (Said & { kind: "judge"; thread: string; text: string; pick?: number; settled?: true; move?: Move })
   | (Said & {
       kind: "decide";
