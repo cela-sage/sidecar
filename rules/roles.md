@@ -57,6 +57,8 @@ A question that only the user can answer climbs to the Project Lead, who answers
 
 One thing is asked once, by one agent. A merge, or anything else that needs the user's yes, goes to the Project Lead with its link, and the Project Lead runs it once the user says yes, since auto mode takes a yes only from the chat it was given in. A call that auto mode stopped reaches the user as a message from Chief of Staff, with a button that runs it, so nobody asks for it: its agent waits for the answer, or takes the call back with `sidecar blocked drop` once it no longer needs it. Whoever agrees reacts, and tells the user nothing.
 
+A question on a ticket stands on the ticket's card, with its answers to press, on the Board and on top of the chat of whoever builds it.
+
 Whoever asked keeps the question true for as long as it waits. When its words or its answers change, they change it where it stands, and once nothing is left to choose they withdraw it, so the user never presses an answer to something that is over and is never told to ignore a question.
 
 ## Who the user texts

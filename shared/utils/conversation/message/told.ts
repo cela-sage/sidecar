@@ -62,7 +62,7 @@ const INPUT = {
     ask: {
       type: "object",
       description:
-        "A question whose answer is one of a few, which they press, so `text` leaves out the question and the answers and says in a line or two what they need to know to choose. It ends the message, and they can still write an answer of their own. A question that needs their own words stays in `text`. Keep it true while it waits: once the question or its answers change, ask again with its `id`, which puts the new one in its place",
+        "A question whose answer is one of a few, which they press, so `text` leaves out the question and the answers and says in a line or two what they need to know to choose. It ends the message, and they can still write an answer of their own. A question that needs their own words stays in `text`, and one on a ticket you build goes on its card, with `escalate` of `task`. Keep it true while it waits: once the question or its answers change, ask again with its `id`, which puts the new one in its place",
       additionalProperties: false,
       properties: {
         id: {
