@@ -2,7 +2,10 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { PressRecord } from "../../../shared/types/press.ts";
 import { Unsaid } from "../../../shared/utils/conversation/unsaid.ts";
 import { PressCards, PressSays, type PressAskCard, type PressQuestionCard } from "../../../shared/utils/press/index.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { IssueAnswers } from "../issue/answer.ts";
+import { PressOthers } from "./other/ask.ts";
+import { OthersTold } from "./other/told.ts";
 import { PressSettle, type PressContext, type PressMade } from "./settle.ts";
 import { PressTell, type PressAnswer } from "./tell.ts";
 
@@ -33,13 +36,16 @@ const act = async (context: PressContext<PressQuestionCard>, pick: string): Prom
 const question = (context: PressContext<PressQuestionCard>): Promise<PressRecord> => {
   const { card, ask: asked, spot } = context;
   const pick = card.options.find(({ label }) => label === asked.pick)?.label;
-  const said = pick ?? asked.text?.trim();
+  const brought = pick ? undefined : PressOthers.ideaOf(spot, asked.pick);
+  const said = pick ?? brought?.label ?? asked.text?.trim();
   if (!said) throw new Refusal("this card takes one of its options or your own words", 2);
   const about = PressCards.aboutOf(card);
   return PressSettle.settle(spot, {
     slot: "card",
     said,
-    run: async () => (pick && (await act(context, pick))) || tell(context, { about, said }),
+    run: async () =>
+      (pick && (await act(context, pick))) ||
+      tell(context, { about, said, ...filled({ more: brought && OthersTold.ideaOf(brought) }) }),
   });
 };
 

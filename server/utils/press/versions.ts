@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import { sortBy } from "es-toolkit";
 import { Json } from "../../../lib/json.ts";
-import type { PressRecord, PressRecords, PressVersion } from "../../../shared/types/press.ts";
+import type { PressRecord, PressRecords, PressSpot, PressVersion } from "../../../shared/types/press.ts";
 import { PressCards, type PressCard } from "../../../shared/utils/press/index.ts";
 import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -13,7 +13,7 @@ import { HelperStore } from "../helper/store.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { PressAuthors } from "./author.ts";
 import { Replies } from "./source.ts";
-import { PressStore, type PressSpot } from "./store.ts";
+import { PressStore } from "./store.ts";
 
 interface Written extends Omit<PressSpot, "conversation"> {
   id: string;

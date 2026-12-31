@@ -28,7 +28,7 @@ const shown = useStill(
   () => options,
   () => root.value ?? undefined,
 );
-const isList = computed(() => QuestionAnswer.isList(shown.value, isMulti));
+const shape = computed(() => QuestionAnswer.shapeOf(shown.value, isMulti));
 const listed = computed(() => ({
   closed: true as const,
   options: shown.value,
@@ -37,6 +37,7 @@ const listed = computed(() => ({
 }));
 
 const isHeld = computed(() => isAnswering || isLighting.value);
+const lit = computed(() => pressed.value ?? (by && !isHeld.value ? shown.value[0]?.label : undefined));
 
 const variantOf = ({ label, tone }: PressedAnswer, at: number): PressedAnswer["tone"] => {
   if (pressed.value) return pressed.value === label ? "primary" : "secondary";
@@ -50,7 +51,7 @@ const pick = async (label: string, from?: Element): Promise<void> => {
   await nextTick();
   await Motion.settled(from);
   isLighting.value = false;
-  emit("pick", label, from);
+  emit("pick", label, from.querySelector("[data-main='true']") ?? from);
 };
 
 const press = (label: string, { currentTarget }: MouseEvent): Promise<void> =>
@@ -65,10 +66,25 @@ watch(
 </script>
 
 <template>
-  <div ref="root" class="answers" :data-list="isList" :data-size="size">
+  <div ref="root" class="answers" :data-foot="!!$slots.foot" :data-list="shape !== 'buttons'" :data-size="size">
     <slot />
+    <div v-if="shape === 'tiles'" :aria-label="question" class="tiles" role="group">
+      <div class="grid" :data-count="shown.length">
+        <QuestionTile
+          v-for="(one, at) in shown"
+          :key="one.label"
+          :description="one.description"
+          :disabled="isHeld"
+          :is-main="lit === one.label"
+          :label="one.label"
+          :mark="by && !at ? `${by}'s pick` : undefined"
+          :svg="one.svg ?? ''"
+          @click="press(one.label, $event)"
+        />
+      </div>
+    </div>
     <QuestionOptions
-      v-if="isList"
+      v-else-if="shape === 'rows'"
       :by="by"
       :is-answering="isHeld"
       is-bare
@@ -76,8 +92,8 @@ watch(
       :question="listed"
       @pick="pick"
     />
-    <div v-if="write || (!isList && shown.length)" :aria-label="question" class="buttons" role="group">
-      <template v-if="!isList">
+    <div v-if="write || (shape === 'buttons' && shown.length)" :aria-label="question" class="buttons" role="group">
+      <template v-if="shape === 'buttons'">
         <Tooltip
           v-for="(one, at) in shown"
           :key="one.label"
@@ -98,6 +114,7 @@ watch(
       <slot name="buttons" />
       <Button v-if="write" :size="size" variant="secondary" @click="emit('write')">{{ write }}</Button>
     </div>
+    <slot name="foot" />
   </div>
 </template>
 
@@ -108,6 +125,18 @@ watch(
 
 .answers[data-size="sm"] {
   @apply mt-0;
+}
+
+.tiles {
+  @apply @container;
+}
+
+.grid {
+  @apply -mb-3 grid grid-cols-2 gap-x-2;
+}
+
+.grid:is([data-count="3"], [data-count="5"]) {
+  @apply @xs:grid-cols-3;
 }
 
 .buttons {

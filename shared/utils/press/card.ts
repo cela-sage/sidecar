@@ -29,7 +29,7 @@ export const PressProps = {
     danger: z.literal(true).optional(),
     id: CardId.optional(),
   }),
-  question: z.strictObject({ id: CardId.optional() }),
+  question: z.strictObject({ id: CardId.optional(), ideas: z.literal(true).optional() }),
   routeAsk: z.strictObject({ to: Word.optional(), why: Word.optional(), id: CardId.optional() }),
   route: z.strictObject({ ticket: Word, to: Word.optional() }),
   ticketAction: z.strictObject({ action: z.enum(TICKET_ACTS).optional(), id: CardId.optional(), ...ActionFields }),
@@ -50,6 +50,7 @@ export interface PressAskCard {
 
 export interface PressQuestionCard {
   kind: "question";
+  isIdeas: boolean;
   question?: string;
   options: Answer[];
 }
@@ -116,11 +117,12 @@ const ask = (node: ElementNode): PressAskCard | undefined => {
 };
 
 const question = (node: ElementNode): PressQuestionCard | undefined => {
+  const props = PressProps.question.safeParse(node[1]).data;
   const children = childrenOf(node);
   const [asked] = paragraphsOf(children);
   const options = itemsOf(children).map(Answers.ofItem);
-  if (!PressProps.question.safeParse(node[1]).success || !options.length) return undefined;
-  return { kind: "question", options, ...filled({ question: asked }) };
+  if (!props || !options.length) return undefined;
+  return { kind: "question", isIdeas: !!props.ideas, options, ...filled({ question: asked }) };
 };
 
 const route = (node: ElementNode): PressRouteCard | undefined => {

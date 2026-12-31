@@ -1,4 +1,5 @@
 import z from "zod";
+import { OthersNotes } from "~~/server/utils/press/other/note";
 import { HouseRule } from "~~/server/utils/rule/house";
 import { route, SessionKey } from "~~/server/utils/route";
 import { Copies, CopyKind, type CopySeen } from "~~/server/utils/rule/copy";
@@ -28,7 +29,7 @@ export default route({ key: SessionKey, body: Body }, async ({ key, body: { seen
   const renewed = late.length
     ? []
     : [HouseRule.noteOf(key), ...(await StartRules.changed(key)), ...(await ToolRules.changed(key))];
-  const notes = [...late, SeatFiles.noteOf(key), ...renewed].flatMap((one) => one ?? []);
+  const notes = [...late, SeatFiles.noteOf(key), ...renewed, OthersNotes.noteOf(key)].flatMap((one) => one ?? []);
   if (!notes.length) return {};
   return { texts: notes.map((one) => one.text), seen: notes.map(({ kind, hash }) => ({ kind, hash })) };
 });

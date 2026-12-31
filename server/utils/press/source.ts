@@ -44,25 +44,31 @@ const checkedOf = async (text: string, author: Caller): Promise<Node[]> => {
   return MarkdownTree.check(PressGates.gate(nodes, seats), { gate: true, ...filled({ writer }) });
 };
 
-const entryOf = (path: string, turn: string): Record<string, unknown> | undefined => {
-  let found: Record<string, unknown> | undefined;
+interface Row {
+  at: number;
+  entry: Record<string, unknown>;
+}
+
+const rowOf = (path: string, turn: string): Row | undefined => {
+  let found: Row | undefined;
   readBack({
     path,
     from: 0,
     to: statSync(path).size,
     mark: Buffer.from(turn),
-    visit: (line) => {
-      found = Json.recordOf(line.toString("utf8"));
-      return found?.uuid === turn;
+    visit: (line, at) => {
+      const entry = Json.recordOf(line.toString("utf8"));
+      if (entry?.uuid === turn) found = { at, entry };
+      return !!found;
     },
   });
-  return found?.uuid === turn ? found : undefined;
+  return found;
 };
 
 const replyText = ({ conversation, turn }: ReplyOptions): string | undefined => {
   const ref = transcriptOf(conversation);
   const scripted = Scripted.entries(conversation).find(({ uuid }) => uuid === turn);
-  const entry = scripted ?? (ref && entryOf(ref.path, turn));
+  const entry = scripted ?? (ref && rowOf(ref.path, turn)?.entry);
   return entry && sayingOf(entry)?.text;
 };
 
@@ -81,4 +87,4 @@ const of = async ({ channel, ...spot }: ReplyOptions): Promise<Reply> => {
   return { nodes: await checkedOf(text, author), author, text };
 };
 
-export const Replies = { checkedOf, of, sayingOf };
+export const Replies = { checkedOf, of, rowOf, sayingOf };

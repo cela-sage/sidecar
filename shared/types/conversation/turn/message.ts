@@ -1,5 +1,5 @@
 import z from "zod";
-import { Answer } from "../../question.ts";
+import { AnswerList } from "../../question.ts";
 
 const INVISIBLE = /(?![\n\t])[\p{Cc}\p{Cf}]/u;
 
@@ -37,7 +37,8 @@ export const CardId = z.string().regex(/^[a-z0-9]{4,8}$/);
 export const MessageAsk = z.object({
   id: CardId.optional(),
   question: Line.optional(),
-  choices: z.array(Answer).min(2).max(5),
+  ideas: z.boolean().optional(),
+  choices: AnswerList.min(2).max(5),
 });
 export type MessageAsk = z.infer<typeof MessageAsk>;
 
