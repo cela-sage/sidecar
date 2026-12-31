@@ -135,7 +135,8 @@ useResizeObserver(dockEl, ([entry]) => {
         </div>
 
         <div v-if="ticket.project" class="desk">
-          <TicketBoardFront :inert="isDown" />
+          <RoutineFront v-if="ticket.isComing" :inert="isDown" :project="ticket.project" />
+          <TicketBoardFront v-else :inert="isDown" />
         </div>
 
         <Transition name="cover">

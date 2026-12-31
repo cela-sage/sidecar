@@ -23,7 +23,7 @@ export const $nav = defineStore(() => {
 
   const here = computed((): Place | undefined => {
     if (ticket.slug) return { kind: "ticket", slug: ticket.slug };
-    if (ticket.project) return { kind: "board", project: ticket.project };
+    if (ticket.project) return { kind: ticket.isComing ? "coming" : "board", project: ticket.project };
     if (task.slug) return { kind: "channel", slug: task.slug, ...filled({ thread: channel.thread }) };
     return sidecar.sessionKey ? { kind: "conversation", key: sidecar.sessionKey } : undefined;
   });
@@ -35,6 +35,7 @@ export const $nav = defineStore(() => {
     channel: ({ slug }) =>
       !ticket.isTicket(slug) && Tasks.withDomains(sidecar.catalogue).some((one) => one.slug === slug),
     board: ({ project }) => task.projects.some((one) => one.key === project),
+    coming: ({ project }) => task.projects.some((one) => one.key === project),
     ticket: ({ slug }) => ticket.isTicket(slug),
   };
 
@@ -53,6 +54,7 @@ export const $nav = defineStore(() => {
     },
     channel: ({ slug, thread }) => channel.land({ slug, ...filled({ thread }) }),
     board: ({ project }) => ticket.openBoard(project),
+    coming: ({ project }) => ticket.openComing(project),
     ticket: ({ slug }) => ticket.open(slug),
   };
 
@@ -67,13 +69,16 @@ export const $nav = defineStore(() => {
     void chief.cross({ isInto: place.kind === "conversation" && chief.isIts(place.key), run });
   };
 
+  const nameOf = (project: string): string => task.projects.find((one) => one.key === project)?.name ?? project;
+
   const LABEL: { [K in Kind]: (place: PlaceOf<K>) => string } = {
     conversation: ({ key }) => {
       const session = sidecar.sessionOf(key);
       return session ? Seated.nameOf(session) : key;
     },
     channel: ({ slug }) => `#${slug}`,
-    board: ({ project }) => `the board of ${task.projects.find((one) => one.key === project)?.name ?? project}`,
+    board: ({ project }) => `the board of ${nameOf(project)}`,
+    coming: ({ project }) => `what is coming up in ${nameOf(project)}`,
     ticket: ({ slug }) => sidecar.metaOf(slug)?.title ?? slug,
   };
 
@@ -103,6 +108,7 @@ export const $nav = defineStore(() => {
     conversation: ({ key }) => sidecar.sessionOf(key)?.seat.project,
     channel: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
     board: ({ project }) => project,
+    coming: ({ project }) => project,
     ticket: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
   };
 

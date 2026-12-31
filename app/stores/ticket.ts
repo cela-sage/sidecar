@@ -31,6 +31,7 @@ export const $ticket = defineStore(() => {
   const router = useRouter();
   const project = ref<string>();
   const slug = ref<string>();
+  const isComing = ref(false);
   const filter = ref<BoardFilter>({});
   const beside = ref<string>();
   const leaving = ref<string>();
@@ -52,7 +53,13 @@ export const $ticket = defineStore(() => {
     task.close();
     if (project.value !== key) filter.value = {};
     slug.value = undefined;
+    isComing.value = false;
     project.value = key;
+  };
+
+  const openComing = (key: string): void => {
+    openBoard(key);
+    isComing.value = true;
   };
 
   const ticketOf = (at: string): TaskMeta | undefined =>
@@ -65,6 +72,7 @@ export const $ticket = defineStore(() => {
     if (!found?.task.project) return;
     task.close();
     project.value = found.task.project;
+    isComing.value = false;
     slug.value = next;
   };
 
@@ -183,6 +191,7 @@ export const $ticket = defineStore(() => {
     columns,
     file,
     filter,
+    isComing,
     isTicket,
     judge,
     keep,
@@ -191,6 +200,7 @@ export const $ticket = defineStore(() => {
     move,
     open,
     openBoard,
+    openComing,
     project,
     remove,
     set,
