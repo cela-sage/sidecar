@@ -1,3 +1,4 @@
+import { minBy } from "es-toolkit";
 import { Env } from "../../lib/env.ts";
 import { LaunchAgent } from "../../lib/sidecar/launch-agent.ts";
 import { isLiveRoot } from "../../lib/sidecar/paths.ts";
@@ -9,6 +10,7 @@ import { ClaudeDaemon } from "./claude/daemon.ts";
 import { StopAll } from "./conversation/process/stop-all.ts";
 import { DockTabs } from "./dock/index.ts";
 import { Mac } from "./notice/mac.ts";
+import { Routines } from "./routine/index.ts";
 import { ShellRuns } from "./shell/runs.ts";
 import { UninstallPass } from "./uninstall/pass.ts";
 import { WrapSeats } from "./wrap/seats.ts";
@@ -20,11 +22,13 @@ let aloneSince: number | undefined;
 
 const stillNeeded = async (): Promise<StillNeeded> => {
   const wakes = WrapSeats.wakes();
+  const starting = Routines.all().filter(({ isPaused }) => !isPaused);
   return {
     awake: await StopAll.online(),
     commands: DockTabs.list().filter(DockWork.isBusy).length + ShellRuns.running(),
     resuming: wakes.length,
-    ...filled({ resumesAt: wakes[0] }),
+    starting: starting.length,
+    ...filled({ resumesAt: wakes[0], startsAt: minBy(starting, ({ next = Infinity }) => next)?.next }),
   };
 };
 

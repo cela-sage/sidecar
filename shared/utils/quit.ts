@@ -5,7 +5,17 @@ import { When } from "./when.ts";
 export type QuitPhase = "open" | "counting" | "asking" | "stopping" | "closing" | "leaving";
 
 export type QuitEvent =
-  "quit" | "unneeded" | "needed" | "keep" | "stop" | "cancel" | "stopped" | "stop-failed" | "closed" | "unasked";
+  | "quit"
+  | "unneeded"
+  | "needed"
+  | "keep"
+  | "stay"
+  | "stop"
+  | "cancel"
+  | "stopped"
+  | "stop-failed"
+  | "closed"
+  | "unasked";
 
 export interface QuitQuestion {
   message: string;
@@ -18,6 +28,7 @@ export interface QuitQuestion {
 export interface AskedToQuit {
   needed: StillNeeded;
   failed?: { reason?: string };
+  hasIcon?: boolean;
 }
 
 const FLAG = "--quit";
@@ -29,6 +40,7 @@ const MOVES: Record<QuitEvent, Partial<Record<QuitPhase, QuitPhase>>> = {
   unneeded: { counting: "closing" },
   needed: { counting: "asking" },
   keep: { asking: "leaving" },
+  stay: { asking: "open" },
   stop: { asking: "stopping" },
   cancel: { asking: "open" },
   stopped: { stopping: "closing" },
@@ -39,11 +51,18 @@ const MOVES: Record<QuitEvent, Partial<Record<QuitPhase, QuitPhase>>> = {
 
 const next = (from: QuitPhase, event: QuitEvent): QuitPhase => MOVES[event][from] ?? from;
 
-const isNeeded = ({ awake, commands, resuming }: StillNeeded): boolean => !!(awake.length || commands || resuming);
+const isNeeded = ({ awake, commands, resuming, starting }: StillNeeded): boolean =>
+  !!(awake.length || commands || resuming || starting);
 
 const waiting = ({ awake, resuming, resumesAt }: StillNeeded): string => {
   const agents = plural(resuming, awake.length ? "more agent" : "agent");
   return `${agents} ${does(resuming, "resumes")} at ${When.coming(resumesAt)} if Sidecar keeps running.`;
+};
+
+const starts = ({ starting, startsAt }: StillNeeded): string => {
+  const itself = starting === 1 ? "itself" : "themselves";
+  const next = startsAt ? ` The next is at ${When.coming(startsAt)}.` : "";
+  return `${plural(starting, "job")} ${does(starting, "starts")} by ${itself} only while Sidecar runs.${next}`;
 };
 
 const besides = (needed: StillNeeded): string[] => [
@@ -51,12 +70,17 @@ const besides = (needed: StillNeeded): string[] => [
   ...(needed.commands
     ? [`${plural(needed.commands, "command")} still ${does(needed.commands, "runs")} in your terminal.`]
     : []),
+  ...(needed.starting ? [starts(needed)] : []),
 ];
 
-const question = ({ needed, failed }: AskedToQuit): QuitQuestion => {
+const stopOf = ({ awake, commands, resuming }: StillNeeded): string => {
+  if (awake.length > 1) return "Stop all and quit";
+  return awake.length || commands || resuming ? "Stop and quit" : "Quit";
+};
+
+const question = ({ needed, failed, hasIcon }: AskedToQuit): QuitQuestion => {
   const { awake } = needed;
   const agents = plural(awake.length, "agent");
-  const isOne = awake.length === 1;
   const asks = { defaultId: 0, cancelId: 2 };
   if (failed)
     return {
@@ -65,18 +89,20 @@ const question = ({ needed, failed }: AskedToQuit): QuitQuestion => {
       detail: failed.reason ? `${failed.reason}\n\n${STAYS}` : STAYS,
       buttons: ["Quit anyway", "Try again", "Cancel"],
     };
-  if (!awake.length)
+  if (hasIcon)
     return {
       ...asks,
-      message: "Keep Sidecar running in the background?",
-      detail: besides(needed).join(" "),
-      buttons: ["Keep running and quit", "Stop and quit", "Cancel"],
+      message: "Keep Sidecar running in the menu bar?",
+      detail: [...(awake.length ? ["Your agents keep working there."] : []), ...besides(needed)].join(" "),
+      buttons: ["Keep running", stopOf(needed), "Cancel"],
     };
   return {
     ...asks,
-    message: `Stop your ${isOne ? "agent" : agents} before you quit?`,
-    detail: [STAYS, ...besides(needed)].join(" "),
-    buttons: ["Keep running and quit", isOne ? "Stop and quit" : "Stop all and quit", "Cancel"],
+    message: awake.length
+      ? `Stop your ${awake.length === 1 ? "agent" : agents} before you quit?`
+      : "Keep Sidecar running in the background?",
+    detail: [...(awake.length ? [STAYS] : []), ...besides(needed)].join(" "),
+    buttons: ["Keep running and quit", stopOf(needed), "Cancel"],
   };
 };
 

@@ -4,6 +4,7 @@ import { Refusal } from "../../lib/refusal.ts";
 import { ThemePick, type ChatDetail, type SettingRow, type WindowSettings } from "../../shared/types/settings.ts";
 import { filled } from "../../shared/utils/filled.ts";
 import * as Events from "../db/events.ts";
+import { MenuBar } from "./menu-bar.ts";
 import { Mac } from "./notice/mac.ts";
 import { Power } from "./power.ts";
 import { Resuming } from "./wrap/resume.ts";
@@ -56,6 +57,12 @@ const SETTINGS: Record<string, Setting> = {
     now: () => (Power.awake().isOn ? "on" : "off"),
     takes: SWITCH,
     set: (value) => kept({ keepMacAwake: value === "on" }),
+  },
+  "menu-bar": {
+    about: "the icon in the menu bar, where Sidecar stays once its window is closed",
+    now: () => (MenuBar.shown().isOn ? "on" : "off"),
+    takes: SWITCH,
+    set: (value) => kept({ showsMenuBarIcon: value === "on" }),
   },
   resume: {
     about: "has agents go on by themselves after a limit or a lost connection",

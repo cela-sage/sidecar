@@ -64,6 +64,13 @@ useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
           :save="api.power.setAwake"
         />
         <SettingsSwitch
+          detail="Sidecar stays there when you close its window"
+          is-on-at-first
+          name="Icon in the menu bar"
+          :read="api.menuBar.shown"
+          :save="api.menuBar.show"
+        />
+        <SettingsSwitch
           detail="After a limit or a lost connection"
           name="Resume agents by themselves"
           :read="api.wrap.resuming"
