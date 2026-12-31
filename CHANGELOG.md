@@ -7,6 +7,13 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.408.0
+
+### Added
+
+- Merged is not done yet, so a lead waits until it is really out and then texts you ([#219](../../pull/219))
+- Sidecar stays in the menu bar when you close its window, with what waits for you and what comes next, and ⌘Q asks first when a job is set up ([#210](../../pull/210))
+
 ## 0.407.0
 
 ### Added
