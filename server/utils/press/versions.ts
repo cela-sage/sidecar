@@ -2,11 +2,13 @@ import { statSync } from "node:fs";
 import { sortBy } from "es-toolkit";
 import { Json } from "../../../lib/json.ts";
 import type { PressRecord, PressRecords, PressVersion } from "../../../shared/types/press.ts";
-import { PressCards } from "../../../shared/utils/press/index.ts";
+import { PressCards, type PressCard } from "../../../shared/utils/press/index.ts";
 import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { ChannelStore } from "../channel/store.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { Scripted } from "../conversation/row/scripted.ts";
+import { HelperStore } from "../helper/store.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { PressAuthors } from "./author.ts";
 import { Replies } from "./source.ts";
@@ -17,6 +19,18 @@ interface Written extends Omit<PressSpot, "conversation"> {
   key: string;
   at: string;
   isSent: boolean;
+  asks?: string;
+}
+
+interface Saying extends Pick<Written, "at" | "isSent" | "turn"> {
+  text: string;
+}
+
+export interface PressAsked {
+  id: string;
+  at: string;
+  spot: PressSpot;
+  asks?: string;
 }
 
 interface Read {
@@ -62,17 +76,38 @@ const linesFrom = ({ path, end }: Pick<Read, "path" | "end">, to: number): Pick<
   return { lines, end: read };
 };
 
+const asksOf = (card?: PressCard): string | undefined => {
+  if (card?.kind === "question") return card.question ?? card.options.join(" or ");
+  return card?.kind === "ask" ? card.title : undefined;
+};
+
+const cardsIn = async ({ at, isSent, text, turn }: Saying, author: Caller): Promise<Written[]> => {
+  const nodes = await Replies.checkedOf(text, author);
+  return PressCards.cardsOf(nodes).flatMap((node, card) => {
+    const id = PressCards.idOf(node);
+    if (!id) return [];
+    const asks = asksOf(PressCards.cardOf(node));
+    return [{ id, key: PressStore.keyOf({ turn, card }), at, isSent, turn, card, ...filled({ asks }) }];
+  });
+};
+
 const writtenIn = async (entry: Record<string, unknown> | undefined, author: Caller): Promise<Written[]> => {
   const turn = Json.text(entry?.uuid);
   const at = Json.text(entry?.timestamp);
   const said = entry && Replies.sayingOf(entry);
   if (!turn || !at || !said?.text) return [];
-  const nodes = await Replies.checkedOf(said.text, author);
-  const isSent = said.kind === "message";
-  return PressCards.cardsOf(nodes).flatMap((node, card) => {
-    const id = PressCards.idOf(node);
-    return id ? [{ id, key: PressStore.keyOf({ turn, card }), at, isSent, turn, card }] : [];
-  });
+  return cardsIn({ at, isSent: said.kind === "message", text: said.text, turn }, author);
+};
+
+// A Sprout's words are read in its thread, where each stands as a post, and its card is pressed there.
+const postedBy = async (conversation: string, author: Caller): Promise<Written[]> => {
+  const helper = HelperStore.byKey(conversation);
+  if (!helper) return [];
+  const posts = ChannelStore.read(helper.room).flatMap((one) =>
+    one.kind === "post" && one.by === conversation && hasId(one.text) ? [one] : [],
+  );
+  const cards = posts.map(({ at, id, text }) => cardsIn({ at, isSent: true, text, turn: id }, author));
+  return (await Promise.all(cards)).flat();
 };
 
 const saidBy = async (conversation: string, author: Caller): Promise<Written[]> => {
@@ -102,7 +137,8 @@ const cardsOf = async (conversation: string): Promise<Written[]> => {
   const author = PressAuthors.of(conversation);
   const said = await saidBy(conversation, author);
   const scripted = await Promise.all(Scripted.entries(conversation).map((entry) => writtenIn(entry, author)));
-  return withoutCopies(scripted.length ? sortBy([...said, ...scripted.flat()], [({ at }) => at]) : said);
+  const beside = [...scripted.flat(), ...(await postedBy(conversation, author))];
+  return withoutCopies(beside.length ? sortBy([...said, ...beside], [({ at }) => at]) : said);
 };
 
 const sentAt = ({ card, rows }: PressRecord): string | undefined =>
@@ -129,9 +165,18 @@ const versionsOf = (cards: Written[], records: PressRecords): Record<string, Pre
 const of = async (conversation: string): Promise<Record<string, PressVersion>> =>
   versionsOf(await cardsOf(conversation), PressStore.all(conversation));
 
-const newestOf = async (conversation: string, id: string): Promise<PressSpot | undefined> => {
-  const card = (await cardsOf(conversation)).findLast((one) => one.id === id);
-  return card && { conversation, turn: card.turn, card: card.card };
+/** The cards a conversation's own ids name, each as it was last written. */
+const newest = async (conversation: string): Promise<PressAsked[]> => {
+  const byId = new Map((await cardsOf(conversation)).map((one) => [one.id, one]));
+  return [...byId.values()].map(({ asks, at, card, id, turn }) => ({
+    id,
+    at,
+    spot: { conversation, turn, card },
+    ...filled({ asks }),
+  }));
 };
 
-export const PressVersions = { hasId, newestOf, of };
+const newestOf = async (conversation: string, id: string): Promise<PressSpot | undefined> =>
+  (await newest(conversation)).find((one) => one.id === id)?.spot;
+
+export const PressVersions = { hasId, newest, newestOf, of };
