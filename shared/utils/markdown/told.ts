@@ -28,7 +28,7 @@ const PARTS = {
       "how something stands, which keeps itself up to date: a PR as `owner/repo#64`, a ticket's id or an agent's name or key",
   },
   when: {
-    example: '::when{event="pull.merged" of="fernway/app#64"}\n- show: Merged, the build is next\n::',
+    example: '::when{event="pull.shipped" of="fernway/app#64"}\n- show: Out now, update and try it\n::',
     summary: `a status that tells you when it happens, even while you sleep, and shows them your words from then on. The event is ${FollowedEvent.map((event) => `\`${event}\``).join(", ")}`,
   },
   field: {

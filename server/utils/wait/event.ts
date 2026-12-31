@@ -5,6 +5,7 @@ import { Pulls } from "../../../shared/utils/pull/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { PullLooks } from "../pull.ts";
+import { ShipLooks } from "../ship.ts";
 import { WaitDate } from "./date.ts";
 import { Followed } from "./followed.ts";
 
@@ -24,7 +25,7 @@ const nameOf = (of: string): string => {
   return Pulls.nameOf(ref);
 };
 
-const titled = ({ of, title }: PullSeen): string => `${of}, “${title}”,`;
+const titled = ({ of, title }: Pick<PullSeen, "of" | "title">): string => `${of}, “${title}”,`;
 
 const merged = (seen: PullSeen): WaitVerdict | undefined => {
   if (seen.state === "merged") return met(`${titled(seen)} is merged`);
@@ -52,6 +53,14 @@ const pull = (look: (seen: PullSeen) => WaitVerdict | undefined): Way => ({
   open: ({ of }) => PullLooks.view(of),
 });
 
+const shipped = (of: string): WaitVerdict | undefined => {
+  const seen = ShipLooks.last(nameOf(of));
+  if (!seen) return undefined;
+  const named = titled({ of: nameOf(of), title: seen.title });
+  if (seen.isClosed) return missed(`${named} was closed without a merge`);
+  return seen.out ? met(`${named} ${seen.out}`) : undefined;
+};
+
 const ticketDone = (of: string): WaitVerdict | undefined => {
   const ticket = Followed.ticketOf(of);
   if (!ticket) return missed(`there is no ticket ${of}`);
@@ -70,6 +79,11 @@ const WAYS: Record<WaitEvent, Way> = {
   "pull.checked": pull(checked),
   "pull.closed": pull(closed),
   "pull.merged": pull(merged),
+  "pull.shipped": {
+    hold: (of) => ShipLooks.hold(nameOf(of)),
+    look: shipped,
+    open: ({ of }) => ShipLooks.view(nameOf(of)),
+  },
   "ticket.done": { look: ticketDone },
 };
 
