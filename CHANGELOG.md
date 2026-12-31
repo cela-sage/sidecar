@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.404.0
+
+### Added
+
+- An agent that advises against an idea says how little it tried it on ([#209](../../pull/209))
+
 ## 0.403.1
 
 ### Fixed
