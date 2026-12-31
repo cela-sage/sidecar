@@ -1,10 +1,11 @@
 import z from "zod";
 import { DockTabs } from "~~/server/utils/dock";
 import { ownRoute, SessionKey } from "~~/server/utils/route";
-import { DockSize, type DockTab } from "~~/shared/types/dock";
+import type { DockTab } from "~~/shared/types/dock";
+import { TerminalSize } from "~~/shared/types/terminal";
 import { SlashCommand } from "~~/shared/utils/command";
 
-const Body = DockSize.extend({
+const Body = TerminalSize.extend({
   project: z.string().min(1),
   key: SessionKey,
   typed: z

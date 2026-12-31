@@ -36,10 +36,15 @@ const isDockKey = (event: KeyboardEvent): boolean =>
   isSearchKey(event) ||
   kOf(event) === "prompt";
 
-const socketUrl = (id: string): string => {
-  const url = new URL(`/api/dock/${encodeURIComponent(id)}`, location.href);
+// What a terminal answers by itself to a program that asks about it, or about its focus.
+const REPORT = /^\x1b(\[[?>]?[\d;]*[IORcn]|[P\]])/;
+
+const isReport = (data: string): boolean => REPORT.test(data);
+
+const socketUrl = (path: string): string => {
+  const url = new URL(path, location.href);
   url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
   return url.toString();
 };
 
-export const TerminalPage = { isDockKey, socketUrl, themeOf };
+export const TerminalPage = { isDockKey, isReport, socketUrl, themeOf };

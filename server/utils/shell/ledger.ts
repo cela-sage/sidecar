@@ -15,6 +15,7 @@ const Run = z.object({
   message: z.string().optional(),
   startedAt: z.number(),
   state: z.enum(ShellState),
+  isAsking: z.boolean().optional(),
   printed: z.string().optional(),
   exit: z.number().optional(),
   ms: z.number().optional(),

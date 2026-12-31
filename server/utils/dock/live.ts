@@ -1,14 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { IPty } from "node-pty";
 import { Pty } from "../../../lib/pty.ts";
-import type { DockKind, DockSize, DockTab } from "../../../shared/types/dock.ts";
+import type { DockKind, DockTab } from "../../../shared/types/dock.ts";
+import type { TerminalSize } from "../../../shared/types/terminal.ts";
 import * as Events from "../../db/events.ts";
 import { RunOutput } from "../runs/failing.ts";
-
-export interface DockViewer {
-  send: (data: string) => void;
-  close: (code?: number, reason?: string) => void;
-}
+import { type TerminalViewer, TerminalWire } from "../terminal/wire.ts";
 
 interface Ending {
   exitCode: number;
@@ -18,8 +15,7 @@ interface Ending {
 export interface Live {
   tab: DockTab;
   pty: IPty;
-  backlog: string;
-  viewers: Set<DockViewer>;
+  wire: TerminalWire;
   retitle?: ReturnType<typeof setTimeout>;
   ended?: true;
   stopping?: true;
@@ -30,10 +26,9 @@ interface Kept {
   tab: Omit<DockTab, "id"> & { id?: string };
   pty: IPty;
   opening?: string;
-  viewers?: Set<DockViewer>;
+  viewers?: Set<TerminalViewer>;
 }
 
-const BACKLOG = 256 * 1024;
 const RETITLE_MS = 400;
 
 const live = new Map<string, Live>();
@@ -49,18 +44,6 @@ const mark = (one: Live, tab: Partial<DockTab>): void => {
   changed();
 };
 
-// The kept tail starts on a fresh line, so a replay never opens inside an escape sequence.
-const kept = (backlog: string): string => {
-  if (backlog.length <= BACKLOG) return backlog;
-  const from = backlog.indexOf("\n", backlog.length - BACKLOG);
-  return from < 0 ? "" : backlog.slice(from + 1);
-};
-
-const print = (one: Live, data: string): void => {
-  one.backlog = kept(one.backlog + data);
-  for (const viewer of one.viewers) viewer.send(data);
-};
-
 const retitle = (one: Live): void => {
   one.retitle = undefined;
   const title = one.pty.process;
@@ -72,32 +55,33 @@ const closingLine = ({ exitCode, signal }: Ending): string =>
   `\x1b[0m\r\n\x1b[2mProcess finished with ${signal ? `signal ${signal}` : `exit code ${exitCode}`}\x1b[0m\x1b[?25l`;
 
 // node-pty reports a killed process as exit code 0 with the signal beside it.
-const endingOf = ({ stopping, backlog }: Live, { exitCode, signal }: Ending): Partial<DockTab> => {
+const endingOf = ({ stopping, wire }: Live, { exitCode, signal }: Ending): Partial<DockTab> => {
   if (stopping) return { status: "stopped" };
   if (!exitCode && !signal) return { status: "passed" };
-  return { status: "failed", failing: RunOutput.failingLines(backlog) };
+  return { status: "failed", failing: RunOutput.failingLines(wire.printed()) };
 };
 
 const finish = (one: Live, ending: Ending): void => {
   one.ended = true;
   const tab = endingOf(one, ending);
-  print(one, closingLine(ending));
+  one.wire.print(closingLine(ending));
   mark(one, tab);
 };
 
 const forget = (one: Live): void => {
   live.delete(one.tab.id);
-  for (const viewer of one.viewers) viewer.close(1000, "the terminal ended");
+  one.wire.close("the terminal ended");
   changed();
 };
 
-const keep = ({ tab, pty, opening = "", viewers = new Set<DockViewer>() }: Kept): DockTab => {
-  const one: Live = { tab: { id: randomUUID(), ...tab }, pty, backlog: opening, viewers };
+const keep = ({ tab, pty, opening, viewers }: Kept): DockTab => {
+  const wire = TerminalWire.open({ opening, viewers });
+  const one: Live = { tab: { id: randomUUID(), ...tab }, pty, wire };
   const { id, kind } = one.tab;
   live.set(id, one);
   pty.onData((data) => {
     if (live.get(id) !== one) return;
-    print(one, data);
+    wire.print(data);
     if (kind === "shell") one.retitle ??= setTimeout(() => retitle(one), RETITLE_MS);
   });
   pty.onExit((ending) => {
@@ -144,16 +128,15 @@ const close = async (id: string): Promise<boolean> => {
   return true;
 };
 
-const join = (id: string, viewer: DockViewer): boolean => {
+const join = (id: string, viewer: TerminalViewer): boolean => {
   const one = live.get(id);
   if (!one) return false;
-  one.viewers.add(viewer);
-  if (one.backlog) viewer.send(one.backlog);
+  one.wire.join(viewer);
   return true;
 };
 
-const leave = (id: string, viewer: DockViewer): void => {
-  live.get(id)?.viewers.delete(viewer);
+const leave = (id: string, viewer: TerminalViewer): void => {
+  live.get(id)?.wire.leave(viewer);
 };
 
 const write = (id: string, data: string): void => {
@@ -162,7 +145,7 @@ const write = (id: string, data: string): void => {
   one.pty.write(data);
 };
 
-const resize = (id: string, { cols, rows }: DockSize): void => {
+const resize = (id: string, { cols, rows }: TerminalSize): void => {
   const one = live.get(id);
   if (!one || one.ended) return;
   one.pty.resize(cols, rows);

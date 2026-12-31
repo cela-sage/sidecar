@@ -122,7 +122,7 @@ const INPUT = {
             kind: "command",
             fields: {
               command:
-                "A command only they can run, such as a sign-in that opens the browser, since you run whatever you can yourself. They press Run, it runs in your folder, and what it printed and its exit code come back to you. Nobody can type into it, so give it whole, with every answer it would ask for",
+                "A command only they can run, such as a sign-in that opens the browser, since you run whatever you can yourself. They press Run, it runs in your folder, and what it printed and its exit code come back to you. They can answer what it asks there, and a hidden password never reaches you",
             },
           }),
           attachment({

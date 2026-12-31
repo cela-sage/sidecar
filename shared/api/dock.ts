@@ -1,13 +1,14 @@
-import type { DockPrompt, DockSize, DockTab } from "../types/dock.ts";
+import type { DockPrompt, DockTab } from "../types/dock.ts";
+import type { TerminalSize } from "../types/terminal.ts";
 import type { Suggestion } from "../types/suggestion.ts";
 import { request, route } from "./request.ts";
 
-export interface DockShell extends DockSize {
+export interface DockShell extends TerminalSize {
   folder?: string;
   project: string;
 }
 
-export interface DockSession extends DockSize {
+export interface DockSession extends TerminalSize {
   key: string;
   project: string;
   typed?: string;

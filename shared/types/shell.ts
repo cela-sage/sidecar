@@ -9,6 +9,7 @@ export interface ShellRun {
   message?: string;
   startedAt: number;
   state: ShellState;
+  isAsking?: boolean;
   printed?: string;
   exit?: number;
   ms?: number;

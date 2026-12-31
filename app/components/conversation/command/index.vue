@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, ErrorLine, Icon } from "@cela/design";
+import { Badge, Button, ErrorLine, Icon } from "@cela/design";
 import type { ShellRun } from "~~/shared/types/shell";
 import { ShellRow } from "~~/shared/utils/shell";
 
@@ -15,11 +15,14 @@ const shell = $shell();
 const sidecar = $sidecar();
 const talker = useTalker(() => conversation);
 const root = useTemplateRef<HTMLElement>("root");
+const terminal = useTemplateRef<{ focus: () => Promise<void> }>("terminal");
 const failure = ref<string>();
 
 const name = computed(() => talker.value.name);
 const isRunning = computed(() => run?.state === "running");
+const isLive = computed(() => isRunning.value && !run?.by);
 const now = useClock(() => isRunning.value);
+const { isAsking } = useShellAsking({ run: () => run, terminal });
 
 const gate = message
   ? useShellGate({ commands: () => [command], conversation: () => conversation, target: root })
@@ -34,7 +37,7 @@ const look = computed((): ShellLook => {
 });
 const isRetry = computed(() => !!run?.by && !!run.exit && run.exit !== ShellRow.STOPPED_EXIT);
 const printed = computed(() => {
-  if (run?.by && !isRetry.value) return undefined;
+  if (isLive.value || (run?.by && !isRetry.value)) return undefined;
   return shown?.output?.stdout ?? run?.printed;
 });
 const runLabel = computed(() => {
@@ -51,13 +54,14 @@ const press = (): Promise<void> => attempt(() => shell.run({ key: conversation, 
 </script>
 
 <template>
-  <ConversationBubble aria-label="A command" role="group">
+  <ConversationBubble aria-label="A command" role="group" :wide="isLive">
     <div ref="root" class="head">
       <span class="mark"><Icon name="terminal" /></span>
       <span class="words">
         <code class="line">{{ command }}</code>
         <span class="look" :data-tone="look.tone" role="status">{{ look.text }}</span>
       </span>
+      <Badge v-if="isAsking" class="asks" needs>Waits for you</Badge>
       <Button v-if="run && isRunning" class="act" size="sm" variant="secondary" @click="attempt(() => shell.stop(run))">
         Stop
       </Button>
@@ -66,6 +70,7 @@ const press = (): Promise<void> => attempt(() => shell.run({ key: conversation, 
       </Button>
     </div>
     <ErrorLine v-if="failure" class="failure" :text="failure" />
+    <ConversationCommandTerminal v-if="run && isLive" :key="run.id" ref="terminal" :run="run" />
     <div v-if="printed" class="printed" aria-label="What it printed" role="log" tabindex="0">
       <pre class="text">{{ printed }}</pre>
     </div>
@@ -83,6 +88,10 @@ const press = (): Promise<void> => attempt(() => shell.run({ key: conversation, 
 
 .act {
   @apply -mt-0.5 flex-none self-start;
+}
+
+.asks {
+  @apply mt-0.5 self-start px-2;
 }
 
 .mark {
