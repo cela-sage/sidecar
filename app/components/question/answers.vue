@@ -21,6 +21,8 @@ const {
 }>();
 const emit = defineEmits<{ pick: [answer: string, from?: Element]; write: [] }>();
 
+const pressed = ref<string>();
+const isLighting = ref(false);
 const root = useTemplateRef<HTMLElement>("root");
 const shown = useStill(
   () => options,
@@ -34,8 +36,32 @@ const listed = computed(() => ({
   ...(isMulti ? { multi: true as const } : {}),
 }));
 
-const pick = (label: string, { currentTarget }: MouseEvent): void =>
-  emit("pick", label, currentTarget instanceof Element ? currentTarget : undefined);
+const isHeld = computed(() => isAnswering || isLighting.value);
+
+const variantOf = ({ label, tone }: PressedAnswer, at: number): PressedAnswer["tone"] => {
+  if (pressed.value) return pressed.value === label ? "primary" : "secondary";
+  return tone ?? (at ? "secondary" : "primary");
+};
+
+const pick = async (label: string, from?: Element): Promise<void> => {
+  if (isMulti || !from) return emit("pick", label, from);
+  pressed.value = label;
+  isLighting.value = true;
+  await nextTick();
+  await Motion.settled(from);
+  isLighting.value = false;
+  emit("pick", label, from);
+};
+
+const press = (label: string, { currentTarget }: MouseEvent): Promise<void> =>
+  pick(label, currentTarget instanceof Element ? currentTarget : undefined);
+
+watch(
+  () => isAnswering,
+  (is) => {
+    if (!is) pressed.value = undefined;
+  },
+);
 </script>
 
 <template>
@@ -44,10 +70,11 @@ const pick = (label: string, { currentTarget }: MouseEvent): void =>
     <QuestionOptions
       v-if="isList"
       :by="by"
-      :is-answering="isAnswering"
+      :is-answering="isHeld"
       is-bare
+      :picked="pressed"
       :question="listed"
-      @pick="(answer, from) => emit('pick', answer, from)"
+      @pick="pick"
     />
     <div v-if="write || (!isList && shown.length)" :aria-label="question" class="buttons" role="group">
       <template v-if="!isList">
@@ -58,10 +85,11 @@ const pick = (label: string, { currentTarget }: MouseEvent): void =>
           :open="one.reason ? undefined : false"
         >
           <Button
-            :disabled="isAnswering"
+            :data-pressed="pressed === one.label"
+            :disabled="isHeld"
             :size="size"
-            :variant="one.tone ?? (at ? 'secondary' : 'primary')"
-            @click="pick(one.label, $event)"
+            :variant="variantOf(one, at)"
+            @click="press(one.label, $event)"
           >
             {{ one.label }}
           </Button>
@@ -75,7 +103,7 @@ const pick = (label: string, { currentTarget }: MouseEvent): void =>
 
 <style scoped>
 .answers {
-  @apply mt-2.5 flex flex-col gap-2;
+  @apply mt-3 flex flex-col gap-3;
 }
 
 .answers[data-size="sm"] {
@@ -83,14 +111,14 @@ const pick = (label: string, { currentTarget }: MouseEvent): void =>
 }
 
 .buttons {
-  @apply flex flex-wrap gap-1.5;
-}
-
-.answers:has(button:enabled:active) :deep([role="group"] button:not(:active)) {
-  @apply opacity-50;
+  @apply flex flex-wrap gap-2;
 }
 
 .buttons :deep(:is(.ink-btn--secondary, .ink-btn--danger):enabled) {
   @apply bg-ink/12 hover:bg-ink/20;
+}
+
+.buttons :deep(.ink-btn[data-pressed="true"]:disabled) {
+  @apply bg-invert text-on-invert;
 }
 </style>

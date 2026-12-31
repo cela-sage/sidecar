@@ -21,6 +21,8 @@ const chosen = ref<string[]>([]);
 const other = ref("");
 const typed = computed(() => other.value.trim());
 
+const lit = computed(() => picked ?? (by && !isAnswering ? question.options[0]?.label : undefined));
+
 const isOn = (label: string): boolean => (question.multi ? chosen.value.includes(label) : picked === label);
 
 const press = (label: string, { currentTarget }: MouseEvent): void => {
@@ -50,7 +52,7 @@ const send = (): void => {
         :description="option.description ?? option.reason"
         :disabled="isAnswering"
         :is-danger="option.tone === 'danger'"
-        :is-main="!!by && !at && !question.multi && option.tone !== 'danger'"
+        :is-main="!question.multi && lit === option.label"
         :is-multi="question.multi"
         :is-picked="isOn(option.label)"
         :label="option.label"
@@ -94,7 +96,7 @@ const send = (): void => {
 
 <style scoped>
 .question {
-  @apply flex flex-col gap-1.5;
+  @apply flex flex-col gap-2;
 }
 
 .header {
@@ -106,7 +108,7 @@ const send = (): void => {
 }
 
 .options {
-  @apply flex flex-col gap-1.5;
+  @apply flex flex-col gap-2;
 }
 
 .other {

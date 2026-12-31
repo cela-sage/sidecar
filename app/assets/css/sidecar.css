@@ -123,15 +123,11 @@ body {
   }
 }
 
-/* An answer stands out from whatever is under it, so it reads as a button and not as a box, and lights up as it is pressed. */
+/* An answer stands out from whatever is under it, so it reads as a button and not as a box, and only the main one is filled. */
 @utility answer {
   @apply m-0 box-border border-0 bg-ink/12 text-left text-ink transition-[background-color,color,opacity] duration-quick ease-out;
 
-  &:is(button:enabled:hover, button:enabled:hover *) {
-    @apply bg-ink/20;
-  }
-
-  &:is([data-main="true"], button:enabled:active, button:enabled:active *) {
+  &[data-main="true"] {
     @apply bg-invert text-on-invert;
   }
 
@@ -139,18 +135,28 @@ body {
     @apply opacity-88;
   }
 
-  &:is(button:disabled, button:disabled *) {
-    @apply bg-ink/12 text-ink-disabled;
+  &[data-main="false"]:is(button:enabled:hover, button:enabled:hover *) {
+    @apply bg-ink/20;
+  }
+
+  &[data-main="false"]:is(button:enabled:active, button:enabled:active *) {
+    @apply bg-ink/28;
+  }
+
+  &[data-main="false"]:is(button:disabled, button:disabled *) {
+    @apply text-ink/45;
   }
 }
 
-/* Rows of answers reach nearer a bubble's edge than its words do, and both shapes leave the time its corner. */
+/* Answers end as far from a bubble's edge as they stand from its sides, and both shapes leave the time its corner. */
 @utility bubble-answers {
+  @apply mb-1.5;
+
   &:first-child {
-    @apply mt-0;
+    @apply mt-1.5;
   }
   &[data-list="true"] {
-    @apply -mx-2 mb-(--stamp-line,0px);
+    @apply mb-[calc(var(--stamp-line,0px)+--spacing(2))];
   }
   &[data-list="false"] {
     @apply pr-(--stamp-width,0px);

@@ -28,11 +28,11 @@ const sign = computed(() => {
 <template>
   <button class="row focusable" :data-danger="isDanger" :data-main="isMain" type="button">
     <span class="said">
-      <span class="words">
+      <span class="named">
         <span class="label">{{ label }}</span>
-        <span v-if="description" class="does">{{ description }}</span>
+        <span v-if="mark" class="does">{{ mark }}</span>
       </span>
-      <span v-if="mark" class="does">{{ mark }}</span>
+      <span v-if="description" class="does">{{ description }}</span>
     </span>
     <span class="sign" :data-sign="sign">
       <Icon v-if="sign !== 'open'" :name="sign === 'picked' ? 'check' : 'arrowUp'" />
@@ -42,23 +42,23 @@ const sign = computed(() => {
 
 <style scoped>
 .row {
-  @apply answer flex w-full cursor-pointer items-center gap-3 py-2 pr-2 pl-4;
-  border-radius: --spacing(5.5);
+  @apply answer flex w-full cursor-pointer items-center gap-3 py-2.5 pr-3 pl-4;
+  border-radius: --spacing(6);
 }
 
 .said {
-  @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-3;
+  @apply flex min-w-0 flex-1 flex-col wrap-anywhere;
 }
 
-.words {
-  @apply flex min-w-0 flex-[1_1_--spacing(40)] flex-col wrap-anywhere;
+.named {
+  @apply flex flex-wrap items-baseline justify-between gap-x-3;
 }
 
 .label {
   @apply font-medium;
 }
 
-.row[data-danger="true"]:enabled .label {
+.row[data-danger="true"][data-main="false"]:enabled .label {
   @apply text-danger;
 }
 
@@ -74,12 +74,12 @@ const sign = computed(() => {
   @apply border border-current/60 bg-transparent;
 }
 
-.row:enabled:hover .sign[data-sign="send"],
-.sign[data-sign="picked"] {
+.row[data-main="false"]:enabled:hover .sign[data-sign="send"],
+.row[data-main="false"] .sign[data-sign="picked"] {
   @apply bg-invert text-on-invert;
 }
 
-.row:enabled:is([data-main="true"], :active) .sign[data-sign] {
+.row[data-main="true"] .sign {
   @apply bg-on-invert text-invert;
 }
 
