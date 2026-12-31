@@ -1,5 +1,5 @@
 import z from "zod";
-import { CommentKind } from "../../types/ticket.ts";
+import { CommentKind, TicketTaskState } from "../../types/ticket.ts";
 import { Priority, TaskState, Tester, TicketLabel } from "../../types/workstream/state.ts";
 import { Workstreams } from "../workstream/name.ts";
 import type { Tool } from "./act.ts";
@@ -23,6 +23,12 @@ const LEADS = ["PL", "DL"] as const;
 const FILERS = ["EA", "PL", "DL", "AL", "IC"] as const;
 const MOVERS = ["PL", "DL", "AL", "IC"] as const;
 
+const OneTask = z.strictObject({
+  name: Words.max(80).describe("What gets done, in a few plain words, such as Pick up again after a lost signal"),
+  state: z.enum(TicketTaskState).describe("`now` is what is worked on at this moment"),
+  who: agent.optional().describe("Who does it, where that is not you"),
+});
+
 export const TaskTool = {
   name: "task",
   title: "Tickets and teams",
@@ -33,6 +39,16 @@ export const TaskTool = {
       words:
         "where it stands: its state, who tests it, what waits on a decision, what the user decided and its last steps. Read it before you ask anything about it",
       takes: { slug },
+    },
+    tasks: {
+      words:
+        "writes the tasks on its card, which the user reads on the Board and on top of your chat. Put a few down before you build, each a thing that gets done and none a step of yours. Then say only what changed, as it changes. A `name` that is there already is that task, and a new one goes last",
+      seats: ["DL", ...BUILDERS],
+      takes: {
+        slug,
+        tasks: z.array(OneTask).min(1),
+        whole: z.boolean().optional().describe("These tasks take the place of all the ones there"),
+      },
     },
     comments: { words: "what was said on a ticket, with the files on it", takes: { slug } },
     comment: {
@@ -109,7 +125,7 @@ export const TaskTool = {
     },
     escalate: {
       words:
-        "asks the one question you can't go on without, with the answers you see in `options`. The ticket is blocked until somebody above you settles it, and you hear the answer here. With the `thread` of your open question it changes that one, once its words or answers no longer hold",
+        "asks the one question you can't go on without, with the answers you see in `options`. It stands on the ticket's card, where the user can press one, and the ticket is blocked until somebody above you or the user settles it, which you hear here. With the `thread` of your open question it changes that one, once its words or answers no longer hold",
       seats: ["DL", ...BUILDERS],
       takes: {
         slug,

@@ -8,6 +8,7 @@ import type {
   LaneWithdrawn,
   RaiseOutcome,
 } from "../../../../shared/types/workstream/lane.ts";
+import type { TicketCard } from "../../../../shared/types/ticket.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Count } from "../../../../shared/utils/count.ts";
 import { TaskShown } from "./shown.ts";
@@ -63,4 +64,7 @@ const placeOf = ({ assign, backlog, routed, team, thread }: LaneCreated): string
 const created = (made: LaneCreated, isPermanent: boolean): string =>
   isPermanent ? made.slug : `${made.slug}\n${placeOf(made)}`;
 
-export const TaskSaid = { asked, created, done, judged, raised, settled, withdrawn };
+const tasks = ({ slug }: TaskFile, card: TicketCard): string =>
+  [`The card of ${slug}:`, ...TaskShown.tasks(card)].join("\n");
+
+export const TaskSaid = { asked, created, done, judged, raised, settled, tasks, withdrawn };

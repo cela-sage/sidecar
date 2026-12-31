@@ -2,6 +2,7 @@ import type { TaskChanged } from "../types/desk.ts";
 import type { TicketChat, TicketComment, TicketCommented } from "../types/ticket.ts";
 import type { ReviewVerdict } from "../types/workstream/history.ts";
 import type { Priority, TaskState, Tester, TicketLabel } from "../types/workstream/state.ts";
+import type { TicketCards } from "../utils/ticket/card.ts";
 import { request, route } from "./request.ts";
 
 export interface TicketSet {
@@ -18,6 +19,7 @@ export interface TicketMoved {
 }
 
 export const ticket = {
+  cards: (): Promise<TicketCards> => request("/api/tasks/cards"),
   chat: (slug: string): Promise<TicketChat> => request(route`/api/tasks/${slug}/chat`),
   comment: (slug: string, text: string): Promise<TicketCommented> =>
     request(route`/api/tasks/${slug}/comments`, { body: { text }, method: "POST" }),

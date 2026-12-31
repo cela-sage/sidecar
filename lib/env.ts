@@ -133,6 +133,10 @@ export const Env = {
     everyMs: every("SIDECAR_SWEEP_MS", 60_000),
     settleMs: wait("SIDECAR_SWEEP_SETTLE_MS", 500),
   },
+  ticket: {
+    stillMs: every("SIDECAR_TICKET_STILL_MS", 20 * 60_000),
+    turnMs: wait("SIDECAR_TICKET_TURN_MS", 2 * 60_000),
+  },
   update: {
     againMs: every("SIDECAR_UPDATE_AGAIN_MS", 5 * 60_000),
     everyMs: every("SIDECAR_UPDATE_MS", 4 * 60 * 60_000),

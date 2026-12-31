@@ -6,9 +6,11 @@ import type { ReviewVerdict } from "../../../shared/types/workstream/history.ts"
 import type { ArtifactTask, TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { andList } from "../../../shared/utils/text.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskRecord } from "../tasks/record.ts";
+import { TicketTasks } from "./card/tasks.ts";
 import { TicketComments } from "./comments.ts";
 import { TicketWorktrees } from "./worktree.ts";
 
@@ -36,10 +38,20 @@ const demandProof = ({ slug }: TaskFile, caller: Caller): void => {
   );
 };
 
+const demandTicked = ({ slug }: TaskFile, caller: Caller): void => {
+  const left = TicketTasks.of(slug).tasks.filter(({ state }) => state !== "done");
+  if (caller.who === "YOU" || !left.length) return;
+  throw new Refusal(
+    `the card of ${slug} still shows ${andList(left.map(({ name }) => `"${name}"`))} as open. Mark what is done with \`tasks\`, or leave out what nobody does with \`whole\`, then say \`done\` again`,
+    2,
+  );
+};
+
 const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<ArtifactTask, "review" | "state">> => {
   const [first] = file.task.testing ?? [];
   const handsOff = state === "review" || (state === "finished" && caller.who !== "YOU");
   if (!Workstreams.isTicket(file.task) || !handsOff) return { state };
+  demandTicked(file, caller);
   demandProof(file, caller);
   if (!first) return { state: "finished" };
   const handoff = join(dirname(file.path), `${Workstreams.handoffOf(file.slug)}.md`);

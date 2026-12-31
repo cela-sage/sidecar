@@ -16,6 +16,8 @@ export interface Topics {
   "task.escalated": { slug: string; title: string; thread: string; kind: AskKind; question: string };
   "task.decided": { slug: string; thread: string; text: string; who: Who };
   "ticket.chat": { slug: string; live: boolean };
+  "ticket.tasks": { slug: string };
+  "ticket.still": { slug: string };
   "dock.changed": { tabs: DockTab[] };
   "runs.changed": { project: string };
   "projects.changed": Record<string, never>;

@@ -16,6 +16,8 @@ import { AgentMessages } from "../../../../shared/utils/conversation/message/cal
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { shorten } from "../../../../shared/utils/text.ts";
+import { TicketCards } from "../../../../shared/utils/ticket/card.ts";
+import { Acts, TaskTool } from "../../../../shared/utils/tool/index.ts";
 import { SameAsks } from "../../asks/same.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
@@ -31,7 +33,9 @@ import { PressClose, type PressWithdrawn } from "../../press/close.ts";
 import { Replies } from "../../press/source.ts";
 import { Seating } from "../../team/seating.ts";
 import { Followed, Waits } from "../../wait/index.ts";
+import { TicketTasks } from "../../ticket/card/tasks.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
+import { TaskFiles } from "../../workstream/file.ts";
 import { TaskNotes } from "../../workstream/notes.ts";
 import { Owed } from "../reach/owed.ts";
 import { Reactions } from "./reactions.ts";
@@ -110,6 +114,22 @@ const wrongWaits = async (nodes: Node[]): Promise<string[]> => {
   return wrong.flatMap((one) => one ?? []);
 };
 
+/** The ticket an agent works on, whose card holds its question so that the chat holds only what was said. */
+const cardFor = (key: string): string | undefined => {
+  const seat = Seating.of(key);
+  if (!seat || !TaskTool.acts.escalate.seats.some((one) => one === Acts.seatOf(seat))) return undefined;
+  return TicketCards.of({ agent: { key, seat }, cards: TicketTasks.all(), files: TaskFiles.all() })?.slug;
+};
+
+const wrongPlace = (key: string): string[] => {
+  const slug = cardFor(key);
+  return slug
+    ? [
+        `You work on ${slug}, so a question stands on its card, where you can change it or take it back: ask it with \`escalate\` of your \`task\` tool, with the answers in \`options\`, and leave it out of the chat.`,
+      ]
+    : [];
+};
+
 const isSaying = ({ attach, react, text }: Pick<Landing, "attach" | "react" | "text">): boolean =>
   !!text || !!attach.length || !!react.length;
 
@@ -125,6 +145,7 @@ const wrongIn = async (landing: Landing): Promise<string[]> => {
   const unknown = await PressClose.unknown({ conversation: key, ids: withdraw });
   const again = isAsking ? await refusalOf(() => SameAsks.refuseAgain(text)) : undefined;
   return [
+    ...(ask && !ask.id ? wrongPlace(key) : []),
     ...(again ? [again] : []),
     ...PressParts.wrongIn({ isKnown: (of) => !!Followed.ticketOf(of) || !!Followed.agentOf(of), nodes, text }),
     ...(await wrongWaits(nodes)),
