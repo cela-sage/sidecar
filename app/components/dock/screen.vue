@@ -13,13 +13,25 @@ const { link, type } = useTerminalLink({
   term,
 });
 const asking = useDockAsk({ id: tab.id, send: type, term });
+const { leave, lit, pinned, point } = useDockBand({
+  commands: useDockCommands(term),
+  stage: () => stage.value ?? undefined,
+  term,
+});
 const isAsking = computed(() => !["idle", "checking"].includes(asking.phase.value.kind));
 </script>
 
 <template>
   <div v-show="isShown" class="screen" :data-link="link">
-    <div ref="stage" class="stage" :style="{ transform: lift ? `translateY(-${lift}px)` : undefined }">
+    <div
+      ref="stage"
+      class="stage"
+      :style="{ transform: lift ? `translateY(-${lift}px)` : undefined }"
+      @pointerleave="leave"
+      @pointermove="point"
+    >
       <div ref="host" class="host" />
+      <DockCommand v-if="!isAsking" :lit="lit" :pinned="pinned" />
       <DockAsk v-if="isAsking" :asking="asking" :stage="stage ?? undefined" :term="term" @lift="lift = $event" />
     </div>
   </div>

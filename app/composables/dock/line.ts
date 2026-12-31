@@ -35,14 +35,10 @@ export const useDockLine = (term: ShallowRef<Terminal | undefined>): DockLine =>
   const above = (): string => {
     const buffer = term.value?.buffer.active;
     if (buffer?.type !== "normal") return "";
-    let at = buffer.baseY + buffer.cursorY - 1;
-    while (at > 0 && buffer.getLine(at)?.isWrapped) at -= 1;
-    let line = buffer.getLine(at)?.translateToString(true) ?? "";
-    while (buffer.getLine(at + 1)?.isWrapped) {
-      at += 1;
-      line += buffer.getLine(at)?.translateToString(true) ?? "";
-    }
-    return line;
+    const to = buffer.baseY + buffer.cursorY;
+    let from = to - 1;
+    while (from > 0 && buffer.getLine(from)?.isWrapped) from -= 1;
+    return TerminalPage.linesOf(buffer, { from, to }).join("");
   };
 
   const remember = (line: string): void => {
