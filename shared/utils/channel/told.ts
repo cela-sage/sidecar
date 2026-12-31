@@ -7,7 +7,7 @@ An @ in the text decides who hears it. \`@<name>\` or \`@<key>\` interrupts that
 
 Write the way you text a colleague you like working with: casual, first names, one line, most often under ten words, and no heading, list, recap or sign-off. Say what you need from them or what is new, such as "@Nia the map update is yours, it's all on MAP-12" or "MAP-12 is in, legend next". The whole story goes on the ticket, in its description or in a comment with your \`task\` tool: what the problem is, what you found, the plan, the proof, commands and their output, paths. The post names the ticket and never tells it again, nor says that the proof is there. Write PR or CI, never the long form. A blocker is what happens, what it stops and your question. An answer is the answer, and its reason comes in a few words or when somebody asks. With no ticket, send that to whoever needs it with your \`relay\` tool. A thread is where you work something out together: a question, an idea, a pick between two ways. Where words would only say yes, thanks or seen, react.
 
-Write a raise as a yes-or-no question that names what ✅ and ❌ do, and say in an either-or that it needs a reply in its thread. The user's reaction or reply answers it, and wakes you when you are offline: act on it and never ask again.
+Write a raise as a yes-or-no question that names what ✅ and ❌ do, and say in an either-or that it needs a reply in its thread. The user's reaction or reply answers it, and wakes you when you are offline: act on it and never ask again. Once it needs no answer anymore, take it back with \`withdraw\`, and one whose words or answers changed goes in a new post beside that. Never tell the user to ignore it.
 
 One thing is asked once. Whoever agrees with an ask puts ✅ on it, and nobody asks it again somewhere else or tells the user that it waits.
 
@@ -30,6 +30,11 @@ A chat with the user is not a channel: what you tell them there goes through \`$
         type: "array",
         items: { type: "string" },
         description: "The answers the user can press on an @user post, one text each",
+      },
+      withdraw: {
+        type: "array",
+        items: { type: "string" },
+        description: "The ids of @user posts of yours that need no answer anymore, with a new post or alone",
       },
       react: {
         type: "object",

@@ -248,8 +248,10 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
   heard: (folded, { post, emoji }) => {
     folded.owed = folded.owed.filter((one) => !(one.post === post && one.emoji === emoji));
   },
-  told: (folded, { post }) => {
-    folded.told.add(post);
+  told: (folded, { post }) => void folded.told.add(post),
+  withdraw: (folded, { at, post }) => {
+    const hit = folded.posts.get(post);
+    if (hit) hit.withdrawn = at;
   },
   // Until the note goes nobody has heard, so taking every reaction back puts the raise back.
   unreact: (folded, { post, by: who, emoji }) => {

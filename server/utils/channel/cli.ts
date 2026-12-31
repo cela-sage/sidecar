@@ -1,3 +1,4 @@
+import { partition } from "es-toolkit";
 import z from "zod";
 import type { CliConfirmed, CliGuested, CliTold } from "../../../shared/types/channel.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -25,6 +26,10 @@ export interface ReactAsked extends Asked {
   post: string;
   emoji: string;
   remove?: boolean;
+}
+
+export interface WithdrawAsked extends Asked {
+  posts: string[];
 }
 
 export interface ReadAsked extends Asked {
@@ -74,6 +79,13 @@ const react = async ({ post, emoji, remove, ...asked }: ReactAsked): Promise<Cli
   return { text };
 };
 
+const withdraw = ({ posts, ...asked }: WithdrawAsked): CliTold => {
+  const { file, author } = opened(asked);
+  const waited = new Map(posts.map((post) => [post, Channels.withdraw({ given: file.slug, author, post })]));
+  const [gone, settled] = partition(posts, (post) => !!waited.get(post));
+  return { text: ChannelText.withdrawn({ slug: file.slug, gone, settled }) };
+};
+
 const read = async ({ upto, fresh, json, ...asked }: ReadAsked): Promise<CliTold> => {
   const { file, author } = opened(asked);
   const taken = Channels.take({
@@ -99,4 +111,13 @@ const confirm = async ({ named, ...asked }: GuestAsked): Promise<CliConfirmed> =
   return { slug: file.slug, confirmed: await Channels.confirm({ given: file.slug, key, author }) };
 };
 
-export const ChannelCli = { Asked, confirm, invite: guest("invite"), post, react, read, uninvite: guest("uninvite") };
+export const ChannelCli = {
+  Asked,
+  confirm,
+  invite: guest("invite"),
+  post,
+  react,
+  read,
+  uninvite: guest("uninvite"),
+  withdraw,
+};

@@ -5,8 +5,10 @@ import type { Delivery, LiveSession } from "../../../shared/types/conversation/s
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
+import { Notices } from "../../../shared/utils/notice.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { SameAsks } from "../asks/same.ts";
+import { Asks } from "../asks/store.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { HelperWork } from "../helper/work.ts";
@@ -30,6 +32,12 @@ export interface PostInput {
   finished?: boolean;
   options?: string[];
   isFromPage?: boolean;
+}
+
+export interface WithdrawInput {
+  given: string;
+  author: Author;
+  post: string;
 }
 
 const removedOf = (sessions: LiveSession[]): Named[] => {
@@ -202,4 +210,18 @@ export const post = async (input: PostInput): Promise<ChannelPost> => {
   const posted = after.posts.get(saved);
   if (!posted) throw new Error(`post ${saved} did not land in #${file.slug}`);
   return posted;
+};
+
+/** Takes an agent's own raise back, and says whether it still waited on the user. */
+export const withdraw = ({ given, author, post: id }: WithdrawInput): boolean => {
+  const { file, folded } = ChannelSync.sync(given);
+  const post = folded.posts.get(id);
+  if (!post) throw new Refusal(`no post ${id} in #${file.slug}`, 2);
+  if (post.by !== author.by) throw new Refusal(`post ${id} is not yours, so its own author withdraws it`, 2);
+  if (!post.reach.user) throw new Refusal(`post ${id} asks the user nothing, so there is nothing to withdraw`, 2);
+  if (post.answered || post.withdrawn) return false;
+  const { at } = ChannelStore.append(file.slug, { kind: "withdraw", post: id, by: author.by });
+  Asks.close({ id: Notices.raiseId(id), state: "void", outcome: { how: "withdrawn", at, by: author.by } });
+  ChannelSync.changed(file.slug);
+  return true;
 };

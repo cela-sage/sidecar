@@ -56,6 +56,7 @@ export interface ChannelPost {
   options?: string[];
   reach: PostReach;
   answered?: string;
+  withdrawn?: string;
   reactions?: ChannelReaction[];
 }
 

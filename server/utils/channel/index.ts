@@ -2,7 +2,7 @@ import { ChannelRaised } from "../channels/raised.ts";
 import { Crew } from "./crew.ts";
 import { Guests } from "./guests.ts";
 import { ChannelOffline } from "./offline.ts";
-import { post } from "./post.ts";
+import { post, withdraw } from "./post.ts";
 import { react } from "./react.ts";
 import { read, take } from "./take.ts";
 
@@ -20,4 +20,5 @@ export const Channels = {
   summary: ChannelRaised.summary,
   take,
   uninvite: Guests.uninvite,
+  withdraw,
 };
