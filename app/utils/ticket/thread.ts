@@ -4,9 +4,11 @@ import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { Answer } from "~~/shared/types/question";
 import type { TicketAttachment, TicketChatTurn, TicketComment } from "~~/shared/types/ticket";
 import type { HistoryEntry, HistoryKind } from "~~/shared/types/workstream/history";
+import type { TicketCost } from "~~/shared/types/workstream/cost";
 import type { TaskState, Tester } from "~~/shared/types/workstream/state";
 import { filled } from "../../../shared/utils/filled.ts";
 import { ConversationBlocks } from "../conversation/blocks.ts";
+import { TicketPrice } from "./price.ts";
 
 export interface TicketLine {
   id: string;
@@ -19,11 +21,13 @@ export interface TicketLine {
   speaker?: Speaker;
   tip?: string;
   isDraft?: true;
+  isOwnLine?: true;
 }
 
 export interface TicketTold {
   chat: TicketChatTurn[];
   comments: TicketComment[];
+  cost?: TicketCost;
   entries: HistoryEntry[];
   key: string;
   isWriting: boolean;
@@ -134,10 +138,16 @@ const joined = (lines: TicketLine[]): TicketLine[] => {
   const out: TicketLine[] = [];
   for (const line of lines) {
     const last = out.at(-1);
-    if (line.speaker || !last || last.speaker) out.push(line);
+    if (line.speaker || line.isOwnLine || !last || last.speaker || last.isOwnLine) out.push(line);
     else out.splice(-1, 1, { at: last.at, id: last.id, text: `${last.text}, ${line.text}` });
   }
   return out;
+};
+
+const costOf = ({ cost, entries }: TicketTold): TicketLine[] => {
+  const closed = entries.findLast((one) => "move" in one && one.move?.now === "finished");
+  if (!cost || !closed) return [];
+  return [{ ...noted({ at: closed.at, text: TicketPrice.line(cost), tip: TicketPrice.tip(cost) }), isOwnLine: true }];
 };
 
 const linesOf = (told: TicketTold): TicketLine[] => {
@@ -145,6 +155,7 @@ const linesOf = (told: TicketTold): TicketLine[] => {
     ...told.entries.flatMap((one) => entryOf(one, told)),
     ...told.chat.map((one) => draftOf(one, told)),
     ...told.comments.map((one) => commentOf(one, told)),
+    ...costOf(told),
   ].filter(({ attachments, text }) => text || attachments?.length);
   return joined(all.toSorted((a, b) => a.at.localeCompare(b.at)));
 };

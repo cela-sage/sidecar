@@ -55,6 +55,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
     TicketThread.of({
       chat: talk.chat.turns,
       comments: talk.comments,
+      cost: metaOf().cost,
       entries: talk.entries,
       isWriting: talk.isWriting,
       key: key.value,
