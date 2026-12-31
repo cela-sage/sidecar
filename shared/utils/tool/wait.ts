@@ -7,12 +7,13 @@ const Words = z.string().trim().min(1);
 export const WaitTool = {
   name: "wait",
   title: "Wait for something",
-  hint: "have Sidecar tell you when a PR, a ticket or an agent is done, or remind you on a day",
+  hint: "have Sidecar tell you when a PR is merged or out, a ticket or an agent is done, or remind you on a day",
   words:
     'Sidecar waits for something and tells you here once it happened, and wakes you if you sleep. So never check again and again yourself: start the wait and end your turn. A long command waits with `sidecar wait --run "<command>"` in Bash, which brings what it printed. `do` says what:',
   acts: {
     begin: {
-      words: "starts a wait for `event`. A day needs `about`, which comes back to you with it",
+      words:
+        "starts a wait for `event`. `pull.shipped` comes once a release or the live page holds the PR, which is later than its merge. A day needs `about`, which comes back to you with it",
       takes: {
         event: z.enum(WaitEvent),
         of: Words.describe(

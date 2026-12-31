@@ -1,4 +1,11 @@
-export const FollowedEvent = ["pull.merged", "pull.closed", "pull.checked", "ticket.done", "agent.done"] as const;
+export const FollowedEvent = [
+  "pull.merged",
+  "pull.shipped",
+  "pull.closed",
+  "pull.checked",
+  "ticket.done",
+  "agent.done",
+] as const;
 export type FollowedEvent = (typeof FollowedEvent)[number];
 
 export const WaitEvent = [...FollowedEvent, "date.comes"] as const;

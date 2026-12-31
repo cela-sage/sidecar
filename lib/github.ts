@@ -200,7 +200,10 @@ const repo = async (of: string): Promise<RepoSeen> => {
   return { main: { branch: main.name, failed, state: ROLLUPS[checks?.state ?? ""] ?? "waiting", title, url }, pulls };
 };
 
+const api = async <T>(path: string, shape: z.ZodType<T>): Promise<T> =>
+  shape.parse(JSON.parse(await gh(["api", path])));
+
 const act = async (ref: PullRef, how: PullAct): Promise<void> => void (await run(FLAGS[how], ref));
 
 /** GitHub through the user's own `gh`, so Sidecar holds no key of its own. */
-export const Github = { act, pull, repo };
+export const Github = { act, api, pull, repo };

@@ -49,6 +49,8 @@ Whoever hands over work, code or not, shows it, so the user never has to believe
 | A file, such as an export           | The file, attached, once its maker has opened it                                                         |
 | Something published, sent or set up | The page or the message as others see it, by its link or a picture                                       |
 
+A merge is a step, not the end: the user has it once it is out where they use it. Until then say both, that it is merged and that it is not out, and the lead who told them waits with `pull.shipped` and tells them once it is.
+
 What only worked in a test app or is only drawn is called that, with what nobody has checked yet. Tests and builds that passed are for the agents.
 
 ## Who asks the user
