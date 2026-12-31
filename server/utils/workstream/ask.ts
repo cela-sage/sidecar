@@ -2,6 +2,7 @@ import { orderBy } from "es-toolkit";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
+import { Answer } from "../../../shared/types/question.ts";
 import type { Move } from "../../../shared/types/workstream/history.ts";
 import {
   AskKind,
@@ -50,7 +51,7 @@ export const WHO = z.enum(Who);
 const Schema = z.object({
   kind: z.enum(AskKind),
   from: z.string().optional(),
-  options: z.array(z.string()).default([]),
+  options: z.array(Answer).default([]),
   verdict: z
     .object({
       who: z.enum(["DL", "PL"]).optional(),
@@ -97,7 +98,7 @@ const settledBy = (decision: TaskAsk["decision"]): string => {
   return ` by ${Workstreams.SETTLER_NAME[Workstreams.settlerOf(decision.who)]}`;
 };
 
-const pickOf = (options: string[], given?: number): number | undefined => {
+const pickOf = (options: Answer[], given?: number): number | undefined => {
   if (!given) return undefined;
   if (!Number.isInteger(given) || given < 1 || given > options.length)
     throw new Refusal(options.length ? `pick one of 1 to ${options.length}` : "this one has no options to pick", 2);
@@ -111,7 +112,7 @@ const answerOf = (thread: AskThread, answer: string): AskAnswer => {
   const option = /^\d+$/.test(answer.trim()) ? pickOf(options, Number(answer)) : undefined;
   if (!option) return { text: answer.trim() };
   if (kind === "hire") return { text: `${option === 1 ? "Approved" : "Refused"}: ${questionOf(thread)}`, option };
-  return { text: options[option - 1] ?? answer, option };
+  return { text: options[option - 1]?.label ?? answer, option };
 };
 
 const move = (file: TaskFile, now: TaskState): MovedAsk => {

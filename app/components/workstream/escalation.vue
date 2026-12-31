@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, IconButton, QuestionCard, Quote, Tooltip } from "@cela/design";
+import { Icon, Quote } from "@cela/design";
 import { useNow } from "@vueuse/core";
 import type { ReviewThread } from "~~/shared/types/artifact";
 import type { Decision } from "~~/shared/api/workstream";
@@ -13,7 +13,6 @@ const emit = defineEmits<{ decide: [answer: Decision] }>();
 
 const sidecar = $sidecar();
 const now = useNow({ interval: 30_000 });
-const words = ref("");
 
 const ask = computed(() => thread.ask);
 const decision = computed(() => ask.value?.decision);
@@ -22,14 +21,8 @@ const byYou = computed(() => decision.value?.who === "YOU");
 const recorder = computed(() => decision.value?.recordedBy);
 const isTheUsers = computed(() => byYou.value || !!recorder.value);
 const what = computed(() => (ask.value?.kind === "hire" ? "Hire" : "Escalation"));
-const pick = computed(() => ask.value?.verdict?.pick);
 const judgedBy = computed(() => Workstreams.settlerOf(ask.value?.verdict?.who));
 const settledBy = computed(() => Workstreams.settlerOf(decision.value?.who));
-const options = computed(() =>
-  (ask.value?.options ?? []).map((label, at) =>
-    pick.value === at + 1 ? { label, reason: `${ROLE_NAME[judgedBy.value]}'s pick` } : { label },
-  ),
-);
 
 interface Speaking {
   title?: string;
@@ -47,15 +40,6 @@ const asked = computed(() =>
   isAsking.value ? `Needs input · ${When.age(thread.at, now.value)}` : `Asked at ${When.clock(thread.at)}`,
 );
 const later = computed(() => (decision.value ? Timeline.span(thread.at, decision.value.at) : ""));
-
-const send = (answer: Decision): void => {
-  if (!isSending) emit("decide", answer);
-};
-
-const sendWords = (): void => {
-  const text = words.value.trim();
-  if (text) send({ text });
-};
 </script>
 
 <template>
@@ -96,17 +80,6 @@ const sendWords = (): void => {
         </div>
       </div>
 
-      <QuestionCard
-        v-if="isAsking"
-        class="question"
-        :error="error"
-        :kicker="`${asker.name} asks`"
-        :options="options"
-        other=""
-        :question="thread.body"
-        @pick="(at) => typeof at === 'number' && send({ option: at + 1 })"
-      />
-
       <div v-if="ask.verdict" class="say">
         <span class="badge">{{ judgedBy }}</span>
         <div class="lines">
@@ -118,22 +91,15 @@ const sendWords = (): void => {
         </div>
       </div>
 
-      <div v-if="isAsking" class="choices">
-        <div class="own" :data-typing="!!words.trim()">
-          <input
-            v-model="words"
-            class="own-field"
-            type="text"
-            aria-label="Answer in your own words"
-            placeholder="Or answer in your own words…"
-            @keydown.enter.prevent="sendWords"
-          />
-          <Tooltip v-if="words.trim()" label="Send">
-            <IconButton icon="arrowUp" label="Send" size="sm" @click="sendWords" />
-          </Tooltip>
-        </div>
-      </div>
-
+      <WorkstreamAsk
+        v-if="isAsking"
+        :asker="asker.name"
+        :error="error"
+        :is-sending="isSending"
+        :judge="judge.name"
+        :thread="{ ...thread, ask }"
+        @decide="emit('decide', $event)"
+      />
       <template v-else-if="decision">
         <div class="say">
           <span class="badge" data-you="true">
@@ -260,26 +226,6 @@ const sendWords = (): void => {
 
 .text {
   @apply ink-text-body leading-relaxed text-pretty whitespace-pre-line;
-}
-
-.choices {
-  @apply flex flex-col gap-1.5;
-}
-
-.own {
-  @apply flex items-end gap-2 rounded-xl border border-dashed border-line-strong;
-}
-
-.own[data-typing="true"] {
-  @apply border-solid border-line-strong bg-surface-raised py-1.5 pr-1.5;
-}
-
-.own-field {
-  @apply h-9.5 min-w-0 flex-1 border-0 bg-transparent px-3 ink-text-body text-ink outline-none;
-}
-
-.own[data-typing="true"] .own-field {
-  @apply h-7.5;
 }
 
 .kept {

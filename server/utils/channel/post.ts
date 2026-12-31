@@ -2,6 +2,7 @@ import * as Events from "../../db/events.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
 import type { Delivery, LiveSession } from "../../../shared/types/conversation/status.ts";
+import type { Answer } from "../../../shared/types/question.ts";
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
@@ -30,7 +31,7 @@ export interface PostInput {
   thread?: string;
   broadcast?: boolean;
   finished?: boolean;
-  options?: string[];
+  options?: Answer[];
   isFromPage?: boolean;
 }
 

@@ -4,9 +4,10 @@ import type { PressOutcome, PressRequest } from "~~/shared/types/press";
 import type { QuestionOption } from "~~/shared/types/question";
 import type { LiveSession, Seat } from "~~/shared/types/conversation/status";
 import type { Role } from "~~/shared/types/workstream/state";
-import type { PressPlace, PressSeats } from "~~/shared/utils/press/index.ts";
+import { PressSays, type PressPlace, type PressSeats } from "~~/shared/utils/press/index.ts";
 import { Seated } from "~~/shared/utils/seated";
 import { Workstreams } from "~~/shared/utils/workstream/name";
+import type { PressedAnswer } from "~/utils/question/answer";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 export interface PressWorld {
@@ -17,8 +18,9 @@ export interface PressWorld {
 export interface PressPick extends Omit<PressRequest, "conversation" | "turn" | "channel" | "card" | "name"> {
   label: string;
   asks?: string;
-  detail?: string;
-  tone?: "danger" | "primary";
+  description?: string;
+  reason?: string;
+  tone?: PressedAnswer["tone"];
 }
 
 type Found = { kind: "agent"; session: LiveSession } | { kind: "team" | "domain"; meta: TaskMeta };
@@ -220,18 +222,15 @@ export const PressWorlds = {
   ticketOf,
 };
 
-const INLINE = { chars: 32, picks: 2 };
-
-const isStacked = (picks: PressPick[]): boolean =>
-  picks.length > INLINE.picks || picks.some(({ detail, label }) => !!detail || label.length > INLINE.chars);
+const NO: PressPick = { act: "no", label: PressSays.NO, tone: "secondary" };
 
 // An agent writes the answer it would pick first.
 const ofOptions = (options: QuestionOption[]): PressPick[] =>
-  options.map(({ description, label, reason }, at) => ({
+  options.map(({ description, label, reason }) => ({
     act: "go",
     label,
     pick: label,
-    ...filled({ detail: description ?? reason, tone: at ? undefined : ("primary" as const) }),
+    ...filled({ description, reason }),
   }));
 
-export const PressChoices = { isStacked, ofOptions };
+export const PressChoices = { NO, ofOptions };

@@ -58,7 +58,7 @@ const hasChanged = async ({ at, files, path }: Asked): Promise<boolean> => {
 
 const cardWords = (id: string): string => {
   const user = SidecarConfig.user();
-  const ask = JSON.stringify({ id, choices: [KEEP, DROP] });
+  const ask = JSON.stringify({ id, choices: [{ label: KEEP }, { label: DROP }] });
   return [
     `Text ${user} once, in two or three short lines: whose work it is, with a ticket by its id alone since the chat shows its title, the file by its name alone, what the change does, as something "left behind" and never "uncommitted", and which answer you would take and why. The answers go in \`ask\`, word for word and with no question, the one you would take first: \`${ask}\`.`,
     `Sidecar deletes the folder itself, and only when ${user} presses "${DROP}" on that card, so never remove it or undo a change yourself. An answer in words deletes nothing, so send the card again. Sidecar tells you what comes next once it is pressed.`,

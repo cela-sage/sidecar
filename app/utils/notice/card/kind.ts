@@ -2,7 +2,7 @@ import type { Ask, DismissDetail, DismissRow } from "~~/shared/types/asks";
 import type { LiveSession } from "~~/shared/types/conversation/status";
 import type { StoppedResult, StoppedRow } from "~~/shared/types/conversation/stopped";
 import type { NoticeRaise } from "~~/shared/types/notice";
-import type { Question, QuestionOption, QuestionTool } from "~~/shared/types/question";
+import type { Answer, Question, QuestionOption, QuestionTool } from "~~/shared/types/question";
 import type { Project } from "~~/shared/types/workstream/state";
 import type { AskedQuestion } from "~/stores/question";
 import type { Speaker } from "~/utils/channel/cast";
@@ -45,7 +45,7 @@ export interface EscalationCard extends Base {
   slug: string;
   thread: string;
   tag: string;
-  options: string[];
+  options: Answer[];
 }
 
 export interface WaitsCard extends Base {

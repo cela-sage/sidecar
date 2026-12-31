@@ -1,17 +1,17 @@
 import type { AskReply } from "../../../shared/types/asks.ts";
+import type { Answer } from "../../../shared/types/question.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { RaisedAsks } from "../../../shared/utils/raised-ask.ts";
+import type { PressedAnswer } from "../question/answer.ts";
 import { capital } from "../text/label.ts";
 
-export interface RaiseAnswer {
-  label: string;
-  reason?: string;
+export interface RaiseAnswer extends PressedAnswer {
   reply: AskReply;
 }
 
 export interface RaiseAnswersOptions {
   name: string;
-  options?: string[];
+  options?: Answer[];
   text: string;
 }
 
@@ -51,7 +51,7 @@ const meaningOf = (text: string, emoji: keyof typeof SAID): string | undefined =
 };
 
 const answers = ({ text, name, options }: RaiseAnswersOptions): RaiseAnswer[] => {
-  if (options?.length) return options.map((label) => ({ label, reply: { text: label } }));
+  if (options?.length) return options.map((one) => ({ ...one, reply: { text: one.label } }));
   const reason = meaningOf(text, "✅") ?? `Reacts with a check, and ${name} goes on`;
   if (!RaisedAsks.isYesNo(text))
     return ASKS_CHECK.test(text) ? [{ label: "✅ Go ahead", reply: { pick: "✅" }, reason }] : [];

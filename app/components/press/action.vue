@@ -57,12 +57,12 @@ const title = computed(() => {
 });
 
 const picksOf = ({ act }: PressAction): PressPick[] => {
-  if (act === "decide") return PressChoices.ofOptions((asked.value?.options ?? []).map((label) => ({ label })));
+  if (act === "decide") return PressChoices.ofOptions(asked.value?.options ?? []);
   const { go, no } = PressSays.TICKET[act];
   const asks = act === "review" ? "What should change?" : undefined;
   return [
-    { act: "no", label: no, ...filled({ asks }) },
-    { act: "go", label: go, tone: "primary" },
+    { act: "go", label: go },
+    { ...PressChoices.NO, label: no, ...filled({ asks }) },
   ];
 };
 
@@ -76,10 +76,7 @@ const picks = computed((): PressPick[] => {
   if (single.value) return picksOf(single.value);
   if (!left.value) return [];
   const all = PressSays.allOf({ acts: actions.value.map(({ act }) => act), left: left.value });
-  return [
-    { act: "no", label: PressSays.NO },
-    { act: "go", isAll: true, label: all, tone: "primary" },
-  ];
+  return [{ act: "go", isAll: true, label: all }, PressChoices.NO];
 });
 
 if (actions.value.some(({ act }) => act === "decide" || act === "hire")) void desk.load();
@@ -98,9 +95,9 @@ if (actions.value.some(({ act }) => act === "decide" || act === "hire")) void de
     <PressTicket
       v-for="(action, at) in actions"
       :key="at"
-      above
+      :above="!!at || frame?.above"
       :at="frame?.bubble.at"
-      :below="at < actions.length - 1"
+      below
       :detail="DETAIL[action.act]?.(action) ?? (single ? undefined : action.sentence)"
       :given="action.ticket"
       :outcome="single ? made : record.rows[at]"

@@ -1,5 +1,6 @@
 import z from "zod";
 import { Streams } from "../../db/streams.ts";
+import { Answer } from "../../../shared/types/question.ts";
 import { ReviewVerdict, SaidBy, type HistoryEntry } from "../../../shared/types/workstream/history.ts";
 import {
   AskKind,
@@ -64,7 +65,7 @@ const Entry = z.discriminatedUnion("kind", [
     thread: z.string(),
     ask: Kind,
     text: z.string(),
-    options: z.array(z.string()),
+    options: z.array(Answer),
     again: z.literal(true).optional(),
     move: Move.optional(),
   }),

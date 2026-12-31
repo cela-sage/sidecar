@@ -52,11 +52,12 @@ const options = computed(() => {
   return given.length ? given : presses.value;
 });
 const isMulti = computed(() => card.kind === "question" && !!card.question.multi);
-const isLettered = computed(() => QuestionAnswer.isLettered(options.value, isMulti.value));
+const isList = computed(() => QuestionAnswer.isList(options.value, isMulti.value));
+const by = computed(() => (card.kind === "mention" || card.kind === "escalation" ? card.name : undefined));
 const canReply = computed(() => waiting.canSay(card) && waiting.writingTo !== card.id);
 const reading = computed(() => {
   if (AskCards.hidesMore(card, view.value)) return "Read it";
-  return isLettered.value ? "Choose" : undefined;
+  return isList.value ? "Choose" : undefined;
 });
 
 const row = useTemplateRef<HTMLElement>("row");
@@ -94,9 +95,9 @@ const choose = (said: string): void => {
         <QuestionAnswers
           v-else
           :is-answering="isSending"
-          is-inline
           :options="options"
           :question="view.headline"
+          size="sm"
           :write="canReply && !options.length ? 'Write back' : undefined"
           @pick="choose"
           @write="waiting.writeBack(card.id)"
@@ -130,10 +131,13 @@ const choose = (said: string): void => {
             @open="needs.openLine"
           />
           <QuestionAnswers
+            :by="by"
+            class="answers"
             :is-answering="isSending"
             :is-multi="isMulti"
             :options="options"
             :question="view.headline"
+            size="md"
             :write="canReply ? 'Write back' : undefined"
             @pick="choose"
             @write="waiting.writeBack(card.id)"
@@ -225,6 +229,10 @@ button.place:hover {
 
 .code {
   @apply m-0 mt-2 max-h-40 max-w-full overflow-auto rounded-md bg-surface px-3 py-2 ink-text-code whitespace-pre-wrap;
+}
+
+.answers {
+  @apply self-stretch ink-text-body;
 }
 
 .listed {

@@ -35,7 +35,7 @@ const heardOf = ({ text, told }: Pick<Scripting, "text" | "told">): string =>
   ].join(" ");
 
 const askOf = ({ card, options }: Pick<Scripting, "card" | "options">): { ask?: MessageAsk } =>
-  options ? { ask: { choices: options, ...filled({ id: card }) } } : {};
+  options ? { ask: { choices: options.map((label) => ({ label })), ...filled({ id: card }) } } : {};
 
 const say = ({ at = Date.now(), card, options, project, text, told }: Scripting): string => {
   const sessions = liveSessions();

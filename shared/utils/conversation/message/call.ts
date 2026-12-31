@@ -1,5 +1,6 @@
 import { CardId, MessageAsk, MessageAttachment, type AgentMessage } from "../../../types/conversation/turn/message.ts";
 import { PullRequests } from "../../pull/index.ts";
+import { Answers } from "../../answer.ts";
 import { oneLine } from "../../text.ts";
 import { MessageTool } from "./tool.ts";
 
@@ -32,7 +33,7 @@ const textOf = ({ text, ask }: Said, ref?: string): string => {
   const words = typeof text === "string" ? text.trim() : "";
   const asked = MessageAsk.safeParse(ask).data;
   if (!asked) return words;
-  const choices = asked.choices.map((one) => `- ${oneLine(one)}`).join("\n");
+  const choices = asked.choices.map(Answers.itemOf).join("\n");
   const id = asked.id ?? askIdOf(ref);
   const opened = id ? `::question{id="${id}"}` : "::question";
   const question = asked.question ? `${oneLine(asked.question)}\n\n` : "";

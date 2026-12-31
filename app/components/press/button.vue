@@ -1,11 +1,5 @@
 <script lang="ts" setup>
-import {
-  PressButtons,
-  PressSays,
-  type PressButton,
-  type PressStamp,
-  type PressValues,
-} from "~~/shared/utils/press/index.ts";
+import { PressButtons, type PressButton, type PressStamp, type PressValues } from "~~/shared/utils/press/index.ts";
 import { PressLines, type PressPick } from "~/utils/press";
 
 defineOptions({ inheritAttrs: false });
@@ -45,23 +39,19 @@ const asked = ref<PressButton>();
 const single = computed(() => (shown.value.length === 1 ? shown.value[0] : undefined));
 const lines = computed(() => (single.value ? PressLines.of(single.value, values.value) : []));
 
-const pickOf = (one: PressButton, at: number): PressPick => {
-  const detail = single.value
-    ? ""
-    : PressLines.of(one, values.value)
-        .map(({ text }) => text)
-        .join(", then ");
-  return { act: "go", label: one.label, pick: one.label, ...filled({ detail }), ...(at ? {} : { tone: "primary" }) };
+const pickOf = (one: PressButton): PressPick => {
+  const lines = single.value ? [] : PressLines.of(one, values.value).map(({ text }) => text);
+  return { act: "go", label: one.label, pick: one.label, ...filled({ description: lines.join(", then ") }) };
 };
 
 const picks = computed((): PressPick[] => {
   const { value: sure } = asked;
   if (sure)
     return [
-      { act: "no", label: NOT_YET },
-      { act: "go", label: `${sure.label} anyway`, pick: sure.label, tone: "primary" },
+      { act: "go", label: `${sure.label} anyway`, pick: sure.label },
+      { ...PressChoices.NO, label: NOT_YET },
     ];
-  return shown.value.length ? [{ act: "no", label: PressSays.NO }, ...shown.value.map(pickOf)] : [];
+  return shown.value.length ? [...shown.value.map(pickOf), PressChoices.NO] : [];
 });
 
 const go = async (one: PressButton, was: PressValues = {}): Promise<void> => {
@@ -119,7 +109,7 @@ const says = (text: string): void => {
 <template>
   <div v-if="card" ref="root" class="buttons">
     <PressCard v-bind="look" :label="kickerOf('asks')" :picks="picks" @pick="pick">
-      <template #picks>
+      <template #before>
         <PressDeeds class="does" :lines="lines" :warn="asked && warnOf(asked)" />
       </template>
       <template v-if="outcome && isWork && pressed" #after>

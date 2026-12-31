@@ -1,7 +1,9 @@
 import type { ElementNode, Node } from "comark";
 import z from "zod";
 import { CardId } from "../../types/conversation/turn/message.ts";
+import type { Answer } from "../../types/question.ts";
 import { Tester } from "../../types/workstream/state.ts";
+import { Answers } from "../answer.ts";
 import { filled } from "../filled.ts";
 import { PressButtons, type PressButtonsCard } from "./button.ts";
 import { PressNodes } from "./node.ts";
@@ -49,7 +51,7 @@ export interface PressAskCard {
 export interface PressQuestionCard {
   kind: "question";
   question?: string;
-  options: string[];
+  options: Answer[];
 }
 
 export interface PressRoute {
@@ -116,7 +118,7 @@ const ask = (node: ElementNode): PressAskCard | undefined => {
 const question = (node: ElementNode): PressQuestionCard | undefined => {
   const children = childrenOf(node);
   const [asked] = paragraphsOf(children);
-  const options = itemsOf(children);
+  const options = itemsOf(children).map(Answers.ofItem);
   if (!PressProps.question.safeParse(node[1]).success || !options.length) return undefined;
   return { kind: "question", options, ...filled({ question: asked }) };
 };
@@ -186,6 +188,9 @@ const CARDS: Record<AskName, (node: ElementNode) => PressCard | undefined> = {
   "ticket-action": ticketAction,
 };
 
+const aboutOf = ({ options, question: asked }: PressQuestionCard): string =>
+  asked ?? options.map(({ label }) => label).join(" or ");
+
 const idOf = ([, attrs]: ElementNode): string | undefined => CardId.safeParse(attrs.id).data;
 
 const cardOf = (node: ElementNode): PressCard | undefined => {
@@ -249,4 +254,4 @@ const withCardsFrom = (nodes: Node[], { next, isInert }: CardWalk): Node[] =>
 const withCards = (nodes: Node[], { above = 0, isSeated }: CardsOptions): Node[] =>
   withCardsFrom(nodes, { next: { n: above }, isInert: !isSeated });
 
-export const PressCards = { cardOf, cardsOf, idOf, isAsk, withCards };
+export const PressCards = { aboutOf, cardOf, cardsOf, idOf, isAsk, withCards };

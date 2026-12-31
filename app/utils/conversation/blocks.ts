@@ -17,6 +17,7 @@ import { fold, join } from "./fold.ts";
 import { withHelpers } from "./helper.ts";
 
 export interface SaidAnswers {
+  by?: string;
   failure?: string;
   options: QuestionOption[];
 }

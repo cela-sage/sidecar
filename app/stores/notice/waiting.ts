@@ -151,7 +151,7 @@ export const $waiting = defineStore(() => {
 
   const optionsOf = (card: StackCard): QuestionOption[] => {
     if (card.kind === "question" || card.kind === "permission") return card.question.options;
-    if (card.kind === "escalation") return card.options.map((label) => ({ label }));
+    if (card.kind === "escalation") return card.options;
     if (card.kind !== "mention") return [];
     return raisedOf(card);
   };
@@ -172,7 +172,7 @@ export const $waiting = defineStore(() => {
         now({ card, label, line: `You told ${card.name}: ${label}`, run: () => needs.dismiss(card, label) }),
       ),
     escalation: (card) =>
-      card.options.map((label) => ({ label, run: () => answer({ card, reply: { pick: label }, said: label }) })),
+      card.options.map(({ label }) => ({ label, run: () => answer({ card, reply: { pick: label }, said: label }) })),
     mention: (card) =>
       raisedOf(card).map(({ label, reason, reply }) => ({
         label,

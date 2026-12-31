@@ -7,6 +7,7 @@ import { Plain } from "../../../shared/utils/plain.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { clip } from "../../../shared/utils/text.ts";
+import { Answers } from "../../../shared/utils/answer.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { RoomView } from "../channel/view.ts";
 import { ChannelSync } from "../channel/sync.ts";
@@ -51,7 +52,7 @@ const asksOf = ({ path, slug, title }: TaskFile): BriefWaiting[] =>
       n: Number(n),
       ...filled({ by: ask.from }),
       text: clipped(String(body)),
-      options: ask.options,
+      options: ask.options.map(Answers.lineOf),
       ...(ask.verdict
         ? {
             verdict: `${Workstreams.SETTLER_NAME[Workstreams.settlerOf(ask.verdict.who)]} says ${clipped(ask.verdict.text)}`,

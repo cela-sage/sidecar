@@ -3,6 +3,7 @@ import { upperFirst } from "es-toolkit";
 import * as Events from "../../db/events.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
+import type { Answer } from "../../../shared/types/question.ts";
 import type { HistoryEntry, Said, TaskDecided } from "../../../shared/types/workstream/history.ts";
 import type { AskKind, AskThread, TaskAsk, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -24,7 +25,7 @@ export interface AskInput {
   caller: Caller;
   kind: AskKind;
   text: string;
-  options?: string[];
+  options?: Answer[];
   quote?: string;
   thread?: string;
 }
@@ -92,7 +93,7 @@ interface Announcement {
   thread: string;
 }
 
-const HIRE = ["Approve", "Refuse"];
+const HIRE: Answer[] = [{ label: "Approve" }, { label: "Refuse" }];
 const H2 = /^##[ \t]+(.+?)[ \t#]*$/;
 
 const { append: record, now, saidBy } = TaskRecord;

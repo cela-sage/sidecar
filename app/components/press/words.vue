@@ -1,5 +1,9 @@
 <script lang="ts" setup>
-const { hasMore = false } = defineProps<{ hasMore?: boolean }>();
+const {
+  hasAbove = false,
+  isFull = false,
+  isLast = false,
+} = defineProps<{ hasAbove?: boolean; isFull?: boolean; isLast?: boolean }>();
 
 const frame = useChatFrame();
 const spots = useChatSpots();
@@ -9,9 +13,10 @@ const spots = useChatSpots();
   <ConversationBubble
     v-if="frame"
     v-bind="frame.bubble"
-    :above="frame.above"
-    :below="hasMore"
+    :above="hasAbove || frame.above"
+    :below="isLast && frame.below"
     :data-spot="frame.said.spot"
+    :is-full="isFull"
     @react="spots?.react(frame.said, $event)"
   >
     <slot />

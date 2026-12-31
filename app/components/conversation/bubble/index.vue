@@ -5,10 +5,11 @@ export type BubbleTick = "read" | "sent";
 
 const {
   at,
+  isFull = false,
   isOver = false,
   tick,
   tip = "",
-} = defineProps<{ at?: number | string; isOver?: boolean; tick?: BubbleTick; tip?: string }>();
+} = defineProps<{ at?: number | string; isFull?: boolean; isOver?: boolean; tick?: BubbleTick; tip?: string }>();
 
 const TICKS: Record<BubbleTick, { icon: IconName; label: string }> = {
   read: { icon: "checks", label: "Read" },
@@ -17,7 +18,7 @@ const TICKS: Record<BubbleTick, { icon: IconName; label: string }> = {
 </script>
 
 <template>
-  <Bubble class="bubble" :data-stamped="!!at" :data-ticked="!!tick">
+  <Bubble class="bubble" :data-full="isFull" :data-stamped="!!at" :data-ticked="!!tick">
     <slot />
     <span v-if="at" class="stamp" :data-over="isOver" :data-theme="isOver ? 'dark' : undefined">
       <Tooltip :label="tip" :open="tip ? undefined : false">
@@ -50,6 +51,10 @@ const TICKS: Record<BubbleTick, { icon: IconName; label: string }> = {
   --stamp-width: --spacing(9.5);
   --stamp-line: --spacing(3.5);
   @apply min-w-[calc(var(--stamp-width)+--spacing(8))];
+}
+
+.bubble[data-full="true"] {
+  @apply w-full;
 }
 
 .bubble[data-ticked="true"] {

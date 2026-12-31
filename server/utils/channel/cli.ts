@@ -2,6 +2,7 @@ import { partition } from "es-toolkit";
 import z from "zod";
 import type { CliConfirmed, CliGuested, CliTold } from "../../../shared/types/channel.ts";
 import { TaskCaller } from "../workstream/caller.ts";
+import type { Answer } from "../../../shared/types/question.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { TicketProposal } from "../ticket/proposal.ts";
@@ -19,7 +20,7 @@ export interface PostAsked extends Asked {
   thread?: string;
   broadcast?: boolean;
   finished?: boolean;
-  options?: string[];
+  options?: Answer[];
 }
 
 export interface ReactAsked extends Asked {

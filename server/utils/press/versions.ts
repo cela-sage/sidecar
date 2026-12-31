@@ -80,7 +80,7 @@ const linesFrom = ({ path, end }: Pick<Read, "path" | "end">, to: number): Pick<
 };
 
 const asksOf = (card?: PressCard): string | undefined => {
-  if (card?.kind === "question") return card.question ?? card.options.join(" or ");
+  if (card?.kind === "question") return PressCards.aboutOf(card);
   return card?.kind === "ask" ? card.title : undefined;
 };
 

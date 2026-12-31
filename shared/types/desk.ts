@@ -1,4 +1,5 @@
 import type { ArtifactMeta } from "./artifact.ts";
+import type { Answer } from "./question.ts";
 import type { AskKind, TaskState } from "./workstream/state.ts";
 
 export interface DeskAsk {
@@ -8,7 +9,7 @@ export interface DeskAsk {
   thread: string;
   kind: AskKind;
   question: string;
-  options: string[];
+  options: Answer[];
   from?: string;
   at: string;
   climbedAt?: string;

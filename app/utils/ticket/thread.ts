@@ -1,6 +1,7 @@
 import type { Speaker } from "~/utils/channel/cast";
 import type { ConversationBlock } from "~/utils/conversation/blocks";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
+import type { Answer } from "~~/shared/types/question";
 import type { TicketAttachment, TicketChatTurn, TicketComment } from "~~/shared/types/ticket";
 import type { HistoryEntry, HistoryKind } from "~~/shared/types/workstream/history";
 import type { TaskState, Tester } from "~~/shared/types/workstream/state";
@@ -13,7 +14,7 @@ export interface TicketLine {
   text: string;
   asks?: string;
   attachments?: TicketAttachment[];
-  options?: string[];
+  options?: Answer[];
   pick?: number;
   speaker?: Speaker;
   tip?: string;
@@ -116,7 +117,7 @@ const draftOf = ({ at, failed, options, text, who }: TicketChatTurn, { owner, sp
   isDraft: true,
   speaker: who === "you" ? speakerOf({ who: "YOU" }) : owner,
   text: failed ? "That did not work, want me to try again?" : text,
-  ...filled({ options }),
+  ...filled({ options: options?.map((label) => ({ label })) }),
 });
 
 const commentOf = (one: TicketComment, { speakerOf }: TicketTold): TicketLine => ({

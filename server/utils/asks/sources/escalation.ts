@@ -17,7 +17,7 @@ const seedOf = (ask: DeskAsk): AskSeedOf<"escalation" | "hire"> => ({
   source: ask.thread,
   what: ask.kind === "hire" ? `Hire: ${ask.question}` : ask.question,
   detail: ask,
-  options: ask.options.map((label) => ({ label })),
+  options: ask.options.map(({ label }) => ({ label })),
   at: ask.at,
 });
 

@@ -74,7 +74,7 @@ const decide = (input: ActInput): Run => {
   return async () => {
     const file = TaskFiles.open(action.ticket ?? "");
     const open = Desk.asks([file]).find((one) => !action.thread || one.thread === action.thread);
-    const option = ask.pick && open ? open.options.indexOf(ask.pick) + 1 : 0;
+    const option = ask.pick && open ? open.options.findIndex(({ label }) => label === ask.pick) + 1 : 0;
     const answer = option ? String(option) : ask.text?.trim();
     if (!answer) throw new Refusal(`${file.task.id ?? file.slug} has no open escalation with "${ask.pick}"`, 2);
     return { line: `Decided: ${await decided(input, answer)}`, ticket: file.slug };

@@ -123,6 +123,19 @@ body {
   }
 }
 
+/* Rows of answers reach nearer a bubble's edge than its words do, and both shapes leave the time its corner. */
+@utility bubble-answers {
+  &:first-child {
+    @apply mt-0;
+  }
+  &[data-list="true"] {
+    @apply -mx-2 mb-(--stamp-line,0px);
+  }
+  &[data-list="false"] {
+    @apply pr-(--stamp-width,0px);
+  }
+}
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
 }
