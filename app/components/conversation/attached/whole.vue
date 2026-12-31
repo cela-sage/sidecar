@@ -11,7 +11,7 @@ const { isOver = false, isWide = false } = defineProps<{ isOver?: boolean; isWid
 
 <style scoped>
 .whole {
-  @apply overflow-hidden p-0;
+  @apply p-2;
 }
 
 .whole[data-spread="true"] {
@@ -22,12 +22,16 @@ const { isOver = false, isWide = false } = defineProps<{ isOver?: boolean; isWid
   @apply pb-6;
 }
 
+.whole[data-over="true"]:not(:has(.gone:last-child)) :deep(.stamp) {
+  @apply right-4 bottom-4;
+}
+
 .whole:not(:has(:is(.media-set, .page-frame))) {
   @apply hidden;
 }
 
 .whole :deep(:is(.media-set, .pictures)) {
-  @apply gap-0.5;
+  @apply gap-2;
 }
 
 .whole[data-spread="true"] :deep(:is(.photo, .image, .media)) {
@@ -38,8 +42,12 @@ const { isOver = false, isWide = false } = defineProps<{ isOver?: boolean; isWid
   @apply max-w-110;
 }
 
-.whole :deep(:is(.photo, .grid-of, .view, .media)) {
-  @apply rounded-none border-0 bg-transparent;
+.whole :deep(:is(.media, .sounds)) {
+  @apply border-0 bg-transparent;
+}
+
+.whole :deep(.view) {
+  @apply rounded-lg;
 }
 
 .whole :deep(.page-frame) {
@@ -47,10 +55,10 @@ const { isOver = false, isWide = false } = defineProps<{ isOver?: boolean; isWid
 }
 
 .whole :deep(.gone) {
-  @apply px-4 pt-2.25;
+  @apply px-2;
 }
 
 .whole[data-over="true"] :deep(.gone:last-child) {
-  @apply pr-24 pb-2.25;
+  @apply pr-22;
 }
 </style>
