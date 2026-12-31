@@ -210,6 +210,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return of && state ? { of, state } : undefined;
   },
   "wait.changed": keyOf,
+  "routine.changed": idOf,
   "look.changed": (data) => {
     const project = text(data.project);
     return project ? { project } : undefined;

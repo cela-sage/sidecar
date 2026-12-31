@@ -29,4 +29,4 @@ const open = async ({ about, of }: Waited): Promise<void> => {
   if (!about) throw new Refusal("say in `about` what to do then, since you may remember nothing of it by that day", 2);
 };
 
-export const WaitDate = { look, named, open };
+export const WaitDate = { dateOf, look, named, open };

@@ -6,6 +6,7 @@ import { ForgetTool, RememberTool } from "./memory.ts";
 import type { ToolName } from "./name.ts";
 import { ProjectTool } from "./project.ts";
 import { RelayTool } from "./relay.ts";
+import { RoutineTool } from "./routine.ts";
 import { SearchTool } from "./search.ts";
 import { TaskTool } from "./task.ts";
 import { WaitTool } from "./wait.ts";
@@ -15,6 +16,7 @@ const ALL: Record<ToolName, Tool> = {
   relay: RelayTool,
   search: SearchTool,
   wait: WaitTool,
+  routine: RoutineTool,
   project: ProjectTool,
   helper: HelperTool,
   remember: RememberTool,

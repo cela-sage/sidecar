@@ -33,6 +33,7 @@ import { pull } from "~~/shared/api/pull";
 import { question } from "~~/shared/api/question";
 import { reaction } from "~~/shared/api/reaction";
 import { review } from "~~/shared/api/review";
+import { routine } from "~~/shared/api/routine";
 import { rule } from "~~/shared/api/rule";
 import { run } from "~~/shared/api/run";
 import { search } from "~~/shared/api/search";
@@ -84,6 +85,7 @@ export const api = {
   question,
   reaction,
   review,
+  routine,
   rule,
   run,
   search,

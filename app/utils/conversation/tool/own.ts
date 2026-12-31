@@ -38,6 +38,18 @@ const VERBS: Record<ToolName, OwnVerbs> = {
       stop: ["Stopped a wait", "Stopping a wait"],
     },
   },
+  routine: {
+    did: "Set up work that starts by itself",
+    doing: "Setting up work that starts by itself",
+    acts: {
+      change: ["Changed work that starts by itself", "Changing work that starts by itself"],
+      list: ["Looked at what starts by itself", "Looking at what starts by itself"],
+      pause: ["Paused work that starts by itself", "Pausing work that starts by itself"],
+      resume: ["Let work start by itself again", "Letting work start by itself again"],
+      run: ["Started a job now", "Starting a job now"],
+      stop: ["Removed work that starts by itself", "Removing work that starts by itself"],
+    },
+  },
   project: {
     did: "Changed",
     doing: "Changing",

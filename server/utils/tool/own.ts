@@ -5,6 +5,7 @@ import { HelperRuns } from "./helper.ts";
 import { ForgetRuns, RememberRuns } from "./memory.ts";
 import { ProjectRuns } from "./project.ts";
 import { RelayRuns } from "./relay.ts";
+import { RoutineRuns } from "./routine.ts";
 import { SearchRuns } from "./search.ts";
 import { TaskRuns } from "./task/index.ts";
 import { WaitRuns } from "./wait.ts";
@@ -14,6 +15,7 @@ const RUNS: Record<ToolName, ToolRun> = {
   relay: RelayRuns,
   search: SearchRuns,
   wait: WaitRuns,
+  routine: RoutineRuns,
   project: ProjectRuns,
   helper: HelperRuns,
   remember: RememberRuns,

@@ -54,6 +54,7 @@ export interface Topics {
   "press.changed": { key: string };
   "pull.changed": { of: string; state: PullState };
   "wait.changed": { key: string };
+  "routine.changed": { id: string };
   "reaction.changed": { key: string };
   "session.spawned": { key: string; by: string };
   "session.moved": Moved;

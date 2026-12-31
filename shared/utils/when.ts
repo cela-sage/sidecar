@@ -8,6 +8,8 @@ const DAY = 24 * HOUR;
 const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const LONG_WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
+const LONG_DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 const FULL = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeStyle: "short" });
 const ISO_DAY = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short" });
 const ISO_SECOND = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "medium" });
@@ -58,6 +60,16 @@ const coming = (at?: Moment, now: Moment = Date.now()): string => {
   return ms - new Date(now).getTime() < 6 * DAY ? `${WEEKDAY.format(ms)} ${clock(ms)}` : day(ms);
 };
 
+/** The day of something still to come, as a heading over it. */
+const ahead = (at: Moment, now: Moment = Date.now()): string => {
+  if (isToday(at, now)) return "Today";
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (isToday(at, tomorrow)) return "Tomorrow";
+  const days = (new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY;
+  return days < 6.5 ? LONG_WEEKDAY.format(new Date(at)) : LONG_DAY_MONTH.format(new Date(at));
+};
+
 const age = (at?: Moment, now: Moment = Date.now()): string => {
   const ms = msOf(at);
   if (!ms) return "";
@@ -95,4 +107,20 @@ const span = (ms: number): string => {
   return plural(count, unit);
 };
 
-export const When = { age, brief, clock, coming, day, elapsed, file, full, isToday, isoDay, named, span, stamp, timer };
+export const When = {
+  age,
+  ahead,
+  brief,
+  clock,
+  coming,
+  day,
+  elapsed,
+  file,
+  full,
+  isToday,
+  isoDay,
+  named,
+  span,
+  stamp,
+  timer,
+};
