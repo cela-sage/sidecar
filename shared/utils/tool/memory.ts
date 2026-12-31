@@ -18,7 +18,12 @@ export const RememberTool = {
       seats: KEEPERS,
       takes: {
         line: Words.optional().describe("The line, one thing in plain words"),
-        as: z.enum(MemoryKind).optional().describe("What it is, which a new line needs"),
+        as: z
+          .enum(MemoryKind)
+          .optional()
+          .describe(
+            "What it is, which a new line needs. `trust` is a kind of question they let you decide alone, named in two or three words",
+          ),
         source: Words.optional().describe("Where you know it from, such as the user and the day, which it needs too"),
       },
     },

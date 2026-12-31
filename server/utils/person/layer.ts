@@ -3,6 +3,7 @@ import type { CareerStep, Memory, Person, Seat } from "../../../shared/types/con
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { People } from "./people.ts";
+import { Trust } from "./trust.ts";
 
 const calledOf = (name: string): string =>
   `Their name is ${name}. Call them by it in a ticket or a post, which colleagues read too. In a message say it now and then, where a colleague would, such as "no idea ${name}, let me look", and leave it out of most.`;
@@ -42,8 +43,11 @@ const VOICE =
 
 const dayOf = (at: string): string => at.slice(0, 10);
 
-const memoryOf = (memory: Memory[]): string =>
-  memory.length ? `Your memory:\n${People.textOf(memory)}` : "Your memory is empty.";
+const memoryOf = (memory: Memory[]): string => {
+  if (!memory.length) return "Your memory is empty.";
+  const held = `Your memory:\n${People.textOf(memory)}`;
+  return memory.some(({ as }) => as === "trust") ? `${held}\n\n${Trust.ALONE}` : held;
+};
 
 const placeOf = ({ role, project, domain, team }: CareerStep["seat"]): string =>
   [role, team && `in ${team}`, !team && domain && `on ${domain}`, project && `of ${project}`].filter(Boolean).join(" ");

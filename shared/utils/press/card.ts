@@ -1,6 +1,6 @@
 import type { ElementNode, Node } from "comark";
 import z from "zod";
-import { CardId } from "../../types/conversation/turn/message.ts";
+import { CardId, QuestionKind } from "../../types/conversation/turn/message.ts";
 import type { Answer } from "../../types/question.ts";
 import { Tester } from "../../types/workstream/state.ts";
 import { Answers } from "../answer.ts";
@@ -29,7 +29,12 @@ export const PressProps = {
     danger: z.literal(true).optional(),
     id: CardId.optional(),
   }),
-  question: z.strictObject({ id: CardId.optional(), ideas: z.literal(true).optional(), link: Word.optional() }),
+  question: z.strictObject({
+    about: QuestionKind.optional(),
+    id: CardId.optional(),
+    ideas: z.literal(true).optional(),
+    link: Word.optional(),
+  }),
   routeAsk: z.strictObject({ to: Word.optional(), why: Word.optional(), id: CardId.optional() }),
   route: z.strictObject({ ticket: Word, to: Word.optional() }),
   ticketAction: z.strictObject({ action: z.enum(TICKET_ACTS).optional(), id: CardId.optional(), ...ActionFields }),
@@ -50,6 +55,7 @@ export interface PressAskCard {
 
 export interface PressQuestionCard {
   kind: "question";
+  about?: string;
   isIdeas: boolean;
   link: string[];
   question?: string;
@@ -124,7 +130,8 @@ const question = (node: ElementNode): PressQuestionCard | undefined => {
   const options = itemsOf(children).map(Answers.ofItem);
   if (!props || !options.length) return undefined;
   const link = props.link?.split(/\s+/) ?? [];
-  return { kind: "question", isIdeas: !!props.ideas, link, options, ...filled({ question: asked }) };
+  const named = filled({ about: props.about, question: asked });
+  return { kind: "question", isIdeas: !!props.ideas, link, options, ...named };
 };
 
 const route = (node: ElementNode): PressRouteCard | undefined => {

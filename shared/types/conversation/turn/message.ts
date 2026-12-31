@@ -32,12 +32,16 @@ export type MessageAttachment = z.infer<typeof MessageAttachment>;
 
 const Line = z.string().trim().min(1);
 
+/** A kind of question, which stands in the card's tag, so nothing in it may close one. */
+export const QuestionKind = Line.max(40).regex(/^[^"{}\n]+$/, "A kind is two or three plain words");
+
 export const CardId = z.string().regex(/^[a-z0-9]{4,8}$/);
 
 export const MessageAsk = z.object({
   id: CardId.optional(),
   question: Line.optional(),
   ideas: z.boolean().optional(),
+  about: QuestionKind.optional(),
   link: z.array(CardId).optional(),
   choices: AnswerList.min(2).max(5),
 });
