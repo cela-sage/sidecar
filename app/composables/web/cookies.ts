@@ -11,7 +11,7 @@ export interface ChromeCookies {
   held: Ref<ChromeCopy | undefined>;
   isBlocked: Ref<boolean>;
   isCopying: Ref<boolean>;
-  openSettings: () => void;
+  openSettings: () => Promise<void>;
   reread: () => Promise<void>;
 }
 
@@ -41,10 +41,13 @@ export const useChromeCookies = ({ onCopied }: ChromeCookiesOptions = {}): Chrom
     }
   };
 
-  const openSettings = (): void => void openFilesSettings?.();
+  const openSettings = async (): Promise<void> => {
+    if ((await openFilesSettings?.()) && isBlocked.value) await copy();
+  };
 
   const off = onCookies?.(() => {
     failure.value = undefined;
+    isBlocked.value = false;
     void reread();
     onCopied?.();
   });

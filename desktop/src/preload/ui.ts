@@ -50,7 +50,7 @@ contextBridge.exposeInMainWorld("sidecarShell", {
   onPopupClosed: (cb: (id: number) => void): (() => void) => subscribe("popup:closed", cb),
   onPopupOpen: (cb: (open: PopupOpen) => void): (() => void) => subscribe("popup:open", cb),
   onStopping: (cb: (keys: string[]) => void): (() => void) => subscribe("quit:stopping", cb),
-  openFilesSettings: (): Promise<void> => ipcRenderer.invoke("cookies:settings"),
+  openFilesSettings: (): Promise<boolean> => ipcRenderer.invoke("cookies:settings"),
   openInChrome: (url: string): Promise<void> => ipcRenderer.invoke("shell:open-external", url),
   partition: info.partition,
   pathOf: (file: File): string => webUtils.getPathForFile(file),

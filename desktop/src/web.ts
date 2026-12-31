@@ -76,8 +76,12 @@ const chromeCopy = (): ChromeCopy => {
   return { canAsk: isChromeHere && !copiedAt && !existsSync(answerFile("no")), copiedAt, isChromeHere };
 };
 
-const openFilesSettings = (): Promise<void> =>
-  shell.openExternal("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles");
+const openFilesSettings = async (): Promise<boolean> => {
+  await shell.openExternal(
+    "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_FilesAndFolders",
+  );
+  return Pace.until(ChromeCookies.canRead, { every: 1000, within: 10 * 60_000 });
+};
 
 const declineCookies = (): void => keepAnswer("no");
 

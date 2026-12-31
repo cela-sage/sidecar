@@ -27,7 +27,7 @@ export interface SidecarShell {
   onPopupClosed(cb: (id: number) => void): () => void;
   onPopupOpen(cb: (open: PopupOpen) => void): () => void;
   onStopping?(cb: (keys: string[]) => void): () => void;
-  openFilesSettings?(): Promise<void>;
+  openFilesSettings?(): Promise<boolean>;
   openInChrome(url: string): void;
   partition: string;
   pathOf?(file: File): string;

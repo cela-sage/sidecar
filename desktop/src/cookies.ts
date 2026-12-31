@@ -1,5 +1,5 @@
 import { createDecipheriv, createHash, pbkdf2Sync } from "node:crypto";
-import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -40,11 +40,11 @@ const SAME_SITE: Record<number, "lax" | "no_restriction" | "strict" | "unspecifi
   2: "strict",
 };
 
-/** macOS remembers a no to another app's files, so only its own settings can turn this around. */
+/** macOS never asks about another app's files, it only lists the app it refused, so only its own settings let Sidecar in. */
 export class FilesBlocked extends Refusal {
   constructor() {
     super(
-      "macOS keeps Chrome's files from Sidecar. Under Full Disk Access, turn on Sidecar or press + to add it, then try again once it reopens.",
+      "macOS keeps Chrome's files from Sidecar. Under Files & Folders, turn on Google Chrome for Sidecar, and the import goes on by itself.",
     );
   }
 }
@@ -53,6 +53,15 @@ const chromeDb = (): string =>
   join(homedir(), "Library", "Application Support", "Google", "Chrome", "Default", "Cookies");
 
 const areThere = (): boolean => existsSync(chromeDb());
+
+const canRead = (): boolean => {
+  try {
+    closeSync(openSync(chromeDb(), "r"));
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const cookieKey = async (): Promise<Buffer> => {
   const password = await Keychain.chromeKey(join(__dirname, Desktop.name));
@@ -209,4 +218,4 @@ const copyInto = async (session: Session): Promise<CookieImport> => {
 };
 
 /** Reading them makes macOS ask for its key, so nothing here runs before the user said yes. */
-export const ChromeCookies = { areThere, copyInto };
+export const ChromeCookies = { areThere, canRead, copyInto };

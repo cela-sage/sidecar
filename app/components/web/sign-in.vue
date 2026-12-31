@@ -21,7 +21,7 @@ const { copy, decline, failure, host, isBlocked, isCopying, open, openSettings }
           </Tooltip>
           <template v-if="failure">
             <Button size="sm" @click="copy">Try again</Button>
-            <Button v-if="isBlocked" size="sm" variant="primary" @click="openSettings">Open Full Disk Access</Button>
+            <Button v-if="isBlocked" size="sm" variant="primary" @click="openSettings">Open Files & Folders</Button>
             <Button v-else size="sm" variant="primary" @click="open">Open in Chrome</Button>
           </template>
           <Button v-else :disabled="isCopying" size="sm" @click="copy">
