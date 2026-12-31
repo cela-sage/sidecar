@@ -11,7 +11,6 @@ export const DockKey = {
 
 export interface DockLine {
   isEmpty: () => boolean;
-  isReport: (data: string) => boolean;
   ran: (command: string) => void;
   seen: readonly string[];
   track: (data: string) => void;
@@ -19,9 +18,6 @@ export interface DockLine {
 
 const ERASES = new Set(["\b", "\x17", "\x7f"]);
 const MOST_SEEN = 60;
-const REPORT = /^\x1b(\[[?>]?[\d;]*[IORcn]|[P\]])/;
-
-const isReport = (data: string): boolean => REPORT.test(data);
 
 /** Follows the keys, because only they tell a line with nothing on it from one that ends in a space. */
 export const useDockLine = (term: ShallowRef<Terminal | undefined>): DockLine => {
@@ -64,7 +60,7 @@ export const useDockLine = (term: ShallowRef<Terminal | undefined>): DockLine =>
 
   // A shell takes a paste as one piece only at its prompt, so what is typed into a program, a password too, is not kept.
   const track = (data: string): void => {
-    if (isReport(data)) return;
+    if (TerminalPage.isReport(data)) return;
     if (data === DockKey.enter && term.value?.modes.bracketedPasteMode) keepEntered();
     const isDone = data.endsWith(DockKey.enter) || data === DockKey.interrupt || data === DockKey.killLine;
     started = isDone ? undefined : (started ?? here());
@@ -78,5 +74,5 @@ export const useDockLine = (term: ShallowRef<Terminal | undefined>): DockLine =>
 
   const isEmpty = (): boolean => !started || (started === here() && ERASES.has(last));
 
-  return { isEmpty, isReport, ran, seen, track };
+  return { isEmpty, ran, seen, track };
 };

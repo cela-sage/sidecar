@@ -13,9 +13,11 @@ import { Moves } from "../conversation/list/move.ts";
 import { transcriptOf } from "../conversation/list/transcripts.ts";
 import { UserWords } from "../conversation/reach/user.ts";
 import { shownFolderOf } from "../file/tree.ts";
+import type { TerminalDesk } from "../terminal/socket.ts";
 import { ShellLedger } from "./ledger.ts";
-import { ShellProcess } from "./process.ts";
+import { ShellProcess, type ShellStarting } from "./process.ts";
 import { ShellScreen } from "./screen.ts";
+import { ShellTerminal } from "./terminal.ts";
 import { ShellValues } from "./values.ts";
 
 export interface ShellPress {
@@ -34,6 +36,7 @@ export interface ShellEnded extends Pick<ShellPrinted, "exit" | "saved" | "stdou
 interface Going {
   process: ShellProcess;
   screen: ShellScreen;
+  terminal?: ShellTerminal;
   isStopped?: true;
 }
 
@@ -88,6 +91,7 @@ const land = async ({ heard, one, run }: Landing): Promise<void> => {
   const stdout = await one.screen.text();
   going.delete(id);
   printing.drop(id);
+  one.terminal?.close();
   one.screen.close();
   const exit = one.isStopped ? ShellRow.STOPPED_EXIT : code;
   change(id, { state: "landing", exit, ms, printed: shownOf(stdout) });
@@ -95,6 +99,26 @@ const land = async ({ heard, one, run }: Landing): Promise<void> => {
   const ended = { exit, ms, stdout, ...filled({ saved }) };
   const isHeard = await (heard ? heard(ended) : print(run, ended));
   change(id, { state: isHeard ? "landed" : "missed" });
+};
+
+const piped = (id: string, starting: Omit<ShellStarting, "onOutput">): Going => {
+  const screen = ShellScreen.open();
+  const onOutput = (data: string): void => {
+    if (!going.has(id)) return;
+    screen.feed(data);
+    printing.soon(id);
+  };
+  return { process: ShellProcess.start({ ...starting, onOutput }), screen };
+};
+
+const inTerminal = (id: string, starting: Omit<ShellStarting, "onOutput">): Going => {
+  const terminal = ShellTerminal.open({
+    ...starting,
+    id,
+    onAsking: (isAsking) => change(id, { isAsking }),
+    onOutput: () => printing.soon(id),
+  });
+  return { process: terminal.process, screen: terminal.screen, terminal };
 };
 
 const isGoing = ({ key, command, message }: ShellPress): boolean =>
@@ -109,14 +133,9 @@ const press = (asked: ShellPress): ShellRun => {
   if (!folder) throw createError({ statusCode: 404, statusMessage: "No such conversation" });
   const id = mintId(ID_CHARS);
   const run: ShellRun = { id, key, command, ...filled({ by, message }), startedAt: Date.now(), state: "running" };
+  const starting = { ...ShellValues.of(command, values), folder };
+  const one = by ? piped(id, starting) : inTerminal(id, starting);
   ShellLedger.add(run);
-  const screen = ShellScreen.open();
-  const onOutput = (data: string): void => {
-    if (!going.has(id)) return;
-    screen.feed(data);
-    printing.soon(id);
-  };
-  const one: Going = { process: ShellProcess.start({ ...ShellValues.of(command, values), folder, onOutput }), screen };
   going.set(id, one);
   void land({ heard, one, run }).catch((error: unknown) => {
     console.error(`[shell] run ${id} did not land`, error);
@@ -137,6 +156,20 @@ const stop = async (id: string): Promise<void> => {
   await one.process.stop();
 };
 
+const terminalOf = (id: string): ShellTerminal | undefined => going.get(id)?.terminal;
+
+/** The commands a page can follow and type in, while they run. */
+const desk: TerminalDesk = {
+  join: (id, viewer) => {
+    const terminal = terminalOf(id);
+    terminal?.join(viewer);
+    return !!terminal;
+  },
+  leave: (id, viewer) => terminalOf(id)?.leave(viewer),
+  resize: (id, size) => terminalOf(id)?.resize(size),
+  write: (id, data) => terminalOf(id)?.write(data),
+};
+
 const running = (): number => going.size;
 
 /** The server is going, and nothing would hear what they print. */
@@ -151,4 +184,4 @@ const recover = (): ShellRun[] => {
   return lost;
 };
 
-export const ShellRuns = { end, of, press, recover, running, stop };
+export const ShellRuns = { desk, end, of, press, recover, running, stop };

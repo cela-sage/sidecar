@@ -171,7 +171,7 @@ export const useDockAsk = ({ id, send, term }: DockAskOptions): DockAsking => {
   };
 
   const take: Take = (data) =>
-    phase.value.kind !== "idle" && line.isReport(data) ? false : takes[phase.value.kind](data);
+    phase.value.kind !== "idle" && TerminalPage.isReport(data) ? false : takes[phase.value.kind](data);
 
   onScopeDispose(() => phase.value.kind === "thinking" && phase.value.abort.abort());
 

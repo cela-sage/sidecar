@@ -12,6 +12,7 @@ export interface TerminalScreenOptions {
   isReadOnly?: boolean;
   isShown: () => boolean;
   onFit?: (size: TerminalSize) => void;
+  rows?: number;
 }
 
 export interface TerminalScreen {
@@ -25,6 +26,7 @@ export const useTerminalScreen = ({
   isReadOnly = false,
   isShown,
   onFit,
+  rows,
 }: TerminalScreenOptions): TerminalScreen => {
   const { theme } = useTheme();
   const term = shallowRef<Terminal>();
@@ -32,7 +34,9 @@ export const useTerminalScreen = ({
 
   const settle = (): void => {
     if (!term.value || !isShown()) return;
-    fit.fit();
+    const { cols } = fit.proposeDimensions() ?? {};
+    if (!rows) fit.fit();
+    else if (cols) term.value.resize(cols, rows);
     onFit?.({ cols: term.value.cols, rows: term.value.rows });
   };
 
@@ -55,6 +59,7 @@ export const useTerminalScreen = ({
       fontSize: 12,
       macOptionIsMeta: true,
       minimumContrastRatio: 4.5,
+      ...filled({ rows }),
       theme: TerminalPage.themeOf(el),
     });
     next.loadAddon(fit);
