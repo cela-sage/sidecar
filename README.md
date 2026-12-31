@@ -125,14 +125,16 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 
 ## Compared with
 
-|                          | Claude Code alone      | Conductor                     | firstmate                       | claude-squad                | Sidecar                           |
-| ------------------------ | ---------------------- | ----------------------------- | ------------------------------- | --------------------------- | --------------------------------- |
-| Runs as                  | A terminal per session | A Mac app                     | Instructions your agent follows | A terminal app on tmux      | A Mac app                         |
-| Agents                   | Claude Code            | Claude Code, Codex and more   | Claude Code, Codex and more     | Claude Code, Codex and more | Claude Code                       |
-| Who splits the work      | You                    | You, one workspace per task   | The first mate                  | You                         | A Domain Lead, then a team's lead |
-| How agents work together | They don't             | Several can share a workspace | Through the first mate          | They don't                  | In a channel per team             |
-| When one needs you       | You notice             | You review each workspace     | The first mate asks you         | You switch to its session   | One list, answers as buttons      |
-| Licence                  | Proprietary            | Not stated                    | MIT                             | AGPL-3.0                    | MIT                               |
+|                          | Claude Code alone      | Conductor                     | firstmate                       | claude-squad                | Buzz                         | Sidecar                           |
+| ------------------------ | ---------------------- | ----------------------------- | ------------------------------- | --------------------------- | ---------------------------- | --------------------------------- |
+| Runs as                  | A terminal per session | A Mac app                     | Instructions your agent follows | A terminal app on tmux      | A desktop app and a server   | A Mac app                         |
+| Agents                   | Claude Code            | Claude Code, Codex and more   | Claude Code, Codex and more     | Claude Code, Codex and more | Claude Code, Codex and more  | Claude Code                       |
+| Who splits the work      | You                    | You, one workspace per task   | The first mate                  | You                         | You, or an agent you tell to | A Domain Lead, then a team's lead |
+| How agents work together | They don't             | Several can share a workspace | Through the first mate          | They don't                  | In channels, beside people   | In a channel per team             |
+| When one needs you       | You notice             | You review each workspace     | The first mate asks you         | You switch to its session   | It mentions you in a channel | One list, answers as buttons      |
+| Licence                  | Proprietary            | Not stated                    | MIT                             | AGPL-3.0                    | Apache-2.0                   | MIT                               |
+
+**Buzz is a room, Sidecar is an organization.** [Buzz](https://buzz.xyz), by Block, is the closest of these to Sidecar, and it is open source too. There, people and agents are members of the same channels, and you mention the agent you want. In Sidecar you text one lead, who splits the work between its teams and comes back when a decision is yours. If several people should share the same agents, or you want Codex next to Claude, or you work on Windows or Linux, choose Buzz.
 
 ## FAQ
 
