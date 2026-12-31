@@ -28,18 +28,25 @@ This is for the user alone. What they write in a channel or on a ticket you answ
 
 interface AttachmentOf {
   kind: string;
-  fields: Record<string, string>;
+  fields?: Record<string, string>;
+  lists?: Record<string, string>;
   optional?: string[];
 }
 
-const attachment = ({ kind, fields, optional = [] }: AttachmentOf) => ({
+const attachment = ({ kind, fields = {}, lists = {}, optional = [] }: AttachmentOf) => ({
   type: "object",
   additionalProperties: false,
   properties: {
     kind: { const: kind },
     ...Object.fromEntries(Object.entries(fields).map(([name, description]) => [name, { type: "string", description }])),
+    ...Object.fromEntries(
+      Object.entries(lists).map(([name, description]) => [
+        name,
+        { type: "array", items: { type: "string" }, description },
+      ]),
+    ),
   },
-  required: ["kind", ...Object.keys(fields).filter((name) => !optional.includes(name))],
+  required: ["kind", ...Object.keys({ ...fields, ...lists }).filter((name) => !optional.includes(name))],
 });
 
 const TEXT = `What you tell them, one thought. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and the tags of any answer. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code, a picture, video, sound or page whose path is alone on its line, or a part. A message can be only that. Where it holds one, a short thought stands above it, and its code doesn't count in the length. The parts:
@@ -138,6 +145,12 @@ const INPUT = {
           attachment({
             kind: "faces",
             fields: { agent: "Project Lead only: the key of the agent whose face they pick right there" },
+          }),
+          attachment({
+            kind: "coming",
+            lists: {
+              ids: "The ids your `routine` tool gave you, all in this one attachment, which draws them as one table",
+            },
           }),
           attachment({
             kind: "link",

@@ -48,8 +48,10 @@ const talked = computed(() => {
   return `${andList([...others, name])} talked`;
 });
 const place = computed(() => (aside.kind === "talk" ? Tasks.nameOf(sidecar.catalogue, aside.slug).name : ""));
+const routine = computed(() => Asides.routineOf(aside));
 const wrote = computed(() => {
   if (aside.kind !== "notes") return "";
+  if (aside.routine) return `${aside.routine.when} · ${aside.routine.title}`;
   const [speaker] = speakers.value;
   const by = speaker ? speaker.name : aside.by;
   const many = aside.notes.length > 1 ? `${aside.notes.length} notes` : "a note";
@@ -81,6 +83,7 @@ watchEffect(() => {
         :aria-expanded="aside.kind === 'notes' ? isOpen : undefined"
         @click="press"
       >
+        <Icon v-if="routine" name="clock" />
         <span v-if="faces.length" class="faces">
           <AgentAvatar v-for="one in faces" :key="one.key" :animated="false" :size="20" v-bind="agentOf(one)" />
         </span>

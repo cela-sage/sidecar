@@ -66,6 +66,7 @@ const byLead = async ({ session, title, brief }: HelperBrief): Promise<Helper> =
 const NAMED: { [K in MessageAttachment["kind"]]: (one: Extract<MessageAttachment, { kind: K }>) => string } = {
   agent: ({ key }) => `the agent ${key}`,
   colors: ({ domain }) => `the colors of #${domain}`,
+  coming: ({ ids }) => `what comes up as ${ids.join(", ")}`,
   command: ({ command }) => `the command ${command}`,
   faces: ({ agent }) => `faces for ${agent}`,
   file: ({ path }) => path,

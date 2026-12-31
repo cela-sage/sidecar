@@ -1,6 +1,7 @@
 import { uniq } from "es-toolkit";
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { SignedRelay } from "../../../shared/utils/conversation/relay.ts";
+import { RoutineWords, type RoutineTold } from "../../../shared/utils/routine.ts";
 import { StillCard } from "../../../shared/utils/ticket/still.ts";
 import { Waiting } from "../../../shared/utils/wait.ts";
 
@@ -12,7 +13,7 @@ export interface AsideNote {
 
 export type Aside =
   | { kind: "talk"; slug: string; who: string[]; thread?: string; isAnswer?: boolean; verdict?: string }
-  | { kind: "notes"; by?: string; key?: string; notes: AsideNote[] };
+  | { kind: "notes"; by?: string; key?: string; notes: AsideNote[]; routine?: RoutineTold };
 
 // A chat keeps the notes it was sent as they were, and the older ones call the user @boss.
 const OPENER =
@@ -45,10 +46,15 @@ const of = (text: string): Aside => {
   const { text: words, paths, pages } = AttachedFiles.mediaOf(ChannelNote.parse(said).words);
   const [, name, key] = SIGNED.exec(signed?.by ?? "") ?? [];
   const by = name ?? (key ? undefined : signed?.by);
-  return { kind: "notes", ...filled({ by, key }), notes: [{ words, paths, pages }] };
+  const routine = by === SignedRelay.SIDECAR ? RoutineWords.toldOf(words) : undefined;
+  return { kind: "notes", ...filled({ by, key, routine }), notes: [{ words, paths, pages }] };
 };
 
+/** The job that started by itself, which stands over what came of it and so never folds into other notes. */
+const routineOf = (aside: Aside): RoutineTold | undefined => (aside.kind === "notes" ? aside.routine : undefined);
+
 const joined = (one: Aside, next: Aside): Aside | undefined => {
+  if (routineOf(one) || routineOf(next)) return undefined;
   if (one.kind === "talk" && next.kind === "talk" && one.slug === next.slug) {
     const { slug } = one;
     const thread = next.thread ?? one.thread;
@@ -65,4 +71,4 @@ const isBySidecar = (aside: Aside): boolean => aside.kind === "notes" && aside.b
 const isShown = (aside: Aside): boolean =>
   aside.kind === "notes" && aside.notes.every(({ words }) => Waiting.isTold(words) || StillCard.isTold(words));
 
-export const Asides = { isBySidecar, isShown, joined, of };
+export const Asides = { isBySidecar, isShown, joined, of, routineOf };
