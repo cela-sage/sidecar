@@ -1,6 +1,7 @@
 import { uniq } from "es-toolkit";
 import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { SignedRelay } from "../../../shared/utils/conversation/relay.ts";
+import { StillCard } from "../../../shared/utils/ticket/still.ts";
 import { Waiting } from "../../../shared/utils/wait.ts";
 
 export interface AsideNote {
@@ -60,8 +61,8 @@ const joined = (one: Aside, next: Aside): Aside | undefined => {
 
 const isBySidecar = (aside: Aside): boolean => aside.kind === "notes" && aside.by === SignedRelay.SIDECAR;
 
-/** What an agent waited for, which the row that waits shows already. */
-const isWait = (aside: Aside): boolean =>
-  aside.kind === "notes" && aside.notes.every(({ words }) => Waiting.isTold(words));
+/** What the chat shows already: the row an agent waited on, and the ticket's card on top. */
+const isShown = (aside: Aside): boolean =>
+  aside.kind === "notes" && aside.notes.every(({ words }) => Waiting.isTold(words) || StillCard.isTold(words));
 
-export const Asides = { isBySidecar, isWait, joined, of };
+export const Asides = { isBySidecar, isShown, joined, of };

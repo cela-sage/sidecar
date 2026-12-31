@@ -1,44 +1,26 @@
 import type { ComputedRef } from "vue";
-import { TicketBoard } from "~/utils/ticket/board";
+import type { Speaker } from "~/utils/channel/cast";
+import { Steps, type TicketStep } from "~/utils/ticket/steps";
 import type { TaskMeta } from "~/utils/workstream/look";
-
-export type TicketStepState = "done" | "now" | "next";
-
-export interface TicketStep {
-  name: string;
-  slug: string;
-  state: TicketStepState;
-  who?: string;
-}
 
 export interface TicketSteps {
   line: ComputedRef<string>;
   steps: ComputedRef<TicketStep[]>;
 }
 
-const stateOf = (one: TaskMeta): TicketStepState => {
-  const at = TicketBoard.columnOf(one.task);
-  if (at === "done") return "done";
-  return at === "next" ? "next" : "now";
-};
+export interface TicketStepsOptions {
+  metaOf: () => TaskMeta;
+  ownerOf: () => Speaker;
+}
 
-export const useTicketSteps = (metaOf: () => TaskMeta): TicketSteps => {
-  const sidecar = $sidecar();
-  const { talk } = $board();
-
-  const steps = computed((): TicketStep[] =>
-    TicketBoard.childrenOf(sidecar.catalogue, metaOf().slug).map((one) => ({
-      name: one.title,
-      slug: one.slug,
-      state: stateOf(one),
-      ...(one.task.team ? { who: `# ${Tasks.nameOf(sidecar.catalogue, one.task.team).name}` } : {}),
-    })),
-  );
+export const useTicketSteps = ({ metaOf, ownerOf }: TicketStepsOptions): TicketSteps => {
+  const { cards, talk } = $board();
+  const steps = computed(() => cards.stepsOf(metaOf(), ownerOf().key));
 
   const line = computed(() => {
     if (talk.isWriting) return "Writing it up";
-    if (!steps.value.length) return "";
-    return `${steps.value.filter((one) => one.state === "done").length} of ${steps.value.length} done`;
+    const count = Steps.countOf(steps.value);
+    return count && `${count} done`;
   });
 
   return { line, steps };

@@ -25,6 +25,7 @@ export const $saved = defineStore(() => {
     detail: kept<ChatDetail>("cela-chat-view", "default"),
     firsts: kept<Partial<By<FirstStatus>>>("sc:chief-first", {}),
     foldedAt: kept("sc:chief-folded", 0),
+    isTicketFolded: kept("sc:ticket-folded", false),
     isWaitingFolded: kept("sc:waiting-folded", false),
   });
 

@@ -2,12 +2,14 @@
 import { AgentAvatar } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import { TicketFace } from "~/utils/ticket/owner";
+import { Steps } from "~/utils/ticket/steps";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ open: [] }>();
 
 const sidecar = $sidecar();
+const { cards } = $board();
 const column = computed(() => TicketBoard.columnOf(meta.task));
 const { lead: projectLead } = $project();
 const owner = computed(() => TicketFace.of({ lead: projectLead.look, sessions: sidecar.sessions, task: meta.task }));
@@ -19,33 +21,44 @@ const face = computed(() =>
     state: column.value === "doing" && owner.value.presence === "online" ? "working" : "idle",
   }),
 );
+
+const isOpen = computed(() => !Workstreams.closes(meta.task.state));
+const steps = computed(() => (isOpen.value ? cards.stepsOf(meta, owner.value.key) : []));
+const now = computed(() => (column.value === "next" ? undefined : Steps.nowOf(steps.value)?.name));
+const ask = computed(() => cards.askOf(meta));
 </script>
 
 <template>
-  <button class="card plain-button focusable" :data-done="column === 'done'" type="button" @click="emit('open')">
-    <span class="title">{{ meta.title }}</span>
-    <span class="who">
+  <article class="card" :data-done="column === 'done'">
+    <button class="title plain-button" type="button" @click="emit('open')">{{ meta.title }}</button>
+    <p v-if="now" class="now">
+      <i class="dot ink-breathe" aria-hidden="true" />
+      {{ now }}
+    </p>
+    <TicketCardAsk v-if="ask" :by="owner.key" class="ask" :card="ask" />
+    <p class="who">
       <AgentAvatar :asleep="isShut(owner.role, owner.presence)" :size="24" v-bind="face" />
-      {{ owner.name }}
-    </span>
-  </button>
+      <span class="name">{{ owner.name }}</span>
+      <span class="count">{{ Steps.countOf(steps) }}</span>
+    </p>
+  </article>
 </template>
 
 <style scoped>
 .card {
-  @apply box-border flex w-full flex-none flex-col gap-3.5 rounded-lg bg-surface-raised p-3 text-left ink-text-body-lg transition-colors duration-quick ease-out;
+  @apply relative box-border flex w-full flex-none cursor-pointer flex-col gap-3 rounded-lg bg-surface-raised p-3 ink-text-body-lg transition-colors duration-quick ease-out [--ink-fill:var(--surface)];
 }
 
 .card:hover {
   @apply bg-line;
 }
 
-.card[data-done="true"] {
-  @apply text-ink-secondary;
+.card:has(.title:focus-visible) {
+  @apply outline-2 outline-offset-2 outline-focus-ring;
 }
 
-.card[draggable="true"] {
-  @apply cursor-pointer;
+.card[data-done="true"] {
+  @apply text-ink-secondary;
 }
 
 .card[data-ghost="true"] {
@@ -53,10 +66,30 @@ const face = computed(() =>
 }
 
 .title {
-  @apply font-medium text-pretty wrap-anywhere;
+  @apply border-0 bg-transparent p-0 text-left font-medium text-pretty wrap-anywhere text-inherit outline-none after:absolute after:inset-0 after:content-[''];
+}
+
+.now {
+  @apply m-0 flex items-baseline gap-2 ink-text-body text-pretty wrap-anywhere;
+}
+
+.dot {
+  @apply size-1.5 flex-none -translate-y-0.5 rounded-full bg-ink;
+}
+
+.ask {
+  @apply relative z-1 -mx-1.5 cursor-default;
 }
 
 .who {
-  @apply flex items-center gap-2 ink-text-body text-ink-secondary;
+  @apply m-0 flex items-center gap-2 ink-text-body text-ink-secondary;
+}
+
+.name {
+  @apply min-w-0 truncate;
+}
+
+.count {
+  @apply ml-auto flex-none ink-text-small;
 }
 </style>

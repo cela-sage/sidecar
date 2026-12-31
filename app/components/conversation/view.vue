@@ -4,6 +4,7 @@ const shell = $shell();
 const { lead: projectLead } = $project();
 const { waiting } = $notice();
 const chief = $chief();
+const { cards } = $board();
 
 const key = computed(() => sidecar.sessionKey ?? projectLead.talk);
 const talk = useTalk({ key });
@@ -21,6 +22,7 @@ const first = computed(() => {
   if (!isLeads.value || talk.live.hasOlder.value) return undefined;
   return talk.live.isReplayed.value || projectLead.isBegun(key.value) ? projectLead.firstStatus : undefined;
 });
+const work = computed(() => (isLeads.value ? undefined : cards.workOf(key.value)));
 const asked = computed(() => (isLeads.value ? waiting.asked : undefined));
 const isEmpty = computed(
   () =>
@@ -43,6 +45,7 @@ watch(
 <template>
   <section ref="section" class="conversation" data-region="conversation" :style="{ '--ink-who': talker.color }">
     <ChiefWaiting v-if="isLeads" />
+    <TicketCard v-else-if="work" :key="work.slug" :by="key" :meta="work" />
     <div ref="scroller" class="scroll">
       <div ref="column" class="column">
         <div ref="top" />
