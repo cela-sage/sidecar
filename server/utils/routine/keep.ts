@@ -110,26 +110,33 @@ const hand = async (routine: Routine, line: string): Promise<void> => {
 
 const isGone = ({ project }: Routine): boolean => !!project && !Projects.find(project);
 
+/** The job as it is now, unless the user paused it, removed it or gave it another start since it was read. */
+const stillOf = ({ id, mark, start }: Routine): Routine | undefined => {
+  const now = RoutineStore.find(id);
+  return now && !now.isPaused && now.mark === mark && isEqual(now.start, start) ? now : undefined;
+};
+
 const lookAt = async (routine: Routine): Promise<void> => {
   if (isGone(routine)) return RoutineStore.drop(routine.id);
   const key = doerOf(routine);
   if (isResting(key) || workingOn(key)) return;
   const looked = await RoutineWays.look(routine.start, routine.mark);
-  if (!looked) return;
+  const still = looked && stillOf(routine);
+  if (!still) return;
   const { line, mark } = looked;
-  if (!line) return RoutineStore.note(routine.id, mark);
-  await hand(routine, line);
-  RoutineStore.change(routine.id, { mark });
+  if (!line) return RoutineStore.note(still.id, mark);
+  await hand(still, line);
+  if (stillOf(still)) RoutineStore.change(still.id, { mark });
 };
 
 const lookAtAll = async (): Promise<void> => {
   closeRuns();
   if (TightLimits.out()) return;
-  for (const routine of RoutineStore.all())
-    if (!routine.isPaused)
-      await lookAt(routine).catch((error: unknown) =>
-        console.error(`[routine] ${routine.id} was not looked at`, error),
-      );
+  for (const { id } of RoutineStore.all()) {
+    const routine = RoutineStore.find(id);
+    if (!routine || routine.isPaused) continue;
+    await lookAt(routine).catch((error: unknown) => console.error(`[routine] ${id} was not looked at`, error));
+  }
 };
 
 /** Starts what came due, one job at a time for each agent, and once for all the times nothing could run. */
