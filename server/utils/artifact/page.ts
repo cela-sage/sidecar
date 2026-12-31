@@ -11,6 +11,7 @@ import { listRecords, readRecord, recordPath, type WebRecord } from "../web/reco
 import { Documents } from "./list.ts";
 import { ArtifactMetas, type ArtifactFile } from "./meta.ts";
 import { threadsOf } from "../comment/change.ts";
+import { CostBook } from "../usage/ticket/book.ts";
 import { Watched, type FolderEntry } from "../file/watch.ts";
 
 // Slug becomes a filename on disk; reject anything that could climb out of the artifacts dir.
@@ -98,7 +99,7 @@ export const listArtifacts = async (): Promise<ArtifactMeta[]> => {
     const row = await rowOf({ tracked, ...source }).catch(() => undefined);
     if (row) rows.push(row);
   }
-  return orderBy(rows, ["mtime"], ["desc"]).map(({ meta }) => meta);
+  return CostBook.withCosts(orderBy(rows, ["mtime"], ["desc"]).map(({ meta }) => meta));
 };
 
 const artifactFile = async (slug: string): Promise<(ArtifactFile & { path: string }) | undefined> => {
