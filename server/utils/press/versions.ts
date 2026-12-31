@@ -7,6 +7,7 @@ import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts"
 import { filled } from "../../../shared/utils/filled.ts";
 import { ChannelStore } from "../channel/store.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
+import { entryTurns } from "../conversation/row/entry.ts";
 import { Scripted } from "../conversation/row/scripted.ts";
 import { HelperStore } from "../helper/store.ts";
 import type { Caller } from "../workstream/caller.ts";
@@ -20,9 +21,10 @@ interface Written extends Omit<PressSpot, "conversation"> {
   at: string;
   isSent: boolean;
   asks?: string;
+  ref?: string;
 }
 
-interface Saying extends Pick<Written, "at" | "isSent" | "turn"> {
+interface Saying extends Pick<Written, "at" | "isSent" | "ref" | "turn"> {
   text: string;
 }
 
@@ -60,6 +62,7 @@ const MARKS: CardMark[] = [
     holdsCard: (line) => OPENERS.some((one) => line.includes(one)) && hasId(line.toString("utf8")),
   },
   { mark: Buffer.from(`"name":"${MessageTool.ID}"`), holdsCard: (line) => line.includes(TEXTED_ASK) },
+  { mark: Buffer.from('"is_error":true'), holdsCard: () => true },
 ];
 
 const linesFrom = ({ path, end }: Pick<Read, "path" | "end">, to: number): Pick<Read, "end"> & { lines: string[] } => {
@@ -81,13 +84,13 @@ const asksOf = (card?: PressCard): string | undefined => {
   return card?.kind === "ask" ? card.title : undefined;
 };
 
-const cardsIn = async ({ at, isSent, text, turn }: Saying, author: Caller): Promise<Written[]> => {
+const cardsIn = async ({ at, isSent, ref, text, turn }: Saying, author: Caller): Promise<Written[]> => {
   const nodes = await Replies.checkedOf(text, author);
   return PressCards.cardsOf(nodes).flatMap((node, card) => {
     const id = PressCards.idOf(node);
     if (!id) return [];
     const asks = asksOf(PressCards.cardOf(node));
-    return [{ id, key: PressStore.keyOf({ turn, card }), at, isSent, turn, card, ...filled({ asks }) }];
+    return [{ id, key: PressStore.keyOf({ turn, card }), at, isSent, turn, card, ...filled({ asks, ref }) }];
   });
 };
 
@@ -96,8 +99,11 @@ const writtenIn = async (entry: Record<string, unknown> | undefined, author: Cal
   const at = Json.text(entry?.timestamp);
   const said = entry && Replies.sayingOf(entry);
   if (!turn || !at || !said?.text) return [];
-  return cardsIn({ at, isSent: said.kind === "message", text: said.text, turn }, author);
+  return cardsIn({ at, isSent: said.kind === "message", text: said.text, turn, ...filled({ ref: said.ref }) }, author);
 };
+
+const refusedIn = (entry: Record<string, unknown> | undefined): string | undefined =>
+  entry && entryTurns(entry).find(({ failed }) => failed)?.ref;
 
 // A Sprout's words are read in its thread, where each stands as a post, and its card is pressed there.
 const postedBy = async (conversation: string, author: Caller): Promise<Written[]> => {
@@ -118,8 +124,12 @@ const saidBy = async (conversation: string, author: Caller): Promise<Written[]> 
   const held = was?.path === ref.path && was.end <= size ? was : { path: ref.path, end: 0, cards: [] };
   if (held.end === size) return held.cards;
   const { lines, end } = linesFrom(held, size);
-  const cards = [...held.cards];
-  for (const line of lines) cards.push(...(await writtenIn(Json.recordOf(line), author)));
+  let cards = held.cards;
+  for (const line of lines) {
+    const entry = Json.recordOf(line);
+    const refused = refusedIn(entry);
+    cards = [...cards.filter(({ ref }) => !refused || ref !== refused), ...(await writtenIn(entry, author))];
+  }
   kept.set(conversation, { path: ref.path, end, cards });
   return cards;
 };
