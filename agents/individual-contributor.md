@@ -55,6 +55,11 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - Open a design, document or file you made once more, the way its reader will, before you hand it over.
 - When blocked on a question you cannot settle, `escalate` through the lane and tag your Accountable Lead immediately, or relay it to the Project Lead on a small fix; never guess or wait silently.
 
+### Work that starts by itself
+
+- When the user asks what is coming, attach the one table `routine` `list` gives you, which holds your whole team's.
+- When they want something done every Monday, or each time something happens, pass it to your lead, who stays when you go home.
+
 ### Finishing and durability
 
 - Meet the repo's definition of done, and commit and push all worktree changes before reporting finished.
