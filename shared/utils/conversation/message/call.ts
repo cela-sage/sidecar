@@ -35,7 +35,11 @@ const textOf = ({ text, ask }: Said, ref?: string): string => {
   if (!asked) return words;
   const choices = asked.choices.map(Answers.itemOf).join("\n");
   const id = asked.id ?? askIdOf(ref);
-  const marks = [...(id ? [`id="${id}"`] : []), ...(asked.ideas ? ["ideas"] : [])].join(" ");
+  const marks = [
+    ...(id ? [`id="${id}"`] : []),
+    ...(asked.link?.length ? [`link="${asked.link.join(" ")}"`] : []),
+    ...(asked.ideas ? ["ideas"] : []),
+  ].join(" ");
   const opened = marks ? `::question{${marks}}` : "::question";
   const question = asked.question ? `${oneLine(asked.question)}\n\n` : "";
   return [words, `${opened}\n${question}${choices}\n::`].filter(Boolean).join("\n\n");

@@ -33,4 +33,6 @@ const allOf = ({ acts, left }: PressAllOptions): string => {
 
 const handAllOf = (all: number, left: number): string => eachOf("Hand over", { all, left });
 
-export const PressSays = { HAND, NO, TICKET, allOf, handAllOf, verbOf };
+const instead = (asks: string): string => `You answered “${asks}” instead`;
+
+export const PressSays = { HAND, NO, TICKET, allOf, handAllOf, instead, verbOf };

@@ -38,6 +38,7 @@ export const MessageAsk = z.object({
   id: CardId.optional(),
   question: Line.optional(),
   ideas: z.boolean().optional(),
+  link: z.array(CardId).optional(),
   choices: AnswerList.min(2).max(5),
 });
 export type MessageAsk = z.infer<typeof MessageAsk>;

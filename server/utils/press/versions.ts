@@ -20,6 +20,7 @@ interface Written extends Omit<PressSpot, "conversation"> {
   key: string;
   at: string;
   isSent: boolean;
+  link: string[];
   asks?: string;
   ref?: string;
 }
@@ -31,6 +32,7 @@ interface Saying extends Pick<Written, "at" | "isSent" | "ref" | "turn"> {
 export interface PressAsked {
   id: string;
   at: string;
+  link: string[];
   spot: PressSpot;
   asks?: string;
 }
@@ -89,8 +91,10 @@ const cardsIn = async ({ at, isSent, ref, text, turn }: Saying, author: Caller):
   return PressCards.cardsOf(nodes).flatMap((node, card) => {
     const id = PressCards.idOf(node);
     if (!id) return [];
-    const asks = asksOf(PressCards.cardOf(node));
-    return [{ id, key: PressStore.keyOf({ turn, card }), at, isSent, turn, card, ...filled({ asks, ref }) }];
+    const asked = PressCards.cardOf(node);
+    const link = asked?.kind === "question" ? asked.link : [];
+    const key = PressStore.keyOf({ turn, card });
+    return [{ id, key, at, isSent, link, turn, card, ...filled({ asks: asksOf(asked), ref }) }];
   });
 };
 
@@ -178,9 +182,10 @@ const of = async (conversation: string): Promise<Record<string, PressVersion>> =
 /** The cards a conversation's own ids name, each as it was last written. */
 const newest = async (conversation: string): Promise<PressAsked[]> => {
   const byId = new Map((await cardsOf(conversation)).map((one) => [one.id, one]));
-  return [...byId.values()].map(({ asks, at, card, id, turn }) => ({
+  return [...byId.values()].map(({ asks, at, card, id, link, turn }) => ({
     id,
     at,
+    link,
     spot: { conversation, turn, card },
     ...filled({ asks }),
   }));

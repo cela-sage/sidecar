@@ -1,4 +1,7 @@
 import { difference, partition } from "es-toolkit";
+import type { PressLink } from "../../../shared/types/press.ts";
+import { PressSays } from "../../../shared/utils/press/index.ts";
+import { shorten } from "../../../shared/utils/text.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { PressSettle } from "./settle.ts";
 import { PressStore } from "./store.ts";
@@ -21,6 +24,7 @@ export interface PressWithdrawn {
 }
 
 const OVER = "No longer needed";
+const ASKS_CHARS = 80;
 
 const isStanding = ({ spot }: Pick<PressAsked, "spot">): boolean => PressSettle.isOpen(PressStore.of(spot), "card");
 
@@ -36,6 +40,35 @@ const open = async (conversation: string): Promise<PressAsked[]> => (await newes
 
 const closeAt = ({ spot }: PressAsked, line: string): void => {
   PressStore.write({ ...spot, slot: "card", outcome: { state: "done", at: new Date().toISOString(), line } });
+};
+
+/** The questions one answer settles together, whichever of them named the others. */
+const linkedTo = (cards: PressAsked[], id: string): PressAsked[] => {
+  let group = new Set([id]);
+  let size = 0;
+  while (size < group.size) {
+    size = group.size;
+    const named = cards.map((one) => [one.id, ...one.link]).filter((ids) => ids.some((of) => group.has(of)));
+    group = new Set([...group, ...named.flat()]);
+  }
+  return cards.filter((one) => one.id !== id && group.has(one.id));
+};
+
+const linked = async ({ conversation, id }: Omit<PressClosing, "line">): Promise<PressAsked[]> =>
+  linkedTo(await newest(conversation), id).filter(isStanding);
+
+const wordsOf = ({ asks, id }: PressAsked): string => shorten(asks ?? id, ASKS_CHARS);
+
+const linkOf = (one: PressAsked): PressLink => ({ asks: wordsOf(one), card: PressStore.keyOf(one.spot) });
+
+const links = async (conversation: string): Promise<Record<string, PressLink[]>> => {
+  const cards = await newest(conversation);
+  const standing = cards.filter(isStanding);
+  const pairs = standing.map((one) => {
+    const others = linkedTo(cards, one.id).filter((other) => standing.includes(other));
+    return { card: PressStore.keyOf(one.spot), others: others.map(linkOf) };
+  });
+  return Object.fromEntries(pairs.flatMap(({ card, others }) => (others.length ? [[card, others]] : [])));
 };
 
 const close = async ({ conversation, id, line }: PressClosing): Promise<void> => {
@@ -60,4 +93,9 @@ const withdraw = async ({ conversation, ids }: PressWithdrawing): Promise<PressW
   return { gone, settled };
 };
 
-export const PressClose = { close, isOpen, open, unknown, withdraw };
+/** What one answer settled goes too, with the question that got it, so nobody wonders where it went. */
+const closeFor = (about: string, cards: PressAsked[]): void => {
+  for (const card of cards) closeAt(card, PressSays.instead(shorten(about, ASKS_CHARS)));
+};
+
+export const PressClose = { close, closeFor, isOpen, linked, links, open, unknown, withdraw, wordsOf };

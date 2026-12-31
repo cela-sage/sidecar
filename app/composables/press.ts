@@ -1,9 +1,9 @@
 import { omit } from "es-toolkit";
 import type { ComputedRef, MaybeRefOrGetter } from "vue";
 import type { BubbleTick } from "~/components/conversation/bubble/index.vue";
-import type { PressOutcome, PressRecord } from "~~/shared/types/press";
+import type { PressLink, PressOutcome, PressRecord } from "~~/shared/types/press";
 import type { Seat } from "~~/shared/types/conversation/status";
-import type { PressStamp } from "~~/shared/utils/press/index.ts";
+import { PressSays, type PressStamp } from "~~/shared/utils/press/index.ts";
 import type { PressPick, PressWorld } from "~/utils/press";
 
 export interface PressLook {
@@ -25,6 +25,7 @@ export interface PressSending extends PressPick {
 
 export interface PressCardState {
   name: ComputedRef<string>;
+  closes: ComputedRef<PressLink[]>;
   record: ComputedRef<PressRecord>;
   outcome: ComputedRef<PressOutcome | undefined>;
   seat: ComputedRef<Seat | undefined>;
@@ -75,7 +76,10 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     return refused.value ? { ...got, card: refused.value } : got;
   });
   const stateOf = (outcome?: PressOutcome): string | undefined => {
-    if (!isKept(outcome)) return version.value.replaced ? "Asked again below" : undefined;
+    if (!isKept(outcome)) {
+      const instead = spot.value && press.insteadOf(spot.value);
+      return version.value.replaced ? "Asked again below" : instead && PressSays.instead(instead);
+    }
     const isTold = toValue(stamped)?.card.kind === "question" && outcome?.line !== outcome?.said;
     return !outcome?.said || isTold ? outcome?.line : undefined;
   };
@@ -98,6 +102,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   const seat = computed(() => author.value?.seat);
   return {
     name,
+    closes: computed(() => (spot.value ? press.linksOf(spot.value) : [])),
     record,
     outcome: computed(() => record.value.card),
     seat,
