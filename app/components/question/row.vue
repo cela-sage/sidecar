@@ -20,7 +20,7 @@ defineSlots<{ default?: () => unknown }>();
 <template>
   <component
     :is="$slots.default ? 'label' : 'button'"
-    class="row plain-button focusable"
+    class="row focusable"
     :data-danger="isDanger"
     :type="$slots.default ? undefined : 'button'"
   >
@@ -37,15 +37,7 @@ defineSlots<{ default?: () => unknown }>();
 
 <style scoped>
 .row {
-  @apply m-0 box-border flex w-full cursor-pointer flex-wrap items-center gap-x-3 rounded-lg bg-(--answer-fill) px-3.5 py-2.5 text-left text-ink transition-colors duration-quick ease-out [--answer-fill:var(--ink-fill,var(--surface-raised))];
-}
-
-.row:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 9%, var(--answer-fill));
-}
-
-.row:disabled {
-  @apply cursor-default text-ink-disabled;
+  @apply answer flex w-full flex-wrap items-center gap-x-3 px-3.5 py-2.5;
 }
 
 .words {

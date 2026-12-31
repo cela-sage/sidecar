@@ -123,6 +123,19 @@ body {
   }
 }
 
+/* Under the pointer an answer takes a line and keeps its fill, since a lighter one is lost in a grey bubble. */
+@utility answer {
+  @apply m-0 box-border cursor-pointer rounded-lg border-0 bg-(--ink-fill,var(--surface-raised)) text-left text-ink transition-shadow duration-quick ease-out;
+
+  &:hover:not(:disabled) {
+    @apply inset-ring inset-ring-line-strong;
+  }
+
+  &:disabled {
+    @apply cursor-default text-ink-disabled;
+  }
+}
+
 /* Rows of answers reach nearer a bubble's edge than its words do, and both shapes leave the time its corner. */
 @utility bubble-answers {
   &:first-child {
