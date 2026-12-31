@@ -21,7 +21,7 @@ const drawn = computed(() => svg.replace("<svg", '<svg width="100%"'));
   <button class="tile focusable" type="button">
     <span class="picture" inert><MarkdownVisual kind="svg" :text="drawn" /></span>
     <span class="label" :data-main="isMain">{{ label }}</span>
-    <span class="more">
+    <span v-if="description || mark" class="more">
       <span v-if="description">{{ description }}</span>
       <span v-if="mark">{{ mark }}</span>
     </span>
@@ -30,7 +30,7 @@ const drawn = computed(() => svg.replace("<svg", '<svg width="100%"'));
 
 <style scoped>
 .tile {
-  @apply row-span-3 m-0 grid min-w-0 cursor-pointer grid-cols-1 grid-rows-subgrid gap-y-1.5 border-0 bg-transparent p-0 text-ink;
+  @apply row-span-3 mx-0 mt-0 mb-3 grid min-w-0 cursor-pointer grid-cols-1 grid-rows-subgrid gap-y-0 border-0 bg-transparent p-0 text-ink;
 }
 
 .tile:disabled {
@@ -50,10 +50,10 @@ const drawn = computed(() => svg.replace("<svg", '<svg width="100%"'));
 }
 
 .label {
-  @apply answer rounded-xl px-3 py-2 text-center font-medium wrap-anywhere;
+  @apply answer mt-2 rounded-xl px-3 py-2 text-center font-medium wrap-anywhere;
 }
 
 .more {
-  @apply flex flex-col px-1 text-center ink-text-small text-pretty text-ink-secondary;
+  @apply mt-1.5 flex flex-col px-1 text-center ink-text-small text-pretty text-ink-secondary;
 }
 </style>

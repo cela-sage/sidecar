@@ -65,22 +65,20 @@ const sendBack = (event: Event): void => {
       <p v-if="title" class="words">{{ title }}</p>
       <p v-if="line" class="words">{{ line }}</p>
       <p v-if="risk" class="words" data-kind="risk">{{ risk }}</p>
-      <QuestionFold>
-        <QuestionAnswers
-          v-if="isAnswerable"
-          ref="answers"
-          :by="by"
-          class="answers"
-          :is-answering="isBusy"
-          :options="picks"
-          :question="title ?? label"
-          @pick="pick"
-        >
-          <slot name="before" />
-          <template #buttons><slot name="buttons" /></template>
-          <template #foot><slot name="foot" /></template>
-        </QuestionAnswers>
-      </QuestionFold>
+      <QuestionAnswers
+        v-if="isAnswerable"
+        ref="answers"
+        :by="by"
+        class="answers"
+        :is-answering="isBusy"
+        :options="picks"
+        :question="title ?? label"
+        @pick="pick"
+      >
+        <slot name="before" />
+        <template #buttons><slot name="buttons" /></template>
+        <template v-if="$slots.foot" #foot><slot name="foot" /></template>
+      </QuestionAnswers>
     </PressWords>
     <slot :is-open="isAnswerable" name="other" :send="send" />
     <p v-if="earlier && isOpen" class="state" data-slides>You answered an earlier one at {{ earlier }}</p>

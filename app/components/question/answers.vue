@@ -37,6 +37,7 @@ const listed = computed(() => ({
 }));
 
 const isHeld = computed(() => isAnswering || isLighting.value);
+const lit = computed(() => pressed.value ?? (by && !isHeld.value ? shown.value[0]?.label : undefined));
 
 const variantOf = ({ label, tone }: PressedAnswer, at: number): PressedAnswer["tone"] => {
   if (pressed.value) return pressed.value === label ? "primary" : "secondary";
@@ -50,7 +51,7 @@ const pick = async (label: string, from?: Element): Promise<void> => {
   await nextTick();
   await Motion.settled(from);
   isLighting.value = false;
-  emit("pick", label, from);
+  emit("pick", label, from.querySelector("[data-main='true']") ?? from);
 };
 
 const press = (label: string, { currentTarget }: MouseEvent): Promise<void> =>
@@ -65,7 +66,7 @@ watch(
 </script>
 
 <template>
-  <div ref="root" class="answers" :data-list="shape !== 'buttons'" :data-size="size">
+  <div ref="root" class="answers" :data-foot="!!$slots.foot" :data-list="shape !== 'buttons'" :data-size="size">
     <slot />
     <div v-if="shape === 'tiles'" :aria-label="question" class="tiles" role="group">
       <div class="grid" :data-count="shown.length">
@@ -73,12 +74,12 @@ watch(
           v-for="(one, at) in shown"
           :key="one.label"
           :description="one.description"
-          :disabled="isAnswering"
-          :is-main="!!by && !at"
+          :disabled="isHeld"
+          :is-main="lit === one.label"
           :label="one.label"
           :mark="by && !at ? `${by}'s pick` : undefined"
           :svg="one.svg ?? ''"
-          @click="pick(one.label, $event)"
+          @click="press(one.label, $event)"
         />
       </div>
     </div>
@@ -131,7 +132,7 @@ watch(
 }
 
 .grid {
-  @apply grid grid-cols-2 gap-2;
+  @apply -mb-3 grid grid-cols-2 gap-x-2;
 }
 
 .grid:is([data-count="3"], [data-count="5"]) {

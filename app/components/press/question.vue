@@ -28,10 +28,12 @@ const canAskHelper = computed(
     @pick="send"
   >
     <template v-if="canAskHelper" #foot>
-      <Button class="ask" variant="ghost" @click="askHelper">
-        <HelperFace :size="20" />
-        {{ HelperSays.ASK }}
-      </Button>
+      <div class="foot">
+        <Button class="ask" variant="ghost" @click="askHelper">
+          <HelperFace :size="20" />
+          {{ HelperSays.ASK }}
+        </Button>
+      </div>
     </template>
     <template #other="{ isOpen, send: answer }">
       <PressOther v-if="other" :asker="name" :is-open="isOpen" :other="other" @pick="answer" />
@@ -41,7 +43,11 @@ const canAskHelper = computed(
 </template>
 
 <style scoped>
+.foot {
+  @apply flex pr-(--stamp-width,0px);
+}
+
 .ask {
-  @apply -my-1 self-start text-ink-secondary;
+  @apply -my-1 -ml-2 min-w-0 px-2 text-ink-secondary;
 }
 </style>

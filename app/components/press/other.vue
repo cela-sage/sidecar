@@ -34,15 +34,17 @@ const pick = (label: string, from?: Element): void => {
       </span>
     </span>
     <p class="words">{{ other.line }}</p>
-    <QuestionFold>
-      <QuestionAnswers v-if="isAnswerable" class="answers" :options="picks" :question="other.line" @pick="pick" />
-    </QuestionFold>
+    <QuestionAnswers v-if="isAnswerable" class="answers" :options="picks" :question="other.line" @pick="pick" />
   </ConversationBubble>
 </template>
 
 <style scoped>
 .words {
   @apply m-0;
+}
+
+.by + .words {
+  @apply mt-1;
 }
 
 .asked,

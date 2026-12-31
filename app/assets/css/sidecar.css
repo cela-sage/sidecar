@@ -155,7 +155,7 @@ body {
   &:first-child {
     @apply mt-1.5;
   }
-  &[data-list="true"] {
+  &[data-list="true"]:not([data-foot="true"]) {
     @apply mb-[calc(var(--stamp-line,0px)+--spacing(2))];
   }
   &[data-list="false"] {
