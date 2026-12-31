@@ -52,10 +52,9 @@ const reasonOf = (stderr: string): string => {
   return stderr.trim().split("\n").at(-1) || "GitHub didn't answer";
 };
 
-const run = async (args: string[], { number, repo }: PullRef): Promise<string> => {
-  const [act = "", ...flags] = args;
+const gh = async (args: string[]): Promise<string> => {
   const { isOk, stderr, stdout } = await limit(() =>
-    Command.answer(["gh", "pr", act, String(number), "--repo", repo, ...flags], {
+    Command.answer(["gh", ...args], {
       env: Env.inherit({ GH_NO_UPDATE_NOTIFIER: "1", GH_PROMPT_DISABLED: "1" }),
       timeoutMs: WAITS_MS,
     }),
@@ -63,6 +62,9 @@ const run = async (args: string[], { number, repo }: PullRef): Promise<string> =
   if (!isOk) throw new Refusal(reasonOf(stderr));
   return stdout;
 };
+
+const run = async ([act = "", ...flags]: string[], { number, repo }: PullRef): Promise<string> =>
+  gh(["pr", act, String(number), "--repo", repo, ...flags]);
 
 const STATES: Record<View["state"], (view: View) => PullState> = {
   CLOSED: () => "closed",
