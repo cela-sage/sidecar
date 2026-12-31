@@ -17,6 +17,10 @@ export interface DockTab {
   failing?: string[];
 }
 
+export interface DockPrompt {
+  isReady: boolean;
+}
+
 export const DockSize = z.object({
   cols: z.number().int().min(2).max(500),
   rows: z.number().int().min(2).max(300),

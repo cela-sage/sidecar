@@ -12,6 +12,7 @@ import type { RunConfig } from "../../../shared/types/run.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { hasJob, heldJobOf, jobOf } from "../conversation/list/jobs.ts";
 import { entryOf } from "../conversation/list/registry.ts";
+import { SuggestionHint } from "../suggestion/hint.ts";
 import { Terminals } from "./live.ts";
 
 interface ShellOpening extends DockSize {
@@ -67,7 +68,8 @@ const shell = ({ project, folder, cols, rows }: ShellOpening): DockTab => {
   const file = Env.machine.shell;
   const pty = Pty.spawn({ file, args: ["-l"], cwd: folderOr(folder), cols, rows });
   const number = Terminals.freeNumber(project);
-  return Terminals.keep({ tab: { project, kind: "shell", title: basename(file), number }, pty });
+  const tab = { project, kind: "shell" as const, title: basename(file), number };
+  return Terminals.keep({ tab, pty, opening: SuggestionHint.line() });
 };
 
 const session = ({ project, key, cols, rows, typed }: SessionOpening): DockTab => {

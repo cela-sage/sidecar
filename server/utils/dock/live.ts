@@ -29,6 +29,7 @@ export interface Live {
 interface Kept {
   tab: Omit<DockTab, "id"> & { id?: string };
   pty: IPty;
+  opening?: string;
   viewers?: Set<DockViewer>;
 }
 
@@ -90,8 +91,8 @@ const forget = (one: Live): void => {
   changed();
 };
 
-const keep = ({ tab, pty, viewers = new Set<DockViewer>() }: Kept): DockTab => {
-  const one: Live = { tab: { id: randomUUID(), ...tab }, pty, backlog: "", viewers };
+const keep = ({ tab, pty, opening = "", viewers = new Set<DockViewer>() }: Kept): DockTab => {
+  const one: Live = { tab: { id: randomUUID(), ...tab }, pty, backlog: opening, viewers };
   const { id, kind } = one.tab;
   live.set(id, one);
   pty.onData((data) => {
@@ -180,4 +181,23 @@ const freeNumber = (project: string): number => {
   return number;
 };
 
-export const Terminals = { close, end, freeNumber, holding, join, keep, leave, list, resize, runOf, stop, write };
+const shellPid = (id: string): number | undefined => {
+  const one = live.get(id);
+  return one?.tab.kind === "shell" ? one.pty.pid : undefined;
+};
+
+export const Terminals = {
+  close,
+  end,
+  freeNumber,
+  holding,
+  join,
+  keep,
+  leave,
+  list,
+  resize,
+  runOf,
+  shellPid,
+  stop,
+  write,
+};
