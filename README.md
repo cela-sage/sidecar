@@ -116,13 +116,15 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 
 ### A terminal that takes plain words
 
-Type `?` and what you want in Sidecar's terminal, such as `? what is using port 3000`, and Claude writes the command and says how safe it is. One that changes something lands on your line with what it does, and Enter runs it. A dangerous one asks before it even gets there. One that only looks at things runs by itself, but only when every program in it is also on Sidecar's own list of programs that just read. It works in zsh, bash, fish and most other shells, and adds nothing to your shell's files.
+Type `?` and what you want in Sidecar's terminal, such as `? what is using port 3000`, and Claude writes the command and says how safe it is. One that changes something waits in a card under your line with what it does. Enter runs it, and Tab puts it on your line so you can change it. One that can't be taken back never runs from the card, it only goes on your line. One that only looks at things runs by itself, but only when every program in it is also on Sidecar's own list of programs that just read. It works in zsh, bash, fish and most other shells, and adds nothing to your shell's files.
+
+Point at any command you ran and press Ask, and it waits in your message to the agent you're talking to, with what it printed. You only write the question. The bash that comes with macOS is too old for this, a newer one works.
 
 Nothing is sent until you press Enter on a `?` line. Then Claude gets your words through your own Claude Code login, with the folder and branch you are in, your projects' folders and run commands, how you like to work, and the last commands you entered in that terminal. Keys and passwords in those commands are hidden by what they look like, so an unusual one can slip through.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/terminal-dark.png" />
-  <img src="docs/media/terminal-light.png" alt="Sidecar's terminal, where one ask ran by itself and a dangerous one says what it would throw away before it goes on the line" width="100%" />
+  <img src="docs/media/terminal-light.png" alt="Sidecar's terminal, where one ask ran by itself and a dangerous one says in a card what it would throw away before it goes on the line" width="100%" />
 </picture>
 
 ### One Chief of Staff for every project
