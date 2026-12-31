@@ -4,6 +4,7 @@ import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
 import type { ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { Faults } from "../../../../shared/utils/conversation/fault.ts";
+import { BlockedWords } from "../../../../shared/utils/permission.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { PastedImages } from "../../../../shared/utils/pasted-images.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
@@ -49,6 +50,14 @@ const shellTurns = (row: ShellPiece, { at, queued }: Spoken): ConversationTurn[]
   return [{ role: "system", text: row.command, at, kind: "shell-run", out: stdout, shell: { ...ran, exit } }];
 };
 
+const allowedTurn = (command: string, at: number): ConversationTurn => {
+  const { tool, input } = BlockedWords.calledOf(command);
+  const act = ToolCalls.actOf(tool, input);
+  const arg = ToolCalls.argOf(tool, input);
+  const call = ToolCalls.callOf(tool, input);
+  return { role: "system", text: command, at, kind: "allowed", tool, ...filled({ act, arg, call }) };
+};
+
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
 const spoke = (spoken: Spoken): ConversationTurn[] => {
   const { text, at, id, queued = false, joined = false, via, isHis = false } = spoken;
@@ -58,6 +67,7 @@ const spoke = (spoken: Spoken): ConversationTurn[] => {
       const job = isJob ? ({ via: "job" } as const) : {};
       return [{ role: "system", text: label, at, kind: "note", ...job, ...filled({ out }) }];
     }
+    if (piece.kind === "allowed") return [allowedTurn(piece.command, at)];
     if (piece.kind === "command") return [{ role: "system", text: piece.line, at, kind: "command" }];
     if (piece.kind === "printed") return [{ role: "system", text: piece.text, at, kind: "printed" }];
     if (piece.kind === "shell") return shellTurns(piece.row, spoken);

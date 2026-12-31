@@ -1,3 +1,5 @@
+import { Json } from "../../lib/json.ts";
+
 export const ALWAYS_ALLOW = "Allow always";
 
 const OPENING = 'Permission granted for this exact command only, as one whole string: "';
@@ -10,9 +12,6 @@ const grant = (command: string): string => `${OPENING}${command}${CLOSING}`;
 const commandOf = (row: string): string | undefined =>
   row.startsWith(OPENING) && row.endsWith(CLOSING) ? row.slice(OPENING.length, -CLOSING.length) : undefined;
 
-const told = (command: string): string =>
-  `Told Claude it may retry ${command}. Auto mode checks it again; this adds no rule.`;
-
 const fieldOf = (input: unknown, name: string): string | undefined => {
   if (!input || typeof input !== "object" || !(name in input)) return undefined;
   const value: unknown = Reflect.get(input, name);
@@ -21,6 +20,20 @@ const fieldOf = (input: unknown, name: string): string | undefined => {
 
 const callOf = (tool: string, input: unknown): string =>
   (tool === "Bash" ? fieldOf(input, "command") : undefined) ?? `${tool} ${JSON.stringify(input)}`;
+
+export interface CalledTool {
+  tool: string;
+  input: Record<string, unknown>;
+}
+
+const CALLED = /^([A-Z]\w*|mcp__[\w-]+) (\{.*\})$/s;
+
+/** The call that `callOf` wrote down, which for a shell command is the command alone. */
+const calledOf = (command: string): CalledTool => {
+  const [, tool, written] = CALLED.exec(command) ?? [];
+  const input = Json.record(Json.of(written));
+  return tool && input ? { tool, input } : { tool: "Bash", input: { command } };
+};
 
 const SHOWN = ["file_path", "notebook_path", "url", "path", "pattern", "query"];
 
@@ -31,7 +44,7 @@ const shownOf = (tool: string, input: unknown): string =>
 
 const aimOf = (input: unknown): string | undefined => fieldOf(input, "description");
 
-export const BlockedWords = { aimOf, callOf, commandOf, grant, shownOf, told };
+export const BlockedWords = { aimOf, calledOf, callOf, commandOf, grant, shownOf };
 
 const FORM = /^(?:[A-Z]\w*|mcp__[\w-]+)(?:\(.*\))?$/s;
 

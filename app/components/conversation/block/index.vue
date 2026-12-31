@@ -60,6 +60,7 @@ const usage = $usage();
     :cast="cast"
     :conversation="conversation"
   />
+  <ConversationEventAllowed v-else-if="block.kind === 'allowed'" :aim="block.aim" :turn="block.turn" />
   <ConversationYouFiles
     v-else-if="block.kind === 'pictures'"
     :at="block.at"

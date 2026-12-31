@@ -18,6 +18,7 @@ export type TurnKind =
   | "message"
   | "acting"
   | "note"
+  | "allowed"
   | "lead"
   | "summary"
   | "command"

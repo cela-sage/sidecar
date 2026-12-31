@@ -67,6 +67,7 @@ const noteOf = (text: string): SystemNote | undefined => {
 export type Piece =
   | { kind: "note"; label: string; out?: string; isJob?: true }
   | { kind: "said"; text: string; picked?: PickedElement[] }
+  | { kind: "allowed"; command: string }
   | { kind: "command"; line: string }
   | { kind: "printed"; text: string }
   | { kind: "shell"; row: ShellPiece };
@@ -145,7 +146,7 @@ export const readOut = (text: string): Piece[] => {
 
   const shell = ShellRow.parse(body);
   const granted = BlockedWords.commandOf(body);
-  if (granted) return [{ kind: "note", label: BlockedWords.told(granted) }];
+  if (granted) return [{ kind: "allowed", command: granted }];
   if (shell.length) return shell.map((row) => ({ kind: "shell", row }));
 
   const report = reportOf(body);

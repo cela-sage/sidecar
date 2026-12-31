@@ -15,7 +15,7 @@ const press = (): void => {
 
 <template>
   <div class="event" :data-open="isOpen">
-    <Tooltip :label="When.stamp(at)">
+    <Tooltip class="whole-line" :label="When.stamp(at)">
       <button
         class="line plain-button focusable"
         type="button"
@@ -44,6 +44,10 @@ const press = (): void => {
 
 .opened {
   @apply w-full max-w-130;
+}
+
+.whole-line {
+  @apply max-w-full min-w-0;
 }
 
 .line {
