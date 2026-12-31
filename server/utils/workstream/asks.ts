@@ -6,6 +6,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import type { HistoryEntry, Said, TaskDecided } from "../../../shared/types/workstream/history.ts";
 import type { AskKind, AskThread, TaskAsk, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { QuoteNotes } from "../../../shared/utils/quote/index.ts";
 import { mintId } from "../../../shared/utils/text.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { OwnPage } from "../artifact/own-page.ts";
@@ -257,20 +258,28 @@ const decide = ({ given, caller, answer: words, thread: n, recordedBy }: DecideI
   return decided;
 };
 
+// The user's own answer goes out as a reply to the question, so that is how the agent's chat shows it.
+const wordsOf = ({ file: { slug }, question, ask, text }: Decided): string => {
+  const isHire = ask.kind === "hire";
+  const { recordedBy, who = "YOU" } = ask.decision ?? {};
+  if (who === "YOU" && !recordedBy) {
+    const source = `About ${isHire ? "the hire" : "your question"} on ${slug}:`;
+    return QuoteNotes.textOf([{ source, quote: question, note: text }]);
+  }
+  const by = recordedBy
+    ? `${SidecarConfig.userAtStart()}'s decision, as ${recordedBy} recorded their words`
+    : `${upperFirst(Workstreams.SETTLER_NAME[Workstreams.settlerOf(who)])} settled it`;
+  return `On ${isHire ? "the hire" : "your escalation"} in ${slug}, "${question}". ${by}: ${text}`;
+};
+
 const tell = async (
-  { file, question, ask, text }: Decided,
+  decided: Decided,
   sender: Pick<DeliverOptions, "from" | "fromPlugin" | "isHis"> = {},
 ): Promise<boolean> => {
-  const key = ask.from ? TaskCaller.anyKeyByTitle(ask.from) : undefined;
+  const { from } = decided.ask;
+  const key = from ? TaskCaller.anyKeyByTitle(from) : undefined;
   if (!key) return false;
-  const what = ask.kind === "hire" ? "the hire" : "your escalation";
-  const { recordedBy, who } = ask.decision ?? {};
-  const isMine = !who || who === "YOU";
-  const settler = isMine
-    ? "My decision"
-    : `${upperFirst(Workstreams.SETTLER_NAME[Workstreams.settlerOf(who)])} settled it`;
-  const by = recordedBy ? `${SidecarConfig.userAtStart()}'s decision, as ${recordedBy} recorded their words` : settler;
-  const sent = await deliver({ key, text: `On ${what} in ${file.slug}, "${question}". ${by}: ${text}`, ...sender });
+  const sent = await deliver({ key, text: wordsOf(decided), ...sender });
   return sent.delivered;
 };
 
