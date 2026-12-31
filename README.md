@@ -114,6 +114,17 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
   <img src="docs/media/waits-for-you-light.png" alt="The Project Lead's chat with two rows waiting, a question answered with Yes or No and a ticket to sign off" width="100%" />
 </picture>
 
+### A terminal that takes plain words
+
+Type `?` and what you want in Sidecar's terminal, such as `? what is using port 3000`, and Claude writes the command and says how safe it is. One that changes something lands on your line with what it does, and Enter runs it. A dangerous one asks before it even gets there. One that only looks at things runs by itself, but only when every program in it is also on Sidecar's own list of programs that just read. It works in zsh, bash, fish and most other shells, and adds nothing to your shell's files.
+
+Nothing is sent until you press Enter on a `?` line. Then Claude gets your words through your own Claude Code login, with the folder and branch you are in, your projects' folders and run commands, how you like to work, and the last commands you entered in that terminal. Keys and passwords in those commands are hidden by what they look like, so an unusual one can slip through.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/terminal-dark.png" />
+  <img src="docs/media/terminal-light.png" alt="Sidecar's terminal, where one ask ran by itself and a dangerous one says what it would throw away before it goes on the line" width="100%" />
+</picture>
+
 ### One Chief of Staff for every project
 
 ⌘K brings Chief of Staff over whatever you are on. Ask it what needs you today, have it start a project, add a folder to one or change a setting, and it hands the work in a project to the lead of that project. Press ⌘K again and it has the whole window, with all your projects beside it and what waits in each.

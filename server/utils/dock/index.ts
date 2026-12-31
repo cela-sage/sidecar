@@ -13,6 +13,7 @@ export const DockTabs = {
   run: DockOpening.run,
   session: DockOpening.session,
   shell: DockOpening.shell,
+  shellPid: Terminals.shellPid,
   stop: Terminals.stop,
   write: Terminals.write,
 };

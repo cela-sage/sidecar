@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { uniq } from "es-toolkit";
 import z from "zod";
 import { isDir, listDir, readTextSafe } from "../../../lib/file.ts";
@@ -55,6 +55,12 @@ const targetsOf = (folder: string, repo: string): RunConfig[] => {
   }));
 };
 
+const near = (folder: string): RunConfig[] => {
+  const repo = basename(folder);
+  const found = [...scriptsOf(folder, repo), ...targetsOf(folder, repo)];
+  return found.length || dirname(folder) === folder ? found : near(dirname(folder));
+};
+
 const reposOf = (root: string): string[] =>
   listDir(root)
     .filter((name) => !name.startsWith(".") && isDir(join(root, name)))
@@ -108,4 +114,4 @@ const remove = (project: string, name: string): boolean => {
   return true;
 };
 
-export const RunConfigs = { find, groupsOf, remove, write };
+export const RunConfigs = { find, groupsOf, near, remove, write };
