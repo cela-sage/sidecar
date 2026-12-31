@@ -1,5 +1,5 @@
 import { SidecarConfig } from "../../../../lib/config.ts";
-import type { TicketComment } from "../../../../shared/types/ticket.ts";
+import type { TicketCard, TicketComment } from "../../../../shared/types/ticket.ts";
 import type { HistoryEntry } from "../../../../shared/types/workstream/history.ts";
 import type { LaneShown } from "../../../../shared/types/workstream/lane.ts";
 import type { AskThread, TaskFile } from "../../../../shared/types/workstream/state.ts";
@@ -7,6 +7,8 @@ import { clip } from "../../../../shared/utils/text.ts";
 import { When } from "../../../../shared/utils/when.ts";
 import { HistoryLines } from "../../../../shared/utils/workstream/history.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
+import { Faces } from "../../conversation/list/avatar.ts";
+import { TicketTasks } from "../../ticket/card/tasks.ts";
 import { TaskTesting } from "./testing.ts";
 
 const LINE = 110;
@@ -42,6 +44,14 @@ const ticket = ({ task }: TaskFile): string[] => {
   return [told.join(" · ")];
 };
 
+const tasks = ({ tasks: all }: TicketCard): string[] =>
+  all.map(({ name, state, who }) => `  ${state.padEnd(4)}  ${name}${who ? ` (${Faces.nameOf(who)})` : ""}`);
+
+const cardOf = ({ slug }: TaskFile): string[] => {
+  const card = TicketTasks.of(slug);
+  return card.tasks.length ? ["", "Its tasks", ...tasks(card)] : [];
+};
+
 const lane = ({ file, entries, asks, place }: LaneShown): string => {
   const { kind, lead, project, state } = file.task;
   const open = asks.filter(({ status }) => status !== "resolved");
@@ -60,6 +70,7 @@ const lane = ({ file, entries, asks, place }: LaneShown): string => {
     ...ticket(file),
     ...(file.description ? [file.description] : []),
     `Its page: ${file.path}`,
+    ...cardOf(file),
     ...(open.length ? ["", "Waits on a decision", ...open.flatMap(question)] : []),
     ...(decisions.length ? ["", `${SidecarConfig.userAtStart()}'s decisions`, ...decisions.map(entry)] : []),
     "",
@@ -77,4 +88,4 @@ const comment = ({ at, who, from, kind, text, attachments = [] }: TicketComment)
 
 const comments = (all: TicketComment[]): string => all.map(comment).join("\n\n") || "No comments yet.";
 
-export const TaskShown = { comments, entry, lane };
+export const TaskShown = { comments, entry, lane, tasks };

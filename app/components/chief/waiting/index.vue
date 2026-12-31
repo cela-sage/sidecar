@@ -80,19 +80,15 @@ const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) =>
 
 <style scoped>
 .dock {
-  @apply relative z-1 mx-auto box-border flex max-h-3/5 min-h-0 w-full max-w-220 flex-none flex-col px-4 pt-3;
+  @apply chat-top;
 }
 
 .dock[data-reading="true"] {
   @apply max-h-4/5;
 }
 
-.dock::after {
-  @apply pointer-events-none absolute inset-x-0 top-full h-6 bg-linear-to-b from-surface to-transparent content-[""];
-}
-
 .list {
-  @apply flex min-h-0 scrollbar-thin flex-col overflow-y-auto rounded-xl bg-surface-raised p-1.5 [--ink-fill:var(--surface)];
+  @apply chat-top-card;
 }
 
 .top,

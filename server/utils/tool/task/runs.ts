@@ -9,6 +9,7 @@ import { Channels } from "../../channel/index.ts";
 import { keyOf } from "../../conversation/list/paths.ts";
 import { cwdOf } from "../../file/tree.ts";
 import { TaskFiling } from "../../tasks/filing.ts";
+import { TicketTasks } from "../../ticket/card/tasks.ts";
 import { TicketCli } from "../../ticket/cli.ts";
 import { LaneCli } from "../../workstream/cli.ts";
 import { ClimbCli, type EscalateAsked } from "../../workstream/climb.ts";
@@ -37,6 +38,15 @@ const confirmed = async ({ slug, agent }: OnSlug, session: string): Promise<stri
 
 export const TaskRuns = ToolRuns.bind(TaskTool, {
   read: async ({ slug }, session) => TaskShown.lane(await LaneCli.show({ given: slug, session })),
+  tasks: ({ slug, tasks: asked, whole: isWhole }, session) => {
+    const { caller, given } = LaneCli.targetOf({ given: slug, session });
+    const file = TicketTasks.openTicket(given);
+    const tasks = asked.map(({ who, ...one }) => ({
+      ...one,
+      ...(who ? { who: Channels.keyOf({ given: file.slug, named: who }) } : {}),
+    }));
+    return TaskSaid.tasks(file, TicketTasks.write({ file, caller, tasks, ...filled({ isWhole }) }));
+  },
   comments: async ({ slug }, session) =>
     TaskShown.comments((await TicketCli.comment({ given: slug, session })).comments),
   comment: async ({ slug, attach, kind, text }, session) => {

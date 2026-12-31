@@ -43,3 +43,17 @@ export interface TicketCommented {
   comments: TicketComment[];
   missed: string[];
 }
+
+export const TicketTaskState = ["done", "now", "next"] as const;
+export type TicketTaskState = (typeof TicketTaskState)[number];
+
+export interface TicketTask {
+  name: string;
+  state: TicketTaskState;
+  who?: string;
+}
+
+export interface TicketCard {
+  tasks: TicketTask[];
+  by?: string;
+}

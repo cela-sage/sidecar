@@ -1,24 +1,25 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
-import type { TicketStep } from "~/composables/ticket";
+import type { TicketStep } from "~/utils/ticket/steps";
 
 const { steps } = defineProps<{ steps: TicketStep[] }>();
 
 const nav = $nav();
 
-const open = ({ slug }: TicketStep): void => nav.go({ kind: "ticket", slug });
+const open = (slug: string): void => nav.go({ kind: "ticket", slug });
 </script>
 
 <template>
   <ol class="steps">
-    <li v-for="one in steps" :key="one.slug" class="step" :data-state="one.state">
+    <li v-for="one in steps" :key="one.id" class="step" :data-state="one.state">
       <span class="node" aria-hidden="true">
         <Icon v-if="one.state === 'done'" name="check" />
         <i v-else class="dot" :class="{ 'ink-breathe': one.state === 'now' }" />
       </span>
-      <button class="subject plain-button focusable" type="button" @click="open(one)">
+      <button v-if="one.slug" class="subject plain-button focusable" type="button" @click="open(one.slug)">
         {{ one.name }}
       </button>
+      <span v-else class="subject">{{ one.name }}</span>
       <span v-if="one.who" class="who">{{ one.who }}</span>
     </li>
   </ol>
@@ -45,11 +46,15 @@ const open = ({ slug }: TicketStep): void => nav.go({ kind: "ticket", slug });
   @apply bg-ink;
 }
 
+.step[data-state="next"] .dot {
+  @apply bg-transparent ring-1 ring-ink-tertiary;
+}
+
 .subject {
   @apply min-w-0 text-left text-pretty text-ink-secondary;
 }
 
-.subject:hover {
+button.subject:hover {
   @apply underline underline-offset-4;
 }
 

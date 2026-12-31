@@ -4,10 +4,11 @@ import { agentOf } from "~/components/channel/face.vue";
 import { hasLanded, talkOf, type Talk } from "~/composables/conversation";
 import type { Speaker } from "~/utils/channel/cast";
 import type { EscalationCard } from "~/utils/notice/card/kind";
+import type { TicketStep } from "~/utils/ticket/steps";
 import { TicketThread, type TicketLine } from "~/utils/ticket/thread";
 import type { TaskMeta } from "~/utils/workstream/look";
 import type { TicketComment } from "~~/shared/types/ticket";
-import { useTicketSteps, type TicketStep } from "./steps.ts";
+import { useTicketSteps } from "./steps.ts";
 
 export interface TicketTalk {
   pick: (block: string, label: string) => void;
@@ -27,7 +28,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const { needs } = $notice();
   const { delivery } = $composer();
   const { acts, talk } = $board();
-  const { line, steps } = useTicketSteps(metaOf);
+  const { line, steps } = useTicketSteps({ metaOf, ownerOf });
   const isLive = computed(() => talk.isWriting);
   const key = computed(() => TicketKey.keyOf(metaOf().slug));
   const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));

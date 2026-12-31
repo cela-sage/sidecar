@@ -103,7 +103,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
 
   const isUntold = (aside: Aside): boolean => {
     const { role } = talker.value;
-    if (Asides.isWait(aside)) return saved.chat.detail !== "verbose";
+    if (Asides.isShown(aside)) return saved.chat.detail !== "verbose";
     return (role === "EA" || role === "PL") && saved.chat.detail !== "verbose" && Asides.isBySidecar(aside);
   };
 

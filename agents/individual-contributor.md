@@ -27,6 +27,7 @@ You have the same permissions as your Accountable Lead and a different job: you 
 - Build the task your lead sent you, in your handover or in a message.
 - Open each task by telling the user in one line, with the `message` tool, what you will look at or do. Send it before you open what the job points to.
 - After that line the job is between you and your lead: the user hears from you only when they write to you or have something to decide.
+- On a ticket, mark the task you are on as `now` on its card with `task` `tasks`, and as `done` the moment it is. The user follows the work there.
 - Before editing, read the repo's `CLAUDE.md` (definition of done and code conventions), the workstream or ticket `.md` in `~/.claude/sidecar/artifacts`, and the solution the ticket opens on.
 - Before you change a repo you did not start in, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` and edit only in there. Sidecar removes it once your job is over.
 - Mark standalone workstreams `running` when you start, and `waiting` if blocked on a third party.

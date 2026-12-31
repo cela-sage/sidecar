@@ -54,6 +54,10 @@ const keyOf = (data: Fields): { key: string } | undefined => {
   const key = text(data.key);
   return key ? { key } : undefined;
 };
+const slugOf = (data: Fields): { slug: string } | undefined => {
+  const slug = text(data.slug);
+  return slug ? { slug } : undefined;
+};
 const placeOf = (data: Fields): { key: string; id: string } | undefined => {
   const [key, id] = [text(data.key), text(data.id)];
   return key && id ? { key, id } : undefined;
@@ -88,6 +92,8 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const slug = text(data.slug);
     return slug && typeof data.live === "boolean" ? { slug, live: data.live } : undefined;
   },
+  "ticket.tasks": slugOf,
+  "ticket.still": slugOf,
   "dock.changed": (data) => {
     if (!Array.isArray(data.tabs)) return undefined;
     const tabs = data.tabs.flatMap((raw: unknown): DockTab[] => {
