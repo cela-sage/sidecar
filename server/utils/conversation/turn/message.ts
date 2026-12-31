@@ -142,7 +142,7 @@ const wrongIn = async (landing: Landing): Promise<string[]> => {
     return `Attachment ${at + 1} does not read: ${error?.issues[0]?.message ?? "its shape is unknown"}.`;
   });
   const isAsking = ask ? !ask.id : PressParts.isAsking(nodes);
-  const unknown = await PressClose.unknown({ conversation: key, ids: withdraw });
+  const unknown = await PressClose.unknown({ conversation: key, ids: [...withdraw, ...(ask?.link ?? [])] });
   const again = isAsking ? await refusalOf(() => SameAsks.refuseAgain(text)) : undefined;
   return [
     ...(ask && !ask.id ? wrongPlace(key) : []),
@@ -186,7 +186,11 @@ const toldOf = async ({ gone, id, isSaying: hasWords, key, settled }: AskedNow):
     ...(gone.length ? [`Withdrew ${gone.join(", ")}.`] : []),
     ...(settled.length ? [`${settled.join(", ")} waited on nothing anymore.`] : []),
     ...(id ? [`Your question is ${id}: \`ask\` with that id changes it, \`withdraw\` takes it back.`] : []),
-    ...(left.length ? [`Still open here: ${left.join(", ")}. Change or withdraw what no longer holds.`] : []),
+    ...(left.length
+      ? [
+          `Still open here: ${left.join(", ")}. Change or withdraw what no longer holds, and \`link\` those that one answer settles.`,
+        ]
+      : []),
   ].join(" ");
 };
 

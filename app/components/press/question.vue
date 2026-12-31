@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button } from "@cela/design";
+import { Button, Icon } from "@cela/design";
 import type { PressStamp } from "~~/shared/utils/press/index.ts";
 import { HelperSays } from "~/utils/helper/says";
 
@@ -9,9 +9,13 @@ const { press } = defineProps<{ press?: PressStamp }>();
 
 const frame = useChatFrame();
 const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
-const { askHelper, kickerOf, lookOf, name, outcome, record, send } = usePressCard(() => press);
+const { askHelper, closes, kickerOf, lookOf, name, outcome, record, send } = usePressCard(() => press);
 const picks = computed(() => PressChoices.ofOptions(card.value?.options ?? []));
 const other = computed(() => record.value.other);
+const closing = computed(() => {
+  const [first, ...rest] = closes.value;
+  return rest.length ? plural(closes.value.length, "other question") : first && `“${first.asks}”`;
+});
 const canAskHelper = computed(
   () => !!frame && !!card.value?.isIdeas && (!other.value || other.value.state === "failed"),
 );
@@ -27,9 +31,13 @@ const canAskHelper = computed(
     :title="card.question"
     @pick="send"
   >
-    <template v-if="canAskHelper" #foot>
+    <template v-if="closing || canAskHelper" #foot>
       <div class="foot">
-        <Button class="ask" variant="ghost" @click="askHelper">
+        <p v-if="closing" class="closes">
+          <Icon name="link" :size="14" />
+          <span class="line">Your answer also closes {{ closing }}</span>
+        </p>
+        <Button v-if="canAskHelper" class="ask" variant="ghost" @click="askHelper">
           <HelperFace :size="20" />
           {{ HelperSays.ASK }}
         </Button>
@@ -44,7 +52,15 @@ const canAskHelper = computed(
 
 <style scoped>
 .foot {
-  @apply flex pr-(--stamp-width,0px);
+  @apply flex flex-col items-start gap-3 pr-(--stamp-width,0px);
+}
+
+.closes {
+  @apply m-0 flex max-w-full items-center gap-2 ink-text-small text-ink-secondary;
+}
+
+.line {
+  @apply truncate;
 }
 
 .ask {

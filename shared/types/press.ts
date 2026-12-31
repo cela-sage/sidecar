@@ -60,7 +60,14 @@ export interface PressVersion {
   earlier?: string;
 }
 
+export interface PressLink {
+  asks: string;
+  card: string;
+}
+
+/** `links` holds, for a card, the open questions that its answer closes. */
 export interface PressBook {
+  links: Record<string, PressLink[]>;
   records: PressRecords;
   versions: Record<string, PressVersion>;
 }

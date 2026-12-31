@@ -81,6 +81,12 @@ const INPUT = {
           description:
             "True where the answers are ideas of yours in a brainstorm, such as ways something could look or work. They can then ask Sprout, who sees the ideas and not which one is yours. A plain choice goes without",
         },
+        link: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "The ids of questions you asked here that go with this one, because any answer to one settles them all, such as two ways into the same decision. Once they answer one, the others close by themselves and say why, so never tell them which to skip. Where only some answers do that, leave it out and withdraw the other once you hear",
+        },
         choices: {
           type: "array",
           description: "The answers, yours first",
