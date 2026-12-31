@@ -2,6 +2,7 @@
 import { AgentAvatar } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
 import { TicketFace } from "~/utils/ticket/owner";
+import { TicketPrice } from "~/utils/ticket/price";
 import { Steps } from "~/utils/ticket/steps";
 import type { TaskMeta } from "~/utils/workstream/look";
 
@@ -26,6 +27,7 @@ const isOpen = computed(() => !Workstreams.closes(meta.task.state));
 const steps = computed(() => (isOpen.value ? cards.stepsOf(meta, owner.value.key) : []));
 const now = computed(() => (column.value === "next" ? undefined : Steps.nowOf(steps.value)?.name));
 const ask = computed(() => cards.askOf(meta));
+const tally = computed(() => (meta.cost ? TicketPrice.amount(meta.cost) : Steps.countOf(steps.value)));
 </script>
 
 <template>
@@ -39,7 +41,7 @@ const ask = computed(() => cards.askOf(meta));
     <p class="who">
       <AgentAvatar :asleep="isShut(owner.role, owner.presence)" :size="24" v-bind="face" />
       <span class="name">{{ owner.name }}</span>
-      <span class="count">{{ Steps.countOf(steps) }}</span>
+      <span class="tally">{{ tally }}</span>
     </p>
   </article>
 </template>
@@ -89,7 +91,7 @@ const ask = computed(() => cards.askOf(meta));
   @apply min-w-0 truncate;
 }
 
-.count {
+.tally {
   @apply ml-auto flex-none ink-text-small;
 }
 </style>
