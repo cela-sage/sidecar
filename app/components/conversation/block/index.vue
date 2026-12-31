@@ -53,7 +53,7 @@ const usage = $usage();
     :is-arriving="isArriving"
     @pick="emit('pick', $event)"
   />
-  <ConversationBlockAside
+  <ConversationEventAside
     v-else-if="block.kind === 'aside'"
     :aside="block.aside"
     :at="block.at"
