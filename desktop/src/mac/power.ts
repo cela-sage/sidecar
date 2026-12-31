@@ -1,6 +1,6 @@
 import { powerSaveBlocker } from "electron";
-import { ConfigSwitch } from "../../shared/types/config.ts";
-import { ServerLines } from "./server/lines.ts";
+import { ConfigSwitch } from "../../../shared/types/config.ts";
+import { ServerLines } from "../server/lines.ts";
 
 let release: (() => void) | undefined;
 

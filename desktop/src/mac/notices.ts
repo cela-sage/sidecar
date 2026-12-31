@@ -1,12 +1,12 @@
 import { join } from "node:path";
 import { app, BrowserWindow, Notification } from "electron";
 import z from "zod";
-import { Desktop } from "../../lib/desktop.ts";
-import { Json } from "../../lib/json.ts";
-import { MacApp } from "../../lib/mac-app.ts";
-import { MacLine, MacNotice } from "../../shared/types/notice.ts";
-import { api } from "./api.ts";
-import { ServerLines } from "./server/lines.ts";
+import { Desktop } from "../../../lib/desktop.ts";
+import { Json } from "../../../lib/json.ts";
+import { MacApp } from "../../../lib/mac-app.ts";
+import { MacLine, MacNotice } from "../../../shared/types/notice.ts";
+import { api } from "../api.ts";
+import { ServerLines } from "../server/lines.ts";
 
 // macOS drops the click of a notification whose object was collected.
 const shown = new Map<string, Notification>();
