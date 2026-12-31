@@ -16,6 +16,9 @@ export interface PressLook {
   tick: BubbleTick;
 }
 
+/** Sends an answer, which grows into the user's own message from where it was pressed. */
+export type PressSend = (pick: PressPick, from: Element) => Promise<void>;
+
 export interface PressSending extends PressPick {
   at: string;
 }
@@ -29,6 +32,7 @@ export interface PressCardState {
   world: ComputedRef<PressWorld>;
   pressing: Ref<PressSending | undefined>;
   send: (pick: PressPick) => Promise<void>;
+  askHelper: () => Promise<void>;
   lookOf: (outcome?: PressOutcome) => PressLook;
 }
 
@@ -61,10 +65,11 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     if (!stamp || pressing.value) return;
     if (!spot.value) return refuse("this copy of the card cannot act, so press it where its agent wrote it");
     pressing.value = { ...pick, at: new Date().toISOString() };
-    const asked = omit(pick, ["asks", "description", "label", "reason", "tone"]);
+    const asked = omit(pick, ["asks", "description", "label", "reason", "svg", "tone"]);
     refuse(await press.press({ ...spot.value, name: stamp.name, ...asked }));
     pressing.value = undefined;
   };
+  const askHelper = async (): Promise<void> => refuse(spot.value && (await press.askHelper(spot.value)));
   const record = computed((): PressRecord => {
     const got = spot.value ? press.of(spot.value) : { rows: {} };
     return refused.value ? { ...got, card: refused.value } : got;
@@ -99,6 +104,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     kickerOf: (does) => PressWorlds.kickerOf({ world: world.value, seat: seat.value, said: `${name.value} ${does}` }),
     world,
     pressing,
+    askHelper,
     send,
     lookOf,
   };

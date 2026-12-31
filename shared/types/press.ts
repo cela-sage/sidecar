@@ -1,3 +1,5 @@
+import type { Answer } from "./question.ts";
+
 export const PressAct = ["go", "no"] as const;
 export type PressAct = (typeof PressAct)[number];
 
@@ -33,8 +35,21 @@ export interface PressOutcome {
   did?: number;
 }
 
+/** What somebody who never saw the asker's pick brought once the user asked for them. */
+export type PressOther =
+  | { state: "looking"; at: string }
+  | { state: "failed"; at: string; line: string }
+  | { state: "done"; about: string; at: string; cameAt: string; ideas: Answer[]; line: string };
+
+export interface PressSpot {
+  conversation: string;
+  turn: string;
+  card: number;
+}
+
 export interface PressRecord {
   card?: PressOutcome;
+  other?: PressOther;
   rows: Record<string, PressOutcome>;
 }
 

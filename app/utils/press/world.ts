@@ -20,6 +20,7 @@ export interface PressPick extends Omit<PressRequest, "conversation" | "turn" | 
   asks?: string;
   description?: string;
   reason?: string;
+  svg?: string;
   tone?: PressedAnswer["tone"];
 }
 
@@ -226,11 +227,11 @@ const NO: PressPick = { act: "no", label: PressSays.NO, tone: "secondary" };
 
 // An agent writes the answer it would pick first.
 const ofOptions = (options: QuestionOption[]): PressPick[] =>
-  options.map(({ description, label, reason }) => ({
+  options.map(({ description, label, reason, svg }) => ({
     act: "go",
     label,
     pick: label,
-    ...filled({ description, reason }),
+    ...filled({ description, reason, svg }),
   }));
 
 export const PressChoices = { NO, ofOptions };

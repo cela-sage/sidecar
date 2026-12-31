@@ -1,4 +1,7 @@
 import type { ElementNode, Node } from "comark";
+import { partition } from "es-toolkit";
+import type { AnswerItem } from "../answer.ts";
+import { filled } from "../filled.ts";
 
 const isElement = (node: Node): node is ElementNode => typeof node !== "string" && typeof node[0] === "string";
 
@@ -17,11 +20,16 @@ const paragraphsOf = (children: Node[]): string[] => {
   return children.flatMap((one) => (isNamed(one, "p") ? [textOf(one).trim()] : []));
 };
 
-const itemsOf = (children: Node[]): string[] =>
+const itemsOf = (children: Node[]): AnswerItem[] =>
   children.flatMap((one) => {
     if (!isNamed(one, "ul", "ol")) return [];
     const [, , ...items] = one;
-    return items.map((item) => textOf(item).trim()).filter(Boolean);
+    return items.filter(isElement).flatMap(([, , ...parts]) => {
+      const [fences, words] = partition(parts, (part) => isNamed(part, "pre"));
+      const drawn = fences.filter(isElement).find(([, { language }]) => language === "svg");
+      const text = words.map(textOf).join("").trim();
+      return text ? [{ text, ...filled({ svg: drawn && textOf(drawn).trim() }) }] : [];
+    });
   });
 
 const childrenOf = ([, , ...children]: ElementNode): Node[] =>

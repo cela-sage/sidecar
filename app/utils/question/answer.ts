@@ -10,9 +10,15 @@ export interface ShownQuestion extends Omit<Question, "options"> {
 
 const BUTTONS = { chars: 32, count: 2 };
 
-const isList = (options: QuestionOption[], isMulti = false): boolean =>
-  isMulti ||
-  options.length > BUTTONS.count ||
-  options.some(({ description, label }) => !!description || label.length > BUTTONS.chars);
+export type AnswersShape = "buttons" | "rows" | "tiles";
 
-export const QuestionAnswer = { isList };
+const isLong = ({ description, label }: QuestionOption): boolean => !!description || label.length > BUTTONS.chars;
+
+const shapeOf = (options: QuestionOption[], isMulti = false): AnswersShape => {
+  if (!isMulti && options.length > 1 && options.every(({ svg }) => svg)) return "tiles";
+  return isMulti || options.length > BUTTONS.count || options.some(isLong) ? "rows" : "buttons";
+};
+
+const isList = (options: QuestionOption[], isMulti?: boolean): boolean => shapeOf(options, isMulti) !== "buttons";
+
+export const QuestionAnswer = { isList, shapeOf };

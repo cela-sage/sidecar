@@ -142,4 +142,4 @@ const of = ({ key, path, size }: TranscriptRef): LatestMessage | undefined => {
   return newestOf(heard);
 };
 
-export const Latest = { forget: ({ path }: LivePlace): void => void known.delete(path), hear, of };
+export const Latest = { forget: ({ path }: LivePlace): void => void known.delete(path), hear, isMessage, of };

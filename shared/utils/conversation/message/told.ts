@@ -76,6 +76,11 @@ const INPUT = {
           description:
             "The question in one short line, such as: Calm or loud? Left out only where the answers say it alone, such as Keep it and Throw it away",
         },
+        ideas: {
+          type: "boolean",
+          description:
+            "True where the answers are ideas of yours in a brainstorm, such as ways something could look or work. They can then ask Sprout, who sees the ideas and not which one is yours. A plain choice goes without",
+        },
         choices: {
           type: "array",
           description: "The answers, yours first",

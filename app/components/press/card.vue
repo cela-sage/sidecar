@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, ErrorLine, Icon, TextField } from "@cela/design";
 import type { ComponentPublicInstance } from "vue";
-import type { PressLook } from "~/composables/press";
+import type { PressLook, PressSend } from "~/composables/press";
 import type { PressPick } from "~/utils/press";
 
 const { isBusy, line, picks, risk, said, state, title } = defineProps<
@@ -15,7 +15,14 @@ const { isBusy, line, picks, risk, said, state, title } = defineProps<
   }
 >();
 const emit = defineEmits<{ pick: [pick: PressPick] }>();
-defineSlots<{ after?: () => unknown; before?: () => unknown; buttons?: () => unknown; default?: () => unknown }>();
+defineSlots<{
+  after?: () => unknown;
+  before?: () => unknown;
+  buttons?: () => unknown;
+  default?: () => unknown;
+  foot?: () => unknown;
+  other?: (given: { isOpen: boolean; send: PressSend }) => unknown;
+}>();
 
 const frame = useChatFrame();
 const answer = useTemplateRef<ComponentPublicInstance>("answer");
@@ -31,7 +38,7 @@ const isOpen = computed(() => !said && !isSettled.value && picks.length > 0);
 const isAnswerable = computed(() => isOpen.value && !asking.value);
 const isList = computed(() => isAnswerable.value && QuestionAnswer.isList(picks));
 
-const send = async (pick: PressPick, from: Element): Promise<void> => {
+const send: PressSend = async (pick, from) => {
   const was = Motion.lookOf(from);
   emit("pick", pick);
   await nextTick();
@@ -58,7 +65,7 @@ const sendBack = (event: Event): void => {
       <p v-if="title" class="words">{{ title }}</p>
       <p v-if="line" class="words">{{ line }}</p>
       <p v-if="risk" class="words" data-kind="risk">{{ risk }}</p>
-      <Transition name="fold">
+      <QuestionFold>
         <QuestionAnswers
           v-if="isAnswerable"
           ref="answers"
@@ -71,9 +78,11 @@ const sendBack = (event: Event): void => {
         >
           <slot name="before" />
           <template #buttons><slot name="buttons" /></template>
+          <template #foot><slot name="foot" /></template>
         </QuestionAnswers>
-      </Transition>
+      </QuestionFold>
     </PressWords>
+    <slot :is-open="isAnswerable" name="other" :send="send" />
     <p v-if="earlier && isOpen" class="state" data-slides>You answered an earlier one at {{ earlier }}</p>
     <form v-if="isOpen && asking" class="note" @submit.prevent="sendBack">
       <TextField v-model="note" autofocus :label="asking.asks ?? ''" />
@@ -133,15 +142,6 @@ const sendBack = (event: Event): void => {
 
 .card[data-plain="false"] .answers {
   @apply bubble-answers;
-}
-
-.fold-leave-active {
-  @apply overflow-hidden transition-[height,margin,opacity] duration-base ease-out;
-  interpolate-size: allow-keywords;
-}
-
-.fold-leave-to {
-  @apply my-0 h-0 opacity-0;
 }
 
 .note,

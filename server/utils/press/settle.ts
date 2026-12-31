@@ -2,11 +2,11 @@ import { range } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import type { PressRequest, PressOutcome, PressRecord } from "../../../shared/types/press.ts";
+import type { PressRequest, PressOutcome, PressRecord, PressSpot } from "../../../shared/types/press.ts";
 import { PressSays } from "../../../shared/utils/press/index.ts";
 import type { Caller } from "../workstream/caller.ts";
 import type { Reply } from "./source.ts";
-import { PressStore, type PressSlot, type PressSpot } from "./store.ts";
+import { PressStore, type PressSlot } from "./store.ts";
 
 export interface PressContext<C> {
   card: C;

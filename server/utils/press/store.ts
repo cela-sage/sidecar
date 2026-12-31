@@ -2,13 +2,15 @@ import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import type { Moved } from "../../../shared/types/conversation/status.ts";
-import { PressState, type PressOutcome, type PressRecord, type PressRecords } from "../../../shared/types/press.ts";
-
-export interface PressSpot {
-  conversation: string;
-  turn: string;
-  card: number;
-}
+import {
+  PressState,
+  type PressOther,
+  type PressOutcome,
+  type PressRecord,
+  type PressRecords,
+  type PressSpot,
+} from "../../../shared/types/press.ts";
+import { Answer } from "../../../shared/types/question.ts";
 
 export type PressSlot = "card" | number;
 
@@ -32,9 +34,22 @@ const Outcome = z.object({
   did: z.number().optional(),
 }) satisfies z.ZodType<PressOutcome>;
 
+const Other = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("looking"), at: z.string() }),
+  z.object({ state: z.literal("failed"), at: z.string(), line: z.string() }),
+  z.object({
+    state: z.literal("done"),
+    about: z.string(),
+    at: z.string(),
+    cameAt: z.string(),
+    ideas: z.array(Answer),
+    line: z.string(),
+  }),
+]) satisfies z.ZodType<PressOther>;
+
 const Records = z.record(
   z.string(),
-  z.object({ card: Outcome.optional(), rows: z.record(z.string(), Outcome) }),
+  z.object({ card: Outcome.optional(), other: Other.optional(), rows: z.record(z.string(), Outcome) }),
 ) satisfies z.ZodType<PressRecords>;
 
 const keyOf = ({ turn, card }: Omit<PressSpot, "conversation">): string => `${turn}:${card}`;
@@ -47,24 +62,30 @@ const of = (spot: PressSpot): PressRecord => all(spot.conversation)[keyOf(spot)]
 const outcomeOf = (record: PressRecord, slot: PressSlot): PressOutcome | undefined =>
   slot === "card" ? record.card : record.rows[String(slot)];
 
-const write = ({ slot, outcome, ...spot }: PressWrite): PressRecord => {
-  const records = all(spot.conversation);
-  const was = records[keyOf(spot)] ?? { rows: {} };
-  const next: PressRecord =
-    slot === "card" ? { ...was, card: outcome } : { ...was, rows: { ...was.rows, [String(slot)]: outcome } };
-  Documents.put({ kind: KIND, key: spot.conversation, value: { ...records, [keyOf(spot)]: next } });
+const keep = (spot: PressSpot, change: (was: PressRecord) => PressRecord): PressRecord => {
+  const next = change(of(spot));
+  const value = { ...all(spot.conversation), [keyOf(spot)]: next };
+  Documents.put({ kind: KIND, key: spot.conversation, value });
   Events.publish({ topic: "press.changed", data: { key: spot.conversation } });
   return next;
 };
 
+const write = ({ slot, outcome, ...spot }: PressWrite): PressRecord =>
+  keep(spot, (was) =>
+    slot === "card" ? { ...was, card: outcome } : { ...was, rows: { ...was.rows, [String(slot)]: outcome } },
+  );
+
+const heard = (spot: PressSpot, other: PressOther): PressRecord => keep(spot, (was) => ({ ...was, other }));
+
 /** What a press had going when the server went is over, and it can be pressed again. */
 const recover = (): void => {
   for (const { key, value } of Documents.all(KIND, Records)) {
-    for (const [at, { card }] of Object.entries(value)) {
-      if (card?.state !== "running") continue;
+    for (const [at, { card, other }] of Object.entries(value)) {
       const [turn = "", nth] = at.split(/:(?=\d+$)/);
-      const outcome: PressOutcome = { ...card, state: "failed", line: "Sidecar restarted while it ran" };
-      write({ conversation: key, turn, card: Number(nth), slot: "card", outcome });
+      const spot = { conversation: key, turn, card: Number(nth) };
+      if (other?.state === "looking") heard(spot, { ...other, state: "failed", line: "Sidecar restarted meanwhile" });
+      if (card?.state !== "running") continue;
+      write({ ...spot, slot: "card", outcome: { ...card, state: "failed", line: "Sidecar restarted while it ran" } });
     }
   }
 };
@@ -77,4 +98,4 @@ const carry = ({ from, to }: Moved): void => {
   Events.publish({ topic: "press.changed", data: { key: to } });
 };
 
-export const PressStore = { all, carry, keyOf, of, outcomeOf, recover, write };
+export const PressStore = { all, carry, heard, keyOf, of, outcomeOf, recover, write };

@@ -5,4 +5,10 @@ const NAME = ROLE_NAME.OA;
 
 const homeOf = ({ doneAt }: Helper): string => `${NAME} ${doneAt ? "went home" : "was sent home"}`;
 
-export const HelperSays = { NAME, ROOM: "Long jobs", WAITS: `${NAME} waits for you`, homeOf };
+export const HelperSays = {
+  ASK: `Ask ${NAME} about it`,
+  NAME,
+  ROOM: "Long jobs",
+  WAITS: `${NAME} waits for you`,
+  homeOf,
+};
