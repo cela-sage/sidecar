@@ -7,6 +7,15 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.407.0
+
+### Added
+
+- Agents start work by themselves, every Monday or when a check fails, and show what is coming up ([#207](../../pull/207))
+- Hand any command in a terminal to the agent you're talking to, and get the answer to a `?` line as one card ([#225](../../pull/225))
+- Answer what a command asks right in its bubble, so setup wizards, passwords and `vim` work in a chat ([#221](../../pull/221))
+- Type `?` and what you want in a terminal, in any shell, and Claude writes the command and says how safe it is ([#212](../../pull/212))
+
 ## 0.406.0
 
 ### Added
