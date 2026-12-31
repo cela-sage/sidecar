@@ -7,6 +7,7 @@ export const DockKey = {
   interrupt: "\x03",
   killLine: "\x15",
   literal: "\x16",
+  tab: "\t",
 } as const;
 
 export interface DockLine {
