@@ -26,6 +26,12 @@ interface ReactedText {
   first?: string;
 }
 
+interface WithdrawnText {
+  slug: string;
+  gone: string[];
+  settled: string[];
+}
+
 interface ReadText {
   taken: Taken;
   fresh?: boolean;
@@ -57,7 +63,9 @@ const posted = ({ slug, post: { id, reach } }: PostedText): string => {
     ...(reach.outside.length
       ? [`${names(reach.outside.map((one) => one.key))} outside the channel gets one read`]
       : []),
-    ...(reach.user ? [`raised it to ${SidecarConfig.user()}, who answers in its thread`] : []),
+    ...(reach.user
+      ? [`raised it to ${SidecarConfig.user()}, who answers in its thread, and \`withdraw\` with ${id} takes it back`]
+      : []),
   ];
   return `posted ${id} in #${slug}, ${said.length ? said.join("; ") : "and it notified no one, since it has no @"}`;
 };
@@ -65,8 +73,9 @@ const posted = ({ slug, post: { id, reach } }: PostedText): string => {
 const reactedWith = (reactions: ChannelReaction[] | undefined, who: Who): string =>
   reactions?.length ? `  [${reactions.map(({ emoji, by }) => `${emoji} ${by.map(who).join(", ")}`).join(" · ")}]` : "";
 
-const raisedOf = ({ reach, answered }: Line<"post">): string => {
+const raisedOf = ({ reach, answered, withdrawn }: Line<"post">): string => {
   if (!reach.user) return "";
+  if (withdrawn && !answered) return `  (@${Handles.USER}, withdrawn)`;
   return `  (@${Handles.USER}, ${answered ? "answered" : `waits on ${SidecarConfig.user()}`})`;
 };
 
@@ -170,4 +179,10 @@ const reacted = ({ slug, post, emoji: asked, remove, changed, first }: ReactedTe
   return `${remove ? `you had no ${what} on` : `you already reacted ${what} to`} ${post}, so nothing changed${taken}`;
 };
 
-export const ChannelText = { posted, reacted, read };
+const withdrawn = ({ slug, gone, settled }: WithdrawnText): string =>
+  [
+    ...(gone.length ? [`withdrew ${gone.join(", ")} in #${slug}`] : []),
+    ...(settled.length ? [`${settled.join(", ")} waited on nothing anymore`] : []),
+  ].join("; ");
+
+export const ChannelText = { posted, reacted, read, withdrawn };

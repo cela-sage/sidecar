@@ -48,6 +48,10 @@ export interface LaneAsked extends LaneFiled {
   isPassedOn?: boolean;
 }
 
+export interface LaneWithdrawn extends LaneFiled {
+  n: string;
+}
+
 export interface LaneDecided extends LaneFiled {
   text: string;
   told: boolean;

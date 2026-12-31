@@ -9,7 +9,7 @@ import { andList, shorten } from "../../../shared/utils/text.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
 import { ChannelRaise, type RaiseAnswer } from "./raise.ts";
 
-export type Raise = "none" | "waiting" | "answered";
+export type Raise = "none" | "waiting" | "answered" | "withdrawn";
 
 export interface ThreadSummary {
   root: string;
@@ -62,7 +62,9 @@ const plainOf = (post: ChannelPost): string => {
 
 const raiseOf = (post: ChannelPost, raised: Set<string>): Raise => {
   if (raised.has(post.id)) return "waiting";
-  return post.reach.user && post.answered ? "answered" : "none";
+  if (!post.reach.user) return "none";
+  if (post.answered) return "answered";
+  return post.withdrawn ? "withdrawn" : "none";
 };
 
 const missedOf = ({ reach }: ChannelPost, cast: Cast): string | undefined => {

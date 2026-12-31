@@ -6,7 +6,7 @@ import { configFolder } from "./config-folder";
 
 interface Asked {
   api: string;
-  path: `channel/${"post" | "react" | "read"}` | `tool/${ToolName}` | "lane/heard" | "review";
+  path: `channel/${"post" | "react" | "read" | "withdraw"}` | `tool/${ToolName}` | "lane/heard" | "review";
   body: Record<string, unknown>;
 }
 

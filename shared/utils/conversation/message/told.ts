@@ -62,10 +62,14 @@ const INPUT = {
     ask: {
       type: "object",
       description:
-        "A question whose answer is one of a few, which they press, so `text` leaves out the question and the answers and says in a line or two what they need to know to choose. It ends the message, and they can still write an answer of their own. A question that needs their own words stays in `text`",
+        "A question whose answer is one of a few, which they press, so `text` leaves out the question and the answers and says in a line or two what they need to know to choose. It ends the message, and they can still write an answer of their own. A question that needs their own words stays in `text`. Keep it true while it waits: once the question or its answers change, ask again with its `id`, which puts the new one in its place",
       additionalProperties: false,
       properties: {
-        id: { type: "string", description: "Only the id a note from Sidecar gave you for this very question" },
+        id: {
+          type: "string",
+          description:
+            "The id of a question you asked here, which this one replaces, or the one a note from Sidecar gave you for this very question. A new question goes without, and you hear its id back",
+        },
         question: {
           type: "string",
           description:
@@ -125,6 +129,12 @@ const INPUT = {
           }),
         ],
       },
+    },
+    withdraw: {
+      type: "array",
+      items: { type: "string" },
+      description:
+        "The ids of questions of yours in this chat that need no answer anymore, since they told you in words or things moved on. The answers to press go away by themselves, so never ask the user to ignore a question or to leave it be. It goes with a message or alone",
     },
     react: {
       type: "array",

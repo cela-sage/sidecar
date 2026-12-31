@@ -3,6 +3,7 @@ import type { AgentMessage, MessageAttachment } from "../../../../shared/types/c
 import type { ToolCall } from "../../../../shared/types/conversation/tool.ts";
 import type { Question, QuestionOption } from "../../../../shared/types/question.ts";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import type { TurnKind } from "../turn/chat.ts";
 import { ToolCalls } from "./calls.ts";
 
@@ -67,12 +68,12 @@ export const saidOf = (content: unknown): RowWords | undefined => {
     else if (rec.type === "thinking" && typeof rec.thinking === "string") thought.push(rec.thinking);
     else if (rec.type === "tool_use" && typeof rec.name === "string" && !tool) {
       tool = rec.name;
-      message = AgentMessages.of(rec.name, rec.input);
+      ref = typeof rec.id === "string" ? rec.id : undefined;
+      message = AgentMessages.of({ tool, input: rec.input, ...filled({ ref }) });
       act = ToolCalls.actOf(rec.name, rec.input);
       arg = ToolCalls.argOf(rec.name, rec.input);
       call = ToolCalls.callOf(rec.name, rec.input);
       ask = rec.name === "AskUserQuestion" ? asksOf(rec.input) : undefined;
-      ref = typeof rec.id === "string" ? rec.id : undefined;
       bg = Json.record(rec.input)?.run_in_background === true ? true : undefined;
     }
   }

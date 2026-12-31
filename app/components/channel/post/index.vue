@@ -104,6 +104,7 @@ const copyLink = (): void => {
       <ChannelPostFinished v-if="item.isFinished" :item="item" />
       <ErrorLine v-if="item.missed" :text="item.missed" />
       <ChannelPostAnswers v-if="isAsked" :item="item" />
+      <p v-if="item.raise === 'withdrawn'" class="over">No longer needed</p>
       <ErrorLine v-if="channel.failures[item.id]" :text="channel.failures[item.id] ?? ''" />
       <ChannelPostReplies v-if="isRoot && (item.thread.count || !isAsked)" :item="item" />
     </div>
@@ -155,6 +156,10 @@ const copyLink = (): void => {
 
 .attached {
   @apply mt-1 max-w-110;
+}
+
+.over {
+  @apply m-0 pb-1.5 ink-text-small text-ink-secondary;
 }
 
 .post:hover > :deep(.bar),

@@ -6,6 +6,7 @@ import z from "zod";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 import {
+  CardId,
   MessageAsk,
   MessageAttachment,
   type MessageTaken,
@@ -13,6 +14,8 @@ import {
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
+import { shorten } from "../../../../shared/utils/text.ts";
 import { SameAsks } from "../../asks/same.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
@@ -24,6 +27,7 @@ import { PressParts } from "../../markdown/parts.ts";
 import { ChatAsked } from "../../notice/asked.ts";
 import { ProjectChange } from "../../project/change.ts";
 import { PressAuthors } from "../../press/author.ts";
+import { PressClose, type PressWithdrawn } from "../../press/close.ts";
 import { Replies } from "../../press/source.ts";
 import { Seating } from "../../team/seating.ts";
 import { Followed, Waits } from "../../wait/index.ts";
@@ -34,18 +38,29 @@ import { Reactions } from "./reactions.ts";
 
 // A message is dated as the agent starts to write it, a moment before it gets here.
 const WRITTEN_MS = 60_000;
+// What stood longer has scrolled away, and naming it with every message would cost more than it helps.
+const NAMED_MS = 24 * 3_600_000;
+const ASKS_CHARS = 80;
 
 const Sent = z.object({
   text: z.string().trim().default(""),
   ask: MessageAsk.optional(),
   attach: z.array(z.unknown()).default([]),
   react: z.array(z.string()).default([]),
+  withdraw: z.array(CardId).default([]),
+  ref: z.string().optional(),
 });
 type Sent = z.infer<typeof Sent>;
 
 interface Landing extends Sent {
   key: string;
   nodes: Node[];
+}
+
+interface AskedNow extends PressWithdrawn {
+  key: string;
+  id?: string;
+  isSaying: boolean;
 }
 
 const missingFile = (path: string): string | undefined => {
@@ -95,19 +110,25 @@ const wrongWaits = async (nodes: Node[]): Promise<string[]> => {
   return wrong.flatMap((one) => one ?? []);
 };
 
-const wrongIn = async ({ text, ask, attach, key, nodes, react }: Landing): Promise<string[]> => {
-  if (!text && !attach.length && !react.length) return ["It holds no text, nothing attached and no reaction."];
+const isSaying = ({ attach, react, text }: Pick<Landing, "attach" | "react" | "text">): boolean =>
+  !!text || !!attach.length || !!react.length;
+
+const wrongIn = async (landing: Landing): Promise<string[]> => {
+  const { text, ask, attach, key, nodes, react, withdraw } = landing;
+  if (!isSaying(landing) && !withdraw.length) return ["It holds no text, nothing attached and no reaction."];
   const read = attach.map((given, at) => {
     const { data, error } = MessageAttachment.safeParse(given);
     if (data) return missing(data, key);
     return `Attachment ${at + 1} does not read: ${error?.issues[0]?.message ?? "its shape is unknown"}.`;
   });
   const isAsking = ask ? !ask.id : PressParts.isAsking(nodes);
+  const unknown = await PressClose.unknown({ conversation: key, ids: withdraw });
   const again = isAsking ? await refusalOf(() => SameAsks.refuseAgain(text)) : undefined;
   return [
     ...(again ? [again] : []),
     ...PressParts.wrongIn({ isKnown: (of) => !!Followed.ticketOf(of) || !!Followed.agentOf(of), nodes, text }),
     ...(await wrongWaits(nodes)),
+    ...unknown.map((id) => `Nothing you asked here has the id ${id}.`),
     ...(await Promise.all(read)).flatMap((one) => one ?? []),
     ...react.filter((one) => !Emoji.parse(one)).map((one) => `${one} is not an emoji.`),
   ];
@@ -133,23 +154,41 @@ const land = async ({ key, text, attach, nodes, react }: Landing): Promise<void>
   for (const waited of PressParts.waitsOf(nodes)) await Waits.begin({ key, ...waited });
 };
 
+/** What an agent hears of its own questions once a message went, so none outlives what it asks. */
+const toldOf = async ({ gone, id, isSaying: hasWords, key, settled }: AskedNow): Promise<string> => {
+  const since = new Date(Date.now() - NAMED_MS).toISOString();
+  const left = (await PressClose.open(key)).flatMap(({ asks, at, id: one }) =>
+    asks && one !== id && at > since ? [`${one} "${shorten(asks, ASKS_CHARS)}"`] : [],
+  );
+  return [
+    ...(hasWords ? ["Sent."] : []),
+    ...(gone.length ? [`Withdrew ${gone.join(", ")}.`] : []),
+    ...(settled.length ? [`${settled.join(", ")} waited on nothing anymore.`] : []),
+    ...(id ? [`Your question is ${id}: \`ask\` with that id changes it, \`withdraw\` takes it back.`] : []),
+    ...(left.length ? [`Still open here: ${left.join(", ")}. Change or withdraw what no longer holds.`] : []),
+  ].join(" ");
+};
+
 /** Takes what an agent sends the user, whole or not at all, since half a message says something else. */
 const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const read = Sent.safeParse(raw);
   if (!read.success) return { refused: z.prettifyError(read.error) };
-  const text = AgentMessages.textOf(read.data);
+  const { ask, ref } = read.data;
+  const text = AgentMessages.textOf(read.data, ref);
   const nodes = await Replies.checkedOf(text, PressAuthors.of(key));
-  const sent = { ...read.data, nodes, text };
-  const wrong = await wrongIn({ key, ...sent });
+  const sent: Landing = { ...read.data, key, nodes, text };
+  const wrong = await wrongIn(sent);
   if (wrong.length) return { refused: wrong.join(" ") };
   try {
-    await land({ key, ...sent });
-    MessageLog.answered(key);
+    await land(sent);
+    if (isSaying(sent)) MessageLog.answered(key);
   } catch (error) {
     if (error instanceof Refusal) return { refused: error.message };
     throw error;
   }
-  return {};
+  const id = ask && (ask.id ?? AgentMessages.askIdOf(ref));
+  const withdrawn = await PressClose.withdraw({ conversation: key, ids: sent.withdraw });
+  return { told: await toldOf({ ...withdrawn, key, isSaying: isSaying(sent), ...filled({ id }) }) };
 };
 
 export const SentMessages = { take };

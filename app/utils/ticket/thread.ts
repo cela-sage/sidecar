@@ -91,9 +91,12 @@ const entryOf = (entry: HistoryEntry, told: TicketTold): TicketLine[] => {
   if (entry.kind === "review") return [reviewOf(entry, told)];
   if (entry.kind === "judge") return [judgedOf(entry, told)];
   if (entry.kind === "ask") {
-    const { at, from, options, text, thread, who } = entry;
-    return [{ asks: thread, at, id: `ask:${thread}`, options, speaker: speakerOf({ from, who }), text }];
+    const { again, at, from, options, text, thread, who } = entry;
+    const id = again ? `ask:${thread}:${at}` : `ask:${thread}`;
+    return [{ asks: thread, at, id, options, speaker: speakerOf({ from, who }), text }];
   }
+  if (entry.kind === "withdraw")
+    return [noted({ at: entry.at, text: `${speakerOf(entry).name} withdrew the question`, tip: entry.text })];
   if (entry.kind === "decide") {
     const { at, from, text, thread, who } = entry;
     return [{ at, id: `decide:${thread}`, speaker: speakerOf({ from, who }), text }];

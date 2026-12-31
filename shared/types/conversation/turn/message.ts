@@ -40,8 +40,10 @@ export const MessageAsk = z.object({
 });
 export type MessageAsk = z.infer<typeof MessageAsk>;
 
+/** `told` is what the agent hears once its message went, such as the id of what it asked. */
 export interface MessageTaken {
   refused?: string;
+  told?: string;
 }
 
 export interface AgentMessage {

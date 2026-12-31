@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from "claude-code";
 import { tellBroken } from "./broken";
 import type { MessageTaken } from "../shared/types/conversation/turn/message";
 
+import { Json } from "../lib/json";
 import { MessageTool } from "../shared/utils/conversation/message/tool";
 import { MessageTold } from "../shared/utils/conversation/message/told";
 
@@ -15,16 +16,19 @@ const NOT_YOURS = "Only the conversation the user reads texts them, so report to
 export const TYPED =
   "Typed in the terminal, where your plain reply is what they read, so answer there. A message without this line comes from Sidecar, so answer that one with `message`, in this turn too.";
 
-const isTaken = (value: unknown): value is MessageTaken =>
-  !!value && typeof value === "object" && (!("refused" in value) || typeof value.refused === "string");
+const takenOf = (value: unknown): MessageTaken => {
+  const taken = Json.record(value);
+  const [refused, told] = [Json.text(taken?.refused), Json.text(taken?.told)];
+  return { ...(refused ? { refused } : {}), ...(told ? { told } : {}) };
+};
+
+const isSaying = ({ ask, attach, react, text }: Record<string, unknown>): boolean =>
+  !!text || !!ask || [attach, react].some((one) => Array.isArray(one) && one.length > 0);
 
 let isJustSent = false;
 
 // A server that is down costs only the check, since the transcript holds the message either way.
-async function refusalOf(
-  $: EngineInterface,
-  { api, input }: { api: string; input: unknown },
-): Promise<string | undefined> {
+async function takenBy($: EngineInterface, { api, input }: { api: string; input: unknown }): Promise<MessageTaken> {
   const id = await $.session.id();
   const reply = await $.http.fetch(`${api}/api/sessions/${id.slice(0, 8)}/said`, {
     method: "POST",
@@ -32,8 +36,7 @@ async function refusalOf(
     body: JSON.stringify(input),
     timeoutMs: WAIT_MS,
   });
-  const said: unknown = reply.ok ? JSON.parse(reply.text) : undefined;
-  return isTaken(said) ? said.refused : undefined;
+  return reply.ok ? takenOf(Json.of(reply.text)) : {};
 }
 
 export async function offerMessage($: EngineInterface): Promise<void> {
@@ -64,10 +67,11 @@ export const registerMessage = (on: On, api: string): void => {
 
   on("tool.run", { tool: MessageTool.ID }, async ($, e) => {
     if (e.agentId) return { deny: NOT_YOURS };
-    const { text, ask, attach, react } = e;
-    const refused = await refusalOf($, { api, input: { text, ask, attach, react } }).catch(() => undefined);
-    if (refused) return { deny: refused };
-    isJustSent = true;
-    return { result: "Sent" };
+    const { text, ask, attach, react, withdraw } = e;
+    const input = { text, ask, attach, react, withdraw, ref: e.tool_use_id };
+    const taken = await takenBy($, { api, input }).catch((): MessageTaken => ({}));
+    if (taken.refused) return { deny: taken.refused };
+    isJustSent ||= isSaying(input);
+    return { result: taken.told ?? "Sent" };
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.run", next }));
 };

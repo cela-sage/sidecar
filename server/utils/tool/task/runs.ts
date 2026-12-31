@@ -71,9 +71,10 @@ export const TaskRuns = ToolRuns.bind(TaskTool, {
     const { file } = await TicketCli.review({ given: slug, session, verdict: "back", note: text });
     return `${file.slug} is back in ${file.task.state}`;
   },
-  escalate: ({ slug, options = [], ...asked }, session) =>
-    asks("escalation", { given: slug, session, options, ...asked }),
-  hire: ({ slug, text }, session) => asks("hire", { given: slug, session, options: [], text }),
+  escalate: ({ slug, ...asked }, session) => asks("escalation", { given: slug, session, ...asked }),
+  hire: ({ slug, text }, session) => asks("hire", { given: slug, session, text }),
+  withdraw: async ({ slug, thread }, session) =>
+    TaskSaid.withdrawn(await ClimbCli.withdraw({ given: slug, session, ...filled({ thread }) })),
   judge: async ({ slug, text = "", ...asked }, session) =>
     TaskSaid.judged(await ClimbCli.judge({ given: slug, session, verdict: text, ...asked })),
   decide: async ({ slug, ...asked }, session) =>

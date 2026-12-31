@@ -65,6 +65,15 @@ const Entry = z.discriminatedUnion("kind", [
     ask: Kind,
     text: z.string(),
     options: z.array(z.string()),
+    again: z.literal(true).optional(),
+    move: Move.optional(),
+  }),
+  z.object({
+    ...Said,
+    kind: z.literal("withdraw"),
+    thread: z.string(),
+    ask: Kind,
+    text: z.string(),
     move: Move.optional(),
   }),
   z.object({
