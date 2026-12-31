@@ -3,6 +3,7 @@ import type { ShallowRef } from "vue";
 
 export interface DockCommand {
   from: number;
+  hasPrinted: boolean;
   name: string;
   printed: () => string;
   to: number;
@@ -13,12 +14,14 @@ export interface DockCommands {
 }
 
 interface Prompt {
+  isTyped?: boolean;
   start: IMarker;
   typed?: { column: number; row: number };
 }
 
 interface Entered {
   end?: IMarker;
+  isTyped: boolean;
   name: string;
   output: IMarker;
   start: IMarker;
@@ -31,6 +34,10 @@ const WHOLE_SCREEN = 2;
 const RIGHT_PROMPT = /\s{3,}.*$/;
 
 const rowOf = ({ baseY, cursorY }: IBuffer): number => baseY + cursorY;
+const spotOf = (buffer: IBuffer, start: IMarker): Prompt["typed"] => ({
+  column: buffer.cursorX,
+  row: rowOf(buffer) - start.line,
+});
 
 /** Tells each command's rows apart, by the paste mode a shell turns on at its prompt and off once the line is entered. */
 export const useDockCommands = (term: ShallowRef<Terminal | undefined>): DockCommands => {
@@ -61,23 +68,24 @@ export const useDockCommands = (term: ShallowRef<Terminal | undefined>): DockCom
     const before = entered.at(-1);
     if (before) before.end ??= start;
     prompt = { start };
-    if (buffer.cursorX) typed();
+    if (buffer.cursorX) prompt.typed = spotOf(buffer, start);
   };
 
   const enter = (buffer: IBuffer): void => {
     const below = buffer.cursorX ? 1 : 0;
     const output = prompt && term.value?.registerMarker(below);
     if (!prompt || !output) return;
-    const { start } = prompt;
+    const { isTyped = false, start } = prompt;
     entered = entered.filter(({ end }) => !end?.isDisposed);
-    entered.push({ name: nameOf(prompt, output), output, start });
+    entered.push({ isTyped, name: nameOf(prompt, output), output, start });
     prompt = undefined;
   };
 
-  const typed = (): void => {
+  // The first key tells where the prompt ends better than the mode does, since a prompt can still draw its branch after that.
+  const type = (): void => {
     const buffer = normal();
-    if (!buffer || !prompt || prompt.typed) return;
-    prompt.typed = { column: buffer.cursorX, row: rowOf(buffer) - prompt.start.line };
+    if (!buffer || !prompt || prompt.isTyped) return;
+    prompt = { isTyped: true, start: prompt.start, typed: spotOf(buffer, prompt.start) };
   };
 
   const clear = (buffer: IBuffer): void => {
@@ -93,8 +101,16 @@ export const useDockCommands = (term: ShallowRef<Terminal | undefined>): DockCom
     else if (!how && !prompt) {
       wiped?.dispose();
       wiped = term.value?.registerMarker(0);
-    }
+    } else if (!how && prompt && !prompt.isTyped) prompt = { start: prompt.start };
     return false;
+  };
+
+  // No key was seen of a line that came back with a reload, so one that reads like the prompt under it had nothing on it.
+  const isBlank = (buffer: IBuffer, { end, isTyped, name, output, start }: Entered): boolean => {
+    if (isTyped || !end) return !name;
+    const last = output.line - 1;
+    const line = (row: number): string => buffer.getLine(row)?.translateToString(true) ?? "";
+    return line(end.line + last - start.line).startsWith(line(last));
   };
 
   const pickedIn = (from: number, to: number): string => {
@@ -110,10 +126,11 @@ export const useDockCommands = (term: ShallowRef<Terminal | undefined>): DockCom
     const from = Math.max(0, one.start.line);
     const output = Math.max(0, one.output.line);
     const to = one.end?.line ?? rowOf(buffer) + (buffer.cursorX ? 1 : 0);
-    if (row >= to || output >= to) return undefined;
+    const hasPrinted = output < to;
+    if (row >= to || (!hasPrinted && isBlank(buffer, one))) return undefined;
     const printed = (): string =>
       pickedIn(from, to) || TerminalPage.linesOf(buffer, { from: output, to }).join("\n").trimEnd();
-    return { from, name: one.name, printed, to };
+    return { from, hasPrinted, name: one.name, printed, to };
   };
 
   const forget = (): boolean => {
@@ -137,7 +154,7 @@ export const useDockCommands = (term: ShallowRef<Terminal | undefined>): DockCom
       open.parser.registerCsiHandler({ final: "J" }, wipe),
       open.parser.registerEscHandler({ final: "c" }, forget),
       open.onData((data) => {
-        if (!TerminalPage.isReport(data)) typed();
+        if (!TerminalPage.isReport(data)) type();
       }),
     );
   });
