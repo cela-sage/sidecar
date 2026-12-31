@@ -9,8 +9,7 @@ export type DockAskPhase =
   | { kind: "checking" }
   | { kind: "writing"; failure?: string }
   | { kind: "thinking"; abort: AbortController }
-  | { kind: "confirming"; suggestion: Suggestion }
-  | { kind: "noted"; suggestion: Suggestion };
+  | { kind: "offered"; at: number; suggestion: Suggestion };
 
 export interface DockAskOptions {
   id: string;
@@ -19,11 +18,11 @@ export interface DockAskOptions {
 }
 
 export interface DockAsking {
-  close: () => void;
+  accept: () => void;
+  change: () => void;
   edit: (line: string) => void;
   phase: Readonly<ShallowRef<DockAskPhase>>;
   recall: (step: -1 | 1) => void;
-  submit: () => Promise<void>;
   take: (data: string) => boolean;
   text: Readonly<Ref<string>>;
 }
@@ -33,6 +32,7 @@ type Take = (data: string) => boolean;
 const TRIGGER = "?";
 const CONTROLS = /\p{Cc}/gu;
 const LINE_BREAKS = /\s*\n\s*/g;
+const UNREAD_MS = 400;
 
 const isAsk = (line: string): boolean => line.startsWith(TRIGGER) && !line.startsWith(`${TRIGGER}!`);
 
@@ -65,6 +65,7 @@ export const useDockAsk = ({ id, send, term }: DockAskOptions): DockAsking => {
   };
 
   const edit = (next: string): void => {
+    if (phase.value.kind === "thinking") return;
     const one = next.replaceAll(LINE_BREAKS, " ").replaceAll(CONTROLS, "");
     text.value = one;
     phase.value = { kind: "writing" };
@@ -78,20 +79,26 @@ export const useDockAsk = ({ id, send, term }: DockAskOptions): DockAsking => {
     edit(asked[recalled] ?? TRIGGER);
   };
 
-  const settle = (suggestion: Suggestion): void => {
-    if (suggestion.rating === "danger") {
-      phase.value = { kind: "confirming", suggestion };
-      return;
-    }
+  const lay = ({ command }: Suggestion): void => {
     close();
-    if (!term.value) return;
-    put(term.value, suggestion.command);
-    if (!suggestion.runs) {
-      phase.value = { kind: "noted", suggestion };
-      return;
-    }
+    if (term.value) put(term.value, command);
+  };
+
+  const run = (suggestion: Suggestion): void => {
+    lay(suggestion);
     line.ran(suggestion.command);
     send(DockKey.enter);
+  };
+
+  const accept = (): void => {
+    if (phase.value.kind !== "offered") return;
+    const { suggestion } = phase.value;
+    if (suggestion.rating === "danger") lay(suggestion);
+    else run(suggestion);
+  };
+
+  const change = (): void => {
+    if (phase.value.kind === "offered") lay(phase.value.suggestion);
   };
 
   const submit = async (): Promise<void> => {
@@ -107,7 +114,8 @@ export const useDockAsk = ({ id, send, term }: DockAskOptions): DockAsking => {
       const suggestion = await suggest({ id, request, seen: [...line.seen], signal: abort.signal });
       if (abort.signal.aborted) return;
       asked.push(words);
-      settle(suggestion);
+      if (suggestion.runs) run(suggestion);
+      else phase.value = { kind: "offered", at: performance.now(), suggestion };
     } catch (error) {
       if (!abort.signal.aborted)
         phase.value = { kind: "writing", failure: failLine(error, "Claude could not write a command") };
@@ -137,6 +145,18 @@ export const useDockAsk = ({ id, send, term }: DockAskOptions): DockAsking => {
     return false;
   };
 
+  // An Enter pressed as the answer lands was meant for the words, and would run a command nobody has read.
+  const takeOffered: Take = (data) => {
+    const now = phase.value;
+    if (now.kind !== "offered") return true;
+    if (data === DockKey.enter) {
+      if (performance.now() - now.at > UNREAD_MS) accept();
+    } else if (data === DockKey.tab) change();
+    else if (data === DockKey.escape) phase.value = { kind: "writing" };
+    else return takes.writing(data);
+    return true;
+  };
+
   const takes: Record<DockAskPhase["kind"], Take> = {
     idle: takeIdle,
     checking: (data) => {
@@ -146,7 +166,7 @@ export const useDockAsk = ({ id, send, term }: DockAskOptions): DockAsking => {
     writing: (data) => {
       if (data === DockKey.enter) void submit();
       else if (data === DockKey.escape || data === DockKey.interrupt || data === DockKey.killLine) close();
-      else edit(text.value + data);
+      else if (!data.startsWith(DockKey.escape)) edit(text.value + data);
       return true;
     },
     thinking: (data) => {
@@ -156,18 +176,7 @@ export const useDockAsk = ({ id, send, term }: DockAskOptions): DockAsking => {
       phase.value = { kind: "writing" };
       return true;
     },
-    confirming: (data) => {
-      const now = phase.value;
-      close();
-      if (now.kind === "confirming" && term.value && data.toLowerCase() === "y") {
-        put(term.value, now.suggestion.command);
-      }
-      return true;
-    },
-    noted: (data) => {
-      close();
-      return takeIdle(data);
-    },
+    offered: takeOffered,
   };
 
   const take: Take = (data) =>
@@ -175,5 +184,5 @@ export const useDockAsk = ({ id, send, term }: DockAskOptions): DockAsking => {
 
   onScopeDispose(() => phase.value.kind === "thinking" && phase.value.abort.abort());
 
-  return { close, edit, phase, recall, submit, take, text };
+  return { accept, change, edit, phase, recall, take, text };
 };

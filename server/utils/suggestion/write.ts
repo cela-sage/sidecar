@@ -1,5 +1,4 @@
 import { platform } from "node:os";
-import { lowerFirst } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
@@ -95,7 +94,7 @@ const write = async ({ request, seen, signal, terminal }: SuggestionAsk): Promis
   if (written.rating !== "danger") answered.set(terminal, { at: Date.now(), command, request });
   return {
     command,
-    effect: lowerFirst(effect).replace(/\.$/, ""),
+    effect: effect.replace(/\.$/, ""),
     rating: written.rating,
     runs: written.rating === "safe" && SuggestionReads.isReadOnly({ command, shell: place.shell }),
   };
