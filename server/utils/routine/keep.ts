@@ -1,5 +1,4 @@
 import { isEqual } from "es-toolkit";
-import { Pace } from "../../../lib/pace.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Routine, RoutineAct, RoutineRun, RoutineStart, RoutineView } from "../../../shared/types/routine.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -9,6 +8,7 @@ import { Moves } from "../conversation/list/move.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { DELIVERY_WHY } from "../conversation/reach/why.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
+import { EventSweep } from "../event/sweep.ts";
 import { Projects } from "../project/index.ts";
 import { WaitHeir } from "../wait/heir.ts";
 import { TightLimits } from "../wrap/limit.ts";
@@ -29,8 +29,6 @@ export type RoutineChange = Partial<Pick<Routine, "about" | "start" | "title">>;
 const ID_CHARS = 8;
 const RUNS_KEPT = 20;
 const SETTLE_MS = 90_000;
-
-const looking = Pace.shared();
 
 /** Whoever took over from an agent that left does its jobs too. */
 const doerOf = ({ key }: Routine): string => WaitHeir.of(key) ?? Moves.latest(key);
@@ -118,13 +116,13 @@ const stillOf = ({ id, mark, start }: Routine): Routine | undefined => {
 
 const lookAt = async (routine: Routine): Promise<void> => {
   if (isGone(routine)) return RoutineStore.drop(routine.id);
-  const key = doerOf(routine);
-  if (isResting(key) || workingOn(key)) return;
   const looked = await RoutineWays.look(routine.start, routine.mark);
   const still = looked && stillOf(routine);
   if (!still) return;
   const { line, mark } = looked;
   if (!line) return RoutineStore.note(still.id, mark);
+  const key = doerOf(still);
+  if (isResting(key) || workingOn(key)) return;
   await hand(still, line);
   if (stillOf(still)) RoutineStore.change(still.id, { mark });
 };
@@ -140,7 +138,11 @@ const lookAtAll = async (): Promise<void> => {
 };
 
 /** Starts what came due, one job at a time for each agent, and once for all the times nothing could run. */
-const check = (): Promise<void> => looking("all", lookAtAll);
+const sweep = EventSweep.of({
+  topics: ["conversation.changed", "projects.changed", "task.changed"],
+  run: lookAtAll,
+  failure: "[routine] could not look at what starts by itself",
+});
 
 const ACTS: Record<RoutineAct, (routine: Routine) => Promise<unknown> | unknown> = {
   pause: ({ id }) => RoutineStore.change(id, { isPaused: true }),
@@ -158,4 +160,4 @@ const act = async (id: string, how: RoutineAct): Promise<RoutineView> => {
   return how === "stop" ? routine : of(id);
 };
 
-export const Routines = { act, all, begin, change, check, heard, of };
+export const Routines = { act, all, begin, change, heard, of, sweep };
