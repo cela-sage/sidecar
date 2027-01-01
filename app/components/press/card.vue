@@ -4,13 +4,14 @@ import type { ComponentPublicInstance } from "vue";
 import type { PressLook, PressSend } from "~/composables/press";
 import type { PressPick } from "~/utils/press";
 
-const { isBusy, line, picks, risk, said, state, title } = defineProps<
+const { isBusy, line, picks, risk, said, state, step, title } = defineProps<
   PressLook & {
     by?: string;
     label: string;
     line?: string;
     picks: PressPick[];
     risk?: string;
+    step?: string;
     title?: string;
   }
 >();
@@ -79,6 +80,7 @@ watch(
       <p v-if="risk" class="words" data-kind="risk">{{ names.named(risk) }}</p>
       <QuestionAnswers
         v-if="isAnswerable"
+        :key="step"
         ref="answers"
         :by="by"
         class="answers"

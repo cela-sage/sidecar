@@ -55,8 +55,10 @@ const pick = async (label: string, from?: Element): Promise<void> => {
   emit("pick", label, from.querySelector("[data-main='true']") ?? from);
 };
 
-const press = (label: string, { currentTarget }: MouseEvent): Promise<void> =>
-  pick(label, currentTarget instanceof Element ? currentTarget : undefined);
+// The second click of a double one would answer what the first one just brought under the pointer.
+const press = async (label: string, { currentTarget, detail }: MouseEvent): Promise<void> => {
+  if (detail < 2) await pick(label, currentTarget instanceof Element ? currentTarget : undefined);
+};
 
 watch(
   () => isAnswering,

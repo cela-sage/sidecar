@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
+import type { PressLine } from "~/utils/press";
 
 const {
   description,
@@ -8,6 +9,7 @@ const {
   isMulti = false,
   isPicked = false,
   label = "",
+  lines = [],
   mark,
 } = defineProps<{
   description?: string;
@@ -16,6 +18,7 @@ const {
   isMulti?: boolean;
   isPicked?: boolean;
   label?: string;
+  lines?: PressLine[];
   mark?: string;
 }>();
 
@@ -35,6 +38,7 @@ const sign = computed(() => {
         <span v-if="mark" class="does">{{ mark }}</span>
       </span>
       <span v-if="description" class="does">{{ names.named(description) }}</span>
+      <PressDeeds class="lines" :lines="lines" />
     </span>
     <span class="sign" :data-sign="sign">
       <Icon v-if="sign !== 'open'" :name="sign === 'picked' ? 'check' : 'arrowUp'" />
@@ -66,6 +70,10 @@ const sign = computed(() => {
 
 .does {
   @apply ink-text-small text-pretty text-current/80;
+}
+
+.said .lines {
+  @apply mt-0.5 text-current/80;
 }
 
 .sign {
