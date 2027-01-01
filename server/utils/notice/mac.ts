@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { Command } from "../../../lib/command.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Desktop } from "../../../lib/desktop.ts";
+import { isLiveRoot } from "../../../lib/sidecar/paths.ts";
 import type { MacLine, MacNotice } from "../../../shared/types/notice.ts";
 import type { Place } from "../../../shared/types/place.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
@@ -44,6 +45,7 @@ const isOn = (): boolean => SidecarConfig.read().macNotices ?? true;
 const show = ({ body, ...said }: MacNotice): void => {
   if (!isOn()) return;
   const notice = { ...said, body: Handles.named(body) };
+  if (!isLiveRoot()) return console.info(`[notice] not shown, from a test server: ${notice.title}: ${notice.body}`);
   keepPlace(notice);
   if (!isAppOpen()) return viaApp(notice);
   for (const shell of shells) shell(notice);
