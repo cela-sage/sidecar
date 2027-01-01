@@ -23,6 +23,7 @@ const { isActNow, isForYou, isLive, isNews, onlineOf, presenceOf, rowsOf, tasksO
 const faceStateOf = (mark: Mark): Agent.State => {
   if (isForYou(mark)) return "needs";
   if (mark === "working" || mark === "thinking") return mark;
+  if (mark === "unseen") return "done";
   return mark === "failed" ? "error" : "idle";
 };
 

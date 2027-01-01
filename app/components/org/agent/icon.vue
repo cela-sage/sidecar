@@ -28,13 +28,7 @@ useLookPop(root, () => shown.value);
 
 <template>
   <span ref="root" class="agent-icon" role="img" :aria-label="label">
-    <AgentAvatar
-      aria-hidden="true"
-      :animated="state !== 'idle' && state !== 'error'"
-      :asleep="isShut(role, presence)"
-      v-bind="shown"
-      :size="size"
-    />
+    <AgentAvatar aria-hidden="true" :asleep="isShut(role, presence)" v-bind="shown" :size="size" />
   </span>
 </template>
 
