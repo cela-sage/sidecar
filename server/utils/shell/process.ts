@@ -20,6 +20,7 @@ export interface ShellOpening extends ShellStarting {
 
 export interface ShellProcess {
   ended: Promise<number>;
+  pid?: number;
   stop: (isForced?: boolean) => Promise<void>;
 }
 
@@ -89,7 +90,7 @@ const start = ({ command, env, folder, onOutput }: ShellStarting): ShellProcess 
     signal("SIGKILL");
   };
 
-  return { ended: endOf(child), stop };
+  return { ended: endOf(child), stop, ...filled({ pid: child.pid }) };
 };
 
 /** Starts the user's command in a terminal of its own, so what asks for an answer gets it from them. */

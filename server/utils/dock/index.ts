@@ -7,6 +7,7 @@ export const DockTabs = {
   join: Terminals.join,
   leave: Terminals.leave,
   list: Terminals.list,
+  pids: Terminals.pids,
   resize: Terminals.resize,
   run: DockOpening.run,
   session: DockOpening.session,

@@ -1,10 +1,13 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import type { RelayOutcome, RelayRow } from "../../../shared/types/conversation/relay.ts";
 import { Count } from "../../../shared/utils/count.ts";
+import type { Footprint } from "../../../shared/types/footprint.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { RelayTool } from "../../../shared/utils/tool/index.ts";
+import { When } from "../../../shared/utils/when.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { RelayCli, type RelayStarted } from "../conversation/reach/relay.ts";
+import { Footprints } from "../footprint.ts";
 import { ToolRuns } from "./bind.ts";
 
 const row = ({ key, status, name, cwd, isSelf }: RelayRow): string =>
@@ -32,6 +35,16 @@ const started = ({ key, cwd, note, raised }: RelayStarted): string =>
     ...(note ? [`note  ${note}`] : []),
   ].join("\n");
 
+const weighed = ({ agents, at, bytes, mac, own, terminal }: Footprint): string =>
+  [
+    `Sidecar takes ${Count.memory(bytes)}, ${Math.round((bytes / mac) * 100)}% of this Mac's ${Count.gigabytes(mac)}, read on ${When.full(at)}`,
+    `${Count.memory(own)}  Sidecar itself: its window, its server, the Claude calls it makes and the session it keeps ready`,
+    ...agents.map(({ bytes: share, key, name, project }) =>
+      [Count.memory(share), name, key, project].filter(Boolean).join("  "),
+    ),
+    ...(terminal ? [`${Count.memory(terminal)}  Your terminal: what the user runs in Sidecar's terminals`] : []),
+  ].join("\n");
+
 export const RelaySaid = { listed, sent, started };
 
 export const RelayRuns = ToolRuns.bind(RelayTool, {
@@ -44,6 +57,7 @@ export const RelayRuns = ToolRuns.bind(RelayTool, {
     return sent(await RelayCli.send({ me, who: to ?? "", text }));
   },
   list: (_, session) => listed(RelayCli.list(keyOf(session))),
+  memory: async () => weighed(await Footprints.read()),
   start: async ({ raised, ...asked }, session) =>
     started(await RelayCli.start({ me: keyOf(session), ...asked, ...filled({ isRaised: raised }) })),
 });

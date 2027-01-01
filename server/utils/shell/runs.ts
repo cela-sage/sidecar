@@ -33,6 +33,12 @@ export interface ShellEnded extends Pick<ShellPrinted, "exit" | "saved" | "stdou
   ms: number;
 }
 
+/** The process of a command, and the conversation it runs for. */
+export interface ShellOwned {
+  key: string;
+  pid: number;
+}
+
 interface Going {
   process: ShellProcess;
   screen: ShellScreen;
@@ -172,6 +178,12 @@ const desk: TerminalDesk = {
 
 const running = (): number => going.size;
 
+const processes = (): ShellOwned[] =>
+  ShellLedger.all().flatMap(({ id, key }) => {
+    const pid = going.get(id)?.process.pid;
+    return pid ? [{ key: Moves.latest(key), pid }] : [];
+  });
+
 /** The server is going, and nothing would hear what they print. */
 const end = (): void => {
   for (const { process } of going.values()) void process.stop(true);
@@ -184,4 +196,4 @@ const recover = (): ShellRun[] => {
   return lost;
 };
 
-export const ShellRuns = { desk, end, of, press, recover, running, stop };
+export const ShellRuns = { desk, end, of, press, processes, recover, running, stop };
