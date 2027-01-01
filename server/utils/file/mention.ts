@@ -1,9 +1,11 @@
 import { homedir } from "node:os";
+import { ReadOn, type Place } from "../conversation/row/read-on.ts";
+import { transcriptOf } from "../conversation/list/transcripts.ts";
 import { conversationOf, type ConversationTurn } from "../conversation/turn/chat.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
 
 interface Said {
-  offset: number;
+  place: Place;
   text: string;
 }
 
@@ -21,14 +23,15 @@ const wordsOf = ({ attached = [], text }: ConversationTurn): string =>
 
 // Reads only what the transcript gained since the last ask, so a reply full of paths costs one read and not one each.
 const saidIn = (key: string): string => {
-  let known = kept.get(key) ?? { offset: 0, text: "" };
-  let grown = conversationOf({ key, since: known.offset });
-  if (grown.offset < known.offset) {
-    known = { offset: 0, text: "" };
-    grown = conversationOf({ key });
-  }
+  const path = transcriptOf(key)?.path;
+  const known = kept.get(key);
+  const { offset: since } = path && known ? ReadOn.resume(path, known.place) : { offset: 0 };
+  const grown = conversationOf({ key, path, since });
   const said = grown.turns.filter(isSaid).map(wordsOf);
-  const next = { offset: grown.offset, text: [known.text, ...said].join("\n") };
+  const next = {
+    place: path ? ReadOn.placeAt(path, grown.offset) : { offset: 0 },
+    text: [since ? known?.text : "", ...said].join("\n"),
+  };
   kept.delete(key);
   kept.set(key, next);
   const [oldest] = kept.keys();

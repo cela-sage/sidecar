@@ -1,0 +1,1 @@
+ALTER TABLE `spend_files` ADD `seam` text DEFAULT '' NOT NULL;

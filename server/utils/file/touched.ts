@@ -30,7 +30,7 @@ export const filesOf = ({ key }: { key: string }): SessionFiles => {
     rows.set(path, row);
     return row;
   };
-  for (const { receipt, touches } of Receipts.turnsOf(key)) {
+  for (const { receipt, touches } of Receipts.touchedOf(key)) {
     for (const path of receipt.read) {
       const row = rowOf(path);
       row.reads++;

@@ -6,13 +6,13 @@ import { splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import { isSessionId, keyOf, projectsHome } from "./paths.ts";
 import { listDir } from "../../../../lib/file.ts";
+import { ReadOn } from "../row/read-on.ts";
 
 // Identity sits in the first records written; the current name sits in the last.
 const HEAD_BYTES = 64 * 1024;
 const TAIL_BYTES = 256 * 1024;
 const TURN_BYTES = 1024 * 1024;
 const BACK_CHUNK_BYTES = 1024 * 1024;
-const ROW_BYTES = 64 * 1024;
 const WALK_AGAIN_MS = 30_000;
 
 export interface TranscriptRef {
@@ -38,12 +38,6 @@ export interface TranscriptWindowOptions {
   bytes: number;
 }
 
-export interface TranscriptRangeOptions {
-  path: string;
-  from: number;
-  to: number;
-}
-
 const readWindow = ({ path, from, bytes }: TranscriptWindowOptions): { text: string; whole: boolean } | undefined => {
   try {
     const fd = openSync(path, "r");
@@ -61,32 +55,9 @@ const readWindow = ({ path, from, bytes }: TranscriptWindowOptions): { text: str
   }
 };
 
-// Through the last whole line, so a record still being written is read on the next pass rather than cut in half.
-export const readRange = ({ path, from, to }: TranscriptRangeOptions): { text: string; end: number } | undefined => {
-  try {
-    const fd = openSync(path, "r");
-    try {
-      const size = Math.min(fstatSync(fd).size, to);
-      if (size <= from) return { text: "", end: size };
-      const buffer = Buffer.alloc(size - from);
-      readSync(fd, buffer, 0, buffer.length, from);
-      const whole = buffer.lastIndexOf(0x0a) + 1;
-      return { text: buffer.subarray(0, whole).toString("utf8"), end: from + whole };
-    } finally {
-      closeSync(fd);
-    }
-  } catch {
-    return undefined;
-  }
-};
-
 export const rowAt = (path: string, from: number): Record<string, unknown> | undefined => {
-  const size = statSync(path, { throwIfNoEntry: false })?.size ?? 0;
-  for (let bytes = ROW_BYTES; from < size; bytes *= 4) {
-    const [line] = splitLines(readRange({ path, from, to: from + bytes })?.text ?? "");
-    if (line || from + bytes >= size) return line ? Json.recordOf(line) : undefined;
-  }
-  return undefined;
+  const [row] = ReadOn.rows({ path, from });
+  return row && Json.recordOf(row.text);
 };
 
 export interface ReadBackOptions {

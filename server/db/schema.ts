@@ -107,5 +107,6 @@ export const spendHours = sqliteTable(
 export const spendFiles = sqliteTable("spend_files", {
   file: text().primaryKey(),
   offset: integer().notNull(),
+  seam: text().notNull().default(""),
   pace: text({ mode: "json" }),
 });

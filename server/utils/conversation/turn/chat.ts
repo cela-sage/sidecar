@@ -1,4 +1,3 @@
-import { splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import type { MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
 import type { PickedElement, ToolAim, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
@@ -8,7 +7,8 @@ import { createClosing, type Closing } from "../../../../shared/utils/conversati
 import { sizesOf, type CompactSizes } from "./compaction.ts";
 import { entryTurns } from "../row/entry.ts";
 import { OwnReloads } from "../row/reload.ts";
-import { readRange, transcriptOf } from "../list/transcripts.ts";
+import { ReadOn } from "../row/read-on.ts";
+import { transcriptOf } from "../list/transcripts.ts";
 import { QUEUE_ECHO_MS } from "../row/echo.ts";
 
 // Narration and answer share the provider's `text` block, told apart only by position.
@@ -119,16 +119,18 @@ export const conversationOf = ({
   until = Number.POSITIVE_INFINITY,
 }: ConversationQuery): ConversationSlice => {
   const start = Math.max(0, since);
-  const read = path ? readRange({ path, from: start, to: until }) : undefined;
-  if (!read) return { turns: [], offset: path ? start : 0 };
+  if (!path) return { turns: [], offset: 0 };
   const turnsOf = createTurnReader();
-  const told = splitLines(read.text).flatMap((line) => {
-    const entry = Json.recordOf(line);
-    return entry ? turnsOf(entry) : [];
-  });
+  const told: ConversationTurn[] = [];
+  let offset = start;
+  for (const { end, text } of ReadOn.rows({ path, from: start, to: until })) {
+    const entry = Json.recordOf(text);
+    if (entry) told.push(...turnsOf(entry));
+    offset = end;
+  }
   const turns = OwnReloads.without(key, told);
   settle(turns);
-  return { turns, offset: read.end };
+  return { turns, offset };
 };
 
 const isOver = ({ role, kind, queued, joined }: ConversationTurn): boolean =>
