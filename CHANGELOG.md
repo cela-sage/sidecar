@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.413.0
+
+### Added
+
+- `sidecar brief` and `sidecar domain list` say who leads each domain and team ([#239](../../pull/239))
+
 ## 0.412.0
 
 ### Added
