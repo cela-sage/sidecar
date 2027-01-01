@@ -165,14 +165,7 @@ onBeforeUnmount(() => {
           :width="58"
         >
           <template #trigger="{ open }">
-            <Button
-              :aria-expanded="open"
-              aria-haspopup="menu"
-              class="word"
-              size="sm"
-              variant="ghost"
-              @mousedown.prevent
-            >
+            <Button :aria-expanded="open" aria-haspopup="menu" size="sm" variant="ghost" @mousedown.prevent>
               {{ current.label }}
               <Icon name="chevronDown" :size="14" />
             </Button>
@@ -201,7 +194,7 @@ onBeforeUnmount(() => {
       </template>
       <template v-if="onComment">
         <span v-if="canFormat" class="sep" />
-        <Button class="word" size="sm" variant="ghost" @click="comment" @mousedown.prevent>
+        <Button size="sm" variant="ghost" @click="comment" @mousedown.prevent>
           <Icon name="message" :size="14" />
           Comment
         </Button>
@@ -218,11 +211,6 @@ onBeforeUnmount(() => {
 .bar {
   @apply relative top-auto flex min-w-0 flex-row items-center gap-0.5;
   --ink-fill: var(--surface);
-}
-
-.word[aria-expanded="true"] {
-  @apply text-ink;
-  background: var(--ink-fill, var(--surface-raised));
 }
 
 .letter {
