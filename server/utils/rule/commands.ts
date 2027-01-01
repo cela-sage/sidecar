@@ -17,7 +17,7 @@ const ROWS: CommandRow[] = [
     seats: ["EA", "PL", "OA"],
   },
   {
-    need: "See a project's domains and teams, and what each owns",
+    need: "See a project's domains and teams, who leads each and what it owns",
     command: "domain list --project <key>",
     seats: ["EA", ...LEADS, ...TEAM],
   },

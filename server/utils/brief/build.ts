@@ -46,7 +46,7 @@ const cardOf = (project: Project, { files, sessions, prompts, digests, windows, 
     name: project.name,
     ...(purpose ? { purpose: purpose.text, purposeSource: purpose.source } : {}),
     ...filled({ lead: BriefCards.leadOf(project, sessions) }),
-    accountable: project.key ? BriefCards.accountableOf(project, sessions) : [],
+    ...BriefCards.accountableOf({ project, files: open, sessions }),
     ...BriefCards.groupedOf({ files: open, sessions, project: project.key }),
     waiting: [...open.flatMap(BriefWaits.ofWorkstream), ...(prompts.get(project.key) ?? [])],
     decisions: orderBy(

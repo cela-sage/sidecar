@@ -6,13 +6,16 @@ import type {
   LanePlace,
   LaneRaised,
   LaneShown,
+  PlaceLead,
 } from "../../../shared/types/workstream/lane.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore, type RuleAddress } from "../../../lib/rule/store.ts";
+import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { LookColor } from "../../../shared/types/look.ts";
 import type { TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
+import { Seated } from "../../../shared/utils/seated.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { liveSessions } from "../conversation/list/index.ts";
@@ -23,6 +26,7 @@ import { IconDrawing } from "../icon/draw.ts";
 import { Domains, type OpenDomain } from "../project/domain.ts";
 import { TaskFiles } from "./file.ts";
 import { Allocations } from "../team/allocations.ts";
+import { Leads } from "../team/lead.ts";
 import { TaskNotes } from "./notes.ts";
 import { TaskPlace } from "./place.ts";
 import { TaskLane } from "./lane.ts";
@@ -143,17 +147,28 @@ const ownedBy = (address: RuleAddress): { owns?: string } => {
   return owns ? { owns } : {};
 };
 
+const leadsOf = (file: TaskFile, sessions: LiveSession[]): { leads?: PlaceLead[] } => {
+  const leads = Leads.of(file, sessions).map((one) => ({
+    key: one.key,
+    name: Seated.nameOf(one),
+    presence: one.presence,
+  }));
+  return leads.length || Leads.isLed(file) ? { leads } : {};
+};
+
 const listDomains = async ({ project }: { project: string }): Promise<DomainsListed> => {
   const home = Domains.projectOf(project);
   const sessions = liveSessions();
   const domains = Domains.all(home.key).map((domain) => ({
     slug: domain.slug,
     title: domain.title,
+    ...leadsOf(domain, sessions),
     ...filled({ note: domain.description }),
     ...(domain.task.domain ? ownedBy({ project: home.key, domain: domain.task.domain }) : {}),
     teams: Domains.teamsOf(domain).map((team) => ({
       slug: team.slug,
       title: team.title,
+      ...leadsOf(team, sessions),
       ...ownedBy({ project: home.key, team: team.slug }),
       seats: Teams.countsOf(team, sessions),
     })),

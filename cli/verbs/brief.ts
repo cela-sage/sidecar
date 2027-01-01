@@ -1,6 +1,7 @@
 import z from "zod";
 import type {
   Brief,
+  BriefAccountable,
   BriefCard,
   BriefDigest,
   BriefPerson,
@@ -15,11 +16,14 @@ import { isObject } from "../../lib/text.ts";
 
 const USAGE = `usage: sidecar brief [--since <yyyy-mm-dd>] [--json]
   one card per project, or for a Project Lead its own project's card and the unassigned tickets: what it is
-  for, who leads it, who is accountable and whether they are online, its domains and workstreams with their
-  state, what waits on you, your decisions since the date (a week back by default) and a digest of each channel
-  since its project's Project Lead last read it`;
+  for, who leads it, who leads each domain and team and whether they are online, which of them have no lead,
+  its domains and workstreams with their state, what waits on you, your decisions since the date (a week back
+  by default) and a digest of each channel since its project's Project Lead last read it`;
 
 const personText = ({ seat, name, key, presence }: BriefPerson): string => `${seat} ${name} ${key} ${presence}`;
+
+const accountableText = (one: BriefAccountable): string =>
+  `${personText(one)}, leads ${one.leads ?? (one.seat === "DL" ? "no domain" : "no team")}`;
 
 const WAITING: { [K in BriefWaiting["kind"]]: (one: Extract<BriefWaiting, { kind: K }>) => string } = {
   raise: ({ slug, post, by, text }) => `raise #${slug} ${post} by ${by}: ${text}`,
@@ -65,6 +69,11 @@ const leadLines = ({ lead }: BriefCard): string[] => {
   return [`  Project Lead: ${key ? `${name} ${key} ${presence}` : `${name}, whom nobody has written to yet`}`];
 };
 
+const vacantLines = ({ vacant: { domains, teams } }: BriefCard): string[] => [
+  ...(domains.length ? [`    domains: ${domains.join(", ")}`] : []),
+  ...(teams.length ? [`    teams: ${teams.join(", ")}`] : []),
+];
+
 const cardText = (card: BriefCard): string[] => {
   const label = card.key ? `${card.name} [${card.key}]` : card.name;
   const domains = card.domains.flatMap(({ name, teams }) => [
@@ -77,8 +86,9 @@ const cardText = (card: BriefCard): string[] => {
     ...leadLines(card),
     ...section(
       "accountable",
-      card.accountable.map((one) => `    ${personText(one)}`),
+      card.accountable.map((one) => `    ${accountableText(one)}`),
     ),
+    ...section("no lead", vacantLines(card)),
     ...section("domains and teams", domains),
     ...section(
       "workstreams",

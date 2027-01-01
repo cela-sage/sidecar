@@ -12,7 +12,7 @@ const USAGE = `usage: sidecar <command>
   domain color <project-domain> <color> | domain wear <project-domain> "<the plant its lead is>"
               open, rename or give an emoji, an Ink icon or one drawn for it to a domain of a project, whose channel is
               #<project>-<domain>, change its color or what its lead looks like, which is yours alone, or list its
-              domains and teams
+              domains and teams with their leads
   team new "<name>" --domain <d> --scope <file|-> | team rename <slug> "<name>" | team move <slug> --domain <d>
   team seats <slug> --seat AL|IC [--model <m>] [--effort <e>] [--line <n|500k|1m>]
               change a team, or what a seat of it starts on: a Domain Lead's verbs, each a yes or no raised in the
@@ -47,8 +47,8 @@ const USAGE = `usage: sidecar <command>
               run a check in a throwaway folder outside every project, then remove every conversation
               it started there and the folder, whatever the exit
   brief [--since <yyyy-mm-dd>] [--json]
-              one card per project: its purpose, lead, accountables, workstreams, what waits on you, your
-              decisions and a digest of each channel since its Project Lead last read it
+              one card per project: its purpose, lead, who leads each domain and team, workstreams, what waits
+              on you, your decisions and a digest of each channel since its Project Lead last read it
   title "<name>"
               name this conversation; where it sits is its seat, never its name
   settings [<name> [<value>]]

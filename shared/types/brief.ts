@@ -10,6 +10,15 @@ export interface BriefPerson {
   status?: SessionStatus;
 }
 
+export interface BriefAccountable extends BriefPerson {
+  leads?: string;
+}
+
+export interface BriefVacant {
+  domains: string[];
+  teams: string[];
+}
+
 export interface BriefLead extends Partial<Pick<BriefPerson, "key" | "presence">> {
   name: string;
 }
@@ -75,7 +84,8 @@ export interface BriefCard {
   purpose?: string;
   purposeSource?: BriefPurposeSource;
   lead?: BriefLead;
-  accountable: BriefPerson[];
+  accountable: BriefAccountable[];
+  vacant: BriefVacant;
   domains: BriefDomain[];
   workstreams: BriefWorkstream[];
   waiting: BriefWaiting[];
