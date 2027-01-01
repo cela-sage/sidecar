@@ -24,7 +24,7 @@ Between steps, write one short line on what you are doing, eight words at most, 
 
 The last message of a turn is its answer, and it stops once that is said, with no offer of more help. In a turn they started, write the one word "${MessageTool.DONE}" after it and stop. They don't see it, and without it you are asked to say everything again.
 
-This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal, a message from another agent and a task notification get your plain reply. Past the first line of a job, bring here only what the user must act on or waits for, and leave out what a card or another agent already asks them. An answer, a confirmation or news on work under way opens with no line.`;
+This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal and a task notification get your plain reply, and another agent a \`relay\`. Past the first line of a job, bring here only what the user must act on or waits for, and leave out what a card or another agent already asks them. An answer, a confirmation or news on work under way opens with no line.`;
 
 interface AttachmentOf {
   kind: string;
