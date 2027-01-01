@@ -9,13 +9,14 @@ const LINE_CHARS = 60;
 const { aim, turn } = defineProps<{ aim?: string; turn: ConversationTurn }>();
 
 const copy = useCopy();
+const names = useAimNames();
 
 const isCommand = computed(() => turn.call?.kind === "run");
 const whole = computed(() =>
   isCommand.value ? turn.text : JSON.stringify(BlockedWords.calledOf(turn.text).input, undefined, 2),
 );
 const does = computed(() => {
-  const [row] = ToolRows.of({ turns: [turn], results: new Map(), isBusy: true });
+  const [row] = ToolRows.of({ turns: [turn], results: new Map(), isBusy: true, names });
   return aim ?? [row?.label, row?.target].filter(Boolean).join(" ");
 });
 </script>

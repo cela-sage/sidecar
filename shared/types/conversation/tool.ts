@@ -3,6 +3,13 @@ export type ToolCall =
   | { kind: "edit"; path: string }
   | { kind: "run"; command: string };
 
+/** Whom or what a call of Sidecar's own tools is for, as the agent wrote it. */
+export interface ToolAim {
+  kind: "agent" | "place" | "project";
+  of: string;
+  isLead?: true;
+}
+
 export interface PickedElement {
   tag: string;
   label?: string;

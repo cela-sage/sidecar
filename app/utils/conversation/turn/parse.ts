@@ -31,6 +31,12 @@ const Call = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("run"), command: z.string() }),
 ]);
 
+const Aim = z.object({
+  kind: z.enum(["agent", "place", "project"]),
+  of: z.string(),
+  isLead: z.literal(true).optional(),
+});
+
 const Diff = z.object({
   add: z.number(),
   del: z.number(),
@@ -49,6 +55,7 @@ const Turn = z.object({
   tool: z.string().min(1).optional().catch(undefined),
   act: z.string().min(1).optional().catch(undefined),
   arg: z.string().min(1).optional().catch(undefined),
+  aims: z.array(Aim).optional().catch(undefined),
   call: Call.optional().catch(undefined),
   ref: z.string().min(1).optional().catch(undefined),
   bg: z.literal(true).optional().catch(undefined),

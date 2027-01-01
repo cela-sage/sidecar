@@ -1,3 +1,4 @@
+export { useAimNames } from "./aim-names.ts";
 export { useArrivals, type Arrivals, type ArrivalsOptions } from "./arrivals.ts";
 export { useOlderPages, type OlderPagesOptions } from "./scroll/older.ts";
 export { provideChatFrame, useChatFrame, useFramePlace, type ChatFrame, type FramePlace } from "./bubble/frame.ts";

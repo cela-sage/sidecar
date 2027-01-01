@@ -1,7 +1,8 @@
-import type { DiffHunk, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
+import type { DiffHunk, ToolAim, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
-import { SidecarTool } from "../../../../shared/utils/tool/name.ts";
+import { Handles } from "../../../../shared/utils/handles.ts";
+import { SidecarTool, type ToolName } from "../../../../shared/utils/tool/name.ts";
 import { Json } from "../../../../lib/json.ts";
 import { isObject, splitLines } from "../../../../lib/text.ts";
 
@@ -134,6 +135,35 @@ const keysOf = (tool: string): string[] => {
 const actOf = (tool: string, input: unknown): string | undefined =>
   SidecarTool.nameOf(tool) && textAt(Json.record(input)?.do);
 
+const aimAt = (kind: ToolAim["kind"], value: unknown): ToolAim[] => {
+  const of = textAt(value)?.trim();
+  return of ? [{ kind, of }] : [];
+};
+
+const leadAt = (kind: ToolAim["kind"], value: unknown): ToolAim[] =>
+  aimAt(kind, value).map((aim) => ({ ...aim, isLead: true }));
+
+const AIMS: Partial<Record<ToolName, (input: Rec) => ToolAim[]>> = {
+  project: ({ project }) => aimAt("project", project),
+  relay: ({ do: act, domain, project, team, to }) =>
+    act === "start"
+      ? aimAt("place", team ?? domain)
+      : [...aimAt("agent", to), ...leadAt("project", project), ...leadAt("place", domain)],
+  task: ({ agent }) => aimAt("agent", agent),
+  wait: ({ event, of }) => (event === "agent.done" ? aimAt("agent", of) : []),
+};
+
+const aimsOf = (tool: string, input: unknown): ToolAim[] | undefined => {
+  const rec = Json.record(input);
+  if (!rec) return undefined;
+  const name = SidecarTool.nameOf(tool);
+  const isPost = tool === ChannelTool.POST.ID;
+  const aims = isPost
+    ? Handles.of(textAt(rec.text) ?? "").flatMap(({ word }) => aimAt("agent", word))
+    : name && AIMS[name]?.(rec);
+  return aims?.length ? aims : undefined;
+};
+
 const argOf = (tool: string, input: unknown): string | undefined => {
   const rec = Json.record(input);
   if (!rec) return undefined;
@@ -163,4 +193,4 @@ const shorten = (path: string): string => {
   return parts.length > 2 ? parts.slice(-2).join("/") : parts.join("/") || path;
 };
 
-export const ToolCalls = { actOf, argOf, callOf, resultOf };
+export const ToolCalls = { actOf, aimsOf, argOf, callOf, resultOf };

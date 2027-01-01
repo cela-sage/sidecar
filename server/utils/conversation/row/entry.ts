@@ -54,8 +54,9 @@ const allowedTurn = (command: string, at: number): ConversationTurn => {
   const { tool, input } = BlockedWords.calledOf(command);
   const act = ToolCalls.actOf(tool, input);
   const arg = ToolCalls.argOf(tool, input);
+  const aims = ToolCalls.aimsOf(tool, input);
   const call = ToolCalls.callOf(tool, input);
-  return { role: "system", text: command, at, kind: "allowed", tool, ...filled({ act, arg, call }) };
+  return { role: "system", text: command, at, kind: "allowed", tool, ...filled({ act, arg, aims, call }) };
 };
 
 // One entry can hold a withdrawn ask, an interruption and a live ask, and all three keep their order.
@@ -210,6 +211,7 @@ const readRow = (entry: Record<string, unknown>): ConversationTurn[] => {
       tool: said.tool,
       act: said.act,
       arg: said.arg,
+      aims: said.aims,
       call: said.call,
       ref: said.ref,
       bg: said.bg,
