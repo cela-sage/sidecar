@@ -1,4 +1,4 @@
-import { ProjectScan } from "~~/server/utils/project/scan";
+import { ProjectScan } from "~~/server/utils/project/folder/scan";
 import { route } from "~~/server/utils/route";
 import type { FolderScan } from "~~/shared/types/project";
 

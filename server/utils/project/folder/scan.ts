@@ -1,10 +1,10 @@
 import { basename } from "node:path";
 import z from "zod";
-import { isDir } from "../../../lib/file.ts";
-import type { FolderScan, ProjectRef } from "../../../shared/types/project.ts";
-import type { Project } from "../../../shared/types/workstream/state.ts";
-import { ProjectEdit } from "./edit.ts";
-import { Projects } from "./index.ts";
+import { isDir } from "../../../../lib/file.ts";
+import type { FolderScan, ProjectRef } from "../../../../shared/types/project.ts";
+import type { Project } from "../../../../shared/types/workstream/state.ts";
+import { ProjectEdit } from "../edit.ts";
+import { Projects } from "../index.ts";
 
 const Asked = z.object({ paths: z.array(ProjectEdit.Path).max(64), project: z.string().optional() });
 

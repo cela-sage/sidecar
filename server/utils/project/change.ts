@@ -12,7 +12,7 @@ import { LeadPerson } from "../person/lead.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Projects } from "./index.ts";
 import { ProjectEdit } from "./edit.ts";
-import { FolderMoves } from "./moves.ts";
+import { FolderMoves } from "./folder/moves.ts";
 import { IconDrawing } from "../icon/draw.ts";
 
 const Body = ProjectEdit.Whole.omit({ folders: true })
