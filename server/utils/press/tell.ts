@@ -14,15 +14,15 @@ export interface PressTelling {
   sender?: Pick<DeliverOptions, "fromPlugin" | "isAnswer">;
 }
 
-export type PressAnswer = Pick<PressTold, "about" | "more" | "said">;
+export interface PressAnswer extends Pick<PressTold, "about" | "more" | "said"> {
+  hasResult?: boolean;
+}
 
 export interface PressDone {
   names: string[];
   record: PressRecord;
   was: PressRecord;
 }
-
-const SENDER = { fromPlugin: OwnPage.ORIGIN, isAnswer: true };
 
 // With no sender the message lands signed by Sidecar, so the agent never reads it as the user's words.
 const tell = async (
@@ -33,9 +33,10 @@ const tell = async (
   if (!sent.delivered) throw new Refusal(`${what} did not reach ${name}, because ${DELIVERY_WHY[sent.reason]}`, 2);
 };
 
-const answer = (context: PressContext<unknown>, told: PressAnswer): Promise<void> => {
+// What a command printed is nobody's yes, so an answer that carries a result is not held for a turn of its own.
+const answer = (context: PressContext<unknown>, { hasResult = false, ...told }: PressAnswer): Promise<void> => {
   const text = PressTold.textOf({ ...told, ...filled({ channel: context.ask.channel }) });
-  return tell(context, { text, what: "the answer", sender: SENDER });
+  return tell(context, { text, what: "the answer", sender: { fromPlugin: OwnPage.ORIGIN, isAnswer: !hasResult } });
 };
 
 const isKept = (outcome?: PressOutcome): outcome is PressOutcome =>
