@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.416.0
+
+### Added
+
+- A ticket shows the face and name of who builds it ([#248](../../pull/248))
+
 ## 0.415.2
 
 ### Fixed
