@@ -19,19 +19,22 @@ const TICKET: Record<PressAction["act"], Record<PressAct, string>> = {
   start: { go: "Start it", no: NO },
 };
 
-const eachOf = (verb: string, { all, left }: { all: number; left: number }): string => {
-  if (left === all) return all === 1 ? `${verb} it` : `${verb} all ${all}`;
+const verbIn = (does: string): string => does.replace(/ it\b/, "");
+
+const eachOf = (does: string, { all, left }: { all: number; left: number }): string => {
+  const verb = verbIn(does);
+  if (left === all) return all === 1 ? does : `${verb} all ${all}`;
   return left === 1 ? `${verb} the last one` : `${verb} the other ${left}`;
 };
 
-const verbOf = (act: PressAction["act"]): string => TICKET[act].go.replace(/ it$/, "");
+const verbOf = (act: PressAction["act"]): string => verbIn(TICKET[act].go);
 
 const allOf = ({ acts, left }: PressAllOptions): string => {
   const [act, ...others] = uniq(acts);
-  return eachOf(act && !others.length && act !== "review" ? verbOf(act) : "Do", { all: acts.length, left });
+  return eachOf(act && !others.length && act !== "review" ? TICKET[act].go : "Do it", { all: acts.length, left });
 };
 
-const handAllOf = (all: number, left: number): string => eachOf("Hand over", { all, left });
+const handAllOf = (all: number, left: number): string => eachOf(HAND, { all, left });
 
 const instead = (asks: string): string => `You answered “${asks}” instead`;
 

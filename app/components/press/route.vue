@@ -2,7 +2,7 @@
 import { AgentAvatar, Button, Fold, Icon, type AskTarget } from "@cela/design";
 import { textContent } from "comark/utils";
 import { PressSays, type PressRoute, type PressStamp } from "~~/shared/utils/press/index.ts";
-import type { PressPick } from "~/utils/press";
+import type { PressHome, PressPick } from "~/utils/press";
 
 defineOptions({ inheritAttrs: false });
 
@@ -27,6 +27,16 @@ const groupsOf = (hasAgents: boolean): ReturnType<typeof PressWorlds.groupsOf> =
 const placeOf = ({ to }: PressRoute, at: number): AskTarget | undefined =>
   PressWorlds.targetOf(world.value, placed.value[at] ?? to);
 const isSettled = (at: number): boolean => !!outcome.value || (record.value.rows[at]?.state ?? "failed") !== "failed";
+
+// The ticket the app lists catches up a moment after the press, so a row just handed over keeps its place's face until then.
+const homeOf = (row: PressRoute, at: number): PressHome | undefined => {
+  const made = record.value.rows[at];
+  const isListed = !!PressWorlds.ticketOf(world.value, row.ticket)?.task.domain;
+  const landed = made?.state === "done" && !isListed ? made.channel : undefined;
+  const to = isSettled(at) ? landed : (placed.value[at] ?? row.to);
+  return to ? PressWorlds.homeOf(world.value, to) : undefined;
+};
+
 const left = computed(() => routes.value.filter((_, at) => !isSettled(at)).length);
 const isPlaced = computed(() => routes.value.every((row, at) => isSettled(at) || !!placeOf(row, at)));
 
@@ -71,6 +81,7 @@ const openThread = (): void => {
       :at="frame?.bubble.at"
       below
       :given="row.ticket"
+      :home="homeOf(row, at)"
       :outcome="record.rows[at]"
     >
       <template v-if="!isSettled(at)" #detail>

@@ -16,6 +16,7 @@ import { deliver as deliverTo, sendTo } from "./inbox.ts";
 import { bySidecar } from "./marker.ts";
 import { isKey, keyOf } from "../list/paths.ts";
 import { entryOf, liveEntries, newestFirst, type RegistryEntry } from "../list/registry.ts";
+import { Leads } from "../../team/lead.ts";
 import { Places, type Where } from "../../team/place.ts";
 import { Probes } from "../process/probe.ts";
 import { Roles } from "../process/role.ts";
@@ -235,10 +236,8 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
 
 const toDomain = async ({ domain, ...asked }: RelayDomain): Promise<RelayOutcome> => {
   const file = Domains.bySlug(domain);
-  const home = Projects.find(file.task.project);
-  const lead = home && Roles.leadOf(home, file.task.domain);
-  if (!lead)
-    throw new Refusal(`no Domain Lead of #${file.slug} is running, so \`start\` one with \`agent\` domain-lead`, 2);
+  const [lead] = Leads.of(file, liveSessions());
+  if (!lead) throw new Refusal(`#${file.slug} has no Domain Lead yet, so \`start\` one with \`agent\` domain-lead`, 2);
   return send({ ...asked, who: lead.key, slug: file.slug });
 };
 

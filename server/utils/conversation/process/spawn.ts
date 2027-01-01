@@ -6,6 +6,7 @@ import type { LeadRole, Project, TaskFile } from "../../../../shared/types/works
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { Seated } from "../../../../shared/utils/seated.ts";
 import { Channels } from "../../channel/index.ts";
 import type { Author } from "../../channel/reach.ts";
 import { ChannelSync } from "../../channel/sync.ts";
@@ -14,6 +15,7 @@ import { Domains } from "../../project/domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { Raises } from "../../tasks/raises.ts";
 import { Teams } from "../../tasks/teams.ts";
+import { Leads } from "../../team/lead.ts";
 import { Places } from "../../team/place.ts";
 import { liveSessions } from "../list/index.ts";
 import { refreshJobs } from "../list/jobs.ts";
@@ -83,11 +85,11 @@ interface Note {
 }
 
 const tellLead = async ({ project, what, key, prompt, slug, domain }: Note): Promise<void> => {
-  const lead = Roles.leadOf(project, domain);
-  if (!lead) return;
+  const lead = Leads.inProject({ project: project.key, ...filled({ domain }) }, liveSessions());
+  if (lead?.presence !== "online") return;
   const text = `I just spawned ${what} (${key}) with /spawn from Sidecar. This is only a note, there is nothing for you to do. My ask to it:\n\n${prompt}`;
   const sent = await deliver({ key: lead.key, text, slug, canWake: false });
-  if (!sent.delivered) console.error(`[spawn] ${lead.name} did not take the note on ${key}: ${sent.reason}`);
+  if (!sent.delivered) console.error(`[spawn] ${Seated.nameOf(lead)} did not take the note on ${key}: ${sent.reason}`);
 };
 
 const YOU: Author = { by: "YOU", who: "YOU" };
@@ -100,7 +102,7 @@ interface DomainLanding extends Pick<SpawnRequest, "name" | "voice"> {
 const landOnDomain = async ({ file, prompt, name, voice }: DomainLanding): Promise<Spawned> => {
   const home = Projects.find(file.task.project);
   if (!home?.folder) throw new Refusal(`#${file.slug} has no project folder to start a Domain Lead in`, 2);
-  const lead = Roles.leadOf(home, file.task.domain);
+  const [lead] = Leads.of(file, liveSessions());
   if (prompt) await Channels.post({ given: file.slug, author: YOU, text: lead ? `@${lead.key} ${prompt}` : prompt });
   if (lead) return { key: lead.key };
   const { slug, title, description: covers } = file;

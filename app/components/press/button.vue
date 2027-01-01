@@ -55,10 +55,11 @@ const picks = computed((): PressPick[] => {
 });
 
 const go = async (one: PressButton, was: PressValues = {}): Promise<void> => {
-  asked.value = undefined;
   await send({ act: "go", label: one.label, pick: one.label, values: { ...was, ...values.value } });
+  if (!PressWorlds.isAnswered(outcome.value)) return;
+  asked.value = undefined;
   const to = PressButtons.deed(one, "open")?.to;
-  if (to && PressWorlds.isAnswered(outcome.value)) void links.open(PressButtons.fill(to, values.value));
+  if (to) void links.open(PressButtons.fill(to, values.value));
 };
 
 const pick = (one: PressPick): void => {
