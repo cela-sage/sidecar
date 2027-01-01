@@ -37,6 +37,6 @@ const zoom = defineModel<number>({ required: true });
 }
 
 .level {
-  @apply h-5 min-w-11 px-1 font-mono tabular-nums;
+  @apply min-w-15 tabular-nums;
 }
 </style>

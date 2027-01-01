@@ -33,7 +33,7 @@ const focus = (): void => {
         icon="listChecks"
         label="Pick single lines"
         :pressed="isLines"
-        size="sm"
+        size="xs"
         @click.stop="diff.toggleLines(change)"
       />
     </Tooltip>
@@ -42,12 +42,12 @@ const focus = (): void => {
         class="more"
         icon="undo"
         label="Roll back this hunk"
-        size="sm"
+        size="xs"
         @click.stop="rollback.pressHunk(change)"
       />
     </Tooltip>
     <Tooltip v-if="isArmed" label="Press again to roll back · esc cancels">
-      <Button class="confirm" size="sm" variant="danger" @click.stop="rollback.pressHunk(change)">
+      <Button class="confirm" size="xs" variant="danger" @click.stop="rollback.pressHunk(change)">
         Roll back? Press again
       </Button>
     </Tooltip>
@@ -60,7 +60,7 @@ const focus = (): void => {
 }
 
 .more {
-  @apply hidden size-4.5;
+  @apply hidden;
 }
 
 .pill:hover .more,
@@ -70,6 +70,6 @@ const focus = (): void => {
 }
 
 .confirm {
-  @apply ml-0.5 h-5;
+  @apply ml-0.5;
 }
 </style>

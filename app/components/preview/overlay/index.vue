@@ -239,7 +239,7 @@ watch(glance, async (now, was) => {
 }
 
 .level {
-  @apply min-w-12 font-mono tabular-nums;
+  @apply min-w-15 tabular-nums;
 }
 
 .preview-enter-active {
