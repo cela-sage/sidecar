@@ -1,7 +1,11 @@
+import { join } from "node:path";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
+import { homePath, readTextSafe } from "../../../lib/file.ts";
 import type { Layer } from "../../../lib/rule/layers.ts";
+import { RuleStore } from "../../../lib/rule/store.ts";
 import { Refusal } from "../../../lib/refusal.ts";
+import { configRoot } from "../../../lib/sidecar/paths.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
@@ -92,17 +96,25 @@ const drop = ({ n, reason }: Dropping): ProfileRead => {
   return read();
 };
 
+/** Beside the CLAUDE.md that every Claude Code session reads, and outside Sidecar's home, which the app never opens a file of. */
+const file = (): string => join(configRoot(), "sidecar.md");
+
 const layer = (): Layer | undefined => {
   const { lines, at } = held();
-  if (!lines.length) return undefined;
+  const written = RuleStore.bodyOf({ text: readTextSafe(file()) ?? "" });
+  if (!written && !lines.length) return undefined;
   const user = SidecarConfig.userAtStart();
+  const parts = [
+    written && `What ${user} wrote in ${homePath(file())} for every agent, in every project:\n\n${written}`,
+    lines.length && `${user}'s standing preferences, which hold in every project:\n${textOf(lines)}`,
+  ];
   return {
     level: "profile",
     of: user,
     edit: "sidecar profile propose",
-    text: `${user}'s standing preferences, which hold in every project:\n${textOf(lines)}`,
+    text: parts.filter(Boolean).join("\n\n"),
     ...filled({ at }),
   };
 };
 
-export const Profile = { add, check, drop, layer, read };
+export const Profile = { add, check, drop, file, layer, read };

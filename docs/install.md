@@ -33,6 +33,10 @@ These settings of Claude Code would stop every delivery after 60 s:
 
 On a Team or Enterprise login, or a Mac with managed settings, Claude Code passes over some events of a mod. What Sidecar needs from those comes from the plain hooks in `hooks/hooks.json`, which run on every login.
 
+## Your own rules
+
+Write what every agent should follow, in every project, in `~/.claude/sidecar.md`. Each agent gets it at its start, and an edit reaches the ones that are running with their next message. A Claude Code session you start yourself doesn't see it, so what should hold there too goes into your `~/.claude/CLAUDE.md`.
+
 ## Uninstall
 
 Run `sidecar uninstall` in your own terminal, while the app is still in Applications. `~/.local/bin/sidecar uninstall` is the same command for a shell that does not find `sidecar`.
@@ -45,7 +49,7 @@ Run `sidecar uninstall` in your own terminal, while the app is still in Applicat
 | It removes | It leaves |
 | --- | --- |
 | The projects in Sidecar, their rules and pages, your profile and the settings, all in `~/.claude/sidecar` | Your project folders, with their code and git history |
-| Every agent, with its chats in `~/.claude/projects`, its folder in `~/.claude/jobs` and the programs it left running there | Your own Claude Code conversations and settings |
+| Every agent, with its chats in `~/.claude/projects`, its folder in `~/.claude/jobs` and the programs it left running there | Your own Claude Code conversations and settings, and your rules in `~/.claude/sidecar.md` |
 | The LaunchAgent, the plugin link, the `sidecar` command, the app and what macOS keeps for it in `~/Library` | A checkout of Sidecar, the backups in `~/.claude/sidecar-backups`, and an app that another user of the Mac put in `/Applications` |
 
 - An agent's worktree inside your repository goes when it is clean and its commits are on a branch. The command names each one git kept.

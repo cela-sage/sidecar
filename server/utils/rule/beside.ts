@@ -5,6 +5,7 @@ import { configRoot } from "../../../lib/sidecar/paths.ts";
 import type { RuleFile } from "../../../shared/types/project.ts";
 import type { Project } from "../../../shared/types/workstream/state.ts";
 import { Roles } from "../conversation/process/role.ts";
+import { Profile } from "../person/profile.ts";
 import { AboveRules } from "./above.ts";
 
 const yours = (): string => join(configRoot(), "CLAUDE.md");
@@ -22,7 +23,13 @@ const inFolder = (folder: string, path: string): RuleFile => ({
 const of = ({ folders }: Project, address: Pick<RuleAddress, "team">): RuleFile[] => {
   const above = AboveRules.files({ folders }).map(({ folder, path }) => inFolder(folder, path));
   const own = folders.map((one) => inFolder(one, join(one, "CLAUDE.md")));
-  const files = [{ name: "Your CLAUDE.md", path: yours() }, ...above, ...own, seatOf(address)];
+  const files = [
+    { name: "Your CLAUDE.md", path: yours() },
+    { name: "Your sidecar.md", path: Profile.file() },
+    ...above,
+    ...own,
+    seatOf(address),
+  ];
   return files.filter(({ path }) => path && readTextSafe(path)?.trim());
 };
 

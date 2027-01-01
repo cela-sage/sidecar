@@ -95,10 +95,12 @@ const changed = async (key: string): Promise<RuleText[]> => {
   const newOrRenewedOf = (name: string, rule: RuleText): RuleText[] =>
     copies.some((one) => Copies.held(rule.kind, one)) ? renewedOf(name, rule) : [rule];
   const above = await AboveRules.layer(key, seat);
+  const profile = Profile.layer();
   return [
     ...renewedOf("Sidecar's rule on who does what", roles()),
     ...newOrRenewedOf("The page of your commands", commands(seat)),
     ...layered,
+    ...(profile ? newOrRenewedOf("The user's profile", ruleOf(profile)) : []),
     ...(above ? newOrRenewedOf("What the CLAUDE.md files above your project say", ruleOf(above)) : []),
   ];
 };
