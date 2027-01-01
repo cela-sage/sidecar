@@ -125,24 +125,34 @@ const sameAs =
   (other: RateLimit): boolean =>
     other.kind === kind && other.model === model;
 
-const moved = (rateLimits: RateLimit[]): void => {
-  const { account, limits, spend } = held();
-  const next = limits.map((was) => {
+/** Figures an agent told of, for the account they are known to be of. */
+const moved = (rateLimits: RateLimit[], id: string): void => {
+  const { account = id, limits, spend } = held();
+  const isOwn = account === id;
+  const before = isOwn ? limits : [];
+  const next = before.map((was) => {
     const now = rateLimits.find(sameAs(was));
     return now ? LimitWindow.heard(now, was) : was;
   });
-  const news = rateLimits.filter((now) => !limits.some(sameAs(now))).map((now) => LimitWindow.heard(now));
-  if (rateLimits.length) tell({ limits: [...next, ...news], ...filled({ account, spend }) });
+  const news = rateLimits.filter((now) => !before.some(sameAs(now))).map((now) => LimitWindow.heard(now));
+  if (rateLimits.length)
+    tell({ limits: [...next, ...news], ...filled({ account: id, spend: isOwn ? spend : undefined }) });
 };
 
-// An answer that lands after the account changed, or after a newer ask, is about the past.
+// An answer that lands after a newer ask is about the past, and one the account changed under could be of either.
 const ask = async (): Promise<void> => {
   const own: Asked = { at: Date.now(), isRefused: false };
   asked = own;
   const request = { subtype: "get_usage", skip_behaviors: true };
-  const [answer, { id }] = await Promise.all([Control.ask({ request, shape: Answer }), Account.read()]);
+  const { id: first } = await Account.readNow();
+  const answer = await Control.ask({ request, shape: Answer });
+  const { id } = await Account.readNow();
   const reading = await readingOf(answer);
   if (asked !== own) return;
+  if (id !== first) {
+    asked = NEVER;
+    return;
+  }
   asked = { at: Date.now(), isRefused: !reading };
   if (!reading) return;
   const { account = id, limits } = held();
@@ -175,6 +185,11 @@ const refresh = async (afterMs: number): Promise<void> => {
 // Anthropic refuses an account that is read every minute, so only the user looking at the limits reads this soon.
 const looked = (): void => void refresh(Env.plan.lookedMs);
 
+/** Has the account say its own figures, when an agent's could be of another one. */
+const doubted = (): void => {
+  if (Date.now() >= dueAt(Env.plan.everyMs)) void refresh(Env.plan.everyMs);
+};
+
 const start = (): (() => void) => {
   const unfollow = Events.follow(["account.changed", "plan.due"], (landed) => {
     if (landed.some(({ topic }) => topic === "account.changed")) asked = NEVER;
@@ -199,4 +214,4 @@ const watch = (hear: Hear): (() => void) => {
   };
 };
 
-export const Plan = { held, looked, moved, watch };
+export const Plan = { doubted, held, looked, moved, watch };

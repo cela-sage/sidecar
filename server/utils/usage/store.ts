@@ -4,7 +4,9 @@ import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
 import { ContextPartKind, type SessionUsage } from "../../../shared/types/usage.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { RateLimits } from "../../../shared/utils/rate-limits.ts";
+import { Account } from "../account.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Plan } from "./plan.ts";
 
@@ -37,6 +39,7 @@ const Post = Reading.extend({ compaction: Sizes.optional() });
 const Held = z.object({
   at: z.number(),
   usage: Reading,
+  account: z.string().optional(),
   compactions: z.array(Sizes.extend({ at: z.number() })).optional(),
 });
 type Held = z.infer<typeof Held>;
@@ -45,19 +48,41 @@ const KEPT_COMPACTIONS = 50;
 
 const KIND = "usage";
 
+const MIXED = "mixed";
+
+const heldOf = (key: string): Held | undefined => Documents.get({ kind: KIND, key, schema: Held });
+
 const held = (key: string): SessionUsage | undefined => {
-  const own = Documents.get({ kind: KIND, key, schema: Held });
+  const own = heldOf(key);
   return own && { ...own.usage, ...(own.compactions?.length ? { compactions: own.compactions } : {}) };
+};
+
+// An agent can go on with the login it began on, so once it told figures under two accounts nobody knows whose the next are.
+const hearLimits = async (key: string, rateLimits: SessionUsage["rateLimits"]): Promise<void> => {
+  const { id = "", isSignedIn } = await Account.readNow();
+  const own = heldOf(key);
+  if (!own || (!isSignedIn && Plan.held().account)) return;
+  const now = Account.unnamed(id);
+  const { account = now } = own;
+  if (own.account !== MIXED)
+    Documents.put({ kind: KIND, key, value: { ...own, account: account === now ? now : MIXED } });
+  if (account === now) Plan.moved(rateLimits, id);
+  else Plan.doubted();
 };
 
 const answer = (key: string, { compaction, ...usage }: z.infer<typeof Post>): void => {
   const before = held(key);
+  const account = heldOf(key)?.account;
   const compactions = compaction
     ? [...(before?.compactions ?? []), { at: Date.now(), ...compaction }].slice(-KEPT_COMPACTIONS)
     : before?.compactions;
-  if (!isDeepStrictEqual(before?.rateLimits, usage.rateLimits)) Plan.moved(usage.rateLimits);
   const next: SessionUsage = { ...usage, ...(compactions?.length ? { compactions } : {}) };
-  Documents.put({ kind: KIND, key, value: { at: Date.now(), usage, ...(compactions?.length ? { compactions } : {}) } });
+  const kept = { at: Date.now(), usage, ...(compactions?.length ? { compactions } : {}), ...filled({ account }) };
+  Documents.put({ kind: KIND, key, value: kept });
+  if (!isDeepStrictEqual(before?.rateLimits, usage.rateLimits))
+    void hearLimits(key, usage.rateLimits).catch((error: unknown) =>
+      console.error(`[usage] could not tell whose figures ${key} has`, error),
+    );
   if (!isDeepStrictEqual(before, next)) Events.publish({ topic: "usage.changed", key, data: { key } });
 };
 
