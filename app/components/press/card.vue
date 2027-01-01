@@ -25,6 +25,7 @@ defineSlots<{
 }>();
 
 const frame = useChatFrame();
+const names = $names();
 const answer = useTemplateRef<ComponentPublicInstance>("answer");
 const answers = useTemplateRef<ComponentPublicInstance>("answers");
 const asking = ref<PressPick>();
@@ -62,9 +63,9 @@ const sendBack = (event: Event): void => {
   <section :aria-label="label" class="card" :data-answered="!!said" data-region="press-card" :data-plain="!frame">
     <slot />
     <PressWords v-if="title || isAnswerable" :has-above="!!$slots.default" :is-full="isList" :is-last="!said">
-      <p v-if="title" class="words">{{ title }}</p>
-      <p v-if="line" class="words">{{ line }}</p>
-      <p v-if="risk" class="words" data-kind="risk">{{ risk }}</p>
+      <p v-if="title" class="words">{{ names.named(title) }}</p>
+      <p v-if="line" class="words">{{ names.named(line) }}</p>
+      <p v-if="risk" class="words" data-kind="risk">{{ names.named(risk) }}</p>
       <QuestionAnswers
         v-if="isAnswerable"
         ref="answers"
@@ -98,15 +99,15 @@ const sendBack = (event: Event): void => {
       side="mine"
       :tick="tick"
     >
-      <p class="words">{{ said }}</p>
+      <p class="words">{{ names.named(said) }}</p>
     </ConversationBubble>
     <p v-else-if="said" class="state" data-slides>
       <Icon name="check" :size="14" />
-      {{ said }}
+      {{ names.named(said) }}
       <time>{{ When.clock(at) }}</time>
     </p>
     <slot v-if="said" name="after" />
-    <p v-if="state" class="state" data-slides>{{ state }}</p>
+    <p v-if="state" class="state" data-slides>{{ names.named(state) }}</p>
     <ErrorLine v-if="error" class="missed" data-slides :text="error" />
   </section>
 </template>

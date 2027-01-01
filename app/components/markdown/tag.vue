@@ -11,10 +11,12 @@ const { agent, channel, commit, file, page, ticket } = defineProps<{
 }>();
 
 const sidecar = $sidecar();
+const names = $names();
 const tree = useOrgTree();
 const links = useLinks();
 
 const key = computed(() => (agent ? Org.keyOf(tree.value, agent) : undefined));
+const gone = computed(() => (agent && !key.value ? names.of(agent) : undefined));
 const pageMeta = computed(() => sidecar.metaOf(page));
 const written = computed(() => agent ?? channel ?? commit ?? file ?? page ?? ticket);
 </script>
@@ -26,6 +28,7 @@ const written = computed(() => agent ?? channel ?? commit ?? file ?? page ?? tic
   <MarkdownConversation v-else-if="key" :conversation="key">
     <slot>{{ agent }}</slot>
   </MarkdownConversation>
+  <template v-else-if="gone">{{ gone }}</template>
   <MarkdownChannel v-else-if="channel" :slug="channel">
     <slot>#{{ channel }}</slot>
   </MarkdownChannel>

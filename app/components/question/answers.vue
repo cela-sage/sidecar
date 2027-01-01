@@ -21,6 +21,7 @@ const {
 }>();
 const emit = defineEmits<{ pick: [answer: string, from?: Element]; write: [] }>();
 
+const names = $names();
 const pressed = ref<string>();
 const isLighting = ref(false);
 const root = useTemplateRef<HTMLElement>("root");
@@ -97,7 +98,7 @@ watch(
         <Tooltip
           v-for="(one, at) in shown"
           :key="one.label"
-          :label="one.reason ?? ''"
+          :label="names.named(one.reason ?? '')"
           :open="one.reason ? undefined : false"
         >
           <Button
@@ -107,7 +108,7 @@ watch(
             :variant="variantOf(one, at)"
             @click="press(one.label, $event)"
           >
-            {{ one.label }}
+            {{ names.named(one.label) }}
           </Button>
         </Tooltip>
       </template>

@@ -80,7 +80,8 @@ Sidecar gives both their colours, font and sizes, so you name the parts and writ
 
 ## When you name something
 
-- Another conversation by its key alone in backticks, and a file by its path alone, never its slug, since the chat draws both live. A channel's member list maps an agent's name to its key.
+- Another agent by its key alone in backticks, never by its name, in all you write for the user. The chat draws its tag, with its face and name. A channel's member list maps a name to its key. Only a drawing takes the name.
+- A file by its path alone, never its slug, since the chat draws it live too.
 - A code block that quotes a file names the file and its lines in brackets after its language, such as `ts [src/menu.ts:3-9]`.
 - An image, video or audio file by its path in backticks, which renders under the paragraph naming it.
 

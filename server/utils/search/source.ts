@@ -31,7 +31,9 @@ const namesOf = (): ((key: string) => string) => {
 
 const searchedAs = (key: string, name: string): string => (key === YOU ? (SidecarConfig.read().user ?? "") : name);
 
-const saidOf = (text: string): string => clip(Plain.of(text), SAID_CHARS);
+const wordsOf = (text: string): string => Faces.named(Plain.of(text));
+
+const saidOf = (text: string): string => clip(wordsOf(text), SAID_CHARS);
 
 const leadOf = (who: Decision["who"]): string => Workstreams.SETTLER_NAME[Workstreams.settlerOf(who)];
 
@@ -71,7 +73,7 @@ const said = (slug: string): Omit<SlugDocs, "decisions"> => {
     at: one.at,
     title: "",
     names: searchedAs(one.by, nameOf(one.by)),
-    body: Plain.of(one.text),
+    body: wordsOf(one.text),
   }));
   const dms = [...folded.dms.values()].map((one): SearchDoc => ({
     id: `dm:${one.at}|${createHash("sha1").update(one.text).digest("hex").slice(0, 8)}`,
@@ -83,7 +85,7 @@ const said = (slug: string): Omit<SlugDocs, "decisions"> => {
     at: one.at,
     title: "",
     names: `${searchedAs(one.from, nameOf(one.from))} ${searchedAs(one.to, nameOf(one.to))}`,
-    body: Plain.of(one.text),
+    body: wordsOf(one.text),
   }));
   return { posts, dms };
 };

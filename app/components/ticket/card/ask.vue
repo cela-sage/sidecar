@@ -7,6 +7,7 @@ const { by, card } = defineProps<{ by?: string; card: EscalationCard }>();
 
 const { needs } = $notice();
 
+const names = $names();
 const view = computed(() => AskCards.viewOf(card));
 const face = computed(() => askerFace(card));
 const color = computed(() => face.value && Agent.hue(Agent.colorOf(face.value)));
@@ -19,8 +20,8 @@ const failure = computed(() => needs.failures[card.id]);
     <div class="said">
       <ChiefWaitingFace v-if="isOther" :card="card" class="face" :size="24" />
       <div class="words">
-        <p class="headline">{{ view.headline }}</p>
-        <p v-if="view.why" class="why">{{ view.why }}</p>
+        <p class="headline">{{ names.named(view.headline) }}</p>
+        <p v-if="view.why" class="why">{{ names.named(view.why) }}</p>
       </div>
     </div>
     <QuestionAnswers

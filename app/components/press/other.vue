@@ -7,6 +7,7 @@ import { HelperSays } from "~/utils/helper/says";
 const { asker, isOpen, other } = defineProps<{ asker: string; isOpen: boolean; other: PressOther }>();
 const emit = defineEmits<{ pick: [pick: PressPick, from: Element] }>();
 
+const names = $names();
 const picks = computed(() => PressChoices.ofOptions(other.state === "done" ? other.ideas : []));
 const isAnswerable = computed(() => isOpen && !!picks.value.length);
 
@@ -33,7 +34,7 @@ const pick = (label: string, from?: Element): void => {
         hasn't seen {{ asker }}'s pick
       </span>
     </span>
-    <p class="words">{{ other.line }}</p>
+    <p class="words">{{ names.named(other.line) }}</p>
     <QuestionAnswers v-if="isAnswerable" class="answers" :options="picks" :question="other.line" @pick="pick" />
   </ConversationBubble>
 </template>

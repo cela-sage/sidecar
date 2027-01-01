@@ -12,8 +12,10 @@ const DOWN_MS = 1000;
 
 export const loadSidecar = (): void => {
   const sidecar = $sidecar();
+  const names = $names();
   const { run: readSome } = useAction(api.conversation.some);
   const { run: readAll } = useAction(api.conversation.list);
+  const { run: readNames } = useAction(api.conversation.names);
   const { run: readCatalogue } = useAction(api.artifact.list);
   const { run: readArtifact } = useAction(api.artifact.read);
 
@@ -25,7 +27,8 @@ export const loadSidecar = (): void => {
   const pullAll = async (): Promise<void> => {
     isAllDue = false;
     due.clear();
-    const [catalogue, list] = await Promise.all([readCatalogue(), readAll()]);
+    const [catalogue, list, named] = await Promise.all([readCatalogue(), readAll(), readNames()]);
+    names.known = named;
     sidecar.catalogue = catalogue;
     sidecar.sessions = settleSessions({ current: sidecar.sessions, next: list, left });
   };
@@ -88,6 +91,8 @@ export const loadSidecar = (): void => {
   };
 
   const onRemoved = ({ data: { key } }: SidecarEvent<"session.removed">): void => {
+    const name = names.of(key);
+    if (name) names.known = { ...names.known, [key]: name };
     left.add(key);
     sidecar.sessions = sidecar.sessions.filter((one) => one.key !== key);
   };

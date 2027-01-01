@@ -140,7 +140,7 @@ const dmsOf = (channel: Channel, cast: Cast): DmItem[] =>
       id: `${a}:${b}`,
       pair,
       names: `${pair[0].name} and ${pair[1].name}`,
-      last: Plain.of(last?.text ?? ""),
+      last: ChannelCast.named(Plain.of(last?.text ?? ""), cast),
       at: last?.at ?? "",
       messages: messages.map(({ at, from, text }) => ({ at, from: speaker(cast, from), text })),
     };

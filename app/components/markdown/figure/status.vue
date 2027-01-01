@@ -5,6 +5,7 @@ import { TicketBoard } from "~/utils/ticket/board";
 const { of, says } = defineProps<{ of: string; says?: string }>();
 
 const sidecar = $sidecar();
+const names = $names();
 const tree = useOrgTree();
 const place = useFramePlace();
 
@@ -20,5 +21,11 @@ const isAgent = computed(() => !!Org.cardNamed(tree.value, of));
   <PullRow v-if="pull" v-bind="place" :of="pull" :says="says" />
   <ConversationAttachedTicket v-else-if="isTicket" v-bind="place" :id="of" :detail="says" />
   <ConversationAttachedAgent v-else-if="isAgent" v-bind="place" :agent="of" :detail="says" />
-  <ConversationAttachedRow v-else v-bind="place" :can-open="false" detail="Nothing here has this name" :title="of" />
+  <ConversationAttachedRow
+    v-else
+    v-bind="place"
+    :can-open="false"
+    detail="Nothing here has this name"
+    :title="names.of(of) ?? of"
+  />
 </template>

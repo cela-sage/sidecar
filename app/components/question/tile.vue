@@ -13,6 +13,8 @@ const {
   svg: string;
 }>();
 
+const names = $names();
+
 // The first of two widths counts, so the drawing fills its tile whatever its agent wrote.
 const drawn = computed(() => svg.replace("<svg", '<svg width="100%"'));
 </script>
@@ -20,9 +22,9 @@ const drawn = computed(() => svg.replace("<svg", '<svg width="100%"'));
 <template>
   <button class="tile focusable" type="button">
     <span class="picture" inert><MarkdownVisual kind="svg" :text="drawn" /></span>
-    <span class="label" :data-main="isMain">{{ label }}</span>
+    <span class="label" :data-main="isMain">{{ names.named(label) }}</span>
     <span v-if="description || mark" class="more">
-      <span v-if="description">{{ description }}</span>
+      <span v-if="description">{{ names.named(description) }}</span>
       <span v-if="mark">{{ mark }}</span>
     </span>
   </button>

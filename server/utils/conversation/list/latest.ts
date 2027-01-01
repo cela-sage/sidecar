@@ -9,6 +9,7 @@ import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { clipWords } from "../../../../shared/utils/text.ts";
 import { conversationOf, type ConversationTurn } from "../turn/chat.ts";
 import type { LivePlace, LiveTurned } from "../turn/live.ts";
+import { Faces } from "./avatar.ts";
 import type { TranscriptRef } from "./transcripts.ts";
 
 const WINDOWS = [64 * 1024, 1024 * 1024];
@@ -104,10 +105,10 @@ const typedOf = (text: string): string => QuoteReactions.lineOf(PressTold.parse(
 
 /** What an agent texted, in the one line that stands for it in a list. */
 const sentOf = ({ attached, text }: Pick<ConversationTurn, "attached" | "text">): string =>
-  clipWords(saidOf(text), LINE_CHARS) || wordlessOf(attached);
+  clipWords(Faces.named(saidOf(text)), LINE_CHARS) || wordlessOf(attached);
 
 const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
-  const text = turn.role === "user" ? clipWords(typedOf(turn.text), LINE_CHARS) : sentOf(turn);
+  const text = turn.role === "user" ? clipWords(Faces.named(typedOf(turn.text)), LINE_CHARS) : sentOf(turn);
   return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
 };
 

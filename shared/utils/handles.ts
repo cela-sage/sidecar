@@ -5,6 +5,8 @@ export interface Handle extends Span {
   word: string;
 }
 
+export type NameOf = (key: string) => string | undefined;
+
 export type RefKind = "conversation" | "ticket";
 
 export interface MentionRef extends Span {
@@ -22,6 +24,9 @@ export interface ConversationRef extends Span {
 const CONVERSATION = /(?<![\w@])@(?:([^@()\n]{1,120}?) \(([0-9a-f]{8})\)|([0-9a-f]{8}))(?![\w-])/g;
 // A name followed by a slash is a scoped package or a path, and the lookahead stops it backing off to a shorter name.
 const HANDLE = /(?<![\p{L}\p{N}_@./-])@([\p{L}\p{N}_-]+)(?![\p{L}\p{N}_/-])/gu;
+// An agent's key as a tag, as the whole of a code span, or bare, where no path, link or longer word holds it.
+const KEYED =
+  /:tag\{agent="(?<tag>[^"\n]+)"\}|```[\s\S]*?(?:```|$)|`(?<code>[0-9a-f]{8})`|`[^`\n]*`|(?<![\w/#.:=@-])(?<bare>[0-9a-f]{8})(?![\w/=-])/g;
 const CODE = /```[\s\S]*?(?:```|$)|`[^`\n]*`/g;
 
 // The old @[Title] (key) stays a conversation, and the space before the bracket keeps ![Title] (slug) from reading as an image.
@@ -61,12 +66,19 @@ const conversations = (text: string): ConversationRef[] =>
     ...filled({ name: hit[1] }),
   }));
 
-const named = (text: string): string =>
+/** The text as words alone, where no tag can be drawn: an agent's key reads as its name, if `nameOf` knows it. */
+const named = (text: string, nameOf: NameOf = () => undefined): string =>
   Spans.cut({
     text,
     spans: conversations(text),
-    partOf: ({ name }, raw) => name ?? raw,
+    partOf: ({ key, name }, raw) => name ?? nameOf(key) ?? raw,
     wordsOf: (words) => words,
-  }).join("");
+  })
+    .join("")
+    .replace(KEYED, (raw, ...found) => {
+      const { bare, code, tag }: Partial<Record<string, string>> = found.at(-1);
+      const key = tag ?? code ?? bare;
+      return (key && nameOf(key)) || (tag ?? raw);
+    });
 
 export const Handles = { ALL: "all", USER: "user", conversations, named, of, refs, titled };

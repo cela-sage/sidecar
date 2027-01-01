@@ -102,6 +102,8 @@ const toneOf = ({ presence, isMember }: Speaker): Tone => {
   return isMember ? "agent" : "out";
 };
 
+const named = (text: string, cast: Cast): string => Handles.named(text, (key) => cast.get(key)?.name);
+
 // The server resolves a handle in this order too, since a removed agent gives its name back.
 const markOf = (word: string, cast: Cast): HandleMark | undefined => {
   const lower = word.toLowerCase();
@@ -136,4 +138,4 @@ const aimOf = (text: string, cast: Cast): Aim | undefined => {
   return undefined;
 };
 
-export const ChannelCast = { aimOf, byName, castOf, markOf, namesOf, speaker, speakerIn, you: YOU };
+export const ChannelCast = { aimOf, byName, castOf, markOf, named, namesOf, speaker, speakerIn, you: YOU };

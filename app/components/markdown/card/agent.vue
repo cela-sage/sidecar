@@ -5,6 +5,7 @@ const { id } = defineProps<{ id: string }>();
 
 const tree = useOrgTree();
 const nav = $nav();
+const names = $names();
 const isFramed = inject(ProseKeys.framed, false);
 const place = useFramePlace();
 
@@ -39,7 +40,7 @@ const facts = computed(() =>
   >
     <Button v-if="card.key" size="sm" variant="secondary" @click="open(card.key)">Open conversation</Button>
   </AgentCard>
-  <p v-else>{{ id }}</p>
+  <p v-else>{{ names.of(id) ?? id }}</p>
 </template>
 
 <style scoped>
