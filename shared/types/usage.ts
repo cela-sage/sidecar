@@ -72,6 +72,13 @@ export interface MeasuredCompaction {
   summary?: number;
 }
 
+/** What a seat leaves out of the context Claude Code starts it with. */
+export interface SeatLoad {
+  hides?: string[];
+  skillChars?: number;
+  fileChars?: number;
+}
+
 export interface CompactionRule {
   line?: number;
 }
