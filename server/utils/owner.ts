@@ -3,13 +3,13 @@ import { join } from "node:path";
 import { createError } from "h3";
 import { SidecarConfig } from "../../lib/config.ts";
 import { Refusal } from "../../lib/refusal.ts";
-import { Sidecar } from "../../lib/sidecar/paths.ts";
+import { isLiveRoot, Sidecar } from "../../lib/sidecar/paths.ts";
 import { Env } from "../../lib/env.ts";
 
 export type OwnerReadiness = { state: "checking" | "ready" } | { state: "refused"; why: string };
 
 export interface OwnerRefusal {
-  kind: "no" | "held" | "unanswered" | "busy" | "unable";
+  kind: "no" | "held" | "unanswered" | "busy" | "unable" | "test";
   why: string;
 }
 
@@ -22,6 +22,10 @@ const REASON_MAX = 200;
 const CANNOT_ASK: OwnerRefusal = { kind: "unable", why: "because Sidecar could not ask for your fingerprint" };
 const NO_ANSWER: OwnerRefusal = { kind: "unanswered", why: "because nobody answered Touch ID" };
 const ALREADY_ASKING: OwnerRefusal = { kind: "busy", why: "because Touch ID is already asking about another change" };
+const TEST_COPY: OwnerRefusal = {
+  kind: "test",
+  why: "because this is a test copy of Sidecar, which never asks for your fingerprint",
+};
 const REFUSALS: Partial<Record<number, OwnerRefusal>> = {
   1: { kind: "no", why: "because your fingerprint or password did not pass" },
   2: { kind: "no", why: "because you cancelled Touch ID" },
@@ -35,17 +39,21 @@ const TOLD: { [K in OwnerRefusal["kind"]]: (user: string) => string } = {
   unanswered: (user) => `${user} did not answer Touch ID in time, so nothing changed`,
   busy: () => "Touch ID is already asking about another change, so nothing changed",
   unable: (user) => `Sidecar could not ask ${user} for a fingerprint, so nothing changed`,
+  test: (user) => `a test copy of Sidecar never asks ${user} for a fingerprint, so nothing changed`,
 };
 
 let isAsking = false;
 let readiness: OwnerReadiness = { state: "checking" };
 const saidNo = new Map<string, number>();
 
+// An agent's shell names the real program, so a test copy started there takes its yes or no only from a stand-in.
+const program = (): string | undefined =>
+  isLiveRoot() ? (Env.owner.check ?? join(Sidecar.root(), ".output", "native", "Sidecar")) : Env.owner.standIn;
+
 // Only a clean exit grants, so a missing helper, a crash or a timeout all read as no.
-const asked = (args: string[]): Promise<OwnerRefusal | undefined> =>
+const run = (path: string, args: string[]): Promise<OwnerRefusal | undefined> =>
   new Promise((done) => {
-    const program = Env.owner.check ?? join(Sidecar.root(), ".output", "native", "Sidecar");
-    const asking = spawn(program, args, {
+    const asking = spawn(path, args, {
       stdio: "ignore",
       timeout: Env.owner.timeoutMs,
       killSignal: "SIGKILL",
@@ -56,6 +64,11 @@ const asked = (args: string[]): Promise<OwnerRefusal | undefined> =>
       done(code === 0 ? undefined : (REFUSALS[code ?? -1] ?? CANNOT_ASK));
     });
   });
+
+const asked = async (args: string[]): Promise<OwnerRefusal | undefined> => {
+  const path = program();
+  return path ? run(path, args) : TEST_COPY;
+};
 
 const held = (ms: number): OwnerRefusal => ({
   kind: "held",
@@ -72,6 +85,7 @@ const refusalOf = async ({ reason, held: ask }: OwnerAsk): Promise<OwnerRefusal 
   const refusal = await asked(["--ask", reason.slice(0, REASON_MAX)]).finally(() => {
     isAsking = false;
   });
+  if (refusal?.kind === "test") console.info(`[owner] not asked, from a test copy: ${reason}`);
   if (ask && refusal?.kind === "no") saidNo.set(ask, Date.now());
   return refusal;
 };

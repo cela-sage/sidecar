@@ -7,6 +7,7 @@ import { Desktop } from "../../../lib/desktop.ts";
 import { Env } from "../../../lib/env.ts";
 import { SidecarServer } from "../../../lib/server/address.ts";
 import { LaunchAgent } from "../../../lib/sidecar/launch-agent.ts";
+import { isLiveRoot } from "../../../lib/sidecar/paths.ts";
 
 export interface ServerCopy {
   bundle: string;
@@ -43,11 +44,11 @@ const spawned = ({ bundle, entry, root }: ServerCopy): ChildProcess => {
   });
 };
 
-// A server installed as a LaunchAgent is launchd's to run, so the app asks launchd for it rather than racing it for the port.
+// A server installed as a LaunchAgent is launchd's to run, so the app asks launchd for it, and a test copy's window runs its own.
 const bring = async (ask: () => boolean, within: number): Promise<void> => {
   if (await SidecarServer.isUp()) return;
   LaunchAgent.reopen();
-  if (!(LaunchAgent.isInstalled() && ask())) {
+  if (!(isLiveRoot() && LaunchAgent.isInstalled() && ask())) {
     if (!copy) throw new Error("the app has not said which server is its own");
     await ended();
     child = spawned(copy);
