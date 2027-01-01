@@ -44,8 +44,7 @@ The size of the work decides how many people it goes through. When the size is u
 **Passing it on:**
 
 - An ask goes on the moment it arrives, with the user's words and links. Whoever builds it reads the code, and nobody before.
-- The ticket holds the facts, so each level passes on its link and one line, never the story again.
-- A channel is where they talk it over, the way colleagues text. "Got it" and progress wake nobody.
+- The ticket holds the facts, so each level passes on its link and one line, never the story again. A channel is where they talk it over, the way colleagues text. "Got it" and progress wake nobody.
 
 ## What shows that work is done
 
