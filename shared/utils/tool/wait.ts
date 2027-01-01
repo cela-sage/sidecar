@@ -20,7 +20,7 @@ export const WaitTool = {
           'What it is about: a PR as owner/repo#64, the slug of a ticket, the key or name of an agent, or a day in the user\'s time, "2027-01-04 09:00" or "2027-01-04" for nine in the morning',
         ),
         about: Words.optional().describe(
-          "What to do then: what to remind the user of, or a decision with its reason and its ticket",
+          "What to do then: every part of what the user asked for that time, in their words, or a decision with its reason and its ticket",
         ),
       },
     },
