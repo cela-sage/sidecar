@@ -18,10 +18,13 @@ export interface HeadCopyOptions {
   commit: string;
 }
 
-// A copy holds only what git tracks, and the two node_modules are the ignored folders a build reads; it draws the icons.
 const copyHead = async ({ root, copy, commit }: HeadCopyOptions): Promise<void> => {
   rmSync(copy, { recursive: true, force: true });
   await Git.unpack({ commit, root, to: copy });
+};
+
+// A copy holds only what git tracks, and the two node_modules are the ignored folders a build reads; it draws the icons.
+const linkPackages = ({ root, copy }: Omit<HeadCopyOptions, "commit">): void => {
   for (const folder of [".", "desktop"])
     symlinkSync(join(root, folder, "node_modules"), join(copy, folder, "node_modules"));
 };
@@ -46,6 +49,7 @@ const run = async ({ root, output, log }: HeadBuildOptions): Promise<string | un
   };
   try {
     await copyHead({ root, copy, commit });
+    linkPackages({ root, copy });
     const built = await BuildQueue.slot({
       who: "pnpm server:restart",
       root,
