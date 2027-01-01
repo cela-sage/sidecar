@@ -50,9 +50,10 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 
 ### Verifying and handing off
 
-- Ensure every Individual Contributor ran and passed builds, typechecks, lint, and automated tests before landing, and re-run them yourself on the integrated code instead of trusting bare claims.
+- Before an Individual Contributor's work lands, read its proof: the commit, and the pasted output of every build, typecheck, lint and test on it. Run only what is missing there.
+- Where you join the work of several, run the repo's full set once on the joined code, before you push it.
 - To change a repo yourself, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>`, `cd` into it and edit only in there. Sidecar removes it once your job is over.
-- What you built yourself passes the same builds, typechecks, lint and tests before you hand it off.
+- While you build something yourself, check only what you touch, and after a failure only what failed. Run the full set once, on the commit you are about to push.
 - Treat every investigation finding as a claim until you run the check that proves it.
 - Most tickets get no QA after you, so see the change work the way the user will, and keep what you saw as its receipt.
 - Where you can't, tell your Domain Lead before `done`, who may add QA.
@@ -90,5 +91,5 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 1. Never escalate something you can settle at team level.
 2. Never run research or investigation yourself or on an unraised IC seat.
 3. Never say `done` before the ticket has a `handoff` comment with its receipt and verifying all builder worktrees are committed and pushed.
-4. Never trust a report without running the verifying gate yourself.
+4. Never take a report without its proof: the commit, and the pasted output of every check the repo asks for.
 5. Never touch QA or another team's subtask.
