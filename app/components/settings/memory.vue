@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { AgentAvatar, Fold, Icon, ListRow } from "@cela/design";
-import { useIntervalFn } from "@vueuse/core";
+import { useElementHover, useIntervalFn } from "@vueuse/core";
 import { sortBy } from "es-toolkit";
 
 const READ_MS = 5000;
@@ -12,12 +12,14 @@ const { data: now, refresh } = useApi(api.footprint.read);
 const reading = useIntervalFn(refresh, READ_MS, { immediate: false, immediateCallback: true });
 
 const isOpen = ref(false);
+const list = useTemplateRef("list");
+const isPointed = useElementHover(list);
 const order = ref<string[]>([]);
 
-// Rows stay where they are while the list is open, so none moves under the pointer, and a new one goes last.
-watch([isOpen, now], ([isNow]) => {
+// Largest first, as the server sends them. Under the pointer no row moves, and a new one goes last.
+watch([isPointed, now], ([isHeld]) => {
   const keys = now.value?.agents.map(({ key }) => key) ?? [];
-  order.value = isNow ? [...new Set([...order.value, ...keys])] : keys;
+  order.value = isHeld ? [...new Set([...order.value, ...keys])] : keys;
 });
 watch(isOpen, (isNow) => (isNow ? reading.resume() : reading.pause()));
 
@@ -43,24 +45,26 @@ const agents = computed(() =>
       </SettingsRow>
     </button>
     <Fold class="fold" :open="isOpen">
-      <div class="rows">
+      <div ref="list" class="rows">
         <div class="row">
           <span class="mark"><Icon name="appWindow" :size="20" /></span>
           <span class="name">Sidecar itself</span>
           <ProgressBar class="bar" label="Sidecar itself" :share="now.own / now.bytes" />
           <span class="value">{{ Count.memory(now.own) }}</span>
         </div>
-        <ListRow
-          v-for="{ bytes, face, key, name } in agents"
-          :key="key"
-          class="row"
-          @click="nav.go({ kind: 'conversation', key })"
-        >
-          <span class="mark"><AgentAvatar v-bind="face" :animated="false" :size="24" /></span>
-          <span class="name">{{ name }}</span>
-          <ProgressBar class="bar" :label="name" :share="bytes / now.bytes" />
-          <span class="value">{{ Count.memory(bytes) }}</span>
-        </ListRow>
+        <TransitionGroup class="agents" name="agent" tag="div">
+          <ListRow
+            v-for="{ bytes, face, key, name } in agents"
+            :key="key"
+            class="row"
+            @click="nav.go({ kind: 'conversation', key })"
+          >
+            <span class="mark"><AgentAvatar v-bind="face" :animated="false" :size="24" /></span>
+            <span class="name">{{ name }}</span>
+            <ProgressBar class="bar" :label="name" :share="bytes / now.bytes" />
+            <span class="value">{{ Count.memory(bytes) }}</span>
+          </ListRow>
+        </TransitionGroup>
         <div v-if="now.terminal" class="row">
           <span class="mark"><Icon name="terminal" :size="20" /></span>
           <span class="name">Your terminal</span>
@@ -95,6 +99,22 @@ const agents = computed(() =>
 
 .rows {
   @apply flex flex-col pt-1 pb-4;
+}
+
+.agents {
+  @apply relative flex flex-col;
+}
+
+.agent-move {
+  @apply transition-transform duration-slow ease-out motion-reduce:transition-none;
+}
+
+.agent-leave-active {
+  @apply absolute transition-opacity duration-quick ease-out motion-reduce:transition-none;
+}
+
+.agent-leave-to {
+  @apply opacity-0;
 }
 
 .row {
