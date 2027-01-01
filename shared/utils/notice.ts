@@ -18,6 +18,7 @@ const updateId = (version: string): string => `claude:${version}`;
 const questionId = (ref: string): string => `question:${ref}`;
 const stoppedId = (key: string, at: number): string => `stopped:${key}:${at}`;
 const setupId = (since: number): string => `setup:${since}`;
+const trustId = (asked: string): string => `trust:${asked}`;
 
 const whereOf = ({ seat, cwd }: LiveSession): string => {
   const work = seat.team ?? seat.ticket;
@@ -47,6 +48,7 @@ export const Notices = {
   raisedWords,
   setupId,
   stoppedId,
+  trustId,
   updateId,
   whereOf,
 };

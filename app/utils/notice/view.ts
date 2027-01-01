@@ -23,11 +23,12 @@ const VIEWS: { [K in StackCard["kind"]]: (card: CardOf<K>) => AskView } = {
   setup: () => ({ ...AskWords.setup, code: CLAUDE_INSTALL }),
   signOff: ({ text }) => ({ headline: text, why: AskWords.signOff }),
   stopped: ({ lines, text }) => ({ headline: AskWords.stopped(lines.length), why: text }),
+  trust: ({ folder, path }) => ({ code: path, headline: AskWords.trust(folder) }),
   waits: () => AskWords.plan,
 };
 
 const hidesMore = ({ kind }: StackCard, { code, written }: AskView): boolean =>
-  (!!code && kind !== "setup") || !!written;
+  (!!code && !["setup", "trust"].includes(kind)) || !!written;
 
 const viewOf = <K extends StackCard["kind"]>(card: CardOf<K> & { kind: K }): AskView => VIEWS[card.kind](card);
 
@@ -36,6 +37,7 @@ const RANK: Record<StackCard["kind"], number> = {
   permission: 1,
   question: 1,
   stopped: 1,
+  trust: 1,
   waits: 1,
   dismiss: 2,
   escalation: 2,

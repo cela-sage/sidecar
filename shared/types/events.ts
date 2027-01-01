@@ -22,6 +22,7 @@ export interface Topics {
   "runs.changed": { project: string };
   "projects.changed": Record<string, never>;
   "dismissal.changed": DismissalChanged;
+  "trust.changed": Record<string, never>;
   "project.asked": { project?: string };
   "settings.changed": WindowSettings;
   "rule.changed": { project: string; domain?: string; team?: string };

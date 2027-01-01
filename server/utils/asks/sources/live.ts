@@ -5,6 +5,7 @@ import { Notices } from "../../../../shared/utils/notice.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { ClaudeSetups } from "../../claude/setup.ts";
 import { ClaudeUpdate } from "../../claude/update.ts";
+import { FolderAsks } from "../../project/folder/trust.ts";
 import { BlockedCalls } from "../../permission/calls.ts";
 import { TurnBus } from "../../conversation/turn/bus.ts";
 import { liveSessions } from "../../conversation/list/index.ts";
@@ -94,6 +95,8 @@ export const SetupSource: AskSource = {
     return { open: [seed] };
   },
 };
+
+export const TrustSource: AskSource = { kinds: ["trust"], read: () => ({ open: FolderAsks.asked() }) };
 
 export const UpdateSource: AskSource = {
   kinds: ["update"],

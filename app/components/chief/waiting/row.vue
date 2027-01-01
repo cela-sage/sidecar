@@ -24,7 +24,7 @@ const place = computed(() => {
   return [asker, job, view.value.step].filter(Boolean).join(" · ");
 });
 const canClear = computed(() => card.kind === "mention");
-const canVisit = computed(() => !["dismiss", "setup", "stopped"].includes(card.kind));
+const canVisit = computed(() => !["dismiss", "setup", "stopped", "trust"].includes(card.kind));
 
 const isSending = computed(
   () => !!needs.sending[card.id] || ("ask" in card && typeof card.ask === "object" && card.ask.isAnswering),
@@ -34,6 +34,7 @@ const status = computed(() => {
   if (isInstalling.value) return ["Getting it from Anthropic", ClaudeProgress.lineOf(setup.download)].join(" · ");
   if (card.kind === "stopped") return card.status;
   if (card.kind === "dismiss") return card.detail.line;
+  if (card.kind === "trust") return `trust ${AskWords.trustAllows}`;
   return undefined;
 });
 const installFailure = computed(() =>

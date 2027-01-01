@@ -62,6 +62,12 @@ export const $editor = defineStore(() => {
     return list;
   };
 
+  const { run: trustFolder } = useAction(api.project.trust);
+  const trust = async (path: string): Promise<void> => {
+    await trustFolder(path);
+    await scan([path]);
+  };
+
   const addFolders = async (paths: string[]): Promise<void> => {
     const list = await scan(paths);
     const fresh = list.map((one) => one.path).filter((one) => !draft.value.folders.includes(one));
@@ -226,6 +232,7 @@ export const $editor = defineStore(() => {
     setToken,
     toFix,
     tokenClash,
+    trust,
     turn,
     turned,
     undo,

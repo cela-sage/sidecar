@@ -1,6 +1,6 @@
 import type { AskOf } from "~~/shared/types/asks";
 import type { Speaker } from "~/utils/channel/cast";
-import type { CardsAround, DismissCard, EscalationCard, MentionCard, SetupCard, WaitsCard } from "./kind";
+import type { CardsAround, DismissCard, EscalationCard, MentionCard, SetupCard, TrustCard, WaitsCard } from "./kind";
 import { Voices } from "./voice";
 
 const mention = ({ id, what: text, detail: raise }: AskOf<"mention">, around: CardsAround): MentionCard => {
@@ -38,6 +38,18 @@ const setup = ({ id, at, what: text }: AskOf<"setup">): SetupCard => ({
   text,
 });
 
+const trust = ({ id, at, detail: { name: folder, path, project }, what: text }: AskOf<"trust">): TrustCard => ({
+  id,
+  kind: "trust",
+  at,
+  name: project?.name ?? "Sidecar",
+  where: "",
+  ...filled({ project: project?.key }),
+  text,
+  folder,
+  path,
+});
+
 const dismiss = ({ id, at, from = "", detail, options = [] }: AskOf<"dismiss">, around: CardsAround): DismissCard => ({
   id,
   kind: "dismiss",
@@ -52,4 +64,4 @@ const dismiss = ({ id, at, from = "", detail, options = [] }: AskOf<"dismiss">, 
   options: options.map(({ label }) => label),
 });
 
-export const AskedCards = { decision, dismiss, mention, plan, setup };
+export const AskedCards = { decision, dismiss, mention, plan, setup, trust };

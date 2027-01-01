@@ -7,7 +7,7 @@ import { EventSweep } from "../event/sweep.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { EscalationSource } from "./sources/escalation.ts";
 import { FinishedSource } from "./sources/finished.ts";
-import { PromptSource, QuestionSource, SetupSource, StoppedSource, UpdateSource } from "./sources/live.ts";
+import { PromptSource, QuestionSource, SetupSource, StoppedSource, TrustSource, UpdateSource } from "./sources/live.ts";
 import { MentionSource } from "./sources/mention.ts";
 import type { AskSource } from "./sources/source.ts";
 import { Asks } from "./store.ts";
@@ -20,6 +20,7 @@ const SOURCES = {
   prompt: PromptSource,
   stopped: StoppedSource,
   setup: SetupSource,
+  trust: TrustSource,
   update: UpdateSource,
 } satisfies Record<string, AskSource>;
 
@@ -40,7 +41,8 @@ const FOLLOWED: Partial<Record<Topic, SourceName[]>> = {
   "question.changed": ["question", "prompt"],
   "claude.changed": ["update"],
   "setup.changed": ["setup"],
-  "projects.changed": ["setup"],
+  "projects.changed": ["setup", "trust"],
+  "trust.changed": ["trust"],
   "conversation.changed": ["prompt", "stopped"],
   "agent.changed": ["prompt", "stopped"],
   "look.changed": ["mention"],
@@ -126,7 +128,7 @@ const sweep = EventSweep.of({
   apartMs: Env.asks.apartMs,
 });
 
-const LIVE: SourceName[] = ["question", "prompt", "stopped", "setup", "update"];
+const LIVE: SourceName[] = ["question", "prompt", "stopped", "setup", "trust", "update"];
 
 const find = (id: string): Ask | undefined => {
   const ask = Asks.get(id);

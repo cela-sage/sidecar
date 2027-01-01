@@ -59,6 +59,7 @@ put(f"{C}/models.json", json.dumps({"type": "control_response", "response": {"re
     {"value": id, "resolvedModel": id, "displayName": name} for id, name in MODELS]}}}) + "\n")
 put(f"{S}/config.json", json.dumps({"surface": "desktop", "user": "Alex", "projects": [
     {"key": "fernway", "name": "Fernway", "token": "FW", "folders": [REPO], "lead": {"name": "Juno", "color": "#2E8B57"}}]}, indent=2))
+put(f"{C}/.claude.json", json.dumps({"projects": {os.path.realpath(REPO): {"hasTrustDialogAccepted": True}}}))
 put(f"{S}/projects/fernway/rule.md", "# Fernway\n\n**Owns:** trail maps for hikers, on the phone and the web.\n")
 DOMAINS = {
     "product": ("Product", "what hikers see and do in the app", ["maps", "trips", "offline"]),

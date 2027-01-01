@@ -26,6 +26,7 @@ export const project = {
     request(route`/api/projects/${key}`, { body, method: "PUT" }),
   scan: (paths: string[]): Promise<FolderScan[]> => request("/api/projects/scan", { body: { paths }, method: "POST" }),
   scope: (options: Streaming<z.input<typeof ScopeAsked.Body>>): Promise<Lines> => lines("/api/projects/scope", options),
+  trust: (path: string): Promise<void> => request("/api/projects/trust", { body: { path }, method: "POST" }),
   voices: (options: Streaming<z.input<typeof VoiceWriter.Asked>>): Promise<Lines> =>
     lines("/api/projects/voices", options),
 };

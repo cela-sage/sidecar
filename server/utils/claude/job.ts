@@ -8,6 +8,7 @@ import { failureText } from "../../../lib/text.ts";
 import { CLAUDE_GONE } from "../../../shared/utils/claude.ts";
 import { ProjectFolders } from "../../../shared/utils/project/folders.ts";
 import { andList } from "../../../shared/utils/text.ts";
+import { FolderAsks } from "../project/folder/trust.ts";
 import { UninstallPass } from "../uninstall/pass.ts";
 import { ClaudeDaemon } from "./daemon.ts";
 
@@ -42,9 +43,11 @@ const leaveOut = (cwd: string, shut: string[]): void =>
 // Claude Code starts nothing over one folder the user never accepted, and each refusal costs a whole start of it.
 const openOf = async (ask: JobAsk): Promise<string[]> => {
   const reach = reachOf(ask);
-  const shut = await FolderTrust.shutOf(reach);
-  if (shut.length) leaveOut(ask.cwd, shut);
-  return difference(reach, shut);
+  const shut = await FolderTrust.shutOf([ask.cwd, ...reach]);
+  const left = difference(reach, shut);
+  if (left.length < reach.length) leaveOut(ask.cwd, difference(reach, left));
+  FolderAsks.missed(shut);
+  return left;
 };
 
 const attempt = async (ask: JobAsk, reach: string[]): Promise<JobStart> => {

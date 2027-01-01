@@ -58,6 +58,12 @@ export interface SetupCard extends Base {
   kind: "setup";
 }
 
+export interface TrustCard extends Base {
+  kind: "trust";
+  folder: string;
+  path: string;
+}
+
 export interface TargetLine extends DismissRow {
   speaker?: Speaker;
 }
@@ -111,6 +117,7 @@ export type StackCard =
   | EscalationCard
   | WaitsCard
   | SetupCard
+  | TrustCard
   | StoppedCard
   | DismissCard
   | SignOffCard;

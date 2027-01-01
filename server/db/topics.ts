@@ -124,6 +124,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return project ? { project } : undefined;
   },
   "projects.changed": () => ({}),
+  "trust.changed": () => ({}),
   "dismissal.changed": (data) => DismissalShape.safeParse(data).data,
   "project.asked": (data) => filled({ project: text(data.project) }),
   "settings.changed": (data) => WindowSettings.safeParse(data).data,
