@@ -48,13 +48,14 @@ const weighed = ({ agents, at, bytes, mac, own, terminal }: Footprint): string =
 export const RelaySaid = { listed, sent, started };
 
 export const RelayRuns = ToolRuns.bind(RelayTool, {
-  send: async ({ domain, project, text, to }, session) => {
+  send: async ({ domain, project, text, ticket, to }, session) => {
     const me = keyOf(session);
     if ([domain, project, to].filter(Boolean).length !== 1)
       throw new Refusal("`send` needs one of `to`, `project` and `domain`, to know who gets it", 2);
+    if (ticket && !to) throw new Refusal("`ticket` hands it to the agent in `to`, so name who builds it there", 2);
     if (project) return sent(await RelayCli.toProject({ me, project, text }));
     if (domain) return sent(await RelayCli.toDomain({ me, domain, text }));
-    return sent(await RelayCli.send({ me, who: to ?? "", text }));
+    return sent(await RelayCli.send({ me, who: to ?? "", text, ...filled({ ticket }) }));
   },
   list: (_, session) => listed(RelayCli.list(keyOf(session))),
   memory: async () => weighed(await Footprints.read()),

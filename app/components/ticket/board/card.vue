@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { AgentAvatar } from "@cela/design";
 import { TicketBoard } from "~/utils/ticket/board";
-import { TicketFace } from "~/utils/ticket/owner";
 import { TicketPrice } from "~/utils/ticket/price";
 import { Steps } from "~/utils/ticket/steps";
 import type { TaskMeta } from "~/utils/workstream/look";
@@ -9,22 +8,20 @@ import type { TaskMeta } from "~/utils/workstream/look";
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ open: [] }>();
 
-const sidecar = $sidecar();
 const { cards } = $board();
 const column = computed(() => TicketBoard.columnOf(meta.task));
-const { lead: projectLead } = $project();
-const owner = computed(() => TicketFace.of({ lead: projectLead.look, sessions: sidecar.sessions, task: meta.task }));
+const front = computed(() => cards.frontOf(meta));
 const face = computed(() =>
   faceOf({
-    ...owner.value.face,
-    name: owner.value.name,
-    role: owner.value.role,
-    state: column.value === "doing" && owner.value.presence === "online" ? "working" : "idle",
+    ...front.value.face,
+    name: front.value.name,
+    role: front.value.role,
+    state: column.value === "doing" && front.value.presence === "online" ? "working" : "idle",
   }),
 );
 
 const isOpen = computed(() => !Workstreams.closes(meta.task.state));
-const steps = computed(() => (isOpen.value ? cards.stepsOf(meta, owner.value.key) : []));
+const steps = computed(() => (isOpen.value ? cards.stepsOf(meta, front.value.key) : []));
 const now = computed(() => (column.value === "next" ? undefined : Steps.nowOf(steps.value)?.name));
 const ask = computed(() => cards.askOf(meta));
 const tally = computed(() => (meta.cost ? TicketPrice.amount(meta.cost) : Steps.countOf(steps.value)));
@@ -37,10 +34,10 @@ const tally = computed(() => (meta.cost ? TicketPrice.amount(meta.cost) : Steps.
       <i class="dot ink-breathe" aria-hidden="true" />
       {{ now }}
     </p>
-    <TicketCardAsk v-if="ask" :by="owner.key" class="ask" :card="ask" />
+    <TicketCardAsk v-if="ask" :by="front.key" class="ask" :card="ask" />
     <p class="who">
-      <AgentAvatar :asleep="isShut(owner.role, owner.presence)" :size="24" v-bind="face" />
-      <span class="name">{{ owner.name }}</span>
+      <AgentAvatar :asleep="isShut(front.role, front.presence)" :size="24" v-bind="face" />
+      <span class="name">{{ front.name }}</span>
       <span class="tally">{{ tally }}</span>
     </p>
   </article>

@@ -9,13 +9,13 @@ export interface TicketSteps {
 }
 
 export interface TicketStepsOptions {
+  frontOf: () => Speaker;
   metaOf: () => TaskMeta;
-  ownerOf: () => Speaker;
 }
 
-export const useTicketSteps = ({ metaOf, ownerOf }: TicketStepsOptions): TicketSteps => {
+export const useTicketSteps = ({ frontOf, metaOf }: TicketStepsOptions): TicketSteps => {
   const { cards, talk } = $board();
-  const steps = computed(() => cards.stepsOf(metaOf(), ownerOf().key));
+  const steps = computed(() => cards.stepsOf(metaOf(), frontOf().key));
 
   const line = computed(() => {
     if (talk.isWriting) return "Writing it up";

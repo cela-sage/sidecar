@@ -23,6 +23,9 @@ export const RelayTool = {
         to: Words.optional().describe("The key or the name of a running agent"),
         project: Words.optional().describe("The key of a project, whose Project Lead gets it"),
         domain,
+        ticket: Words.optional().describe(
+          "The slug of the ticket you hand to `to` with this, whose card then shows that they build it",
+        ),
       },
     },
     list: {
@@ -38,7 +41,7 @@ export const RelayTool = {
     },
     start: {
       words:
-        "starts a new agent with `text` as its first message, in a `team`, on a `ticket` or on a `domain`. In a team it is an Individual Contributor unless `agent` says otherwise, and `raised` puts it on the stronger model for research. Where the project has more than one folder, `cwd` says which",
+        "starts a new agent with `text` as its first message, in a `team`, on a `ticket` or on a `domain`, and a `ticket` beside its `team` is the one you hand to it. In a team it is an Individual Contributor unless `agent` says otherwise, and `raised` puts it on the stronger model for research. Where the project has more than one folder, `cwd` says which",
       seats: ["EA", "PL", "DL", "AL"],
       takes: {
         text,

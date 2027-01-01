@@ -9,6 +9,7 @@ import { TaskCaller, type Caller } from "../../workstream/caller.ts";
 import { Domains } from "../../project/domain.ts";
 import { TaskFiles } from "../../workstream/file.ts";
 import { Raises } from "../../tasks/raises.ts";
+import { TicketTasks } from "../../ticket/card/tasks.ts";
 import { Teams } from "../../tasks/teams.ts";
 import { liveSessions } from "../list/index.ts";
 import { deliver as deliverTo, sendTo } from "./inbox.ts";
@@ -28,6 +29,7 @@ export interface RelaySend {
   who: string;
   text: string;
   slug?: string;
+  ticket?: string;
   isSelf?: boolean;
 }
 
@@ -49,11 +51,11 @@ export interface RelayStarted {
   raised?: Required<SeatTerms>;
 }
 
-export interface RelayDomain extends Omit<RelaySend, "who"> {
+export interface RelayDomain extends Omit<RelaySend, "ticket" | "who"> {
   domain: string;
 }
 
-export interface RelayProject extends Omit<RelaySend, "who"> {
+export interface RelayProject extends Omit<RelaySend, "ticket" | "who"> {
   project: string;
 }
 
@@ -62,6 +64,7 @@ interface Seated {
   cwd: string;
   probe?: string;
   team?: TaskFile;
+  ticket?: TaskFile;
   agent?: string;
   note?: string;
 }
@@ -114,7 +117,7 @@ const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWak
 const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Promise<RelaySaid> =>
   saidOf(await sendTo(target, { text: me ? text : bySidecar(text), isHandover: true, ...filled({ slug, from: me }) }));
 
-const send = async (asked: RelaySend): Promise<RelayOutcome> => {
+const sendTold = async (asked: RelaySend): Promise<RelayOutcome> => {
   const { me, who, text, isSelf } = asked;
   if (isSelf && !me) throw new Refusal("only a conversation writes to itself");
   const all = agents();
@@ -135,10 +138,22 @@ const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: false };
 };
 
+const handedOver = (ticket?: string): TaskFile | undefined =>
+  ticket ? TaskFiles.openTicket(ticket, ", so nobody builds it") : undefined;
+
+const send = async (asked: RelaySend): Promise<RelayOutcome> => {
+  const ticket = handedOver(asked.ticket);
+  const outcome = await sendTold(asked);
+  if (ticket && outcome.kind === "sent" && outcome.said === "delivered") TicketTasks.hand(ticket, outcome.row.key);
+  return outcome;
+};
+
 const isBuilder = (agent?: string): boolean => !!agent && Roles.seatOf(agent) === "IC";
 
 const seated = async (asked: RelayStart): Promise<Seated> => {
-  const where = Places.workstreamOf(asked);
+  const { domain, team: teamAsked, ticket: ticketAsked } = asked;
+  const where = Places.workstreamOf(teamAsked ? filled({ domain, team: teamAsked }) : asked);
+  const ticket = handedOver(ticketAsked);
   const agent = asked.agent ?? Places.builderAt(where);
   const seat = Places.seatOf({ where, ...filled({ agent }) });
   const home = seat.project ? Projects.find(seat.project) : undefined;
@@ -163,7 +178,7 @@ const seated = async (asked: RelayStart): Promise<Seated> => {
   return {
     seat,
     cwd,
-    ...filled({ probe, team, agent, note }),
+    ...filled({ probe, team, ticket, agent, note }),
   };
 };
 
@@ -191,7 +206,7 @@ const raisedFor = ({ me, model, effort }: RelayStart, { team, agent }: Seated): 
 const start = async (asked: RelayStart): Promise<RelayStarted> => {
   const { me, text, isRaised } = asked;
   const placed = await seated(asked);
-  const { seat, team, cwd, agent, note, probe } = placed;
+  const { seat, team, ticket, cwd, agent, note, probe } = placed;
   demandBuilder(me, agent);
   const raised = isRaised ? raisedFor(asked, placed) : undefined;
   const teamSlug = team?.slug;
@@ -208,6 +223,7 @@ const start = async (asked: RelayStart): Promise<RelayStarted> => {
   });
   if ("failed" in ran) throw new Refusal(ran.failed, 2);
   if (!ran.key) throw new Refusal("claude started no conversation Sidecar could name", 2);
+  if (ticket) TicketTasks.hand(ticket, ran.key);
   if (raised) Raises.record({ file: raised.team, caller: raised.caller, key: ran.key, team: teamSlug });
   return {
     key: ran.key,

@@ -2,9 +2,14 @@
 import type { Speaker } from "~/utils/channel/cast";
 import type { TaskMeta } from "~/utils/workstream/look";
 
-const { isAtEnd, meta, owner } = defineProps<{ isAtEnd: () => boolean; meta: TaskMeta; owner: Speaker }>();
+const { front, isAtEnd, meta, owner } = defineProps<{
+  front: Speaker;
+  isAtEnd: () => boolean;
+  meta: TaskMeta;
+  owner: Speaker;
+}>();
 
-const { pick, steps, talk } = useTicketTalk({ metaOf: () => meta, ownerOf: () => owner });
+const { pick, steps, talk } = useTicketTalk({ frontOf: () => front, metaOf: () => meta, ownerOf: () => owner });
 </script>
 
 <template>
