@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.424.1
+
+### Fixed
+
+- What one account used no longer lands on another account's curve after you switch ([#267](../../pull/267))
+
 ## 0.424.0
 
 ### Added
