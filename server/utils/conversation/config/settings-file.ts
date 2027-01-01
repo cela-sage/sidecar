@@ -19,7 +19,7 @@ const user = (): string => join(configRoot(), "settings.json");
 const read = (path: string): SettingsObject =>
   existsSync(path) ? Settings.parse(JSON.parse(readFileSync(path, "utf8"))) : {};
 
-// Renamed over the link's target, so a settings.json that links into Notes stays a link, and every other key keeps its place.
+// Renamed over the link's target, so a settings.json that is a link stays one, and every other key keeps its place.
 const update = (path: string, change: (settings: SettingsObject) => SettingsObject): void => {
   const real = existsSync(path) ? realpathSync(path) : path;
   const settings = read(real);
