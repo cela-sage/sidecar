@@ -7,6 +7,18 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.418.0
+
+### Added
+
+- The curve of every limit is kept once it ends, so your past weeks can be shown later ([#252](../../pull/252))
+
+### Fixed
+
+- A yes you press on a card while an agent works now lets it do what you allowed ([#254](../../pull/254))
+- An agent asked by another answers that agent, and its chat no longer shows you the answer ([#253](../../pull/253))
+- Handing a ticket over from a card works from the backlog, shows who gets it, says why it was refused, and wakes a lead who sleeps ([#251](../../pull/251))
+
 ## 0.417.1
 
 ### Fixed
