@@ -14,6 +14,8 @@ const PEER_NOTE = "This came from another Claude session";
 const MARKER = /\[\[(?:sidecar|cc-sidecar|mode-relay v1)(?: slug=[A-Za-z0-9._-]+)?(?: from=[0-9a-f]{8})?\]\]\n?/;
 // The separator after the colon is a space in some builds and a newline in others.
 const WRAP = /^Another Claude session sent a message:\s*/;
+// Claude Code puts it above what the mod submits as its own, which then opens on who signed it.
+const OWN = /^The sidecar plugin sent a message:\s*(?=Sidecar:\n)/;
 
 export const marked = ({ text, slug, from }: Envelope): string => {
   const fields = [...(slug ? [`slug=${slug}`] : []), ...(from ? [`from=${from}`] : [])];
@@ -36,7 +38,7 @@ export const bySidecar = (text: string): string => SignedRelay.format({ by: Sign
 // The harness records a queued copy and a wrapped one; only normalised do the two compare equal.
 export const plain = (text: string): string => {
   const body = text.replace(WRAP, "");
-  if (!MARKER.test(body)) return text;
+  if (!MARKER.test(body)) return text.replace(OWN, "");
   const stripped = body.replace(MARKER, "");
   const cut = stripped.lastIndexOf(PEER_NOTE);
   return (cut < 0 ? stripped : stripped.slice(0, cut)).trim();

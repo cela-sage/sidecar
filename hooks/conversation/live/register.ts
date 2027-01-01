@@ -5,6 +5,7 @@ import { isAgent } from "../../agent";
 import { tellBroken } from "../../broken";
 import { Draft } from "./draft";
 import { Relay } from "../relay";
+import { ranInTurn } from "../../account";
 import { workedOn } from "../../message";
 import { endedStopped, startRun, tellRan, withAsked } from "../../permission/blocked";
 import { withAnswers } from "../answers";
@@ -182,6 +183,7 @@ export const registerLive = (on: On, api: string): void => {
 
   on("tool.run", ($, e, next) => {
     startRun(e.tool_use_id);
+    if (!e.agentId) ranInTurn();
     return next(e);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.run", next }));
 };
