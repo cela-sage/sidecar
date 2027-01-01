@@ -74,7 +74,6 @@ export interface MeasuredCompaction {
 
 export interface CompactionRule {
   line?: number;
-  focus?: string;
 }
 
 export interface SessionUsage {

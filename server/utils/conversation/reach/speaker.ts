@@ -78,9 +78,10 @@ const HOOK_RECEIPT = /^(\w+) \[.*\] (completed successfully|failed)(?:: (.*))?$/
 const printedOf = (text: string): Piece[] => {
   const out: Piece[] = [];
   let block: string[] = [];
+  let isForClaude = false;
   const flush = (): void => {
     const kept = block.join("\n").trim();
-    if (kept) out.push({ kind: "printed", text: kept });
+    if (kept && !isForClaude) out.push({ kind: "printed", text: kept });
     block = [];
   };
   for (const line of text.split("\n")) {
@@ -92,6 +93,7 @@ const printedOf = (text: string): Piece[] => {
     }
     flush();
     const [, event, outcome, output = ""] = hook;
+    isForClaude = event === "PreCompact" && outcome !== "failed";
     out.push({ kind: "note", label: `Hook(${event})${outcome === "failed" ? " failed" : ""}` });
     if (output !== "{}") block.push(output);
   }
