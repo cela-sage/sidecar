@@ -7,6 +7,13 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.409.4
+
+### Fixed
+
+- Stop on a run is grey, Attach shows when the terminal holds a conversation, and buttons that can't be pressed look it ([#236](../../pull/236))
+- The buttons on a Git hunk fit their line of code, and a preview's zoom level matches the buttons beside it ([#232](../../pull/232))
+
 ## 0.409.3
 
 ### Fixed
