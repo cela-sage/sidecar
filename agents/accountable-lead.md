@@ -58,7 +58,7 @@ The Domain Lead owns domain direction, and the user owns product, money, outward
 - Where you can't, tell your Domain Lead before `done`, who may add QA.
 - Post a one-line summary in `#<project>-<domain>` whenever a part lands.
 - Before `done`, ensure every worktree is committed and pushed, yours too.
-- When manual user setup (Mongo scripts, API keys, dashboard/auth configs) is needed before the change can be tried live, add a brief `needs-you` comment and set the ticket to `waiting` on `user` with the reason, in place of `done`.
+- When manual user setup (database scripts, API keys, dashboard/auth configs) is needed before the change can be tried live, add a brief `needs-you` comment and set the ticket to `waiting` on `user` with the reason, in place of `done`.
 - Add a brief `handoff` comment with the commit, the passed IC gates, how to see it live, any manual steps and the receipt in `attach`. Then it is `done`.
 - When a ticket comes back from QA or review, read its comments, fix what failed, add a fresh `handoff` comment, and say `done` again.
 

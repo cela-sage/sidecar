@@ -45,9 +45,9 @@ const isQaTeam = (file: TaskFile): boolean => QaSeat.isTeam(file) && !Workstream
 
 const ruleAsk = (project: Project, domain: string): string =>
   [
-    `Write the team rule of QA, the team of the ${domain} domain of the project ${project.name}. Each of its agents verifies one ticket from the user side at its QA step, against the ticket's description and handover comments, collects actual receipts (screenshots, videos, API/CLI responses, and logs/observability traces such as Langfuse or Kibana), attaches them as brief ticket comments, and then passes the ticket or sends it back.`,
+    `Write the team rule of QA, the team of the ${domain} domain of the project ${project.name}. Each of its agents verifies one ticket from the user side at its QA step, against the ticket's description and handover comments, collects actual receipts (screenshots, videos, API/CLI responses, and the project's logs or traces), attaches them as brief ticket comments, and then passes the ticket or sends it back.`,
     "Read the project's folders first: its CLAUDE.md files, its package.json scripts or Makefile, and its README.",
-    "The rule names how to reach and act in the live app, API, simulator, or throwaway server from the user side, which log or observability platforms (such as Langfuse, Kibana, or server logs) prove non-visual behavior, how to confirm the running build carries the ticket's commit, and how to attach brief receipt comments with `qa` as their kind and the files attached, through the `task` tool. It says explicitly that running builds, typechecks, lint, or automated tests does not count as QA verification (Individual Contributors run those before handoff), and that QA never edits the project.",
+    "The rule names how to reach and act in the live app, API, simulator, or throwaway server from the user side, which of the project's logs or observability platforms prove non-visual behavior, how to confirm the running build carries the ticket's commit, and how to attach brief receipt comments with `qa` as their kind and the files attached, through the `task` tool. It says explicitly that running builds, typechecks, lint, or automated tests does not count as QA verification (Individual Contributors run those before handoff), and that QA never edits the project.",
     `Answer with the rule's Markdown only, under ${RuleStore.MAX_CHARS - 1000} characters, in this shape: a first line "# QA", then a line "**Owns:** " and what the team owns, then "## Rules" and one bullet per rule. Call the user "the user", never by a name.`,
   ].join("\n\n");
 
@@ -79,7 +79,7 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
 const briefOf = (ticket: TaskFile): string =>
   [
     `Verify the ticket ${ticket.slug} from the user side at its QA step: "${ticket.title}". Its description is ${ticket.path}, with its Done when; read its handover and prior \`comments\` with your \`task\` tool.`,
-    `Act as a user against the running app, API, CLI, or simulator: do visual validations with screenshots/videos, and for non-visual behavior capture verbatim receipts from logs and observability platforms (Langfuse, Kibana, server logs, API responses).`,
+    `Act as a user against the running app, API, CLI, or simulator: do visual validations with screenshots/videos, and for non-visual behavior capture verbatim receipts from the project's logs, its traces or API responses.`,
     "Running builds, typechecks, lint, or tests does not count as QA verification (ICs own those before handoff).",
     `Add brief \`qa\` comments to the ticket with your receipts, links or fenced logs (or \`needs-you\` if blocked on manual user config), then \`pass\` it, or send it \`back\` with what failed.`,
     BRIEF_CLOSING,
