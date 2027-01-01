@@ -142,7 +142,10 @@ export const registerDelivery = (on: On, api: string): void => {
     const plugin = e.origin.kind === "peer" ? e.origin.plugin : undefined;
     const landed = { text: body, ...(plugin ? { plugin } : {}) };
     if (sent.isHis) void tell($, { api, path: "landed", body: landed }).catch(() => undefined);
-    if (sent.isHis && (await submitWords($, { api, text: body, isAnswer: !!sent.isAnswer, isNote: sent.isNote })))
+    if (
+      sent.isHis &&
+      (await submitWords($, { api, text: body, beside: sent.beside, isAnswer: !!sent.isAnswer, isNote: sent.isNote }))
+    )
       return { consumed: "sidecar words of the user" };
     const last = await read($, lastRelay);
     const at = await $.clock.now();

@@ -11,11 +11,13 @@ import type { PressContext } from "./settle.ts";
 export interface PressTelling {
   text: string;
   what: string;
-  sender?: Pick<DeliverOptions, "fromPlugin" | "isAnswer">;
+  sender?: Pick<DeliverOptions, "beside" | "fromPlugin" | "isAnswer">;
 }
 
-export interface PressAnswer extends Pick<PressTold, "about" | "more" | "said"> {
-  hasResult?: boolean;
+/** What the user pressed and set, and apart from it what came of that, which nobody typed. */
+export interface PressAnswer extends Pick<PressTold, "about" | "said"> {
+  came?: string;
+  set?: string;
 }
 
 export interface PressDone {
@@ -33,10 +35,16 @@ const tell = async (
   if (!sent.delivered) throw new Refusal(`${what} did not reach ${name}, because ${DELIVERY_WHY[sent.reason]}`, 2);
 };
 
-// What a command printed is nobody's yes, so an answer that carries a result is not held for a turn of its own.
-const answer = (context: PressContext<unknown>, { hasResult = false, ...told }: PressAnswer): Promise<void> => {
-  const text = PressTold.textOf({ ...told, ...filled({ channel: context.ask.channel }) });
-  return tell(context, { text, what: "the answer", sender: { fromPlugin: OwnPage.ORIGIN, isAnswer: !hasResult } });
+// The user's message approves what it says, so what came of the press goes beside it as Sidecar's.
+const answer = (context: PressContext<unknown>, { about, came, said, set }: PressAnswer): Promise<void> => {
+  const more = [set, came && PressTold.BESIDE].filter(Boolean).join("\n");
+  const text = PressTold.textOf({ about, said, ...filled({ channel: context.ask.channel, more }) });
+  const beside = came && PressTold.besideOf({ about, came });
+  return tell(context, {
+    text,
+    what: "the answer",
+    sender: { fromPlugin: OwnPage.ORIGIN, isAnswer: true, ...filled({ beside }) },
+  });
 };
 
 const isKept = (outcome?: PressOutcome): outcome is PressOutcome =>

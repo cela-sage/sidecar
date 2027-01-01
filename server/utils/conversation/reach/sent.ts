@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { SentAnswer } from "../../../../shared/types/conversation/sent.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import { Env } from "../../../../lib/env.ts";
@@ -10,6 +11,7 @@ interface SentWords {
 }
 
 export interface Sending extends SentWords {
+  beside?: string;
   isAnswer: boolean;
   isHandover: boolean;
   isRaised: boolean;
@@ -32,7 +34,7 @@ const prune = (now: number): void => {
   }
 };
 
-const record = ({ key, text, isAnswer, isHandover, isRaised, fromPlugin }: Sending): void => {
+const record = ({ key, text, beside, isAnswer, isHandover, isRaised, fromPlugin }: Sending): void => {
   const now = Date.now();
   prune(now);
   const isHis = fromPlugin === OwnPage.ORIGIN || fromPlugin === ChannelNote.HIS;
@@ -40,7 +42,7 @@ const record = ({ key, text, isAnswer, isHandover, isRaised, fromPlugin }: Sendi
   const id = idOf({ key, text });
   kept.set(id, [
     ...(kept.get(id) ?? []),
-    { isAnswer, isHandover, isHis, isNote, isRaised, until: now + Env.message.sentMs },
+    { isAnswer, isHandover, isHis, isNote, isRaised, until: now + Env.message.sentMs, ...filled({ beside }) },
   ]);
 };
 
@@ -51,8 +53,8 @@ const take = (sent: SentWords): SentAnswer => {
   if (!first) return { isSent: false };
   if (rest.length) kept.set(id, rest);
   else kept.delete(id);
-  const { isAnswer, isHandover, isHis, isNote, isRaised } = first;
-  return { isSent: true, isAnswer, isHandover, isHis, isNote, isRaised };
+  const { until: _until, ...said } = first;
+  return { isSent: true, ...said };
 };
 
 export const Sent = { record, take };
