@@ -24,6 +24,7 @@ export interface Words {
   text: string;
   isNote: boolean;
   isAnswer: boolean;
+  beside?: string;
 }
 
 // Left behind, the entry would act on a stranger's same words later.
@@ -85,8 +86,19 @@ async function joinWords($: EngineInterface, api: string): Promise<void> {
   await Promise.all((await takeQueued($)).map((text) => enter($, { api, text })));
 }
 
-export async function submitWords($: EngineInterface, { api, text, isAnswer, isNote }: Words): Promise<boolean> {
+// Claude Code takes a row a plugin adds for nobody's yes, and the next request carries it, which the press then starts.
+async function appendBeside($: EngineInterface, text: string): Promise<void> {
+  await $.session
+    .append({ message: { type: "user", content: [{ type: "text", text }] } })
+    .catch(() => $.ui.toast("Sidecar could not hand over what came of your press"));
+}
+
+export async function submitWords(
+  $: EngineInterface,
+  { api, text, beside, isAnswer, isNote }: Words,
+): Promise<boolean> {
   if (isNote) await update($, notes, (list) => [...list, text]);
+  if (beside) await appendBeside($, beside);
   if (!(await isTurnRunning($))) return submitted($, text);
   if (isAnswer) {
     await holdAnswer($, text);

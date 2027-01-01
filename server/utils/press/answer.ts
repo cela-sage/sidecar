@@ -55,8 +55,8 @@ const choose = async (
   const isPick = said === options[0]?.label;
   const counted = about ? Trust.heard({ about, isPick, key: author.key ?? spot.conversation }) : undefined;
   const told = [brought && OthersTold.ideaOf(brought), ...linked.map(closedOf), counted?.told].filter(Boolean);
-  const more = told.join("\n\n");
-  const made = await tell(context, { about: PressCards.aboutOf(card), said, ...filled({ more }) });
+  const came = told.join("\n\n");
+  const made = await tell(context, { about: PressCards.aboutOf(card), said, ...filled({ came }) });
   counted?.keep();
   return made;
 };

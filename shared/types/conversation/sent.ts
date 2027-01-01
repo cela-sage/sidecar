@@ -2,6 +2,7 @@ export type SentAnswer =
   | { isSent: false }
   | {
       isSent: true;
+      beside?: string;
       isAnswer: boolean;
       isHandover: boolean;
       isHis: boolean;

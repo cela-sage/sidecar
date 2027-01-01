@@ -107,12 +107,10 @@ const wordsOf = (values: PressValues): string[] =>
 
 const answerOf = ({ button, values }: Work, told: string[] = []): PressAnswer => {
   const words = PressButtons.deed(button, "tell")?.words;
-  const more = [...wordsOf(values), ...told].join("\n");
   return {
     about: PressButtons.aboutOf(button),
     said: words ? PressButtons.fill(words, values) : button.label,
-    ...filled({ more }),
-    hasResult: !!told.length,
+    ...filled({ set: wordsOf(values).join("\n"), came: told.join("\n") }),
   };
 };
 
