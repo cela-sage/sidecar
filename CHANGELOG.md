@@ -7,6 +7,17 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.424.0
+
+### Added
+
+- What your agents use is kept hour by hour, so you can look back by day, week, project, agent and model ([#260](../../pull/260))
+
+### Changed
+
+- Sidecar takes about 100 MB less, and no longer jumps past 1 GB, because the search model runs only while you search ([#265](../../pull/265))
+- A long chat opens with about a third less memory, because Sidecar reads only what is new in it ([#263](../../pull/263))
+
 ## 0.423.0
 
 ### Added
