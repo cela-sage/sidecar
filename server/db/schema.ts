@@ -1,5 +1,6 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { AskState, AskType, type Ask } from "../../shared/types/asks.ts";
+import { packedMarks } from "./packed.ts";
 
 export const events = sqliteTable(
   "events",
@@ -66,4 +67,18 @@ export const asks = sqliteTable(
     body: text({ mode: "json" }).$type<Ask>().notNull(),
   },
   (table) => [index("asks_state_kind").on(table.state, table.kind), index("asks_closed").on(table.closed)],
+);
+
+export const limitCurves = sqliteTable(
+  "limit_curves",
+  {
+    startedAt: integer("started_at").notNull(),
+    kind: text().notNull(),
+    model: text().notNull(),
+    endsAt: integer("ends_at").notNull(),
+    account: text(),
+    percentUsed: real("percent_used").notNull(),
+    marks: packedMarks().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.startedAt, table.kind, table.model] })],
 );

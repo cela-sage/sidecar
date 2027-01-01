@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import z from "zod";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
+import { db } from "../../db/index.ts";
 import type { PlanEstimate, PlanReading, PlanSpend, RateLimit } from "../../../shared/types/usage.ts";
 import { Env } from "../../../lib/env.ts";
 import { filled } from "../../../shared/utils/filled.ts";
@@ -9,6 +10,7 @@ import { PlanHeld } from "../../../shared/utils/rate-limits.ts";
 import { Account } from "../account.ts";
 import { Control } from "../claude/control.ts";
 import { Alarms } from "../event/alarm.ts";
+import { LimitHistory } from "./history.ts";
 import { Spent } from "./spent.ts";
 import { LimitWindow } from "./window.ts";
 
@@ -107,9 +109,14 @@ const readingOf = async (answer: Answer): Promise<PlanReading | undefined> => {
 
 const held = (): PlanReading => Documents.get({ kind: KIND, key: KEY, schema: PlanHeld }) ?? { limits: [] };
 
+// In one step, so a quit in between neither loses a finished curve nor keeps it twice.
 const tell = (reading: PlanReading): void => {
-  if (isDeepStrictEqual(held(), reading)) return;
-  Documents.put({ kind: KIND, key: KEY, value: reading });
+  const was = held();
+  if (isDeepStrictEqual(was, reading)) return;
+  db().transaction(() => {
+    LimitHistory.keep({ now: reading, was });
+    Documents.put({ kind: KIND, key: KEY, value: reading });
+  });
   for (const hear of watchers) hear(reading);
 };
 
