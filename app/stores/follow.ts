@@ -39,9 +39,11 @@ export const $follow = defineStore(() => {
     forget.start();
   };
 
+  const isSettled = (): Promise<boolean> => until(() => !$nav().isAtHome || $nav().hasLanded).toBe(true);
+
   const bringChief = async (place: ChatPlace): Promise<void> => {
     const chief = $chief();
-    await until(() => !$nav().isAtHome || $nav().hasLanded).toBe(true);
+    await isSettled();
     chief.call();
     if (place.at) chief.recall();
     landAt(place);
@@ -53,12 +55,22 @@ export const $follow = defineStore(() => {
     $nav().arrive(place);
   };
 
+  const keepWords = async (place: Place, text: string): Promise<void> => {
+    await isSettled();
+    if (place.kind === "conversation") $composer().draft.keepWords(place.key, text);
+    if (place.kind === "channel") await $channel().keepWords({ ...place, text });
+  };
+
   // A stream that reconnects says its last target again, so one is acted on once.
   const heard = (next: FollowTarget): void => {
     const isNews = next.at !== heardAt && Date.now() - next.at < NEWS_MS;
     heardAt = next.at;
     if (!isNews) return;
-    if (next.place) return arrive(next.place);
+    if (next.place) {
+      arrive(next.place);
+      if (next.text) void keepWords(next.place, next.text);
+      return;
+    }
     if (next.key && isHere(next.key)) show({ key: next.key });
   };
 

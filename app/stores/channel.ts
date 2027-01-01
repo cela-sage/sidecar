@@ -25,6 +25,10 @@ export interface Saying {
   thread?: string;
 }
 
+export interface KeptWords extends Saying {
+  slug: string;
+}
+
 export interface Reacting {
   post: string;
   emoji: string;
@@ -169,6 +173,22 @@ export const $channel = defineStore(() => {
     void settle();
   };
 
+  const fieldOf = async ({ slug, thread: root = slug }: Omit<KeptWords, "text">): Promise<string> => {
+    const now = await read(slug).catch(() => undefined);
+    return now ? (ChannelView.rootOf(now, root) ?? slug) : root;
+  };
+
+  /** Puts words in the field of a thread, above what stands there, for the user to send. */
+  const keepWords = async ({ slug, text, thread: root }: KeptWords): Promise<void> => {
+    if (ChannelKind.isOfChief(sidecar.catalogue, slug)) {
+      const at = root && $helper().of(root) ? root : $chief().talk;
+      return $composer().draft.keepWords(at, text);
+    }
+    const at = await fieldOf({ slug, ...filled({ thread: root }) });
+    drafts.value = { ...drafts.value, [at]: [text, drafts.value[at]].filter(Boolean).join("\n\n") };
+    focusAsked.value += 1;
+  };
+
   const landAtChief = ({ post, thread: root }: Landing): void => {
     const chief = $chief();
     const id = root ?? post;
@@ -255,6 +275,7 @@ export const $channel = defineStore(() => {
     focusAsked,
     heard,
     jump,
+    keepWords,
     kind,
     land,
     load,

@@ -9,6 +9,7 @@ export interface Point {
   key?: string;
   place?: Place;
   source: FollowSource;
+  text?: string;
 }
 
 let target: FollowTarget | undefined;

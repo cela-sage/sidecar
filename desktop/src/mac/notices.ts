@@ -4,6 +4,8 @@ import z from "zod";
 import { Desktop } from "../../../lib/desktop.ts";
 import { Json } from "../../../lib/json.ts";
 import { MacApp } from "../../../lib/mac-app.ts";
+import { Pace } from "../../../lib/pace.ts";
+import type { NoticePress } from "../../../shared/api/follow.ts";
 import { MacLine, type MacNotice, type NoticeReply } from "../../../shared/types/notice.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { api } from "../api.ts";
@@ -17,11 +19,26 @@ const answered = new Set<string>();
 
 const FIELD = "Write back";
 
-const point = async (id: string): Promise<void> => {
-  await api.follow
-    .notice(id)
-    .catch((error: unknown) => console.error("[notice] the click did not reach Sidecar's server", error));
+const WORDS_TRIED = { every: 5000, within: 600_000 };
+
+/** Opens its place in Sidecar. Words written in it go along, and are tried again, since nobody can press them twice. */
+const point = async (press: NoticePress): Promise<void> => {
+  const reach = async (): Promise<boolean> => {
+    try {
+      await api.follow.notice(press);
+      return true;
+    } catch (error) {
+      console.error("[notice] the click did not reach Sidecar's server", error);
+      return !press.text;
+    }
+  };
+  await Pace.until(reach, WORDS_TRIED);
 };
+
+const pressWith = (notice: string, reply?: NoticeReply): NoticePress => ({
+  notice,
+  ...(reply && "text" in reply ? { text: reply.text } : {}),
+});
 
 /** Whether the answer went through. One that no longer counts is the caller's to show in Sidecar. */
 const give = async (id: string, reply: NoticeReply): Promise<boolean> => {
@@ -36,16 +53,16 @@ const give = async (id: string, reply: NoticeReply): Promise<boolean> => {
 
 const hear = (notification: Notification, open: () => void): void => {
   const { id } = notification;
-  const look = (): void => {
+  const look = (reply?: NoticeReply): void => {
     open();
     app.focus({ steal: true });
-    void point(id);
+    void point(pressWith(id, reply));
   };
   const answer = async (reply: NoticeReply): Promise<void> => {
-    if (!(await give(id, reply))) look();
+    if (!(await give(id, reply))) look(reply);
   };
   shown.set(id, notification);
-  notification.on("click", look);
+  notification.on("click", () => look());
   notification.on("action", ({ actionIndex }) => void answer({ pick: actionIndex }));
   notification.on("reply", ({ reply }) => void answer({ text: reply }));
 };
@@ -133,7 +150,7 @@ const pressOf = (opener: unknown): OpeningPress | undefined => {
 /** Whether Sidecar is done once it took the press, because an answer that went through needs no window. */
 const take = async ({ id, reply }: OpeningPress): Promise<boolean> => {
   if (reply && (await give(id, reply))) return true;
-  await point(id);
+  void point(pressWith(id, reply));
   return false;
 };
 
