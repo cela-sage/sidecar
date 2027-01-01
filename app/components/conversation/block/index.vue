@@ -53,13 +53,14 @@ const usage = $usage();
     :is-arriving="isArriving"
     @pick="emit('pick', $event)"
   />
-  <ConversationBlockAside
+  <ConversationEventAside
     v-else-if="block.kind === 'aside'"
     :aside="block.aside"
     :at="block.at"
     :cast="cast"
     :conversation="conversation"
   />
+  <ConversationEventAllowed v-else-if="block.kind === 'allowed'" :aim="block.aim" :turn="block.turn" />
   <ConversationYouFiles
     v-else-if="block.kind === 'pictures'"
     :at="block.at"

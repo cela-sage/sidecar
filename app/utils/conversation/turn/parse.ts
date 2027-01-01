@@ -10,6 +10,7 @@ const Kind = z.enum([
   "message",
   "acting",
   "note",
+  "allowed",
   "lead",
   "summary",
   "command",

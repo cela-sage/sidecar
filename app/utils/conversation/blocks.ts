@@ -10,6 +10,7 @@ import type { QuestionOption } from "~~/shared/types/question";
 import { PressTold } from "~~/shared/utils/press/index.ts";
 import { When } from "~~/shared/utils/when";
 import { QuoteNotes, QuoteReactions } from "~~/shared/utils/quote";
+import { AllowedCalls } from "./allowed.ts";
 import { Asides, type Aside } from "./aside.ts";
 import { atOf } from "./at.ts";
 import { bareOf } from "./bare.ts";
@@ -38,6 +39,7 @@ export interface SaidBlock {
 export type ConversationBlock =
   | SaidBlock
   | { kind: "note"; key: string; turn: ConversationTurn; tip?: string }
+  | { kind: "allowed"; key: string; turn: ConversationTurn; aim?: string }
   | { kind: "lead" | "summary" | "fault"; key: string; turn: ConversationTurn }
   | {
       kind: "you";
@@ -206,6 +208,8 @@ const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf
       const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];
       if (paths.length || pages.length)
         out.push({ kind: "pictures", key: `${id}-pictures`, at: turn.at, isQueued: !!turn.queued, paths, pages });
+    } else if (turn.kind === "allowed") {
+      out.push({ kind: "allowed", key: id, turn, ...filled({ aim: AllowedCalls.aimOf(turn, stream) }) });
     } else if (turn.kind === "lead") out.push({ kind: "lead", key: id, turn });
     else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });
     else if (turn.kind === "fault" && turn.fault) out.push({ kind: "fault", key: id, turn });

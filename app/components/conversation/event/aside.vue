@@ -1,5 +1,5 @@
 <script lang="ts">
-import { AgentAvatar, Icon, Tooltip } from "@cela/design";
+import { AgentAvatar, Icon } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { Cast } from "~/utils/channel/cast";
 import type { Aside } from "~/utils/conversation/aside";
@@ -22,7 +22,6 @@ const sidecar = $sidecar();
 const channel = $channel();
 const talker = useTalker(() => conversation);
 const room = shallowRef<Channel>();
-const isOpen = ref(false);
 
 const self = computed(() => cast.get(conversation));
 const keys = computed(() => {
@@ -59,8 +58,7 @@ const wrote = computed(() => {
 });
 
 const press = (): void => {
-  if (aside.kind === "notes") isOpen.value = !isOpen.value;
-  else channel.land({ slug: aside.slug, ...filled({ thread: aside.thread }) });
+  if (aside.kind === "talk") channel.land({ slug: aside.slug, ...filled({ thread: aside.thread }) });
 };
 
 const readRoom = async (slug: string): Promise<void> => {
@@ -75,69 +73,26 @@ watchEffect(() => {
 </script>
 
 <template>
-  <div class="aside" :data-open="isOpen">
-    <Tooltip :label="When.stamp(at)">
-      <button
-        class="line plain-button focusable"
-        type="button"
-        :aria-expanded="aside.kind === 'notes' ? isOpen : undefined"
-        @click="press"
-      >
-        <Icon v-if="routine" name="clock" />
-        <span v-if="faces.length" class="faces">
-          <AgentAvatar v-for="one in faces" :key="one.key" :animated="false" :size="20" v-bind="agentOf(one)" />
-        </span>
-        <span v-if="aside.kind === 'talk'" class="words">{{ talked }} in # {{ place }}</span>
-        <span v-else class="words">{{ wrote }}</span>
-        <Icon class="arrow" :name="aside.kind === 'talk' ? 'chevronRight' : 'chevronDown'" :size="14" />
-      </button>
-    </Tooltip>
-    <Transition name="ink-fold">
-      <div v-if="isOpen && aside.kind === 'notes'" class="ink-fold opened">
-        <div class="ink-fold__body">
-          <div class="notes">
-            <template v-for="(note, nth) in aside.notes" :key="nth">
-              <MarkdownMessage :cast="cast" :conversation="conversation" :value="note.words" />
-              <MarkdownMediaSet v-if="note.paths.length" :conversation="conversation" :paths="note.paths.join('\n')" />
-              <MarkdownPage v-for="path in note.pages" :key="path" :conversation="conversation" :path="path" />
-            </template>
-          </div>
-        </div>
-      </div>
-    </Transition>
-  </div>
+  <ConversationEvent :at="at" @press="press">
+    <template v-if="routine || faces.length" #lead>
+      <Icon v-if="routine" name="clock" />
+      <span v-if="faces.length" class="faces">
+        <AgentAvatar v-for="one in faces" :key="one.key" :animated="false" :size="20" v-bind="agentOf(one)" />
+      </span>
+    </template>
+    {{ aside.kind === "talk" ? `${talked} in # ${place}` : wrote }}
+    <template v-if="aside.kind === 'notes'" #opened>
+      <template v-for="(note, nth) in aside.notes" :key="nth">
+        <MarkdownMessage :cast="cast" :conversation="conversation" :value="note.words" />
+        <MarkdownMediaSet v-if="note.paths.length" :conversation="conversation" :paths="note.paths.join('\n')" />
+        <MarkdownPage v-for="path in note.pages" :key="path" :conversation="conversation" :path="path" />
+      </template>
+    </template>
+  </ConversationEvent>
 </template>
 
 <style scoped>
-.aside {
-  @apply flex w-full min-w-0 flex-col items-center;
-}
-
-.opened {
-  @apply w-full max-w-130;
-}
-
-.line {
-  @apply flex h-9 max-w-full min-w-0 items-center gap-2 rounded-full border-0 bg-transparent px-3 ink-text-small text-ink-secondary transition-colors duration-quick ease-out hover:bg-surface-raised hover:text-ink;
-}
-
 .faces {
   @apply flex flex-none gap-0.5;
-}
-
-.words {
-  @apply min-w-0 truncate;
-}
-
-.arrow {
-  @apply flex-none text-ink-tertiary transition-transform duration-slow ease-out;
-}
-
-.aside[data-open="true"] .arrow {
-  @apply rotate-180;
-}
-
-.notes {
-  @apply mt-1.5 flex min-w-0 flex-col gap-3 rounded-xl bg-surface-raised px-3.5 py-3 ink-text-small text-pretty text-ink-secondary [--ink-fill:var(--surface)];
 }
 </style>
