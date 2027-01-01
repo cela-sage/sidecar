@@ -275,7 +275,7 @@ const wordsOf = ({ file: { slug }, question, ask, text }: Decided): string => {
 
 const tell = async (
   decided: Decided,
-  sender: Pick<DeliverOptions, "from" | "fromPlugin" | "isHis"> = {},
+  sender: Pick<DeliverOptions, "from" | "fromPlugin" | "isAnswer" | "isHis"> = {},
 ): Promise<boolean> => {
   const { from } = decided.ask;
   const key = from ? TaskCaller.anyKeyByTitle(from) : undefined;
@@ -286,7 +286,7 @@ const tell = async (
 
 const answer = async (given: Omit<DecideInput, "caller">): Promise<TaskDecided> => {
   const decided = decide({ ...given, caller: { who: "YOU" } });
-  const told = await tell(decided, { fromPlugin: OwnPage.ORIGIN });
+  const told = await tell(decided, { fromPlugin: OwnPage.ORIGIN, isAnswer: true });
   return { text: decided.text, state: decided.file.task.state, told };
 };
 

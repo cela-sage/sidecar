@@ -11,7 +11,7 @@ import type { PressContext } from "./settle.ts";
 export interface PressTelling {
   text: string;
   what: string;
-  sender?: Pick<DeliverOptions, "fromPlugin">;
+  sender?: Pick<DeliverOptions, "fromPlugin" | "isAnswer">;
 }
 
 export type PressAnswer = Pick<PressTold, "about" | "more" | "said">;
@@ -22,7 +22,7 @@ export interface PressDone {
   was: PressRecord;
 }
 
-const SENDER = { fromPlugin: OwnPage.ORIGIN };
+const SENDER = { fromPlugin: OwnPage.ORIGIN, isAnswer: true };
 
 // With no sender the message lands signed by Sidecar, so the agent never reads it as the user's words.
 const tell = async (

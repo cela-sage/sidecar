@@ -3,6 +3,7 @@ import { atom, read, update } from "claude-code";
 import type { EngineInterface, ToolCallResult } from "claude-code";
 
 import { BlockedWords } from "../../shared/utils/permission";
+import { beside } from "../beside";
 import { tell } from "../tell";
 
 export interface Ran {
@@ -39,10 +40,7 @@ export async function tellRan($: EngineInterface, { api, tool, input }: Ran): Pr
 }
 
 /** Claude Code tells a stopped agent to ask the user, who already has the call in front of them, so this says who asks. */
-export const withAsked = (done: ToolCallResult): ToolCallResult => {
-  if (done.isError) return { ...done, context: [...(done.context ?? []), ASKED] };
-  return done.deny ? { deny: `${done.deny}\n\n${ASKED}` } : done;
-};
+export const withAsked = (done: ToolCallResult): ToolCallResult => beside(done, ASKED);
 
 async function startRetry($: EngineInterface, { api, words }: { api: string; words: string }): Promise<void> {
   await update($, retrying, () => true);
