@@ -10,6 +10,7 @@ const cardOf = (ask: Ask, around: CardsAround): StackCard[] => {
   if (ask.kind === "mention") return [AskedCards.mention(ask, around)];
   if (ask.kind === "escalation" || ask.kind === "hire") return [AskedCards.decision(ask, around)];
   if (ask.kind === "setup") return [AskedCards.setup(ask)];
+  if (ask.kind === "trust") return [AskedCards.trust(ask)];
   if (ask.kind === "dismiss") return [AskedCards.dismiss(ask, around)];
   return ask.kind === "prompt" ? [AskedCards.plan(ask, around)] : [];
 };

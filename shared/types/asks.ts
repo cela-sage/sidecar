@@ -1,6 +1,7 @@
 import type { ClaudePending } from "./claude.ts";
 import type { DeskAsk } from "./desk.ts";
 import type { NoticeFinished, NoticeRaise } from "./notice.ts";
+import type { ProjectRef } from "./project.ts";
 import type { Who } from "./workstream/state.ts";
 
 export const AskType = [
@@ -13,6 +14,7 @@ export const AskType = [
   "finished",
   "stopped",
   "setup",
+  "trust",
   "update",
   "dismiss",
   "soul",
@@ -94,6 +96,12 @@ export interface SetupAsk {
   since: number;
 }
 
+export interface TrustAsk {
+  path: string;
+  name: string;
+  project?: ProjectRef;
+}
+
 export interface AskDetails {
   mention: NoticeRaise;
   escalation: DeskAsk;
@@ -104,6 +112,7 @@ export interface AskDetails {
   finished: NoticeFinished;
   stopped: SessionAsk;
   setup: SetupAsk;
+  trust: TrustAsk;
   update: ClaudePending;
   dismiss: DismissDetail;
   soul: SoulChange;

@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { createWriteStream, mkdirSync } from "node:fs";
+import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Pace } from "../../lib/pace.ts";
@@ -31,6 +31,7 @@ const serveEmpty = (copy: TestCopy): ChildProcess => {
   const { code, config } = copy;
   mkdirSync(join(config, "projects"), { recursive: true });
   mkdirSync(join(config, "sidecar", "artifacts"), { recursive: true });
+  writeFileSync(join(config, ".claude.json"), "{}", { mode: 0o600 });
   return spawn(process.execPath, [join(code, ".output-check", "server", "index.mjs")], {
     env: Env.inherit(
       {

@@ -64,7 +64,7 @@ const ruleOf = ({ level, address, of }: LayerRuleOptions): Layer[] => {
 const untrustedIn = async ({ folders }: Project): Promise<string> => {
   const shut = await FolderTrust.shutOf(folders);
   return shut.length
-    ? `\nClaude Code does not trust ${andList(shut)} yet, so no agent reaches ${shut.length === 1 ? "it" : "them"}. Tell the user to run \`claude\` there once in a terminal and accept its question.`
+    ? `\nClaude Code does not trust ${andList(shut)} yet, so no agent reaches ${shut.length === 1 ? "it" : "them"}. Tell the user to press Trust for ${shut.length === 1 ? "it" : "each"} in Waits for you, over your chat.`
     : "";
 };
 

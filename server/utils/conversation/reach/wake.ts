@@ -14,7 +14,7 @@ import { AgentLog } from "../../log/index.ts";
 import { UninstallPass } from "../../uninstall/pass.ts";
 import { WorktreeBook } from "../../worktree/book.ts";
 import { ProjectHome } from "../../project/home.ts";
-import { FolderMoves } from "../../project/moves.ts";
+import { FolderMoves } from "../../project/folder/moves.ts";
 import { hasTurn, transcriptOf } from "../list/transcripts.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { FreshStart } from "./fresh.ts";

@@ -112,6 +112,7 @@ export interface FolderScan {
   path: string;
   name: string;
   exists: boolean;
+  isShut?: true;
   heldBy?: ProjectRef;
 }
 

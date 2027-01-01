@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { filterAsync, omitBy } from "es-toolkit";
@@ -19,7 +19,9 @@ const giving = Pace.shared();
 // Claude Code keeps its global config beside CLAUDE_CONFIG_DIR when set.
 const file = (): string => join(Env.claude.configDir ?? homedir(), ".claude.json");
 
-const projects = (): Folders | undefined => Json.record(Json.record(Json.of(readTextSafe(file())))?.projects);
+const config = (): Folders | undefined => Json.record(Json.of(readTextSafe(file())));
+
+const projects = (): Folders | undefined => Json.record(config()?.projects);
 
 const isAccepted = (held: Folders | undefined, dir: string): boolean =>
   Json.record(held?.[dir])?.hasTrustDialogAccepted === true;
@@ -54,9 +56,9 @@ const shutOf = (folders: string[]): Promise<string[]> =>
 
 const write = (change: (folders: Folders) => Folders): void => {
   const path = realpathSync(file());
-  const config = Json.record(Json.of(readFileSync(path, "utf8")));
-  if (!config) throw new Error(`${path} is not the settings Claude Code writes`);
-  const changed = { ...config, projects: change(Json.record(config.projects) ?? {}) };
+  const held = config();
+  if (!held) throw new Error(`${path} is not the settings Claude Code writes`);
+  const changed = { ...held, projects: change(Json.record(held.projects) ?? {}) };
   writeAtomic({ path, text: JSON.stringify(changed, undefined, 2), mode: 0o600 });
 };
 
@@ -65,7 +67,7 @@ const rewrite = async (change: (folders: Folders) => Folders): Promise<void> => 
   await Lock.around({ file: file(), patienceSeconds: PATIENCE_S, run: async () => write(change), waited });
 };
 
-/** The lock is the one Claude Code takes to write the same file, and a folder of the user's is theirs to accept. */
+/** The lock is the one Claude Code takes to write the same file, and a folder of the user's is given only on their own press. */
 const give = (dir: string): Promise<void> =>
   giving(dir, async () => {
     if (await isGiven(dir)) return;
@@ -76,4 +78,7 @@ const forget = async (isGone: (dir: string) => boolean): Promise<void> => {
   if (existsSync(file())) await rewrite((folders) => omitBy(folders, (_held, dir) => isGone(dir)));
 };
 
-export const FolderTrust = { forget, give, isGiven, shutOf, takesImports };
+/** Settings that do not read for a moment say nothing about what the user trusts. */
+const isReadable = (): boolean => !!config();
+
+export const FolderTrust = { file, forget, give, isGiven, isReadable, shutOf, takesImports };

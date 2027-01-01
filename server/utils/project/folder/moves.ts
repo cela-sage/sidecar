@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import z from "zod";
-import { type FolderMove, ProjectFolders } from "../../../shared/utils/project/folders.ts";
-import { Documents } from "../../db/documents.ts";
+import { type FolderMove, ProjectFolders } from "../../../../shared/utils/project/folders.ts";
+import { Documents } from "../../../db/documents.ts";
 
 const KIND = "folder-move";
 

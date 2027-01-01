@@ -6,11 +6,13 @@ import { OwnerAsks } from "../../../shared/utils/owner.ts";
 import { Channels } from "../channel/index.ts";
 import { ClaudeSetups } from "../claude/setup.ts";
 import { NoticeFeeds } from "../notice/index.ts";
+import { FolderAsks } from "../project/folder/trust.ts";
 import { Owner } from "../owner.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { Stopped } from "../conversation/turn/stopped.ts";
 import { Dismissal } from "../tasks/dismissal/run.ts";
 import { TaskAsks } from "../workstream/asks.ts";
+import { Asks } from "./store.ts";
 
 export const AnswerBody = z.object({
   pick: z.string().min(1).optional(),
@@ -67,6 +69,11 @@ const HANDLERS: { [K in AskType]: Handler<K> } = {
   setup: (_ask, { body: { pick, text } }) => {
     if (text) return ClaudeSetups.locate(text);
     return pick === "install" ? ClaudeSetups.install() : Promise.resolve(needs("install or where it is"));
+  },
+  trust: async ({ id, detail: { path } }, { body: { pick } }) => {
+    if (pick !== "trust") return needs("trust or Done");
+    await FolderAsks.give(path);
+    return Asks.close({ id, outcome: { how: "approved", at: new Date().toISOString() } });
   },
   update: onlyDone,
   dismiss: (ask, { body: { pick } }) => Dismissal.answer(ask, pick),

@@ -203,6 +203,13 @@ export const $waiting = defineStore(() => {
             }),
           ]
         : [],
+    trust: (card) => [
+      {
+        label: "Trust",
+        run: () => tell({ card, line: `You trusted ${card.folder}`, send: () => needs.reply(card, { pick: "trust" }) }),
+      },
+      { label: "Not now", run: () => void needs.clear(card) },
+    ],
     waits: (card) => [look(card, "Read it")],
   };
 

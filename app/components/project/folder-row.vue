@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Button, Icon, IconButton, Tooltip } from "@cela/design";
+import { Button, ErrorLine, Icon, IconButton, Tooltip } from "@cela/design";
 import type { FolderScan } from "~~/shared/types/project";
 
 const { at, scan } = defineProps<{ scan: FolderScan; at: number }>();
@@ -11,6 +11,20 @@ const issue = computed(() => DraftFolders.issueOf(scan));
 const note = computed(() => DraftFolders.noteOf(scan));
 const canPick = ShellPicks.canPick();
 const home = computed(() => homePath(scan.path.slice(0, scan.path.lastIndexOf("/"))) || "/");
+
+const { editor } = $project();
+const canTrust = computed(() => !issue.value && !!scan.isShut);
+const isTrusting = ref(false);
+const failure = ref<string>();
+
+const trust = async (): Promise<void> => {
+  isTrusting.value = true;
+  failure.value = await failureOf(
+    () => editor.trust(scan.path),
+    (error) => failLine(error, "The folder was not trusted"),
+  );
+  isTrusting.value = false;
+};
 </script>
 
 <template>
@@ -23,8 +37,10 @@ const home = computed(() => homePath(scan.path.slice(0, scan.path.lastIndexOf("/
         <span class="name ink-cue ink-rise" :style="{ '--at': name, '--for': 0.7 }">{{ scan.name }}</span>
       </span>
       <span v-if="note" class="note">{{ note }}</span>
+      <span v-else-if="canTrust" class="allows">Trust {{ AskWords.trustAllows }}</span>
+      <ErrorLine v-if="failure" :text="failure" />
     </span>
-    <span v-if="!note" class="path ink-cue ink-in" :style="{ '--at': path }">{{ home }}</span>
+    <span v-if="!note && !canTrust" class="path ink-cue ink-in" :style="{ '--at': path }">{{ home }}</span>
     <span class="acts ink-cue ink-in" :style="{ '--at': act }">
       <ProjectPickGate v-if="issue === 'gone'">
         <Button :disabled="!canPick" size="sm" @click="emit('locate')">Locate</Button>
@@ -36,6 +52,7 @@ const home = computed(() => homePath(scan.path.slice(0, scan.path.lastIndexOf("/
       >
         Open {{ scan.heldBy.name }}
       </Button>
+      <Button v-if="canTrust" :disabled="isTrusting" size="sm" @click="trust">Trust</Button>
       <Tooltip label="Leave it out">
         <IconButton icon="x" :label="`Leave ${scan.name} out`" size="sm" @click="emit('leave')" />
       </Tooltip>
@@ -70,6 +87,10 @@ const home = computed(() => homePath(scan.path.slice(0, scan.path.lastIndexOf("/
 
 .note {
   @apply ink-text-small text-pretty text-danger;
+}
+
+.allows {
+  @apply ink-text-small text-pretty text-ink-secondary;
 }
 
 .acts {

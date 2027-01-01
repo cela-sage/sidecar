@@ -15,4 +15,6 @@ export const AskWords = {
   setup: { headline: CLAUDE_GONE, why: "Nobody can start or wake up until it's back" },
   signOff: "It's done. Good to go?",
   stopped: (count: number): string => (count > 1 ? `${count} chats stopped halfway` : "I stopped halfway"),
+  trust: (folder: string): string => `Trust ${folder}, so agents can work there?`,
+  trustAllows: "lets its settings run commands on your Mac",
 };

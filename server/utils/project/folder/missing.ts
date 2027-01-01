@@ -2,12 +2,12 @@ import { statSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import { uniq } from "es-toolkit";
 import z from "zod";
-import { SidecarConfig } from "../../../lib/config.ts";
-import type { Project } from "../../../shared/types/workstream/state.ts";
-import { andList } from "../../../shared/utils/text.ts";
-import { EventSweep } from "../event/sweep.ts";
-import { Issues, type IssueSpot } from "../issue/raise.ts";
-import { Projects } from "./index.ts";
+import { SidecarConfig } from "../../../../lib/config.ts";
+import type { Project } from "../../../../shared/types/workstream/state.ts";
+import { andList } from "../../../../shared/utils/text.ts";
+import { EventSweep } from "../../event/sweep.ts";
+import { Issues, type IssueSpot } from "../../issue/raise.ts";
+import { Projects } from "../index.ts";
 
 const Asked = z.object({ gone: z.array(z.string()) });
 

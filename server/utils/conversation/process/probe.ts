@@ -6,7 +6,8 @@ import { Pace } from "../../../../lib/pace.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
 import { Documents } from "../../../db/documents.ts";
 import { FolderTrust } from "../../../../lib/project/trust.ts";
-import { Sidecar } from "../../../../lib/sidecar/paths.ts";
+import { SidecarConfig } from "../../../../lib/config.ts";
+import { FolderAsks } from "../../project/folder/trust.ts";
 import { jobs } from "../list/jobs.ts";
 import { keyOf } from "../list/paths.ts";
 import { entryOf, liveEntries } from "../list/registry.ts";
@@ -32,13 +33,15 @@ const stopped = async (key: string): Promise<boolean> => {
 
 // Every probe folder sits under one root outside every project, which the user trusts once, since a check can put anything in it.
 const start = async (): Promise<string> => {
-  const root = join(Sidecar.home(), "probes");
+  const root = FolderAsks.probes();
   mkdirSync(root, { recursive: true });
-  if (!(await FolderTrust.isGiven(realpathSync(root))))
+  if (!(await FolderTrust.isGiven(realpathSync(root)))) {
+    FolderAsks.missed([root]);
     throw new Refusal(
-      `Claude Code does not trust ${root} yet, so run claude there once from your terminal and accept`,
+      `Claude Code does not trust ${root} yet, so nothing starts there until ${SidecarConfig.user()} presses Trust for it in Waits for you`,
       2,
     );
+  }
   const dir = realpathSync(mkdtempSync(join(root, "probe-")));
   Documents.put({ kind: KIND, key: dir, value: {} });
   return dir;
