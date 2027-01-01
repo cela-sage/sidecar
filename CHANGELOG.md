@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.422.0
+
+### Added
+
+- A small change goes straight to one builder, and the full checks run once, before the push ([#259](../../pull/259))
+
 ## 0.421.2
 
 ### Fixed
