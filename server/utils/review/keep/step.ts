@@ -31,12 +31,12 @@ const run = async ({ session, cwd, step }: ReviewHeard): Promise<ReviewNotes> =>
     path: isAbsolute(path) ? path : join(cwd, path),
   });
   if (step.event === "baseline") await Track.baseline(at(step.path));
-  if (step.event === "touched") await Track.touched(at(step.path));
+  if (step.event === "touched") Track.touched(at(step.path));
   if (step.event === "patch") for (const { path, hunks } of step.files) await Track.patched({ ...at(path), hunks });
   if (step.event === "recheck") await Track.recheck(session);
   if (step.event !== "turn") return { tells: [] };
-  await Track.begin(session);
-  return { tells: Tells.taken(session) };
+  const byHand = await Track.begin(session);
+  return { tells: [...Tells.taken(session), ...(byHand ? [byHand] : [])] };
 };
 
 export const hear = (heard: ReviewHeard): Promise<ReviewNotes> => Books.inTurn(heard.session, () => run(heard));

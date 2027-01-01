@@ -22,7 +22,7 @@ export const RememberTool = {
           .enum(MemoryKind)
           .optional()
           .describe(
-            "What it is, which a new line needs. `trust` is a kind of question they let you decide alone, named in two or three words",
+            "What it is, which a new line needs. `trust` is a kind of question they let you decide alone, named in two or three words. `fix` is one time they corrected your work, in words or by hand, with what you had and what they made of it. You hear back what was corrected before, and what to do when it is the same again",
           ),
         source: Words.optional().describe("Where you know it from, such as the user and the day, which it needs too"),
       },

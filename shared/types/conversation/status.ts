@@ -78,7 +78,7 @@ export interface Seat {
 
 export type SeatPlace = Pick<Seat, "project" | "domain" | "team" | "ticket">;
 
-export const MemoryKind = ["fact", "lesson", "commitment", "trust"] as const;
+export const MemoryKind = ["fact", "lesson", "commitment", "trust", "fix"] as const;
 export type MemoryKind = (typeof MemoryKind)[number];
 
 export interface Memory {

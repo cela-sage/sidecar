@@ -3,6 +3,7 @@ import type { Recalled } from "../../../shared/types/conversation/status.ts";
 import { oneLine, plural } from "../../../shared/utils/text.ts";
 import { ForgetTool, RememberTool } from "../../../shared/utils/tool/index.ts";
 import { keyOf } from "../conversation/list/paths.ts";
+import { Fixes } from "../person/fix.ts";
 import { People } from "../person/people.ts";
 import { Trust } from "../person/trust.ts";
 import { ToolRuns } from "./bind.ts";
@@ -23,9 +24,10 @@ export const RememberRuns = ToolRuns.bind(RememberTool, {
       return recalled.lines ? `${recalled.text}\n${footOf(recalled)}` : "your memory is empty";
     }
     if (!as || !source) throw new Refusal("a new line needs `as` and `source` too", 2);
+    const before = as === "fix" ? Fixes.toldBefore(key) : undefined;
     const recalled = People.remember({ key, as, text: oneLine(line), source: oneLine(source) });
     const kept = `remembered as line ${recalled.lines}, ${footOf(recalled)}`;
-    return as === "trust" ? `${kept}\n\n${Trust.ALONE}` : kept;
+    return [kept, as === "trust" ? Trust.ALONE : before].filter(Boolean).join("\n\n");
   },
 });
 

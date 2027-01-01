@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import z from "zod";
-import { listDir, readJsonRecord, readTextSafe, writeAtomic } from "../../../../lib/file.ts";
+import { listDir, mtimeOf, readJsonRecord, readTextSafe, writeAtomic } from "../../../../lib/file.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 import { ReviewPastKind } from "../../../../shared/types/review.ts";
 import { keyOf } from "../../conversation/list/paths.ts";
@@ -18,6 +18,7 @@ const Tracked = Side.extend({
 });
 
 const Files = z.record(z.string(), Tracked);
+const Left = z.object({ was: Side, now: Side, at: z.number(), root: z.string().optional() });
 const Rewritten = z.object({ path: z.string(), was: Side, now: Side });
 
 const Step = z.object({
@@ -38,11 +39,13 @@ const Saved = z.object({
   forward: z.array(Step).catch([]),
   tells: z.array(z.string()).catch([]),
   heads: z.record(z.string(), z.string()).catch({}),
+  left: z.record(z.string(), Left).catch({}),
   last: z.object({ path: z.string(), folder: z.string().optional() }).optional().catch(undefined),
 });
 
 export type Side = z.infer<typeof Side>;
 export type Tracked = z.infer<typeof Tracked>;
+export type Left = z.infer<typeof Left>;
 export type BookStep = z.infer<typeof Step>;
 export type Book = z.infer<typeof Saved>;
 
@@ -110,6 +113,19 @@ const keptAt = (session: string, content: Content): { blob: string; file: string
 const holding = (path: string): string[] =>
   [...books].filter(([, { files }]) => !!files[path]).map(([session]) => session);
 
+export interface BookLater {
+  session: string;
+  path: string;
+  at: number;
+}
+
+// A book nobody asked for since the server started is still on disk, and its time says whether it is worth reading.
+const isLaterElsewhere = ({ session, path, at }: BookLater): boolean =>
+  listDir(home()).some(
+    (other) =>
+      other !== session && (mtimeOf(join(dirOf(other), FILE)) ?? 0) > at && (of(other).left[path]?.at ?? 0) > at,
+  );
+
 const after = async <T>(previous: Promise<unknown> | undefined, work: () => Promise<T>): Promise<T> => {
   await previous;
   return work();
@@ -125,4 +141,4 @@ const inTurn = <T>(session: string, work: () => Promise<T>): Promise<T> => {
   return run;
 };
 
-export const Books = { change, contentOf, holding, inTurn, keptAt, of, put, sessionOf, sideOf };
+export const Books = { change, contentOf, holding, inTurn, isLaterElsewhere, keptAt, of, put, sessionOf, sideOf };

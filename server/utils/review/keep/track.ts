@@ -7,6 +7,7 @@ import { WorktreeBook } from "../../worktree/book.ts";
 import { Books, type Tracked } from "./book.ts";
 import { Contents, type Content } from "./content.ts";
 import { ReviewDiff, type PatchHunk } from "./diff.ts";
+import { ByHand } from "./hand.ts";
 import { HeadMoves, type HeadMove } from "./moved.ts";
 import { Standings, type Standing } from "./standing.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
@@ -45,15 +46,17 @@ const absorb = async ({ session, path }: TrackAt): Promise<void> => {
   Books.put({ session, path, tracked: asSeen({ session, standing, tracked: Books.of(session).files[path] }) });
 };
 
-const begin = async (session: string): Promise<void> => {
+const begin = async (session: string): Promise<string | undefined> => {
+  const told = await ByHand.taken(session);
   for (const path of Object.keys(Books.of(session).files)) await absorb({ session, path });
-  const { files, turn } = Books.of(session);
-  const roots = uniq(Object.values(files).flatMap(({ root }) => root ?? []));
+  const { files, left, turn } = Books.of(session);
+  const roots = uniq([...Object.values(files), ...Object.values(left)].flatMap(({ root }) => root ?? []));
   const heads = await Promise.all(roots.map(async (root) => [root, await Git.shaOf(root)] as const));
   Books.change(session, {
     turn: turn + 1,
     heads: Object.fromEntries(heads.flatMap(([root, head]) => (head ? [[root, head]] : []))),
   });
+  return told;
 };
 
 const editing = async ({ session, path, was }: TrackEdit): Promise<void> => {
@@ -62,6 +65,7 @@ const editing = async ({ session, path, was }: TrackEdit): Promise<void> => {
   const root = tracked?.root ?? (await GitPlace.at(dirname(path)))?.root;
   const kept = asSeen({ session, standing: standing ?? { original: was, now: was, isClean: true } });
   Books.put({ session, path, tracked: { ...kept, ...filled({ root }) } });
+  ByHand.opened({ session, path, was, ...filled({ root }) });
   const key = keyOf(session);
   if (root)
     void WorktreeBook.note({ key, root }).catch((error: unknown) =>
@@ -81,13 +85,18 @@ const baseline = async ({ session, path }: TrackAt): Promise<void> => {
   if (was) await editing({ session, path, was });
 };
 
-const touched = async ({ session, path }: TrackAt): Promise<void> => {
+const mark = ({ session, path }: TrackAt): void => {
   const tracked = Books.of(session).files[path];
   if (!tracked) return;
   const now = Contents.at(path);
   const before = Books.contentOf(session, tracked);
   const isLeft = !now || !before || Contents.isSame(before, now);
   Books.put({ session, path, ...(isLeft ? {} : { tracked: { ...tracked, seen: Books.sideOf(session, now) } }) });
+};
+
+const touched = ({ session, path }: TrackAt): void => {
+  mark({ session, path });
+  ByHand.wrote({ session, path });
 };
 
 // A Bash command reports its hunks after it ran, so what it started from is rebuilt from them.
@@ -103,7 +112,7 @@ const patched = async ({ session, path, hunks }: TrackPatch): Promise<void> => {
   const was = now && startedFrom(now, hunks);
   if (!was) return;
   await editing({ session, path, was });
-  await touched({ session, path });
+  touched({ session, path });
 };
 
 // What a command changed as the turn ran is the agent's own, unless a pull or another conversation brought it.
@@ -118,14 +127,15 @@ const recheck = async (session: string): Promise<void> => {
     if (root && brought.has(relative(root, path))) continue;
     const standing = await Standings.of({ session, path });
     const isRemoved = Contents.isGone(now) && !isMoved && !(root && !(await Git.shaOf(root)));
-    if (isRemoved || (standing && !Standings.isSettled(standing))) await touched({ session, path });
+    if (isRemoved || (standing && !Standings.isSettled(standing))) mark({ session, path });
   }
+  ByHand.settle(session);
 };
 
 const adopt = ({ session, path }: TrackAt): Promise<void> =>
   Books.inTurn(session, async () => {
     const standing = await Standings.of({ session, path });
-    if (standing && !standing.isClean) await touched({ session, path });
+    if (standing && !standing.isClean) mark({ session, path });
   });
 
 export const Track = { adopt, baseline, begin, patched, recheck, touched };
