@@ -7,6 +7,13 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.415.2
+
+### Fixed
+
+- A command that failed while printing auto mode's denial words is no longer taken for a stopped call ([#247](../../pull/247))
+- A test copy of Sidecar shows no notification on your Mac, and logs its words instead ([#246](../../pull/246))
+
 ## 0.415.1
 
 ### Fixed
