@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.409.3
+
+### Fixed
+
+- What an agent does names who it is for, "Writing to Ted" and then "Wrote to Ted" ([#230](../../pull/230))
+
 ## 0.409.2
 
 ### Fixed
