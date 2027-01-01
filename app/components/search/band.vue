@@ -7,7 +7,7 @@ const state = computed(() => search.answer?.state);
 
 const band = computed(() => {
   const now = state.value;
-  if (!now || now.phase === "ready") return undefined;
+  if (!now || now.phase === "ready" || now.phase === "catching-up") return undefined;
   if (now.phase === "failed")
     return {
       title: "Search by meaning is off.",

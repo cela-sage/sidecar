@@ -97,7 +97,10 @@ export const Env = {
     recountMs: every("SIDECAR_PLAN_RECOUNT_MS", 60_000),
     refusedMs: every("SIDECAR_PLAN_REFUSED_MS", 5 * 60_000),
   },
-  search: { delayMs: wait("SIDECAR_SEARCH_DELAY_MS", 30_000) },
+  search: {
+    delayMs: wait("SIDECAR_SEARCH_DELAY_MS", 30_000),
+    restMs: every("SIDECAR_SEARCH_REST_MS", 60_000),
+  },
   server: {
     aloneMs: every("SIDECAR_ALONE_MS", 5 * 60_000),
     devPeerSecret: read("SIDECAR_DEV_PEER_SECRET"),

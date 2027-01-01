@@ -69,9 +69,12 @@ export const $search = defineStore(() => {
     else pause();
   });
 
+  const { run: wake } = useAction(() => api.search.ask(""));
+
   const open = async (): Promise<void> => {
     $settings().close();
     isOpen.value = true;
+    void wake().catch(() => undefined);
     await nextTick();
     inputEl.value?.focus();
     inputEl.value?.select();
