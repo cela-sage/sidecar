@@ -57,6 +57,7 @@ const send = (): void => {
         :is-multi="question.multi"
         :is-picked="isOn(option.label)"
         :label="option.label"
+        :lines="option.lines"
         :mark="by && !at ? `${by}'s pick` : undefined"
         @click="press(option.label, $event)"
       />

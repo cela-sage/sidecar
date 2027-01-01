@@ -1,4 +1,4 @@
-export { PressLines, type PressLine } from "./line.ts";
+export { PressLines, type PressGiven, type PressLine } from "./line.ts";
 export {
   PressChoices,
   PressWorlds,

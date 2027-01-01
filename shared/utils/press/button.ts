@@ -116,6 +116,10 @@ const cardOf = (node: ElementNode): PressButtonsCard | undefined => {
 const fill = (text: string, values: PressValues): string =>
   text.replace(NAMED, (raw, braced?: string, bare?: string) => values[braced ?? bare ?? ""] ?? raw);
 
+/** The names a text takes a value for, such as `note` in `$note`. */
+const namesIn = (text: string): string[] =>
+  [...text.matchAll(NAMED)].flatMap(([, braced, bare]) => braced ?? bare ?? []);
+
 const rename = (text: string, nameOf: (name: string) => string): string =>
   text.replace(NAMED, (_raw, braced?: string, bare = "") => (braced ? `\${${nameOf(braced)}}` : `$${nameOf(bare)}`));
 
@@ -135,4 +139,4 @@ const isDrawn = ({ name }: PressButton, message: string): boolean => !!name && d
 
 const aboutOf = ({ label, title }: PressButton): string => title ?? label;
 
-export const PressButtons = { aboutOf, buttonOf, cardOf, deed, drawnIn, fill, isDrawn, isServed, rename };
+export const PressButtons = { aboutOf, buttonOf, cardOf, deed, drawnIn, fill, isDrawn, isServed, namesIn, rename };

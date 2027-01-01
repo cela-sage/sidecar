@@ -26,9 +26,6 @@ const isKind = (language: unknown): language is VisualKind => KINDS.has(language
 const policyOf = (files = ""): string =>
   `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: ${files}; font-src data:; media-src data: ${files}`;
 
-const QUOTED = /sendPrompt\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/;
-const ESCAPED = /\\(.)/g;
-
 // A sandboxed document throws on storage, and only a click may send, so a widget on a timer never speaks for the user.
 const bridgeOf = ({ isBare = false, look }: Pick<VisualSource, "isBare" | "look">): string => `(() => {
   const CHANNEL = ${JSON.stringify(FRAMED_CHANNEL)};
@@ -56,11 +53,7 @@ const bridgeOf = ({ isBare = false, look }: Pick<VisualSource, "isBare" | "look"
   };
   const PROMPTED = "[data-prompt],[onclick*=sendPrompt]";
   const NATIVE = "a[*|href],button,input,select,summary,textarea";
-  const QUOTED = new RegExp(${JSON.stringify(QUOTED.source)});
-  const ESCAPED = new RegExp(${JSON.stringify(ESCAPED.source)}, "g");
   const partOf = (target) => (target instanceof Element ? target.closest(PROMPTED) : null);
-  const promptOf = (part) =>
-    (part.getAttribute("data-prompt") ?? part.getAttribute("onclick").match(QUOTED)?.[2].replace(ESCAPED, "$1"))?.trim();
   const arm = () => {
     for (const part of document.querySelectorAll(":is([data-prompt],[data-press]):not([tabindex])")) {
       if (part.matches(NATIVE)) continue;
@@ -98,7 +91,7 @@ const bridgeOf = ({ isBare = false, look }: Pick<VisualSource, "isBare" | "look"
     if (!part?.hasAttribute("data-prompt")) return;
     const control = event.target.closest(NATIVE);
     if (control && control !== part && part.contains(control)) return;
-    window.sendPrompt(promptOf(part));
+    window.sendPrompt(part.getAttribute("data-prompt"));
   });
   addEventListener("keydown", (event) => {
     const { target } = event;
@@ -106,36 +99,7 @@ const bridgeOf = ({ isBare = false, look }: Pick<VisualSource, "isBare" | "look"
     if (!target.matches("[data-prompt],[data-press]")) return;
     event.preventDefault();
     if (target.matches(PICKED)) pick(target);
-    else window.sendPrompt(promptOf(target));
-  });
-  let hovered = null;
-  let focused = null;
-  let pointed = null;
-  const point = () => {
-    const part = hovered ?? focused;
-    if (part === pointed) return;
-    pointed = part;
-    const prompt = part && promptOf(part);
-    if (!prompt) return say({ point: false });
-    const { x, y, width, height } = part.getBoundingClientRect();
-    say({ point: { prompt, x, y, width, height } });
-  };
-  addEventListener("pointerover", (event) => {
-    hovered = partOf(event.target);
-    point();
-  });
-  addEventListener("pointerout", (event) => {
-    if (event.relatedTarget) return;
-    hovered = null;
-    point();
-  });
-  addEventListener("focusin", (event) => {
-    focused = event.target.matches(":focus-visible") ? partOf(event.target) : null;
-    point();
-  });
-  addEventListener("focusout", () => {
-    focused = null;
-    point();
+    else window.sendPrompt(target.getAttribute("data-prompt"));
   });
   addEventListener("message", ({ data, source }) => {
     if (source !== parent || data?.channel !== CHANNEL) return;
@@ -195,9 +159,4 @@ const LIVE = /data-live=(?:"([^"]+)"|'([^']+)')/g;
 const livesOf = (text: string): string[] =>
   uniq([...text.matchAll(LIVE)].flatMap(([, double, single]) => double ?? single ?? []));
 
-const tipOf = (prompt: string): string => {
-  const chars = [...oneLine(prompt)];
-  return `Ask: ${chars.length > 60 ? `${chars.slice(0, 59).join("")}…` : chars.join("")}`;
-};
-
-export const VisualFrame = { docOf, isKind, livesOf, tipOf };
+export const VisualFrame = { docOf, isKind, livesOf };

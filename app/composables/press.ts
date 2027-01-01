@@ -62,7 +62,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     if (!stamp || pressing.value) return;
     if (!spot.value) return refuse("this copy of the card cannot act, so press it where its agent wrote it");
     pressing.value = pick;
-    const asked = omit(pick, ["asks", "description", "label", "reason", "svg", "tone"]);
+    const asked = omit(pick, ["asks", "description", "label", "lines", "reason", "svg", "tone"]);
     refuse(await press.press({ ...spot.value, name: stamp.name, ...asked }));
     pressing.value = undefined;
   };

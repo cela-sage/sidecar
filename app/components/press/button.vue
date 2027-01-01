@@ -25,7 +25,8 @@ const shown = computed(() =>
     (one) => !PressButtons.isDrawn(one, parts?.text.value ?? "") || (!!one.name && one.name === drawn.value?.name),
   ),
 );
-const values = computed(() => ({ ...parts?.values.value, ...drawn.value?.values }));
+const given = computed(() => ({ drawn: drawn.value?.values, set: parts?.values.value }));
+const values = computed(() => ({ ...given.value.set, ...given.value.drawn }));
 
 const commandOf = (one: PressButton): string => PressButtons.deed(one, "run")?.command ?? "";
 const gate = useShellGate({
@@ -37,12 +38,15 @@ const warnOf = (one: PressButton): string => one.warn ?? gate.warnOf(commandOf(o
 
 const asked = ref<PressButton>();
 const single = computed(() => (shown.value.length === 1 ? shown.value[0] : undefined));
-const lines = computed(() => (single.value ? PressLines.of(single.value, values.value) : []));
+const told = computed(() => asked.value ?? single.value);
+const lines = computed(() => (told.value ? PressLines.of(told.value, given.value) : []));
 
-const pickOf = (one: PressButton): PressPick => {
-  const lines = single.value ? [] : PressLines.of(one, values.value).map(({ text }) => text);
-  return { act: "go", label: one.label, pick: one.label, ...filled({ description: lines.join(", then ") }) };
-};
+const pickOf = (one: PressButton): PressPick => ({
+  act: "go",
+  label: one.label,
+  pick: one.label,
+  ...(single.value ? {} : { lines: PressLines.of(one, given.value) }),
+});
 
 const picks = computed((): PressPick[] => {
   const { value: sure } = asked;
@@ -109,7 +113,7 @@ const says = (text: string): void => {
 
 <template>
   <div v-if="card" ref="root" class="buttons">
-    <PressCard v-bind="look" :label="kickerOf('asks')" :picks="picks" @pick="pick">
+    <PressCard v-bind="look" :label="kickerOf('asks')" :picks="picks" :step="asked?.label" @pick="pick">
       <template #before>
         <PressDeeds class="does" :lines="lines" :warn="asked && warnOf(asked)" />
       </template>
@@ -119,7 +123,7 @@ const says = (text: string): void => {
           :below="frame?.below"
           :can-retry="!lookOf(outcome).isBusy"
           class="run"
-          :line="PressLines.of(pressed, outcome.values)[0]"
+          :line="PressLines.of(pressed, { set: outcome.values })[0]"
           :outcome="outcome"
           :run="run"
           :shows="shows"

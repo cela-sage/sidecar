@@ -19,6 +19,7 @@ export interface PressPick extends Omit<PressRequest, "conversation" | "turn" | 
   label: string;
   asks?: string;
   description?: string;
+  lines?: PressedAnswer["lines"];
   reason?: string;
   svg?: string;
   tone?: PressedAnswer["tone"];

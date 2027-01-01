@@ -65,7 +65,7 @@ Records and status are comark components, with props as `key="value"` or a bare 
 
 ## When you draw
 
-An `svg` or `html` fence runs in a sandbox with no network. A picture, sound or video named by its full path shows and plays there, and clicking a `data-prompt="..."` part sends its text as the user's next message.
+An `svg` or `html` fence runs in a sandbox with no network. A picture, sound or video named by its full path shows and plays there, and clicking a `data-prompt="..."` part asks the user to send its text as theirs.
 
 Sidecar gives both their colours, font and sizes, so you name the parts and write no colour, font or size:
 
