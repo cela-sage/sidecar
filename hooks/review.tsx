@@ -5,6 +5,7 @@ import { tellBroken } from "./broken";
 import type { AgentTurn } from "../types";
 import { MessageTool } from "../shared/utils/conversation/message/tool";
 import { settleBlocked } from "./permission/blocked";
+import { beginAsked } from "./account";
 import { settleWords } from "./conversation/words";
 import { forward } from "./forward";
 import { tellRunning } from "./conversation/running";
@@ -75,6 +76,7 @@ export const registerReview = (on: Parameters<Register>[0], { api, answered, tur
     const { agentId } = e;
     const sessionId = $.session.id();
     if (!agentId) {
+      beginAsked(e.text);
       await update($, runningTurn, () => ({ turnId: e.turnId }));
       void quietly(tellRunning($, { api, turn: true }));
     } else void quietly((async () => turned(await sessionId, { id: agentId, state: "working" }))());
