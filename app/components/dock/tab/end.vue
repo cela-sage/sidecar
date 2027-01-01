@@ -28,6 +28,7 @@ const rerun = (): void => {
   <span class="end">
     <Tooltip v-if="tab.status === 'running'" :label="agent ? `Stops ${agent.agent}'s ${name}` : `Stop ${name}`">
       <IconButton
+        does="stop"
         :disabled="!!agent && agents.stopping.includes(agent.id)"
         icon="stop"
         :label="`Stop ${name}`"
@@ -37,7 +38,7 @@ const rerun = (): void => {
     </Tooltip>
     <template v-else>
       <Tooltip v-if="config && isShown" :label="`Run ${name} again`">
-        <IconButton icon="play" :label="`Run ${name} again`" size="sm" @click="rerun" />
+        <IconButton does="start" icon="play" :label="`Run ${name} again`" size="sm" @click="rerun" />
       </Tooltip>
       <Tooltip :label="`Close ${name}`">
         <IconButton icon="x" :label="`Close ${name}`" size="sm" @click="emit('told', dock.close(tab))" />

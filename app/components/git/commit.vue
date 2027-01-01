@@ -69,7 +69,7 @@ useShortcuts(
           @keydown.up="recall"
         />
         <Tooltip v-if="commit.isDrafting" label="Stop the draft · esc">
-          <IconButton icon="stop" label="Stop the draft" size="sm" @click="commit.stopDraft()" />
+          <IconButton does="stop" icon="stop" label="Stop the draft" size="sm" @click="commit.stopDraft()" />
         </Tooltip>
         <Tooltip v-else label="Draft from the staged diff · ⌘I">
           <IconButton icon="pencil" label="Draft from the staged diff" size="sm" @click="draft" />
