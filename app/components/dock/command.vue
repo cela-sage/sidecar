@@ -22,22 +22,17 @@ const hand = ({ name, printed }: DockCommand): void =>
 
 <template>
   <div v-if="draft.key" class="command">
-    <div
-      v-if="band"
-      class="band"
-      :data-printed="band.command.hasPrinted"
-      :style="{ height: `${band.height}px`, top: `${band.top}px` }"
-    >
+    <div v-if="band" class="band" :style="{ height: `${band.height}px`, top: `${band.top}px` }">
       <Tooltip
         :label="band.command.hasPrinted ? 'Adds it and what it printed to your message' : 'Adds it to your message'"
       >
-        <Button class="ask" size="sm" @click="hand(band.command)" @pointermove.stop>Ask {{ talker.name }}</Button>
+        <Button class="ask" size="xs" @click="hand(band.command)" @pointermove.stop>Ask {{ talker.name }}</Button>
       </Tooltip>
     </div>
     <div v-if="pinned" class="pinned">
       <code class="name">{{ pinned.name }}</code>
       <Tooltip v-if="!band" label="Adds it and what it printed to your message">
-        <Button class="ask" size="sm" @click="hand(pinned)" @pointermove.stop>Ask {{ talker.name }}</Button>
+        <Button class="ask" size="xs" @click="hand(pinned)" @pointermove.stop>Ask {{ talker.name }}</Button>
       </Tooltip>
     </div>
   </div>
@@ -49,11 +44,7 @@ const hand = ({ name, printed }: DockCommand): void =>
 }
 
 .band {
-  @apply absolute -inset-x-2 flex items-start justify-end rounded-lg bg-ink/6 px-1 py-0.5 [--ink-fill:var(--line)];
-}
-
-.band[data-printed="false"] {
-  @apply items-center py-0;
+  @apply absolute -inset-x-2 flex items-start justify-end rounded-lg bg-ink/6 [--ink-fill:var(--line)];
 }
 
 .pinned {

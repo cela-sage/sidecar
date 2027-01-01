@@ -29,7 +29,6 @@ interface View {
   top: number;
 }
 
-const BUTTON_PX = 28;
 const PINNED_ROWS = 2;
 
 /** The command under the pointer, in pixels inside `stage`, and the one whose output fills the top once its own line scrolled away. */
@@ -53,18 +52,10 @@ export const useDockBand = ({ commands, stage, term }: DockBandOptions): DockBan
     };
   };
 
-  // The button is taller than one row, so its command stays lit on the way there instead of passing the light to the next row.
-  const isOnTheWay = (y: number): boolean => {
-    if (!lit.value) return false;
-    const { height, top } = lit.value;
-    return Math.abs(y - top - height / 2) < Math.max(BUTTON_PX, height) / 2;
-  };
-
   const point = ({ buttons, clientY }: PointerEvent): void => {
     const box = stage()?.getBoundingClientRect();
     if (!view.value || !box || buttons) return leave();
-    const y = clientY - box.top;
-    if (!isOnTheWay(y)) pointed.value = Math.floor((y - view.value.offset) / view.value.cell);
+    pointed.value = Math.floor((clientY - box.top - view.value.offset) / view.value.cell);
   };
 
   const leave = (): void => {
