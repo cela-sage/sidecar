@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { createHash } from "node:crypto";
 import z from "zod";
 import { Pace } from "../../lib/pace.ts";
 import { Json } from "../../lib/json.ts";
@@ -79,6 +80,15 @@ const fresh = async (): Promise<AccountHeld> => {
 /** The account Claude Code is signed in to on this Mac, kept for a minute since asking starts a process. */
 const read = (): Promise<AccountHeld> => kept.of("account", fresh);
 
+/** The account of this moment, for a figure that must not land on the one before it. */
+const readNow = (): Promise<AccountHeld> => {
+  kept.drop("account");
+  return read();
+};
+
+// An account's id holds the email, and a record only has to tell two accounts apart.
+const unnamed = (id: string): string => createHash("sha256").update(id).digest("hex").slice(0, 16);
+
 const told = (data: AccountChange): void => {
   kept.drop("account");
   refused = data.kind === "failed" ? data.reason : undefined;
@@ -121,4 +131,4 @@ const logout = async (): Promise<void> => {
 
 const signIn = (): { method?: LoginMethod; refused?: string } => filled({ method: signingIn?.method, refused });
 
-export const Account = { login, logout, read, signIn };
+export const Account = { login, logout, read, readNow, signIn, unnamed };

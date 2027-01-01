@@ -1,12 +1,9 @@
-import { createHash } from "node:crypto";
 import { and, gt, lt } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import { limitCurves } from "../../db/schema.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import type { LimitCurve, PlanReading, RateLimit } from "../../../shared/types/usage.ts";
-
-// The account's id holds the email, and the history only has to tell two accounts apart.
-const unnamed = (account: string): string => createHash("sha256").update(account).digest("hex").slice(0, 16);
+import { Account } from "../account.ts";
 
 // A curve keeps the time of its first point for as long as it grows.
 const isGrowing = (was: RateLimit, limits: RateLimit[]): boolean =>
@@ -29,7 +26,7 @@ const keep = ({ now, was }: Replaced): void => {
     const curve = { startedAt: first.at, kind, model, endsAt: Date.parse(resetsAt), percentUsed, marks };
     db()
       .insert(limitCurves)
-      .values({ ...curve, ...(account ? { account: unnamed(account) } : {}) })
+      .values({ ...curve, ...(account ? { account: Account.unnamed(account) } : {}) })
       .onConflictDoNothing()
       .run();
   }
