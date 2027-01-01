@@ -135,7 +135,7 @@ const refusedOpen = (key: string, open: OpenWork[]): Confirmed => ({
 });
 
 const lastWords = (by: string): string =>
-  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with your \`remember\` tool, then answer in one line and start nothing new. Sidecar takes you offline when this turn ends, and an @ wakes you later with a summary of this conversation and what you kept.`;
+  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with your \`remember\` tool, then close in one line here and start nothing new. Sidecar takes you offline when this turn ends, and an @ wakes you later with a summary of this conversation and what you kept.`;
 
 const stopped = async ({ given, author, key }: ConfirmInput): Promise<string | undefined> => {
   const { file } = ChannelSync.sync(given);

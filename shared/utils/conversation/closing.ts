@@ -6,6 +6,7 @@ export interface ClosingTurn {
   text: string;
   kind?: string;
   queued?: boolean;
+  via?: string;
   isAfter?: true;
 }
 
@@ -17,6 +18,9 @@ export interface Closing<T extends ClosingTurn> {
 type Sent = "nothing" | "just" | "before" | "over";
 
 export const STOP_BLOCKED = "Hook(Stop)";
+
+// A reaction and another agent's message can end on the closing word alone, which is then no answer to draw.
+const owesNothing = ({ text, via }: ClosingTurn): boolean => via === "channel" || QuoteReactions.isAlone(text);
 
 export const createClosing = <T extends ClosingTurn>(): Closing<T> => {
   let words: T | undefined;
@@ -59,7 +63,7 @@ export const createClosing = <T extends ClosingTurn>(): Closing<T> => {
     },
     take: (opener) => {
       isBlocked = false;
-      sent = opener && QuoteReactions.isAlone(opener.text) ? "before" : "nothing";
+      sent = opener && owesNothing(opener) ? "before" : "nothing";
       return takeWords();
     },
   };

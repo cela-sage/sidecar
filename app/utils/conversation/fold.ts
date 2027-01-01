@@ -1,6 +1,7 @@
 import type { WorkedTurn } from "~~/shared/types/conversation/turn/state";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import type { PressTold } from "~~/shared/utils/press/index.ts";
+import { MessageTool } from "~~/shared/utils/conversation/message/tool";
 import { Plain } from "~~/shared/utils/plain";
 import { Asides } from "./aside.ts";
 import type { ConversationBlock, SaidBlock } from "./blocks.ts";
@@ -41,10 +42,13 @@ const isAfter = (block: ConversationBlock): boolean => turnsOf(block).some((turn
 
 const isNod = (block?: ConversationBlock): boolean => block?.kind === "you" && !block.text && !block.images.length;
 
+const isRemark = ({ kind, text }: ConversationTurn): boolean =>
+  kind === "narration" && text.trim() !== MessageTool.DONE;
+
 const keyOf = (work: ConversationBlock[]): string | undefined => work[0] && `work-${work[0].key}`;
 
 const isWork = ({ turns, hasSpoken }: { turns: ConversationTurn[]; hasSpoken: boolean }): boolean =>
-  turns.some(({ kind }) => kind === "acting" || (kind === "narration" && !hasSpoken));
+  turns.some((turn) => turn.kind === "acting" || (isRemark(turn) && !hasSpoken));
 
 export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   const out: ConversationBlock[] = [];
@@ -53,7 +57,7 @@ export const fold = ({ blocks, isLive }: FoldOptions): FoldedBlocks => {
   let hasAnswered = false;
 
   const close = (worked?: WorkedTurn): void => {
-    const last = hasSpoken ? undefined : work.findLast((block) => isSaid(block) && block.turn.kind === "narration");
+    const last = hasSpoken ? undefined : work.findLast((block) => isSaid(block) && isRemark(block.turn));
     if (last) out.push(last);
     const turns = work.filter((block) => block !== last).flatMap(turnsOf);
     const key = keyOf(work) ?? `worked-${worked?.at}`;
