@@ -1,12 +1,13 @@
 import { setImmediate as breathe } from "node:timers/promises";
 import { Json } from "../../../../lib/json.ts";
 import { splitLines } from "../../../../lib/text.ts";
+import { ReadOn, type Piece } from "../../conversation/row/read-on.ts";
 import { Uses } from "../../conversation/worked/use.ts";
 import { Prices } from "../price.ts";
 import { SpendHours, type FileRead } from "./hours.ts";
 import { SpendPaces } from "./pace.ts";
 import { SpendPlaces, type PlaceOf } from "./place.ts";
-import { SpendTranscripts, type Piece, type Unread } from "./transcripts.ts";
+import type { Unread } from "./transcripts.ts";
 
 interface Counting {
   piece: Piece;
@@ -19,7 +20,7 @@ export interface CountOptions {
 }
 
 const countPiece = ({ piece, placeOf, transcript }: Counting): FileRead => {
-  const { conversation, isOwn, read } = transcript;
+  const { conversation, isOwn, path, read } = transcript;
   const page = SpendHours.open(placeOf);
   const pace = SpendPaces.from(read.pace);
   for (const line of splitLines(piece.text)) {
@@ -35,7 +36,11 @@ const countPiece = ({ piece, placeOf, transcript }: Counting): FileRead => {
     const heard = isHeard ? { isNew, model: Prices.nameOf(said.billed.model) ?? "" } : undefined;
     for (const stretch of pace.hear(entry, heard)) page.work({ ...spender, ...stretch });
   }
-  const now: FileRead = { file: read.file, offset: piece.end, ...(isOwn ? { pace: pace.saved() } : {}) };
+  const now: FileRead = {
+    file: read.file,
+    ...ReadOn.placeAt(path, piece.end),
+    ...(isOwn ? { pace: pace.saved() } : {}),
+  };
   page.keep(now);
   return now;
 };
@@ -45,7 +50,8 @@ const count = async (unread: Unread[], { isWanted = () => true }: CountOptions =
   let looked: PlaceOf | undefined;
   const placeOf: PlaceOf = (spender) => (looked ??= SpendPlaces.look())(spender);
   for (let transcript of unread) {
-    for (let piece = SpendTranscripts.pieceOf(transcript); piece; piece = SpendTranscripts.pieceOf(transcript)) {
+    const next = (): Piece | undefined => ReadOn.pieceAt({ path: transcript.path, from: transcript.read.offset });
+    for (let piece = next(); piece; piece = next()) {
       if (!isWanted()) return;
       transcript = { ...transcript, read: countPiece({ piece, placeOf, transcript }) };
       await breathe();

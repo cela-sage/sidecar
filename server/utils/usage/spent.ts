@@ -8,12 +8,10 @@ import { Pace } from "../../../lib/pace.ts";
 import { splitLines } from "../../../lib/text.ts";
 import type { PlanEstimate } from "../../../shared/types/usage.ts";
 import { projectsHome } from "../conversation/list/paths.ts";
-import { readRange } from "../conversation/list/transcripts.ts";
+import { ReadOn, type Place } from "../conversation/row/read-on.ts";
 import { Uses } from "../conversation/worked/use.ts";
 
-const CHUNK_BYTES = 16 * 1024 * 1024;
-
-const offsets = new Map<string, number>();
+const places = new Map<string, Place>();
 const paid = new Map<string, { at: number; usd: number }>();
 const counting = Pace.shared<PlanEstimate>();
 
@@ -33,14 +31,14 @@ const note = (line: string, since: number): void => {
 };
 
 const readOn = async (path: string, since: number): Promise<void> => {
-  for (;;) {
-    const from = offsets.get(path) ?? 0;
-    const read = readRange({ path, from, to: from + CHUNK_BYTES });
-    if (!read || read.end <= from) return;
-    for (const line of splitLines(read.text)) note(line, since);
-    offsets.set(path, read.end);
+  const known = places.get(path);
+  let from = known ? ReadOn.resume(path, known).offset : 0;
+  for (let piece = ReadOn.pieceAt({ path, from }); piece; piece = ReadOn.pieceAt({ path, from })) {
+    for (const line of splitLines(piece.text)) note(line, since);
+    from = piece.end;
     await breathe();
   }
+  places.set(path, ReadOn.placeAt(path, from));
 };
 
 const count = async (): Promise<PlanEstimate> => {

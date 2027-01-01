@@ -1,8 +1,8 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { listDir, readJsonRecord, readTextSafe } from "../../../../lib/file.ts";
+import { listDir, readJsonRecord } from "../../../../lib/file.ts";
 import { Json } from "../../../../lib/json.ts";
-import { splitLines } from "../../../../lib/text.ts";
+import { ReadOn } from "../row/read-on.ts";
 import type { TranscriptRef } from "../list/transcripts.ts";
 import { Uses, type Figures, type Use } from "./use.ts";
 
@@ -18,28 +18,28 @@ interface AgentMeta {
 
 const AGENT_FILE = /^agent-(.+)\.jsonl$/;
 
-const held = new Map<string, { size: number; mtimeMs: number; use?: AgentUse }>();
+const AGENTS_KEPT = 2048;
+
+interface AgentRows {
+  at?: number;
+  uses: Map<string, Use>;
+}
+
+const rowsIn = ReadOn.keep<AgentRows>({
+  begin: () => ({ uses: new Map() }),
+  most: AGENTS_KEPT,
+  take: (rows, { text }) => {
+    const entry = Json.recordOf(text);
+    if (!entry) return;
+    rows.at ??= Date.parse(String(entry.timestamp));
+    const said = Uses.of(entry);
+    if (said) Uses.add(rows.uses, said);
+  },
+});
 
 const useOf = (file: string, id: string): AgentUse | undefined => {
-  const uses = new Map<string, Use>();
-  let at: number | undefined;
-  for (const line of splitLines(readTextSafe(file) ?? "")) {
-    const entry = Json.recordOf(line);
-    if (!entry) continue;
-    at ??= Date.parse(String(entry.timestamp));
-    const said = Uses.of(entry);
-    if (said) Uses.add(uses, said);
-  }
+  const { at, uses } = rowsIn(file);
   return at ? { id, at, ...Uses.total(uses) } : undefined;
-};
-
-const heldUseOf = (file: string, id: string): AgentUse | undefined => {
-  const { size, mtimeMs } = statSync(file);
-  const known = held.get(file);
-  if (known?.size === size && known.mtimeMs === mtimeMs) return known.use;
-  const use = useOf(file, id);
-  held.set(file, { size, mtimeMs, use });
-  return use;
 };
 
 const metaPath = (dir: string, id: string): string => join(dir, `agent-${id}.meta.json`);
@@ -49,11 +49,7 @@ const within = (dir: string): AgentUse[] =>
   listDir(dir).flatMap((name) => {
     const id = AGENT_FILE.exec(name)?.[1];
     if (!id || !existsSync(metaPath(dir, id))) return [];
-    try {
-      return heldUseOf(join(dir, name), id) ?? [];
-    } catch {
-      return [];
-    }
+    return useOf(join(dir, name), id) ?? [];
   });
 
 const dirOf = ({ path }: TranscriptRef): string => join(path.replace(/\.jsonl$/, ""), "subagents");

@@ -6,7 +6,7 @@ import { stemOf } from "../../../../lib/file.ts";
 import { db } from "../../../db/index.ts";
 import { spendFiles } from "../../../db/schema.ts";
 import { keyOf, projectsHome } from "../../conversation/list/paths.ts";
-import { readRange } from "../../conversation/list/transcripts.ts";
+import { ReadOn } from "../../conversation/row/read-on.ts";
 import type { FileRead } from "./hours.ts";
 
 export interface Unread {
@@ -17,14 +17,6 @@ export interface Unread {
   size: number;
   read: FileRead;
 }
-
-export interface Piece {
-  text: string;
-  end: number;
-}
-
-const PIECE_BYTES = 1024 * 1024;
-const LONGEST_LINE_BYTES = 256 * 1024 * 1024;
 
 const nameFor = (name: string): string => createHash("sha256").update(name).digest("hex").slice(0, 12);
 
@@ -38,28 +30,20 @@ const unread = async (): Promise<Unread[]> => {
     const path = join(projectsHome(), name);
     const now = await stat(path).catch(() => undefined);
     const file = nameFor(name);
-    const was = reads.get(file) ?? { file, offset: 0 };
+    const was: FileRead = reads.get(file) ?? { file, offset: 0 };
     if (!now || now.size === was.offset) continue;
     const [, id = "", ...within] = name.split(sep);
+    const place = ReadOn.resume(path, was);
     found.push({
       path,
       conversation: keyOf(stemOf(id)),
       isOwn: !within.length,
       bornMs: now.birthtimeMs,
       size: now.size,
-      read: now.size < was.offset ? { ...was, offset: 0 } : was,
+      read: place.offset ? was : { file, offset: 0 },
     });
   }
   return sortBy(found, ["bornMs"]);
 };
 
-const pieceOf = ({ path, read: { offset }, size }: Unread): Piece | undefined => {
-  for (let bytes = PIECE_BYTES; bytes <= LONGEST_LINE_BYTES; bytes *= 4) {
-    const piece = readRange({ path, from: offset, to: offset + bytes });
-    if (piece?.text) return piece;
-    if (offset + bytes >= size) return undefined;
-  }
-  return undefined;
-};
-
-export const SpendTranscripts = { pieceOf, unread };
+export const SpendTranscripts = { unread };
