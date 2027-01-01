@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.417.1
+
+### Fixed
+
+- The curve of each limit keeps its shape for the whole window, instead of starting again at every rounded figure ([#250](../../pull/250))
+
 ## 0.417.0
 
 ### Added
