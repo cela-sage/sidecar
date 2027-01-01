@@ -71,7 +71,14 @@ const stopOnline = async ({ goneMs = 5000 }: StopOptions): Promise<StoppedAll> =
   return { stopped, still };
 };
 
+const endNaps = (): void => {
+  for (const key of Naps.all()) {
+    Naps.over(key);
+    TurnBus.republish(key);
+  }
+};
+
 /** Takes every agent offline, whoever sleeps by itself or is about to as well, so that an `@all` wakes none of them. */
-const stop = (options: StopOptions = {}): Promise<StoppedAll> => stopOnline(options).finally(Naps.overAll);
+const stop = (options: StopOptions = {}): Promise<StoppedAll> => stopOnline(options).finally(endNaps);
 
 export const StopAll = { online, stop };

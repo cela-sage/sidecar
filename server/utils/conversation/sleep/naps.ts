@@ -14,10 +14,6 @@ const isFalling = (key: string): boolean => falling.has(key);
 
 const over = (key: string): void => void Documents.drop(KIND, key);
 
-const overAll = (): void => {
-  for (const key of all()) over(key);
-};
-
 /** Notes who falls asleep by itself before its process goes, and whoever writes to it meanwhile waits until that is over. */
 const during = async (key: string, stop: () => Promise<void>): Promise<void> => {
   falling.add(key);
@@ -33,4 +29,4 @@ const during = async (key: string, stop: () => Promise<void>): Promise<void> => 
 };
 
 /** Agents that went to sleep because it was quiet, which nobody took offline. */
-export const Naps = { all, during, has, isFalling, over, overAll };
+export const Naps = { all, during, has, isFalling, over };

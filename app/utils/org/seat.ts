@@ -18,7 +18,7 @@ export type {
   OrgTree,
 } from "./types.ts";
 
-const { isActNow, isForYou, isLive, isNews, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
+const { aroundOf, isActNow, isForYou, isLive, isNews, onlineOf, presenceOf, rowsOf, tasksOf } = Rows;
 
 const faceStateOf = (mark: Mark): Agent.State => {
   if (isForYou(mark)) return "needs";
@@ -39,7 +39,7 @@ const placeOf = (tree: OrgTree, key: string): OrgPlace | undefined => {
 
 const reachableIn = (group: OrgProject): OrgConversation[] => [
   ...group.domains.flatMap((one) => one.leads),
-  ...tasksOf(group).flatMap((one) => onlineOf(one.leads)),
+  ...tasksOf(group).flatMap((one) => aroundOf(one.leads)),
 ];
 
 const everyone = (tree: OrgTree): OrgConversation[] => [...tree.assistants, ...tree.projects.flatMap(reachableIn)];
@@ -135,6 +135,7 @@ const titles = (tree: OrgTree): Map<string, string> => {
 
 export const Org = {
   aboveOf,
+  aroundOf,
   cardNamed,
   cardOf,
   everyone,

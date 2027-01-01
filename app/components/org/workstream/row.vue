@@ -30,11 +30,12 @@ const isArchived = computed(() => Workstreams.isArchived(one.status));
 const front = (row: OrgConversation): boolean => !task.slug && row.key === sidecar.sessionKey;
 const isAt = (row: OrgConversation): boolean => nav.isAt({ kind: "conversation", key: row.key });
 
-// Unread news never keeps a sleeper out, since nearly every one goes offline on a last turn nobody opens.
+// Unread news keeps out only who fell asleep by itself, since one taken offline closes on a last turn nobody opens.
 const asleepKey = computed(() => `asleep:${one.meta.slug}`);
 const isAsleepOpen = computed(() => folds.isOpen(asleepKey.value));
+const keepsOut = (row: OrgConversation): boolean => (row.isNapping ? Org.isNews(row.mark) : Org.isActNow(row.mark));
 const isTucked = (row: OrgConversation): boolean =>
-  row.role === "IC" && Org.presenceOf(row) === "offline" && !Org.isActNow(row.mark) && !front(row);
+  row.role === "IC" && Org.presenceOf(row) === "offline" && !keepsOut(row) && !front(row);
 const sleepers = computed(() => (isArchived.value ? [] : one.leads.filter(isTucked)));
 const rows = computed(() => (isArchived.value ? [] : one.leads.filter((row) => isAsleepOpen.value || !isTucked(row))));
 

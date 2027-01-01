@@ -121,6 +121,7 @@ const conversationOf = ({ session, seat }: Placed, { slug, waiting = false, ...h
     ...filled({ project: seat.project }),
     mark: markOf({ session, heard, marks }),
     presence: session.presence,
+    isNapping: !!session.napping,
     ...filled({ slug, agent: session.agent }),
     ...(isLead && session.agents?.length ? { agents: agentsOf(session) } : {}),
     ...filled({ doing, latest: session.latest }),
@@ -137,8 +138,13 @@ const isOffline = (row: OrgConversation): boolean => presenceOf(row) === "offlin
 
 const onlineOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter((row) => !isOffline(row));
 
+const isAround = (row: OrgConversation): boolean => !isOffline(row) || row.isNapping;
+
+/** Who is awake, and who only fell asleep by itself, which nobody asked for. */
+const aroundOf = (rows: OrgConversation[]): OrgConversation[] => rows.filter(isAround);
+
 const byName = (a: OrgConversation, b: OrgConversation): number =>
-  Number(isOffline(a)) - Number(isOffline(b)) || (a.agent?.name ?? a.name).localeCompare(b.agent?.name ?? b.name);
+  Number(isAround(b)) - Number(isAround(a)) || (a.agent?.name ?? a.name).localeCompare(b.agent?.name ?? b.name);
 
 const tasksOf = ({ domains }: OrgProject): OrgTask[] => domains.flatMap((one) => one.teams);
 
@@ -148,6 +154,7 @@ const rowsOf = (group: OrgProject): OrgConversation[] => [
 ];
 
 export const Rows = {
+  aroundOf,
   byLead,
   byName,
   conversationOf,

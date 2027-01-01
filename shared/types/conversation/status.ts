@@ -38,6 +38,7 @@ export type AgentAct = (typeof AgentAct)[number];
 export interface PresenceChange {
   key: string;
   presence: Presence;
+  napping?: true;
   stopping?: boolean;
 }
 
@@ -121,7 +122,7 @@ export interface LatestMessage {
   text: string;
 }
 
-// `inView` is set only when `claude agents` answered, so its absence means unknown, not empty.
+// `inView` is set only when `claude agents` answered, so its absence means unknown. `napping` is an offline one that fell asleep by itself.
 export interface LiveSession {
   id: string;
   key: string;
@@ -129,6 +130,7 @@ export interface LiveSession {
   cwd: string;
   folder: string;
   presence: Presence;
+  napping?: true;
   color?: string;
   artifacts: string[];
   agents?: SessionAgent[];

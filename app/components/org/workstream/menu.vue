@@ -18,11 +18,11 @@ const teamProject = computed(() => {
 });
 
 const one = computed(() => (target.value ? Org.taskIn(tree.value, target.value.slug) : undefined));
-const online = computed(() => (one.value ? Org.onlineOf(one.value.leads) : []));
+const around = computed(() => (one.value ? Org.aroundOf(one.value.leads) : []));
 const isArchived = computed(() => !!one.value && Workstreams.isArchived(one.value.status));
-const hasLower = computed(() => isArchived.value || !!online.value.length);
+const hasLower = computed(() => isArchived.value || !!around.value.length);
 const offlineTip = computed(() => {
-  const names = new Intl.ListFormat("en").format(online.value.map((row) => row.agent?.name ?? row.name));
+  const names = new Intl.ListFormat("en").format(around.value.map((row) => row.agent?.name ?? row.name));
   return `Puts ${names} to sleep. The Domain Lead and your Project Lead stay. Undo · ⌘Z`;
 });
 
@@ -71,9 +71,9 @@ defineExpose({ openFor });
           <Tooltip v-if="isArchived" label="Brings it back with its channel. Its agents stay asleep · Undo ⌘Z">
             <MenuItem @click="act(close, restore)">Restore</MenuItem>
           </Tooltip>
-          <Tooltip v-else-if="online.length" :label="offlineTip">
+          <Tooltip v-else-if="around.length" :label="offlineTip">
             <MenuItem danger @click="act(close, (meta) => desk.takeOffline(meta))">
-              Put its {{ plural(online.length, "agent") }} to sleep
+              Put its {{ plural(around.length, "agent") }} to sleep
             </MenuItem>
           </Tooltip>
         </template>

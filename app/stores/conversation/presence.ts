@@ -1,3 +1,4 @@
+import { omit } from "es-toolkit";
 import type { PresenceChange } from "~~/shared/types/conversation/status";
 import { Seated } from "~~/shared/utils/seated";
 
@@ -15,9 +16,11 @@ export const $presence = defineStore(() => {
   const resumeFailures = ref<Partial<Record<string, string>>>({});
   const resumeFailure = computed(() => resumeFailures.value[sidecar.sessionKey ?? ""]);
 
-  const heard = ({ key, presence }: PresenceChange): void => {
+  const heard = ({ key, napping, presence }: PresenceChange): void => {
     sidecar.sessions = sidecar.sessions.map((one) =>
-      one.key === key && one.presence !== presence ? { ...one, presence } : one,
+      one.key === key && (one.presence !== presence || one.napping !== napping)
+        ? { ...omit(one, ["napping"]), presence, ...filled({ napping }) }
+        : one,
     );
   };
 
