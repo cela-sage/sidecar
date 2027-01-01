@@ -3,6 +3,7 @@ export type LoginMethod = (typeof LoginMethod)[number];
 
 export interface AccountHeld {
   isSignedIn: boolean;
+  id?: string;
   email?: string;
   plan?: string;
 }

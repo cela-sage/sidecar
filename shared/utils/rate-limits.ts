@@ -13,6 +13,7 @@ export const RateLimits = z.array(
 ) satisfies z.ZodType<RateLimit[]>;
 
 export const PlanHeld = z.object({
+  account: z.string().optional(),
   estimate: z.object({ month: z.number(), today: z.number() }).optional(),
   limits: RateLimits,
   spend: z.object({ currency: z.string(), limit: z.number().optional(), used: z.number().optional() }).optional(),

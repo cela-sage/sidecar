@@ -1,23 +1,30 @@
-import type { LimitMark, RateLimit } from "../../../shared/types/usage.ts";
-import { filled } from "../../../shared/utils/filled.ts";
-import { isLimitKind } from "../../../shared/utils/plan.ts";
-import { LimitWindow } from "./window.ts";
+import type { LimitMark } from "../../../shared/types/usage.ts";
+import { LIMIT_MS, type LimitKind } from "../../../shared/utils/plan.ts";
+
+interface Filled {
+  kind: LimitKind;
+  percentUsed: number;
+}
 
 const APART_PERCENT = 1;
+const STEPS = 100;
 
-const grown = (marks: LimitMark[], { percentUsed }: RateLimit): LimitMark[] => {
+// Kept neighbours are 1% or a hundredth of the window apart, so a whole window holds 201 at most.
+const add = (marks: LimitMark[], { at, kind, percentUsed }: Filled & LimitMark): LimitMark[] => {
+  const now = { at, percentUsed: Math.min(percentUsed, 100) };
   const last = marks.at(-1);
-  if (last && percentUsed - last.percentUsed < APART_PERCENT) return marks;
-  return [...marks, { at: Date.now(), percentUsed }];
+  if (!last) return [now];
+  const isApart = now.percentUsed - last.percentUsed >= APART_PERCENT || now.at - last.at >= LIMIT_MS[kind] / STEPS;
+  if (!isApart) return marks;
+  const isFlat = marks.length > 1 && marks.slice(-2).every(({ percentUsed }) => percentUsed === now.percentUsed);
+  return [...(isFlat ? marks.slice(0, -1) : marks), now];
 };
 
-const add = (limits: RateLimit[], before: RateLimit[]): RateLimit[] =>
-  limits.map((limit) => {
-    if (!isLimitKind(limit.kind) || !limit.resetsAt) return limit;
-    const was = before.find(({ kind }) => kind === limit.kind);
-    const isGrowing = was && LimitWindow.isSame(was, limit) && !LimitWindow.isBehind(was, limit);
-    const marks = isGrowing ? (was.marks ?? []) : [];
-    return { ...limit, ...filled({ marks: grown(marks, limit) }) };
-  });
+/** The curve with nothing above a figure that is more precise than the ones it holds. */
+const lower = (marks: LimitMark[], { kind, percentUsed }: Filled): LimitMark[] => {
+  let lowered = marks.filter((mark) => mark.percentUsed <= percentUsed);
+  for (const { at } of marks.slice(lowered.length)) lowered = add(lowered, { at, kind, percentUsed });
+  return lowered;
+};
 
-export const LimitMarks = { add };
+export const LimitMarks = { add, lower };

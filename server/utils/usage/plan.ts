@@ -9,7 +9,6 @@ import { PlanHeld } from "../../../shared/utils/rate-limits.ts";
 import { Account } from "../account.ts";
 import { Control } from "../claude/control.ts";
 import { Alarms } from "../event/alarm.ts";
-import { LimitMarks } from "./marks.ts";
 import { Spent } from "./spent.ts";
 import { LimitWindow } from "./window.ts";
 
@@ -108,22 +107,25 @@ const readingOf = async (answer: Answer): Promise<PlanReading | undefined> => {
 
 const held = (): PlanReading => Documents.get({ kind: KIND, key: KEY, schema: PlanHeld }) ?? { limits: [] };
 
-const tell = (told: PlanReading): void => {
-  const was = held();
-  const reading = { ...told, limits: LimitMarks.add(told.limits, was.limits) };
-  if (isDeepStrictEqual(was, reading)) return;
+const tell = (reading: PlanReading): void => {
+  if (isDeepStrictEqual(held(), reading)) return;
   Documents.put({ kind: KIND, key: KEY, value: reading });
   for (const hear of watchers) hear(reading);
 };
 
+const sameAs =
+  ({ kind, model }: RateLimit) =>
+  (other: RateLimit): boolean =>
+    other.kind === kind && other.model === model;
+
 const moved = (rateLimits: RateLimit[]): void => {
-  const { limits, spend } = held();
-  const news = rateLimits.filter(
-    (now) => !limits.some((was) => was.kind === now.kind && LimitWindow.isBehind(was, now)),
-  );
-  if (!news.length) return;
-  const kinds = new Set(news.map(({ kind }) => kind));
-  tell({ limits: [...limits.filter(({ kind }) => !kinds.has(kind)), ...news], ...filled({ spend }) });
+  const { account, limits, spend } = held();
+  const next = limits.map((was) => {
+    const now = rateLimits.find(sameAs(was));
+    return now ? LimitWindow.heard(now, was) : was;
+  });
+  const news = rateLimits.filter((now) => !limits.some(sameAs(now))).map((now) => LimitWindow.heard(now));
+  if (rateLimits.length) tell({ limits: [...next, ...news], ...filled({ account, spend }) });
 };
 
 // An answer that lands after the account changed, or after a newer ask, is about the past.
@@ -131,10 +133,15 @@ const ask = async (): Promise<void> => {
   const own: Asked = { at: Date.now(), isRefused: false };
   asked = own;
   const request = { subtype: "get_usage", skip_behaviors: true };
-  const reading = await readingOf(await Control.ask({ request, shape: Answer }));
+  const [answer, { id }] = await Promise.all([Control.ask({ request, shape: Answer }), Account.read()]);
+  const reading = await readingOf(answer);
   if (asked !== own) return;
   asked = { at: Date.now(), isRefused: !reading };
-  if (reading) tell(reading);
+  if (!reading) return;
+  const { account = id, limits } = held();
+  const before = account === id ? limits : [];
+  const next = reading.limits.map((now) => LimitWindow.read(now, { askedAt: own.at, was: before.find(sameAs(now)) }));
+  tell({ ...reading, limits: next, ...filled({ account: id }) });
 };
 
 const recount = async (): Promise<void> => {

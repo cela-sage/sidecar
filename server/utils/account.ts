@@ -47,6 +47,7 @@ let refused: string | undefined;
 const Status = z.object({
   loggedIn: z.boolean(),
   email: z.string().nullish(),
+  orgId: z.string().nullish(),
   subscriptionType: z.string().nullish(),
 });
 
@@ -62,9 +63,10 @@ const ask = async (): Promise<AccountHeld> => {
   const said = await Host.run(["auth", "status", "--json"], { timeoutMs: READ_WAITS_MS }).catch(
     (error: unknown) => error,
   );
-  const { email, loggedIn: isSignedIn, subscriptionType } = Status.parse(Json.of(Printed.parse(said).stdout));
+  const { email, loggedIn: isSignedIn, orgId, subscriptionType } = Status.parse(Json.of(Printed.parse(said).stdout));
   const plan = subscriptionType ? (PLANS[subscriptionType] ?? subscriptionType) : undefined;
-  return { isSignedIn, ...(email ? { email } : {}), ...(plan ? { plan } : {}) };
+  const id = [email, orgId].filter(Boolean).join(" ");
+  return { isSignedIn, ...filled({ email: email ?? "", id, plan }) };
 };
 
 // A sign-in made in a terminal tells nobody, so only a signed-in answer is worth keeping.
