@@ -103,12 +103,11 @@ const agents = (): RegistryEntry[] => {
 
 /** A key or a name means that agent wherever it stands, and only a word nobody goes by is looked for in what agents work on. */
 const calledBy = ({ me, who }: RelaySend, running: RegistryEntry[]): string[] => {
-  const names = Faces.names();
-  const seated = [...Seating.all()].map(([key, { project }]) => ({ key, project, name: names[key] }));
+  const everyone = liveSessions().map(({ agent, key, seat }) => ({ key, name: agent?.name, project: seat.project }));
   const mine = Seating.of(me)?.project;
-  const near = seated.filter(({ project }) => project === mine);
+  const near = everyone.filter(({ project }) => project === mine);
   const titles = running.map(({ id, name = "" }) => ({ key: keyOf(id), name }));
-  const named = AgentNames.find(who, near, seated, titles);
+  const named = AgentNames.find(who, near, everyone, titles);
   const found = named.length ? named : titles.filter(({ name }) => name.toLowerCase().includes(who.toLowerCase()));
   return found.map(({ key }) => key).filter((key) => key !== me);
 };
