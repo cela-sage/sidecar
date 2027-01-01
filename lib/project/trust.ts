@@ -19,8 +19,10 @@ const giving = Pace.shared();
 // Claude Code keeps its global config beside CLAUDE_CONFIG_DIR when set.
 const file = (): string => join(Env.claude.configDir ?? homedir(), ".claude.json");
 
-const isAccepted = (projects: Folders | undefined, dir: string): boolean =>
-  Json.record(projects?.[dir])?.hasTrustDialogAccepted === true;
+const projects = (): Folders | undefined => Json.record(Json.record(Json.of(readTextSafe(file())))?.projects);
+
+const isAccepted = (held: Folders | undefined, dir: string): boolean =>
+  Json.record(held?.[dir])?.hasTrustDialogAccepted === true;
 
 const repoAt = async (dir: string): Promise<{ root?: string; main?: string }> => {
   const read = await Git.ask(dir, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir");
@@ -32,12 +34,19 @@ const repoAt = async (dir: string): Promise<{ root?: string; main?: string }> =>
 /** Claude Code takes trust from above a folder only up to its repository's root, and a worktree's from its main checkout. */
 const isGiven = async (dir: string): Promise<boolean> => {
   const { main, root } = await repoAt(dir);
-  const projects = Json.record(Json.record(Json.of(readTextSafe(file())))?.projects);
-  if (main && isAccepted(projects, main)) return true;
+  const held = projects();
+  if (main && isAccepted(held, main)) return true;
   for (let at = dir; ; at = dirname(at)) {
-    if (isAccepted(projects, at)) return true;
+    if (isAccepted(held, at)) return true;
     if (at === root || dirname(at) === at) return false;
   }
+};
+
+/** The user's yes to Claude Code loading what a CLAUDE.md imports from outside the folder a conversation opens in. */
+const takesImports = async (dir: string): Promise<boolean> => {
+  const held = projects();
+  const { main, root } = await repoAt(dir);
+  return [dir, root, main].some((at) => at && Json.record(held?.[at])?.hasClaudeMdExternalIncludesApproved === true);
 };
 
 const shutOf = (folders: string[]): Promise<string[]> =>
@@ -47,8 +56,8 @@ const write = (change: (folders: Folders) => Folders): void => {
   const path = realpathSync(file());
   const config = Json.record(Json.of(readFileSync(path, "utf8")));
   if (!config) throw new Error(`${path} is not the settings Claude Code writes`);
-  const projects = change(Json.record(config.projects) ?? {});
-  writeAtomic({ path, text: JSON.stringify({ ...config, projects }, undefined, 2), mode: 0o600 });
+  const changed = { ...config, projects: change(Json.record(config.projects) ?? {}) };
+  writeAtomic({ path, text: JSON.stringify(changed, undefined, 2), mode: 0o600 });
 };
 
 const rewrite = async (change: (folders: Folders) => Folders): Promise<void> => {
@@ -67,4 +76,4 @@ const forget = async (isGone: (dir: string) => boolean): Promise<void> => {
   if (existsSync(file())) await rewrite((folders) => omitBy(folders, (_held, dir) => isGone(dir)));
 };
 
-export const FolderTrust = { forget, give, isGiven, shutOf };
+export const FolderTrust = { forget, give, isGiven, shutOf, takesImports };

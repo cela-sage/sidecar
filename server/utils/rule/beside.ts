@@ -20,9 +20,8 @@ const inFolder = (folder: string, path: string): RuleFile => ({
 });
 
 const of = ({ folders }: Project, address: Pick<RuleAddress, "team">): RuleFile[] => {
-  const above = AboveRules.files({ folders }).map(({ folder, path }) => inFolder(folder, path));
-  const own = folders.map((one) => inFolder(one, join(one, "CLAUDE.md")));
-  const files = [{ name: "Your CLAUDE.md", path: yours() }, ...above, ...own, seatOf(address)];
+  const theirs = AboveRules.files(folders).map(({ folder, path }) => inFolder(folder, path));
+  const files = [{ name: "Your CLAUDE.md", path: yours() }, ...theirs, seatOf(address)];
   return files.filter(({ path }) => path && readTextSafe(path)?.trim());
 };
 
