@@ -3,6 +3,7 @@ import sharp from "sharp";
 import type { LookColor } from "../../../shared/types/look.ts";
 import { type LeadBody, LeadBlocks } from "./block.ts";
 import { Ink } from "./ink.ts";
+import { Oklab } from "./oklab.ts";
 import { InkTokens, type Theme } from "./token.ts";
 
 type Shade = Record<"canvas" | "dark" | "detail" | "eye" | "head" | "ink" | "object", string>;
@@ -27,29 +28,17 @@ const SIDE = HEAD + 2 * ROOM;
 const EYES = { apart: 6, height: 11, white: 4.4, width: 23 };
 const REACH = { bottom: 34.5, left: -5, right: 37, top: -7.5 };
 
-interface Mixing {
-  color: string;
-  into: string;
-  share: number;
-}
-
-const mixed = ({ color, into, share }: Mixing): string => {
-  const at = (hex: string, place: number): number => Number.parseInt(hex.slice(1 + place * 2, 3 + place * 2), 16);
-  const parts = [0, 1, 2].map((place) => Math.round(at(color, place) * share + at(into, place) * (1 - share)));
-  return `#${parts.map((part) => part.toString(16).padStart(2, "0")).join("")}`;
-};
-
 const shadeOf = (color: LookColor, theme: Theme): Shade => {
   const [head, ink, canvas] = [`agent-${color}`, "ink", "canvas"].map((name) => InkTokens.color(name, theme));
   if (!head || !ink || !canvas) throw new Error("Ink has no colours");
   return {
     canvas: InkTokens.color("surface", theme),
     dark: theme === "dark" ? canvas : ink,
-    detail: mixed({ color: head, into: canvas, share: 0.76 }),
+    detail: Oklab.mix({ color: head, into: canvas, share: 0.76 }),
     eye: canvas,
     head,
     ink,
-    object: mixed({ color: head, into: ink, share: 0.5 }),
+    object: Oklab.mix({ color: head, into: ink, share: 0.5 }),
   };
 };
 
