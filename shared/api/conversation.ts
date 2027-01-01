@@ -40,6 +40,7 @@ export const conversation = {
   list: (): Promise<LiveSession[]> => request("/api/sessions"),
   message: (key: string, body: { slug?: string; text: string }): Promise<Delivery> =>
     request(route`/api/sessions/${key}/message`, { body, method: "POST" }),
+  names: (): Promise<Record<string, string>> => request("/api/sessions/names"),
   newest: (key: string): Promise<ConversationPage> =>
     request(route`/api/sessions/${key}/conversation`, { query: { page: "newest" } }),
   older: (key: string, before: number): Promise<ConversationPage> =>

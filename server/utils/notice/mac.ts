@@ -5,7 +5,7 @@ import { Desktop } from "../../../lib/desktop.ts";
 import { isLiveRoot } from "../../../lib/sidecar/paths.ts";
 import type { MacLine, MacNotice } from "../../../shared/types/notice.ts";
 import type { Place } from "../../../shared/types/place.ts";
-import { Handles } from "../../../shared/utils/handles.ts";
+import { Faces } from "../conversation/list/avatar.ts";
 
 type Show = (line: MacLine) => void;
 
@@ -44,7 +44,7 @@ const isOn = (): boolean => SidecarConfig.read().macNotices ?? true;
 // Always the app, running or not, since macOS names whoever shows a notification and opens that on a click.
 const show = ({ body, ...said }: MacNotice): void => {
   if (!isOn()) return;
-  const notice = { ...said, body: Handles.named(body) };
+  const notice = { ...said, body: Faces.named(body) };
   if (!isLiveRoot()) return console.info(`[notice] not shown, from a test server: ${notice.title}: ${notice.body}`);
   keepPlace(notice);
   if (!isAppOpen()) return viaApp(notice);

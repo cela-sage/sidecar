@@ -8,6 +8,7 @@ import type { Role } from "../../../../shared/types/workstream/state.ts";
 import { GivenNames } from "../../../../shared/utils/conversation/given-name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Handles } from "../../../../shared/utils/handles.ts";
+import { Seated } from "../../../../shared/utils/seated.ts";
 import { AgentLooks, type LookReader, type Sight } from "../../look/agent.ts";
 import { DomainLooks } from "../../look/domain.ts";
 import { LookParts } from "../../../../shared/utils/look/parts.ts";
@@ -208,6 +209,14 @@ const restyle = ({ key, eyes, shape }: Restyle): void => {
 
 const nameOf = (key: string): string => Documents.get({ kind: KIND, key, schema: Line })?.name ?? key;
 
+const calledAs = (key: string): string | undefined => {
+  const role = Seating.of(key)?.role;
+  return (role && Seated.CALLED[role]) ?? Documents.get({ kind: KIND, key, schema: Line })?.name;
+};
+
+/** What an agent wrote, for a place that draws no tag, with each agent's key read as its name, also once it is removed. */
+const named = (text: string): string => Handles.named(text, calledAs);
+
 const names = (): Record<string, string> => Object.fromEntries([...drawn()].map(([key, { name }]) => [key, name]));
 
 export const Faces = {
@@ -221,6 +230,7 @@ export const Faces = {
   headsBeside,
   heldIn,
   nameOf,
+  named,
   names,
   rename,
   restyle,

@@ -85,6 +85,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
   const questions = $questions();
   const shell = $shell();
   const talker = useTalker(() => key.value);
+  const agents = $names();
   const names = useAimNames();
   const live = useConversation(() => key.value || undefined);
 
@@ -162,7 +163,8 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
     }
     const calling = live.writing.value.filter(({ kind }) => kind === "acting");
     const turns = [...work.value, ...calling].filter(isUnderWay);
-    return Activity.lineOf({ names, results: live.results.value, turns }) ?? "Thinking";
+    const line = Activity.lineOf({ names, results: live.results.value, turns });
+    return line ? agents.named(line) : "Thinking";
   });
 
   const line = refThrottled(saying, LINE_MS, true);

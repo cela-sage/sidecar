@@ -17,6 +17,7 @@ const { turn, text, images, ids } = defineProps<{
 }>();
 
 const sidecar = $sidecar();
+const names = $names();
 const reset = $contextReset();
 const failure = ref<string>();
 const { draft } = $composer();
@@ -26,7 +27,7 @@ const key = computed(() => sidecar.sessionKey ?? "");
 const isShown = computed(() => !!turn.id && !turn.queued && !!sidecar.sessionOf(key.value)?.canRewind);
 const isBusy = computed(() => !!busy.keys[key.value]?.doing);
 const isRewinding = computed(() => reset.clearing.includes(key.value));
-const starts = computed(() => Plain.of(text).split(/\s+/).filter(Boolean).slice(0, WORDS).join(" "));
+const starts = computed(() => names.named(Plain.of(text)).split(/\s+/).filter(Boolean).slice(0, WORDS).join(" "));
 const goes = computed(() => ids.length - ids.indexOf(turn.id ?? ""));
 
 const piecesOf = (): Parameters<typeof draft.edit>[0] => {

@@ -9,6 +9,7 @@ const FACES = 3;
 
 const { needs, waiting } = $notice();
 const saved = $saved();
+const names = $names();
 const isWhole = ref(false);
 
 const list = useTemplateRef<HTMLElement>("list");
@@ -42,7 +43,7 @@ const facesOf = (cards: StackCard[]): StackCard[] => uniqBy(cards, ({ name }) =>
               <ChiefWaitingFace v-for="card in facesOf(open)" :key="card.id" :card="card" :size="20" />
             </span>
             <b>{{ first.name }}</b>
-            <span class="first">{{ AskCards.viewOf(first).headline }}</span>
+            <span class="first">{{ names.named(AskCards.viewOf(first).headline) }}</span>
             <span v-if="open.length > 1" class="count">and {{ open.length - 1 }} more</span>
           </template>
           <template v-else>

@@ -11,6 +11,7 @@ const sidecar = $sidecar();
 
 const isOpen = computed(() => waiting.opened === card.id);
 const isAllShown = ref(false);
+const names = $names();
 const view = computed(() => AskCards.viewOf(card));
 const who = computed(() => {
   const face = askerFace(card);
@@ -81,7 +82,7 @@ const choose = (said: string): void => {
           type="button"
           @click="waiting.turn(card.id)"
         >
-          {{ view.headline }}
+          {{ names.named(view.headline) }}
         </button>
         <button v-if="isOpen && canVisit" class="place plain-button focusable" type="button" @click="needs.open(card)">
           {{ place }}
@@ -113,7 +114,7 @@ const choose = (said: string): void => {
             :files-of="card.speaker?.key"
             :value="view.written"
           />
-          <p v-else-if="view.why" class="why">{{ view.why }}</p>
+          <p v-else-if="view.why" class="why">{{ names.named(view.why) }}</p>
           <NoticeTargets
             v-if="card.kind === 'dismiss'"
             class="listed"

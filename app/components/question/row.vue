@@ -19,6 +19,8 @@ const {
   mark?: string;
 }>();
 
+const names = $names();
+
 const sign = computed(() => {
   if (isPicked) return "picked";
   return isMulti ? "open" : "send";
@@ -29,10 +31,10 @@ const sign = computed(() => {
   <button class="row focusable" :data-danger="isDanger" :data-main="isMain" type="button">
     <span class="said">
       <span class="named">
-        <span class="label">{{ label }}</span>
+        <span class="label">{{ names.named(label) }}</span>
         <span v-if="mark" class="does">{{ mark }}</span>
       </span>
-      <span v-if="description" class="does">{{ description }}</span>
+      <span v-if="description" class="does">{{ names.named(description) }}</span>
     </span>
     <span class="sign" :data-sign="sign">
       <Icon v-if="sign !== 'open'" :name="sign === 'picked' ? 'check' : 'arrowUp'" />

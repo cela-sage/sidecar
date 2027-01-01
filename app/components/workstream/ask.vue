@@ -12,6 +12,7 @@ const {
 } = defineProps<{ asker: string; error?: string; isSending?: boolean; judge: string; thread: AskThread }>();
 const emit = defineEmits<{ decide: [answer: Decision] }>();
 
+const names = $names();
 const words = ref("");
 const question = computed(() => String(thread.body ?? ""));
 const pick = computed(() => thread.ask.verdict?.pick);
@@ -36,7 +37,7 @@ const sendWords = (): void => {
 <template>
   <div class="ask">
     <span class="kicker">{{ asker }} asks</span>
-    <p class="question">{{ question }}</p>
+    <p class="question">{{ names.named(question) }}</p>
     <QuestionAnswers
       :by="picked ? judge : asker"
       :is-answering="isSending"

@@ -33,10 +33,12 @@ const KEY: InjectionKey<ChatSpots> = Symbol("chat-spots");
 const QUOTE_MAX = 200;
 const MARK_MS = 1600;
 
+const plainOf = (text: string): string => $names().named(Plain.of(text));
+
 const quoteOf = (text: string): string => {
   const words = QuoteNotes.parse(text).notes.length ? QuoteReactions.lineOf(text) : text;
   const [opening = ""] = words.trim().split(/\n{2,}/);
-  return shorten(Plain.of(opening), QUOTE_MAX);
+  return shorten(plainOf(opening), QUOTE_MAX);
 };
 
 const bubblesOf = (
@@ -103,9 +105,9 @@ export const provideChatSpots = (talk: Talk): void => {
     },
     reply: ({ message, source, text }) => draft.reply({ key: talk.key.value, message, quote: quoteOf(text), source }),
     spotOf: (quote) => {
-      const passage = Plain.of(quote);
+      const passage = plainOf(quote);
       const whole = bubbles.value.findLast(({ text }) => quoteOf(text) === quote);
-      return (whole ?? bubbles.value.findLast(({ text }) => Plain.of(text).includes(passage)))?.spot;
+      return (whole ?? bubbles.value.findLast(({ text }) => plainOf(text).includes(passage)))?.spot;
     },
   });
 };

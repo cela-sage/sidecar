@@ -54,10 +54,10 @@ const CALL = new RegExp(String.raw`^\s*@${Handles.USER}[\s,:]+`, "iu");
 const shownOf = ({ reach, text }: ChannelPost): ReturnType<typeof AttachedFiles.mediaOf> =>
   AttachedFiles.mediaOf(reach.user ? text.replace(CALL, "") : text);
 
-const plainOf = (post: ChannelPost): string => {
+const plainOf = (post: ChannelPost, cast: Cast): string => {
   const { text, paths, pages } = shownOf(post);
   const files = (post.attached ?? []).flatMap((one) => (one.kind === "file" ? [one.path] : []));
-  return Plain.of(text) || ([...paths, ...pages, ...files][0]?.split("/").at(-1) ?? "");
+  return ChannelCast.named(Plain.of(text), cast) || ([...paths, ...pages, ...files][0]?.split("/").at(-1) ?? "");
 };
 
 const raiseOf = (post: ChannelPost, raised: Set<string>): Raise => {
@@ -73,7 +73,7 @@ const missedOf = ({ reach }: ChannelPost, cast: Cast): string | undefined => {
 };
 
 const peekOf = (reply: ChannelPost, cast: Cast): string =>
-  shorten(`${speaker(cast, reply.by).name}: ${plainOf(reply)}`, PEEK_MAX);
+  shorten(`${speaker(cast, reply.by).name}: ${plainOf(reply, cast)}`, PEEK_MAX);
 
 const summaryOf = (post: ChannelPost, { channel, cast, raised }: ChannelContext): ThreadSummary => {
   const replies = channel.threads[post.id] ?? [];

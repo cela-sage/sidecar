@@ -17,6 +17,7 @@ const {
 }>();
 const emit = defineEmits<{ pick: [answer: string, from?: Element] }>();
 
+const names = $names();
 const chosen = ref<string[]>([]);
 const other = ref("");
 const typed = computed(() => other.value.trim());
@@ -43,7 +44,7 @@ const send = (): void => {
       <span v-if="question.header">{{ question.header }}</span>
       <span v-if="question.multi">Pick any</span>
     </span>
-    <h3 v-if="!isBare" class="text">{{ question.question }}</h3>
+    <h3 v-if="!isBare" class="text">{{ names.named(question.question) }}</h3>
     <div :aria-label="question.question" class="options" role="group">
       <QuestionRow
         v-for="(option, at) in question.options"

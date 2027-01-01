@@ -5,6 +5,7 @@ import type { Channel } from "~~/shared/types/channel";
 const { at, channel: slug, post } = defineProps<{ at?: number; channel: string; post: string }>();
 
 const sidecar = $sidecar();
+const names = $names();
 const channel = $channel();
 const events = useEvents();
 const room = ref<Channel>();
@@ -40,7 +41,7 @@ events.on("channel.changed", ({ data }) => {
         <b class="name">{{ item.speaker.name }}</b>
         <time class="at" :datetime="item.at">{{ When.stamp(item.at) }}</time>
       </span>
-      <span class="text">{{ Plain.of(item.text) }}</span>
+      <span class="text">{{ names.named(Plain.of(item.text)) }}</span>
       <span v-if="item.thread.count" class="replies">
         <span class="pile">
           <ChannelFace v-for="one in item.thread.who" :key="one.key" :size="20" :speaker="one" />

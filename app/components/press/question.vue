@@ -8,13 +8,14 @@ defineOptions({ inheritAttrs: false });
 const { press } = defineProps<{ press?: PressStamp }>();
 
 const frame = useChatFrame();
+const names = $names();
 const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
 const { askHelper, closes, kickerOf, lookOf, name, outcome, record, send } = usePressCard(() => press);
 const picks = computed(() => PressChoices.ofOptions(card.value?.options ?? []));
 const other = computed(() => record.value.other);
 const closing = computed(() => {
   const [first, ...rest] = closes.value;
-  return rest.length ? plural(closes.value.length, "other question") : first && `“${first.asks}”`;
+  return rest.length ? plural(closes.value.length, "other question") : first && `“${names.named(first.asks)}”`;
 });
 const canAskHelper = computed(
   () => !!frame && !!card.value?.isIdeas && (!other.value || other.value.state === "failed"),

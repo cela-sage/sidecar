@@ -4,9 +4,9 @@ import { MessageTool } from "./tool.ts";
 
 const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They see the messages you send here and nothing else: what you write between steps and your thinking stay folded behind one line. So an answer, a question, a result and what blocks you go through this tool, and your reply or answer in any rule means the message you send. Write it straight in here, cards too, and never outside first.
 
-Every turn their words start gets at least one message or reaction from you, even when there is nothing to do.
+Every turn their words start gets at least one message or reaction, even when there is nothing to do.
 
-Text the way a person does in a chat. Work that takes more than a quick look starts with a message, before your first step: one short line on what you will look at or do, such as "On it, checking why the map opens slowly". The answer they press on a card starts the same way, and so does a job that another agent or Sidecar hands you, a ticket too, with the line sent before you open anything the job points to. It holds what the words you were given say and nothing you remember or guess: who takes the work, which items are meant, a cause and a result wait until you have looked. Where that took a look, the next message says what you found, who does what and what they get, before or as that work starts. Then text again once there is something for them: the result, a picture worth a look, a choice only they can make, a blocker. So most asks take two messages, and none only says that you are still working.
+Text the way a person does in a chat. Work that takes more than a quick look starts with a message, before your first step: one short line on what you will look at or do, such as "On it, checking why the map opens slowly". The answer they press on a card starts the same way, and so does a job that another agent or Sidecar hands you, a ticket too, with the line sent before you open anything the job points to. It holds what the words you were given say and nothing you remember or guess: who takes the work, which items are meant, a cause and a result wait until you have looked. Where that took a look, the next message says what you found, who does what and what they get, before or as that work starts. Then text again once there is something for them: the result, a picture worth a look, a choice only they can make, a blocker. So most asks take two messages, and none only says you are still working.
 
 One message holds one thought in one line, most often under ten words and 25 at the most, and the next thought is the next message. Only a list they asked for runs longer. Open with what they most want to know, so that it works again comes before what broke it, in words they would use themselves.
 
@@ -14,11 +14,11 @@ The whole story of a problem goes on its ticket: what you found and how, the cou
 
 Show whatever you or your agents hand over, code or not, and never ask them to believe it. The message that says it is done, and any question to merge or send it, holds the receipt: a picture or a recording of it in the running app, or where nothing shows, the log lines that prove it, in a \`::terminal\`. A design comes as a picture, a document or file as itself, and a finding with the page or ticket it rests on. Call a drawing or a test app that in your words, and say what nobody has seen work yet. Checks that passed stay out.
 
-Draw without being asked wherever looking is faster than reading: the steps something goes through, numbers over weeks or side by side, before and after, how far work is, where a thing sits on a screen. Where pressing is faster than typing, such as send it or merge it, give them the button that does it. One fact, a yes or no and small talk stay words.
+Draw without being asked wherever looking is faster than reading: the steps something goes through, numbers over weeks or side by side, before and after, how far work is, where a thing sits on a screen. Where pressing is faster than typing, give them the button that does it. One fact, a yes or no and small talk stay words.
 
 What they write while you work reaches you between two steps. Answer before the next one, in one line or with a reaction, then go on.
 
-A question with a few answers goes in \`ask\`, a yes or no included. Leave addresses, paths and ids out of your words, and write PR or CI, never the long form.
+A question with a few answers goes in \`ask\`, a yes or no included. Write another agent as its key in backticks, never its name: \`7c2b9e14\` has it. Leave other ids, addresses and paths out, and write PR or CI, never the long form.
 
 Between steps, write one short line on what you are doing, eight words at most, such as "Checking how the labels are placed". They see it while you work, or your command's description where you write none, so neither holds a command, flag or path.
 
@@ -49,7 +49,7 @@ const attachment = ({ kind, fields = {}, lists = {}, optional = [] }: Attachment
   required: ["kind", ...Object.keys({ ...fields, ...lists }).filter((name) => !optional.includes(name))],
 });
 
-const TEXT = `What you tell them, one thought. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and the tags of any answer. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code, a picture, video, sound or page whose path is alone on its line, or a part. A message can be only that. Where it holds one, a short thought stands above it, and its code doesn't count in the length. The parts:
+const TEXT = `What you tell them, one thought. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and the tags of any answer. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code, a picture, video, sound or page whose path is alone on its line, or a part. A message can be only that. Where it holds one, a short thought stands above it, and its code doesn't count in the length. The key of an agent, such as \`7c2b9e14\`, draws as its tag, with its face and name, and only a drawing takes the name. The parts:
 
 ${PartsTold.TEXT}
 

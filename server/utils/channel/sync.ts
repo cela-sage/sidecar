@@ -68,7 +68,9 @@ const summaryOf = (folded: Folded): ChannelSummary => {
     raised: raised.length,
     ...(latest ? { latest: { at: latest.at, by: latest.by } } : {}),
     ...(forUser ? { forUser: { at: forUser.at, by: forUser.by } } : {}),
-    ...(last ? { said: { at: last.at, by: last.by, text: Notices.raisedText(last.text).slice(0, SAID_CHARS) } } : {}),
+    ...(last
+      ? { said: { at: last.at, by: last.by, text: Faces.named(Notices.raisedText(last.text)).slice(0, SAID_CHARS) } }
+      : {}),
     ...filled({ raiser }),
   };
 };
