@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.411.0
+
+### Added
+
+- A search for Sidecar in Activity Monitor finds its helpers and its server too ([#238](../../pull/238))
+
 ## 0.410.0
 
 ### Added
