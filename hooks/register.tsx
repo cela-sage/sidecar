@@ -12,6 +12,7 @@ import { registerEffort } from "./model/effort";
 import { offerMessage, registerMessage, TYPED } from "./message";
 import { forward } from "./forward";
 import { registerLogin } from "./account";
+import { learnLoad, registerLoad } from "./load";
 import { registerAllow } from "./permission/allow";
 import { registerPick } from "./pick";
 import { owe } from "./conversation/owed";
@@ -87,6 +88,7 @@ async function begin($: EngineInterface, { api, cwd, isInteractive }: Begin): Pr
   openPoll($, api);
   startReview(cwd);
   if (!isInteractive) return;
+  await learnLoad($, api).catch(() => undefined);
   await offerMessage($).catch(() => undefined);
   await offerChannel($).catch(() => undefined);
   await offerTools($, api).catch(() => undefined);
@@ -153,6 +155,7 @@ export const register: Register = (on, options) => {
   registerMessage(on, api);
   registerChannel(on, api);
   registerTools(on, api);
+  registerLoad(on, api);
   registerEffort(on, api);
   registerSubagents(on, api);
   registerLive(on, api);
