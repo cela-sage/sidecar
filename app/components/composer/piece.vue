@@ -60,7 +60,7 @@ const press = (): void => {
       </component>
     </Tooltip>
     <Tooltip label="Remove">
-      <IconButton class="remove" icon="x" label="Remove" size="sm" @click="emit('remove')" />
+      <IconButton icon="x" label="Remove" size="sm" @click="emit('remove')" />
     </Tooltip>
     <img v-if="preview && !pick" alt="" class="peek ink-float" :src="preview" />
     <ComposerPickCard v-if="pick && isOpen" :pick="pick" />
@@ -69,7 +69,7 @@ const press = (): void => {
 
 <style scoped>
 .piece {
-  @apply relative inline-flex h-7 max-w-full items-center gap-1.75 rounded-md bg-[var(--ink-fill,var(--surface-raised))] pr-0.5 pl-2.25;
+  @apply relative inline-flex h-7 max-w-full items-center gap-1.75 rounded-md bg-[var(--ink-fill,var(--surface-raised))] pl-2.25;
 }
 
 .piece > :deep(:first-child) {
@@ -106,10 +106,6 @@ button.face {
 
 .piece-label[data-mono="true"] {
   @apply font-mono;
-}
-
-.remove {
-  @apply size-6;
 }
 
 .peek {

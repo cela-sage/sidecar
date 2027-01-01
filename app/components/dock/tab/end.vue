@@ -28,7 +28,6 @@ const rerun = (): void => {
   <span class="end">
     <Tooltip v-if="tab.status === 'running'" :label="agent ? `Stops ${agent.agent}'s ${name}` : `Stop ${name}`">
       <IconButton
-        class="halt"
         :disabled="!!agent && agents.stopping.includes(agent.id)"
         icon="stop"
         :label="`Stop ${name}`"
@@ -50,9 +49,5 @@ const rerun = (): void => {
 <style scoped>
 .end {
   @apply inline-flex flex-none;
-}
-
-.halt {
-  @apply text-danger;
 }
 </style>

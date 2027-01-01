@@ -37,7 +37,7 @@ const canAskHelper = computed(
           <Icon name="link" :size="14" />
           <span class="line">Your answer also closes {{ closing }}</span>
         </p>
-        <Button v-if="canAskHelper" class="ask" variant="ghost" @click="askHelper">
+        <Button v-if="canAskHelper" class="ask" size="sm" variant="ghost" @click="askHelper">
           <HelperFace :size="20" />
           {{ HelperSays.ASK }}
         </Button>
@@ -64,6 +64,6 @@ const canAskHelper = computed(
 }
 
 .ask {
-  @apply -my-1 -ml-2 min-w-0 px-2 text-ink-secondary;
+  @apply -my-0.5 -ml-3 min-w-0;
 }
 </style>

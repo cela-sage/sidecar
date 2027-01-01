@@ -59,8 +59,7 @@ const isOnly = computed(() => trees.rows.length === 1);
       <span class="end">
         <Tooltip v-if="row.removal" :label="removeTip(row)">
           <Button
-            class="remove"
-            :data-can="row.removal.canRemove"
+            :aria-disabled="!row.removal.canRemove"
             size="sm"
             :variant="isArmed(row) ? 'danger' : 'secondary'"
             @click.stop="trees.press(row)"
@@ -138,10 +137,6 @@ const isOnly = computed(() => trees.rows.length === 1);
 
 .end {
   @apply flex justify-end;
-}
-
-.remove[data-can="false"] {
-  @apply opacity-50;
 }
 
 .note {
