@@ -2,7 +2,7 @@ import { sumBy } from "es-toolkit";
 import { Json } from "../../../../lib/json.ts";
 import { isObject } from "../../../../lib/text.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
-import { Prices } from "../../usage/price.ts";
+import { Prices, type Billed } from "../../usage/price.ts";
 
 export interface Figures {
   output: number;
@@ -17,8 +17,9 @@ export interface Use extends Figures {
   perOutput: number;
 }
 
-interface MessageUse {
+export interface MessageUse {
   id: string;
+  billed: Billed;
   use: Use;
   stop?: string;
 }
@@ -42,8 +43,10 @@ const of = (entry: Record<string, unknown>): MessageUse | undefined => {
   const read = count(usage.cache_read_input_tokens);
   const written = count(usage.cache_creation_input_tokens);
   const writtenLong = count(Json.record(usage.cache_creation)?.ephemeral_1h_input_tokens);
+  const billed = { model, isFast, input, writtenShort: written - writtenLong, writtenLong, read, output };
   return {
     id,
+    billed,
     ...(typeof stop === "string" ? { stop } : {}),
     use: {
       output,
@@ -52,7 +55,7 @@ const of = (entry: Record<string, unknown>): MessageUse | undefined => {
       chars: charsOf(content),
       ...filled({ pricedAs: Prices.standInFor(model) }),
       perOutput: Prices.perOutput(model, isFast),
-      usd: Prices.usdOf({ model, isFast, input, writtenShort: written - writtenLong, writtenLong, read, output }),
+      usd: Prices.usdOf(billed),
     },
   };
 };

@@ -60,8 +60,10 @@ const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
     outdir: join(plugin, "cli"),
     splitting: true,
   });
-  const versionWriter = join("server", "scripts", "version-writer.ts");
-  await build({ ...shared, entryPoints: [join(repo, versionWriter)], outfile: join(plugin, versionWriter) });
+  for (const name of ["spend-filler.ts", "version-writer.ts"]) {
+    const script = join("server", "scripts", name);
+    await build({ ...shared, entryPoints: [join(repo, script)], outfile: join(plugin, script) });
+  }
 };
 
 // pnpm leaves node-pty's spawn-helper without its exec bit, and a chmod at run time would write inside the signed bundle.

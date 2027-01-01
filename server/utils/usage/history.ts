@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
+import { and, gt, lt } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import { limitCurves } from "../../db/schema.ts";
-import type { PlanReading, RateLimit } from "../../../shared/types/usage.ts";
+import { filled } from "../../../shared/utils/filled.ts";
+import type { LimitCurve, PlanReading, RateLimit } from "../../../shared/types/usage.ts";
 
 // The account's id holds the email, and the history only has to tell two accounts apart.
 const unnamed = (account: string): string => createHash("sha256").update(account).digest("hex").slice(0, 16);
@@ -33,4 +35,19 @@ const keep = ({ now, was }: Replaced): void => {
   }
 };
 
-export const LimitHistory = { keep };
+export interface Range {
+  from: number;
+  to: number;
+}
+
+/** Every kept curve that touches the range, the oldest first. */
+const within = ({ from, to }: Range): LimitCurve[] =>
+  db()
+    .select()
+    .from(limitCurves)
+    .where(and(lt(limitCurves.startedAt, to), gt(limitCurves.endsAt, from)))
+    .orderBy(limitCurves.startedAt)
+    .all()
+    .map(({ account, model, ...curve }) => ({ ...curve, ...filled({ account: account ?? "", model }) }));
+
+export const LimitHistory = { keep, within };
