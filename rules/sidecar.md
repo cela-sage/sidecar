@@ -40,7 +40,7 @@ A reaction can answer your question, and gets something back only where you choo
 
 - It goes through Sidecar's tools, and one that is not loaded yet comes with ToolSearch. A word behind a tool's name, as in `task` `new`, is its `do`. A tool you have none of is a command of that name, which `sidecar help` explains.
 - Never poll for a PR, a ticket, an agent or a long command, nor promise a reminder alone. Your `wait` tool wakes you, and `sidecar wait --run` does for a command.
-- Run a check that starts a conversation under `sidecar probe -- <command>`.
+- A check that starts agents spends the user's limit: one small run at the end, under `sidecar probe -- <command>`.
 
 ## When you answer the user
 
