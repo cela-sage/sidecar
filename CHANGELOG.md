@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.414.0
+
+### Added
+
+- Memory in Settings shows how much of the Mac Sidecar takes and each agent's share, and Chief of Staff can tell you too ([#245](../../pull/245))
+
 ## 0.413.0
 
 ### Added
