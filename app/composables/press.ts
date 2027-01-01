@@ -16,12 +16,8 @@ export interface PressLook {
   tick: BubbleTick;
 }
 
-/** Sends an answer, which grows into the user's own message from where it was pressed. */
-export type PressSend = (pick: PressPick, from: Element) => Promise<void>;
-
-export interface PressSending extends PressPick {
-  at: string;
-}
+/** Sends an answer, which grows into the user's own message from where it was pressed once it is taken. */
+export type PressSend = (pick: PressPick, from: Element) => void;
 
 export interface PressCardState {
   name: ComputedRef<string>;
@@ -31,7 +27,7 @@ export interface PressCardState {
   seat: ComputedRef<Seat | undefined>;
   kickerOf: (does: string) => string;
   world: ComputedRef<PressWorld>;
-  pressing: Ref<PressSending | undefined>;
+  pressing: Ref<PressPick | undefined>;
   send: (pick: PressPick) => Promise<void>;
   askHelper: () => Promise<void>;
   lookOf: (outcome?: PressOutcome) => PressLook;
@@ -44,7 +40,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   const frame = useChatFrame();
   const press = $press();
   const sidecar = $sidecar();
-  const pressing = ref<PressSending>();
+  const pressing = ref<PressPick>();
   const refused = ref<PressOutcome>();
   const spot = computed(() => {
     const at = reply?.value;
@@ -65,7 +61,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     const stamp = toValue(stamped);
     if (!stamp || pressing.value) return;
     if (!spot.value) return refuse("this copy of the card cannot act, so press it where its agent wrote it");
-    pressing.value = { ...pick, at: new Date().toISOString() };
+    pressing.value = pick;
     const asked = omit(pick, ["asks", "description", "label", "reason", "svg", "tone"]);
     refuse(await press.press({ ...spot.value, name: stamp.name, ...asked }));
     pressing.value = undefined;
@@ -83,22 +79,18 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
     const isTold = toValue(stamped)?.card.kind === "question" && outcome?.line !== outcome?.said;
     return !outcome?.said || isTold ? outcome?.line : undefined;
   };
-  const lookOf = (outcome?: PressOutcome): PressLook => {
-    const now = pressing.value;
-    if (now)
-      return { isBusy: true, tick: "sent", ...(typeof now.row === "number" ? {} : { at: now.at, said: now.label }) };
-    return {
-      isBusy: false,
-      tick: frame?.value.tick ?? "read",
-      ...filled({
-        at: outcome?.at,
-        earlier: version.value.earlier && When.clock(version.value.earlier),
-        error: PressWorlds.failedOf(outcome),
-        said: isKept(outcome) ? outcome?.said : undefined,
-        state: stateOf(outcome),
-      }),
-    };
-  };
+  // The card stays as it is until the server took the press, so a refused one never leaves and comes back.
+  const lookOf = (outcome?: PressOutcome): PressLook => ({
+    isBusy: !!pressing.value || (!!spot.value && press.isHeld(spot.value)),
+    tick: frame?.value.tick ?? "read",
+    ...filled({
+      at: outcome?.at,
+      earlier: version.value.earlier && When.clock(version.value.earlier),
+      error: PressWorlds.failedOf(outcome),
+      said: isKept(outcome) ? outcome?.said : undefined,
+      state: stateOf(outcome),
+    }),
+  });
   const seat = computed(() => author.value?.seat);
   return {
     name,

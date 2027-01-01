@@ -44,8 +44,8 @@ const canAskHelper = computed(
         </Button>
       </div>
     </template>
-    <template #other="{ isOpen, send: answer }">
-      <PressOther v-if="other" :asker="name" :is-open="isOpen" :other="other" @pick="answer" />
+    <template #other="{ isBusy, isOpen, send: answer }">
+      <PressOther v-if="other" :asker="name" :is-busy="isBusy" :is-open="isOpen" :other="other" @pick="answer" />
     </template>
   </PressCard>
   <slot v-else />

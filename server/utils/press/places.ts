@@ -1,6 +1,6 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
-import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import type { ArtifactTask, TaskFile, TaskState } from "../../../shared/types/workstream/state.ts";
 import type { PressPlace } from "../../../shared/utils/press/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
@@ -29,6 +29,10 @@ export interface TicketFiling {
   caller: Caller;
   home: TicketHome;
 }
+
+type HeldAsk = Pick<ArtifactTask, "domain" | "id" | "project" | "state"> & { slug: string };
+
+const WAITING: ReadonlySet<TaskState> = new Set(["unassigned", "backlog"]);
 
 type Found =
   { kind: "agent"; session: LiveSession } | { kind: "team"; file: TaskFile } | { kind: "domain"; file: TaskFile };
@@ -93,10 +97,17 @@ const homeOf = (to: string): TicketHome => {
   return { domain, team: found.file };
 };
 
+/** What keeps a ticket from being handed over: a domain that has it, or work past the backlog. */
+const heldBy = ({ id, slug, domain, project, state }: HeldAsk): string | undefined => {
+  const name = id ?? slug;
+  if (project && domain) return `${name} is in ${Domains.named(project, domain)?.title ?? domain} already`;
+  return WAITING.has(state) ? undefined : `${name} is in ${state} already`;
+};
+
 // A ticket takes a team only once it sits on a project, so it lands in the domain first.
 const fileIn = ({ given, caller, home }: TicketFiling): TaskFile => {
   const assigned = TaskPlace.assign({ given, caller, project: home.domain.slug });
   return home.team ? Tickets.set({ given, caller, set: { team: home.team.slug } }) : assigned;
 };
 
-export const PressPlaces = { fileIn, homeOf, placeOf, recipientOf, teams };
+export const PressPlaces = { fileIn, heldBy, homeOf, placeOf, recipientOf, teams };

@@ -21,7 +21,7 @@ defineSlots<{
   buttons?: () => unknown;
   default?: () => unknown;
   foot?: () => unknown;
-  other?: (given: { isOpen: boolean; send: PressSend }) => unknown;
+  other?: (given: { isBusy: boolean; isOpen: boolean; send: PressSend }) => unknown;
 }>();
 
 const frame = useChatFrame();
@@ -30,6 +30,7 @@ const answer = useTemplateRef<ComponentPublicInstance>("answer");
 const answers = useTemplateRef<ComponentPublicInstance>("answers");
 const asking = ref<PressPick>();
 const note = ref("");
+const origin = shallowRef<Element>();
 
 const isSettled = useStill(
   () => !!state,
@@ -39,24 +40,34 @@ const isOpen = computed(() => !said && !isSettled.value && picks.length > 0);
 const isAnswerable = computed(() => isOpen.value && !asking.value);
 const isList = computed(() => isAnswerable.value && QuestionAnswer.isList(picks));
 
-const send: PressSend = async (pick, from) => {
-  const was = Motion.lookOf(from);
+const send: PressSend = (pick, from) => {
+  origin.value = from;
   emit("pick", pick);
-  await nextTick();
-  if (answer.value) Motion.grow(answer.value.$el, was);
 };
 
 const pick = (label: string, from?: Element): void => {
   const one = picks.find((pressed) => pressed.label === label);
   if (one?.asks) asking.value = one;
-  else if (one && from) void send(one, from);
+  else if (one && from) send(one, from);
 };
 
 const sendBack = (event: Event): void => {
   const text = note.value.trim();
   const from = event instanceof SubmitEvent && event.submitter;
-  if (asking.value && text && from) void send({ ...asking.value, text, label: `${asking.value.label}: ${text}` }, from);
+  if (asking.value && text && from) send({ ...asking.value, text, label: `${asking.value.label}: ${text}` }, from);
 };
+
+watch(
+  () => said,
+  async (now) => {
+    const from = origin.value;
+    origin.value = undefined;
+    if (!now || !from?.isConnected) return;
+    const was = Motion.lookOf(from);
+    await nextTick();
+    if (answer.value) Motion.grow(answer.value.$el, was);
+  },
+);
 </script>
 
 <template>
@@ -81,7 +92,7 @@ const sendBack = (event: Event): void => {
         <template v-if="$slots.foot" #foot><slot name="foot" /></template>
       </QuestionAnswers>
     </PressWords>
-    <slot :is-open="isAnswerable" name="other" :send="send" />
+    <slot :is-busy="isBusy" :is-open="isAnswerable" name="other" :send="send" />
     <p v-if="earlier && isOpen" class="state" data-slides>You answered an earlier one at {{ earlier }}</p>
     <form v-if="isOpen && asking" class="note" @submit.prevent="sendBack">
       <TextField v-model="note" autofocus :label="asking.asks ?? ''" />

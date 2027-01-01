@@ -19,13 +19,15 @@ export const $press = defineStore(() => {
 
   const linksOf = (spot: PressSpot): PressLink[] => books.value[spot.conversation]?.links[keyOf(spot)] ?? [];
 
-  const isAnswered = (conversation: string, card: string): boolean =>
-    books.value[conversation]?.records[card]?.card?.state === "done" ||
-    answering.value.some((one) => one.conversation === conversation && keyOf(one) === card);
-
-  /** The linked question answered in place of this one, known from the press on, before the server has told its agent. */
+  /** The linked question answered in place of this one. */
   const insteadOf = (spot: PressSpot): string | undefined =>
-    linksOf(spot).find(({ card }) => isAnswered(spot.conversation, card))?.asks;
+    linksOf(spot).find(({ card }) => books.value[spot.conversation]?.records[card]?.card?.state === "done")?.asks;
+
+  /** Whether a linked question's answer is on its way, so this one takes none until that is taken or refused. */
+  const isHeld = (spot: PressSpot): boolean =>
+    linksOf(spot).some(({ card }) =>
+      answering.value.some((one) => one.conversation === spot.conversation && keyOf(one) === card),
+    );
 
   const land = (spot: PressSpot, got: Promise<PressRecord>): Promise<string | undefined> =>
     failureOf(
@@ -46,5 +48,5 @@ export const $press = defineStore(() => {
 
   const askHelper = (spot: PressSpot): Promise<string | undefined> => land(spot, ask(spot));
 
-  return { askHelper, insteadOf, linksOf, load, of, press, versionOf };
+  return { askHelper, insteadOf, isHeld, linksOf, load, of, press, versionOf };
 });

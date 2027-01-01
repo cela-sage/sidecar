@@ -1,6 +1,7 @@
-import { lowerFirst } from "es-toolkit";
+import { lowerFirst, omit } from "es-toolkit";
 import type { Speaker } from "~/utils/channel/cast";
 import type { EscalationCard } from "~/utils/notice/card/kind";
+import type { PressHome } from "~/utils/press";
 import { TicketBoard } from "~/utils/ticket/board";
 import { TicketFace } from "~/utils/ticket/owner";
 import { Steps, type TicketStep } from "~/utils/ticket/steps";
@@ -44,8 +45,10 @@ export const $cards = defineStore(() => {
     return builder && TicketFace.speakerOf(builder);
   };
 
-  /** Whose face a ticket wears: who builds it, and its owner until somebody does. */
-  const frontOf = (meta: TaskMeta): Speaker => builderOf(meta) ?? ownerOf(meta);
+  /** Whose face a ticket wears: who builds it, and until somebody does its owner, or whoever leads the `home` it would go to. */
+  const frontOf = (meta: TaskMeta, home?: PressHome): Speaker =>
+    builderOf(meta) ??
+    ownerOf(home ? { ...meta, task: { ...omit(meta.task, ["domain", "team"]), ...PressWorlds.spotOf(home) } } : meta);
 
   const standingOf = (meta: TaskMeta): string => {
     const standing = TicketBoard.standingOf(meta.task);

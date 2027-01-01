@@ -4,7 +4,12 @@ import type { PressOther } from "~~/shared/types/press";
 import type { PressPick } from "~/utils/press";
 import { HelperSays } from "~/utils/helper/says";
 
-const { asker, isOpen, other } = defineProps<{ asker: string; isOpen: boolean; other: PressOther }>();
+const { asker, isBusy, isOpen, other } = defineProps<{
+  asker: string;
+  isBusy: boolean;
+  isOpen: boolean;
+  other: PressOther;
+}>();
 const emit = defineEmits<{ pick: [pick: PressPick, from: Element] }>();
 
 const names = $names();
@@ -35,7 +40,14 @@ const pick = (label: string, from?: Element): void => {
       </span>
     </span>
     <p class="words">{{ names.named(other.line) }}</p>
-    <QuestionAnswers v-if="isAnswerable" class="answers" :options="picks" :question="other.line" @pick="pick" />
+    <QuestionAnswers
+      v-if="isAnswerable"
+      class="answers"
+      :is-answering="isBusy"
+      :options="picks"
+      :question="other.line"
+      @pick="pick"
+    />
   </ConversationBubble>
 </template>
 

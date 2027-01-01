@@ -3,7 +3,7 @@ import type { ArtifactMeta } from "~~/shared/types/artifact";
 import type { PressOutcome, PressRequest } from "~~/shared/types/press";
 import type { QuestionOption } from "~~/shared/types/question";
 import type { LiveSession, Seat } from "~~/shared/types/conversation/status";
-import type { Role } from "~~/shared/types/workstream/state";
+import type { ArtifactTask, Role } from "~~/shared/types/workstream/state";
 import { PressSays, type PressPlace, type PressSeats } from "~~/shared/utils/press/index.ts";
 import { Seated } from "~~/shared/utils/seated";
 import { Workstreams } from "~~/shared/utils/workstream/name";
@@ -144,6 +144,12 @@ const homeOf = (world: PressWorld, to?: string): PressHome => {
   return { team: found.meta, ...filled({ domain }) };
 };
 
+/** Where a ticket sits once it is handed to `home`. */
+const spotOf = ({ domain, team }: PressHome): Pick<ArtifactTask, "domain" | "project" | "team"> => {
+  const { task } = team ?? domain ?? {};
+  return filled({ domain: task?.domain, project: task?.project, team: team?.slug });
+};
+
 const ticketOf = (world: PressWorld, given: string): TaskMeta | undefined => {
   const named = given.toLowerCase();
   return metasOf(world).find((one) =>
@@ -219,6 +225,7 @@ export const PressWorlds = {
   homeOf,
   seatsOf,
   spokenOf,
+  spotOf,
   targetOf,
   ticketOf,
 };

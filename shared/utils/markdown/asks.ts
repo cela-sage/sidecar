@@ -64,7 +64,7 @@ export const ASKS = {
       icon: "send",
       label: "Route ask",
     },
-    summary: "a handover sent to an agent, team or domain on your press, or unassigned tickets as rows",
+    summary: "a handover sent to an agent, team or domain on your press, or tickets that no domain has yet as rows",
     writers: ["PL", "DL", "AL"],
   }),
   route: asked({
@@ -72,7 +72,7 @@ export const ASKS = {
     form: "block",
     parent: "route-ask",
     props: PressProps.route,
-    summary: "one unassigned ticket, by id or slug, and the place it goes",
+    summary: "one ticket that no domain has yet, by id or slug, and the place it goes",
     writers: ["PL"],
   }),
   "ticket-action": asked({

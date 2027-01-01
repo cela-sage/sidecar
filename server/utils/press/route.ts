@@ -51,11 +51,8 @@ const handover = (context: Context): Promise<PressRecord> => {
 const sendTicket = ({ ticket, to, caller }: TicketSend): PressMade => {
   const home = PressPlaces.homeOf(to);
   const file = TaskFiles.open(ticket);
-  if (file.task.state !== "unassigned")
-    throw new Refusal(
-      `${file.task.id ?? file.slug} is in ${file.task.state} already, so it was not handed over again`,
-      2,
-    );
+  const held = PressPlaces.heldBy({ ...file.task, slug: file.slug });
+  if (held) throw new Refusal(`${held}, so it was not handed over`, 2);
   const next = PressPlaces.fileIn({ given: file.slug, caller, home });
   const project = Projects.find(next.task.project);
   const handed = project ? Desk.handOff({ file: next, project }) : {};
