@@ -13,6 +13,7 @@ import { Mac } from "./notice/mac.ts";
 import { Routines } from "./routine/index.ts";
 import { ShellRuns } from "./shell/runs.ts";
 import { UninstallPass } from "./uninstall/pass.ts";
+import { Waits } from "./wait/index.ts";
 import { WrapSeats } from "./wrap/seats.ts";
 
 const ANSWERED_MS = 100;
@@ -28,6 +29,7 @@ const stillNeeded = async (): Promise<StillNeeded> => {
     commands: DockTabs.list().filter(DockWork.isBusy).length + ShellRuns.running(),
     resuming: wakes.length,
     starting: starting.length,
+    waiting: Waits.waiting().length,
     ...filled({ resumesAt: wakes[0], startsAt: minBy(starting, ({ next = Infinity }) => next)?.next }),
   };
 };

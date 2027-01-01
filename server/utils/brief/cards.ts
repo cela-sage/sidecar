@@ -13,6 +13,7 @@ import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Members } from "../channel/members.ts";
+import { Naps } from "../conversation/sleep/naps.ts";
 import { ProjectLeads } from "../project/lead.ts";
 import { Leads } from "../team/lead.ts";
 
@@ -73,7 +74,7 @@ const workstreamOf = ({ file, sessions, project }: CardsWorkstreamOptions): Brie
   state: file.task.state,
   isPermanent: Workstreams.isPermanent(file.task),
   crew: Members.derive({ sessions, slug: file.slug, ...filled({ project }) })
-    .filter(({ role, session }) => role !== "DL" && session.presence === "online")
+    .filter(({ role, session }) => role !== "DL" && (session.presence === "online" || Naps.has(session.key)))
     .map(({ session, role }) => personOf(session, role)),
 });
 

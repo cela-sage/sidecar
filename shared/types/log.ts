@@ -101,7 +101,18 @@ export interface MessageFact {
 }
 
 export type AgentDid =
-  "asking" | "compacting" | "crashed" | "ended" | "failed" | "home" | "idle" | "moved" | "started" | "woke" | "working";
+  | "asking"
+  | "compacting"
+  | "crashed"
+  | "ended"
+  | "failed"
+  | "home"
+  | "idle"
+  | "moved"
+  | "slept"
+  | "started"
+  | "woke"
+  | "working";
 
 export interface AgentFact {
   kind: "agent";

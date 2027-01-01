@@ -12,6 +12,7 @@ export interface StillNeeded {
   resumesAt?: number;
   starting: number;
   startsAt?: number;
+  waiting: number;
 }
 
 const MenuBarLine = z.object({ label: z.string(), place: Place.optional() });

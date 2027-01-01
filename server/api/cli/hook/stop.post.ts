@@ -6,7 +6,11 @@ import type { HookReply } from "~~/shared/types/claude";
 
 const Body = z.object({
   entrypoint: z.string().default(""),
-  input: ClaudeHook.input({ background_tasks: z.unknown().optional(), stop_hook_active: z.boolean().default(false) }),
+  input: ClaudeHook.input({
+    background_tasks: z.unknown().optional(),
+    session_crons: z.unknown().optional(),
+    stop_hook_active: z.boolean().default(false),
+  }),
 });
 
 export default route({ body: Body }, async ({ body: { entrypoint, input } }): Promise<HookReply> => {
@@ -15,6 +19,7 @@ export default route({ body: Body }, async ({ body: { entrypoint, input } }): Pr
   return TurnStop.hear({
     key,
     tasks: input.background_tasks ?? [],
+    wakeups: input.session_crons ?? [],
     isAskedOn: input.stop_hook_active,
     isHeadless: entrypoint.startsWith("sdk-"),
   });

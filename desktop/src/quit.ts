@@ -43,7 +43,7 @@ const stopAll = async (awake: string[]): Promise<AskedToQuit> => {
     failed.reason = reasonOf(error);
     return { still: awake };
   });
-  return { needed: { awake: still, commands: 0, resuming: 0, starting: 0 }, failed };
+  return { needed: { awake: still, commands: 0, resuming: 0, starting: 0, waiting: 0 }, failed };
 };
 
 const show = (keys: string[]): void => {

@@ -36,6 +36,7 @@ export interface AimInput {
   archived: boolean;
   isConversation: (key: string) => boolean;
   seatOf: (key: string) => string | undefined;
+  isNapping: (key: string) => boolean;
 }
 
 export interface Speaker {
@@ -105,10 +106,10 @@ const aside = ({ slug, outside, seatOf }: AsideInput): string => {
   return `${listed(outside)} not in #${slug}, and an agent can @ only the channel's members${relay}`;
 };
 
-// @all reaches online members only: after Stop all agents it would restart the channel.
+// @all leaves out whoever somebody took offline: after Stop all agents it would restart the channel.
 const aim = (input: AimInput): PostMentions => {
   const { slug, author, text, members, left, everyone, removed, thread, isDomain, archived } = input;
-  const { isConversation, seatOf } = input;
+  const { isConversation, isNapping, seatOf } = input;
   if (archived) throw new Refusal(`#${slug} is archived, so its channel is read only`, 2);
   if (!text.trim()) throw new Refusal("a post needs words", 2);
   const inside = new Set(members.map((one) => one.key));
@@ -136,13 +137,12 @@ const aim = (input: AimInput): PostMentions => {
   if (outside.length && !isPrivileged(author)) throw new Refusal(aside({ slug, outside, seatOf }), 2);
   const strangers = outside.filter((key) => !isConversation(key));
   if (strangers.length) throw new Refusal(`no conversation ${listed(strangers)}`, 2);
-  const online = all
-    ? members.filter((one) => one.presence === "online" && one.key !== author.by).map((one) => one.key)
-    : [];
+  const isHere = ({ key, presence }: ChannelMember): boolean => presence === "online" || isNapping(key);
+  const here = all ? members.filter((one) => isHere(one) && one.key !== author.by).map((one) => one.key) : [];
   const isOpen = author.who === "YOU" && !others.length && !all;
   const hearer = isOpen ? Hearer.of({ isDomain, members, thread }) : undefined;
   return {
-    keys: uniq([...others.filter((key) => inside.has(key)), ...online, ...(hearer ? [hearer] : [])]),
+    keys: uniq([...others.filter((key) => inside.has(key)), ...here, ...(hearer ? [hearer] : [])]),
     outside,
     ...(all ? { all: true as const } : {}),
     ...(user && author.who !== "YOU" ? { user: true as const } : {}),

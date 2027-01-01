@@ -7,6 +7,7 @@ import { filled } from "../../../../shared/utils/filled.ts";
 import { ClaudeBook } from "../../claude/book.ts";
 import { SessionCommands } from "../../command.ts";
 import { MessageLog, type DeliveredMessage } from "../../log/index.ts";
+import { Naps } from "../sleep/naps.ts";
 import { Arrivals } from "./arrival.ts";
 import { Moves } from "../list/move.ts";
 import { keyOf } from "../list/paths.ts";
@@ -63,7 +64,7 @@ const modHeard = async ({ id, startedAt = 0 }: RegistryEntry, asked: number): Pr
   return isHeard();
 };
 
-export const sendTo = async (entry: RegistryEntry, words: Words): Promise<Delivery> => {
+const sendTo = async (entry: RegistryEntry, words: Words): Promise<Delivery> => {
   const token = readTextSafe(keyFileOf(entry.pid))?.trim();
   if (!entry.messagingSocketPath || !token) return REFUSED;
   const { messagingSocketPath: socketPath } = entry;
@@ -71,10 +72,14 @@ export const sendTo = async (entry: RegistryEntry, words: Words): Promise<Delive
   return Arrivals.during(key, () => sendToInbox({ key, socketPath, token, ...words }));
 };
 
-// A wake beside the one its restart makes would start it twice, so words wait until that is over.
+// A wake beside the one its restart makes would start it twice, and words to one that falls asleep would go with its process.
 const untilBack = async (given: string): Promise<void> => {
   const key = Moves.latest(given);
-  await Pace.until(() => !ClaudeBook.isAway(key), { every: BACK_POLL_MS, within: Env.message.modMs });
+  Arrivals.wrote(key);
+  await Pace.until(() => !ClaudeBook.isAway(key) && !Naps.isFalling(key), {
+    every: BACK_POLL_MS,
+    within: Env.message.modMs,
+  });
 };
 
 const hand = async ({ key, canWake = true, isHis = false, ...given }: DeliverOptions): Promise<Delivery> => {

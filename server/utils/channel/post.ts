@@ -11,6 +11,7 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { SameAsks } from "../asks/same.ts";
 import { Asks } from "../asks/store.ts";
 import { Faces } from "../conversation/list/avatar.ts";
+import { Naps } from "../conversation/sleep/naps.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import type { Named } from "../conversation/reach/named.ts";
 import { HelperWork } from "../helper/work.ts";
@@ -96,6 +97,7 @@ const aimed = ({ file, folded, sessions, members, root }: Place, { author, text 
     isDomain: Workstreams.isDomain(file.task),
     archived: folded.archived,
     isConversation: (key) => known.has(key),
+    isNapping: Naps.has,
     seatOf: (key) => Domains.seatOf(sessions.find((one) => one.key === key)?.seat),
   });
 };

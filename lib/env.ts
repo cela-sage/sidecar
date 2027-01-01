@@ -64,6 +64,8 @@ export const Env = {
   context: {
     coldMs: wait("SIDECAR_CONTEXT_COLD_MS", 50 * 60_000),
     compactMs: wait("SIDECAR_CONTEXT_COMPACT_MS", 3 * 60_000),
+    longTokens: wait("SIDECAR_CONTEXT_LONG", 200_000),
+    openedMs: wait("SIDECAR_CONTEXT_OPENED_MS", 60_000),
     settleMs: wait("SIDECAR_CONTEXT_SETTLE_MS", 1500),
   },
   events: {

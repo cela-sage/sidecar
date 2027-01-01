@@ -3,6 +3,7 @@ import type { Guested } from "../../../shared/types/channel.ts";
 import { Projects } from "../project/index.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { Moves } from "../conversation/list/move.ts";
+import { Naps } from "../conversation/sleep/naps.ts";
 import { AgentNames } from "../conversation/reach/named.ts";
 import { Members } from "./members.ts";
 import type { Author } from "./reach.ts";
@@ -47,7 +48,7 @@ const invite = async ({ given, key: asked, author }: GuestInput): Promise<Gueste
     title: session.name ?? key,
     role: seat.role,
     by: author.by,
-    ...(session.presence === "offline" ? { offline: true as const } : {}),
+    ...(session.presence === "offline" && !Naps.has(key) ? { offline: true as const } : {}),
   });
   ChannelSync.changed(file.slug);
   return { key, name: face.name };

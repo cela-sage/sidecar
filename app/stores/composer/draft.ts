@@ -41,6 +41,11 @@ export const $draft = defineStore(() => {
   const key = computed(() => hearer.value?.talk ?? sidecar.sessionKey);
   const of = (at: string): Draft => (drafts.value[at] ??= { text: "", files: [], blocks: [] });
   const heldOf = (at?: string): Draft | undefined => (at ? drafts.value[at] : undefined);
+  const keys = computed(() =>
+    Object.entries(drafts.value)
+      .flatMap(([at, draft]) => (draft && !Unsaid.is(at) && !PromptDrafts.isEmpty(draft) ? [at] : []))
+      .toSorted(),
+  );
   const front = (): Draft | undefined => (key.value ? of(key.value) : undefined);
   const held = computed(() => heldOf(key.value));
 
@@ -193,6 +198,7 @@ export const $draft = defineStore(() => {
     isBang,
     isEmpty,
     key,
+    keys,
     mention,
     of,
     picks,

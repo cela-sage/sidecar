@@ -30,7 +30,13 @@ type Fan = z.infer<typeof Fan>;
 
 const Job = z.object({
   fan: z.array(Fan).optional(),
-  inFlight: z.object({ kinds: z.array(z.string()).optional() }).optional(),
+  inFlight: z
+    .object({
+      drainableMonitors: z.number().optional(),
+      kinds: z.array(z.string()).optional(),
+      tasks: z.number().optional(),
+    })
+    .optional(),
   sessionId: z.string().optional(),
   resumeSessionId: z.string().optional(),
   tempo: z.string().optional(),
@@ -190,6 +196,12 @@ const runningOf = (key: string): RunningRow[] => {
   ];
 };
 
+/** Whether something runs in the conversation's own process, and so ends with it. */
+const isBusy = (key: string): boolean => {
+  const { drainableMonitors = 0, tasks = 0 } = jobOf(key).inFlight ?? {};
+  return tasks + drainableMonitors > 0 || runningOf(key).length > 0 || flowsOf(key).some(({ isStopped }) => !isStopped);
+};
+
 const isOnlyScripts = (key: string): boolean => {
   const { inFlight, tempo } = jobOf(key);
   const kinds = inFlight?.kinds ?? [];
@@ -238,6 +250,7 @@ const stop = async (key: string, id: string): Promise<StopDone> => {
 export const Background = {
   flowsOf,
   heard,
+  isBusy,
   isOnlyScripts,
   isStopped,
   leftOf,

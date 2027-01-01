@@ -10,7 +10,7 @@ import { Notices } from "../../../shared/utils/notice.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Desk } from "../desk/index.ts";
-import { DockTabs } from "../dock/index.ts";
+import { isAttached } from "../conversation/sleep/attached.ts";
 import { Background } from "../conversation/process/background.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { Compaction } from "../conversation/turn/compaction.ts";
@@ -18,7 +18,6 @@ import { Faces } from "../conversation/list/avatar.ts";
 import type { ConversationTurn } from "../conversation/turn/chat.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
-import { jobOf } from "../conversation/list/jobs.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { ShellRuns } from "../shell/runs.ts";
@@ -29,7 +28,6 @@ import { RoomView } from "./view.ts";
 import type { Author } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
-import { Processes } from "../../../lib/processes.ts";
 
 export interface ConfirmInput {
   given: string;
@@ -82,14 +80,6 @@ const nameOf = (key: string): string => (key === "YOU" ? SidecarConfig.user() : 
 const waitFor = async (done: () => boolean, within: number): Promise<boolean> =>
   (await Pace.until(done, { every: POLL_MS, within })) || done();
 
-const isAttached = async (key: string): Promise<boolean> => {
-  if (DockTabs.list().some((tab) => tab.kind === "session" && tab.key === key)) return true;
-  const job = jobOf(key);
-  return (await Processes.list()).some(
-    ({ command }) => /\bclaude\b.*\battach\b/.test(command) && command.includes(job),
-  );
-};
-
 const openOf = (key: string, { file, folded, sessions }: Synced): OpenWork[] => {
   const title = sessions.find((one) => one.key === key)?.name;
   const asked = Desk.asks([file]).filter((one) => !!title && one.from === title);
@@ -139,7 +129,7 @@ const lastWords = (by: string): string =>
 
 const stopped = async ({ given, author, key }: ConfirmInput): Promise<string | undefined> => {
   const { file } = ChannelSync.sync(given);
-  await Compaction.shorten(key);
+  await Compaction.shorten({ key, why: "its work is over" });
   const { done } = await ChannelSync.settled({
     keys: [key],
     act: async (one) => void (await Lifecycle.kill(one)),

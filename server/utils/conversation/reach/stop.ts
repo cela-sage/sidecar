@@ -5,11 +5,13 @@ import { customTitleOf } from "../list/title.ts";
 import { readBack, transcriptOf } from "../list/transcripts.ts";
 import { BackgroundNews } from "../../event/news/background.ts";
 import { Background } from "../process/background.ts";
+import { Wakeups } from "../sleep/wakeups.ts";
 import { Owed } from "./owed.ts";
 
 export interface StopAsk {
   key: string;
   tasks: unknown;
+  wakeups: unknown;
   isAskedOn: boolean;
   isHeadless: boolean;
 }
@@ -30,8 +32,9 @@ const isNameless = (key: string): boolean => {
   return !!transcript && !customTitleOf(transcript) && hasWorked(transcript.path);
 };
 
-const hear = ({ key, tasks, isAskedOn, isHeadless }: StopAsk): HookReply => {
+const hear = ({ key, tasks, wakeups, isAskedOn, isHeadless }: StopAsk): HookReply => {
   Background.heard(key, tasks);
+  Wakeups.heard(key, wakeups);
   BackgroundNews.stir(key);
   const reason = Owed.ask(key);
   if (reason) return { output: { decision: "block", reason } };
