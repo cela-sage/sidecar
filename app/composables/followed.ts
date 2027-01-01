@@ -6,6 +6,7 @@ export const useFollowed = (): ((of: string) => string) => {
   const parts = useMessageParts();
   const pulls = $pull();
   const sidecar = $sidecar();
+  const { cards } = $board();
   const tree = useOrgTree();
   const asked = new Set<string>();
 
@@ -23,7 +24,7 @@ export const useFollowed = (): ((of: string) => string) => {
     const said = parts?.says.value[of] || pullOf(of);
     if (said) return said;
     const ticket = TicketBoard.named(sidecar.catalogue, of);
-    if (ticket) return TicketBoard.standingOf(ticket.task);
+    if (ticket) return cards.standingOf(ticket);
     const agent = Org.cardNamed(tree.value, of);
     return agent?.step ?? agent?.work ?? "";
   };

@@ -10,21 +10,21 @@ export interface TicketFaceOptions {
   task: ArtifactTask;
 }
 
+const speakerOf = (session: LiveSession): Speaker => ChannelCast.speakerIn({ key: session.key, sessions: [session] });
+
 const of = ({ lead, sessions, task }: TicketFaceOptions): Speaker => {
   const held = TicketOwner.of(task, sessions);
-  const own = held && ChannelCast.castOf({ members: [], removed: [] }, [held]).get(held.key);
-  return (
-    own ?? {
-      face: lead,
-      isMember: true,
-      key: "",
-      kind: "agent",
-      name: lead.name,
-      presence: "online",
-      role: "PL",
-      work: "",
-    }
-  );
+  if (held) return speakerOf(held);
+  return {
+    face: lead,
+    isMember: true,
+    key: "",
+    kind: "agent",
+    name: lead.name,
+    presence: "online",
+    role: "PL",
+    work: "",
+  };
 };
 
-export const TicketFace = { of };
+export const TicketFace = { of, speakerOf };

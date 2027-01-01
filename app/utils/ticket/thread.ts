@@ -29,6 +29,7 @@ export interface TicketTold {
   comments: TicketComment[];
   cost?: TicketCost;
   entries: HistoryEntry[];
+  front: Speaker;
   key: string;
   isWriting: boolean;
   owner: Speaker;
@@ -182,7 +183,7 @@ const of = (told: TicketTold): TicketThreadOf => {
     const line = byRow.get(block.key);
     if (block.kind === "note") return { ...block, ...filled({ tip: line?.tip }) };
     if (block.kind !== "said" || !line?.speaker) return block;
-    const isNamed = line.speaker.name !== told.owner.name;
+    const isNamed = line.speaker.name !== told.front.name;
     return { ...block, by: line.speaker, ...(isNamed ? { isNamed } : {}) };
   });
   return { blocks, lines };

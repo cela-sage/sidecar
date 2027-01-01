@@ -1,5 +1,8 @@
+import { lowerFirst } from "es-toolkit";
+import type { Speaker } from "~/utils/channel/cast";
 import type { EscalationCard } from "~/utils/notice/card/kind";
 import { TicketBoard } from "~/utils/ticket/board";
+import { TicketFace } from "~/utils/ticket/owner";
 import { Steps, type TicketStep } from "~/utils/ticket/steps";
 import type { TaskMeta } from "~/utils/workstream/look";
 import { Seated } from "~~/shared/utils/seated";
@@ -8,6 +11,7 @@ export const $cards = defineStore(() => {
   const sidecar = $sidecar();
   const changes = $changes();
   const { needs } = $notice();
+  const { lead } = $project();
   const events = useEvents();
   const { data: written, refresh } = useApi(api.ticket.cards, { default: () => ({}) });
 
@@ -31,6 +35,24 @@ export const $cards = defineStore(() => {
     });
   };
 
+  /** Who hears what is said on a ticket: its team's lead, else its domain's, else the project's. */
+  const ownerOf = ({ task }: TaskMeta): Speaker => TicketFace.of({ lead: lead.look, sessions: sidecar.sessions, task });
+
+  const builderOf = ({ slug }: TaskMeta): Speaker | undefined => {
+    const card = written.value[slug];
+    const builder = card && TicketOwner.builder(card, sidecar.sessions);
+    return builder && TicketFace.speakerOf(builder);
+  };
+
+  /** Whose face a ticket wears: who builds it, and its owner until somebody does. */
+  const frontOf = (meta: TaskMeta): Speaker => builderOf(meta) ?? ownerOf(meta);
+
+  const standingOf = (meta: TaskMeta): string => {
+    const standing = TicketBoard.standingOf(meta.task);
+    const builder = builderOf(meta);
+    return builder && standing ? `${builder.name}, ${lowerFirst(standing)}` : standing;
+  };
+
   const askOf = ({ slug }: TaskMeta): EscalationCard | undefined =>
     needs.here.cards.find((one): one is EscalationCard => one.kind === "escalation" && one.slug === slug);
 
@@ -42,5 +64,5 @@ export const $cards = defineStore(() => {
   events.on("ticket.tasks", () => void refresh());
   events.onReady(() => void refresh());
 
-  return { askOf, stepsOf, workOf };
+  return { askOf, frontOf, ownerOf, standingOf, stepsOf, workOf };
 });

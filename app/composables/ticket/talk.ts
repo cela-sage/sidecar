@@ -18,18 +18,19 @@ export interface TicketTalk {
 }
 
 export interface TicketTalkOptions {
+  frontOf: () => Speaker;
   metaOf: () => TaskMeta;
   ownerOf: () => Speaker;
 }
 
 type SaidBy = Pick<TicketComment, "from" | "key" | "who">;
 
-export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTalk => {
+export const useTicketTalk = ({ frontOf, metaOf, ownerOf }: TicketTalkOptions): TicketTalk => {
   const sidecar = $sidecar();
   const { needs } = $notice();
   const { delivery } = $composer();
   const { acts, talk } = $board();
-  const { line, steps } = useTicketSteps({ metaOf, ownerOf });
+  const { line, steps } = useTicketSteps({ frontOf, metaOf });
   const isLive = computed(() => talk.isWriting);
   const key = computed(() => TicketKey.keyOf(metaOf().slug));
   const cast = computed(() => ChannelCast.castOf({ members: [], removed: [] }, sidecar.sessions));
@@ -57,6 +58,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
       comments: talk.comments,
       cost: metaOf().cost,
       entries: talk.entries,
+      front: frontOf(),
       isWriting: talk.isWriting,
       key: key.value,
       owner: ownerOf(),
@@ -128,7 +130,7 @@ export const useTicketTalk = ({ metaOf, ownerOf }: TicketTalkOptions): TicketTal
   const pending = computed(() => delivery.sent.filter((one) => one.key === key.value && !hasLanded(one, turns.value)));
 
   const agent = computed(() => ({
-    ...agentOf(ownerOf()),
+    ...agentOf(frontOf()),
     ...(isLive.value ? { asleep: false, state: "working" as const } : {}),
   }));
 

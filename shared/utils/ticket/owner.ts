@@ -1,4 +1,5 @@
 import type { LiveSession, Seat } from "../../types/conversation/status.ts";
+import type { TicketCard } from "../../types/ticket.ts";
 import type { ArtifactTask, Role } from "../../types/workstream/state.ts";
 import { Seated } from "../seated.ts";
 
@@ -22,4 +23,15 @@ const seated = ({ home, role, sessions }: SeatAsked): LiveSession | undefined =>
 const of = (home: Home, sessions: LiveSession[]): LiveSession | undefined =>
   seated({ home, role: "AL", sessions }) ?? seated({ home, role: "DL", sessions });
 
-export const TicketOwner = { of, seated };
+const isHere = ({ archived, presence, seat }: LiveSession): boolean =>
+  Seated.isTeamRole(seat) && !Seated.testsOf(seat) && (!archived || presence === "online");
+
+/** Who builds a ticket: whoever does the task it is at, else who it was handed to, else who did one of its tasks last. */
+const builder = ({ builder: handed, tasks }: TicketCard, sessions: LiveSession[]): LiveSession | undefined => {
+  const at = tasks.filter(({ state }) => state === "now");
+  const did = tasks.filter(({ state }) => state !== "now").toReversed();
+  const keys = [...at.map(({ who }) => who), handed, ...did.map(({ who }) => who)];
+  return keys.flatMap((key) => sessions.find((one) => one.key === key && isHere(one)) ?? [])[0];
+};
+
+export const TicketOwner = { builder, of, seated };

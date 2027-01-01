@@ -56,4 +56,5 @@ export interface TicketTask {
 export interface TicketCard {
   tasks: TicketTask[];
   by?: string;
+  builder?: string;
 }

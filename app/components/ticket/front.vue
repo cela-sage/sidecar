@@ -3,30 +3,29 @@ import { Agent, IconButton, Tooltip } from "@cela/design";
 import { agentOf } from "~/components/channel/face.vue";
 import type { TicketPick } from "~/components/ticket/more.vue";
 import { Layer, useShortcuts } from "~/composables/chrome/shortcut";
-import { TicketFace } from "~/utils/ticket/owner";
 import { TicketStanding } from "~/utils/ticket/standing";
 import type { TaskMeta } from "~/utils/workstream/look";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 
 const sidecar = $sidecar();
-const { lead: projectLead } = $project();
 const artifact = $artifact();
 const ticket = $ticket();
-const { acts, talk } = $board();
+const { acts, cards, talk } = $board();
 const isMenuOpen = ref(false);
 const picking = ref<TicketPick>();
 const isDrawn = ref(false);
 
-const owner = computed(() => TicketFace.of({ lead: projectLead.look, sessions: sidecar.sessions, task: meta.task }));
-const color = computed(() => Agent.hue(Agent.colorOf(agentOf(owner.value))));
+const owner = computed(() => cards.ownerOf(meta));
+const front = computed(() => cards.frontOf(meta));
+const color = computed(() => Agent.hue(Agent.colorOf(agentOf(front.value))));
 const isReading = computed(() => ticket.beside === meta.slug);
 const standing = computed(() =>
-  TicketStanding.of({ isWriting: talk.isWriting, name: owner.value.name, task: meta.task }),
+  TicketStanding.of({ isWriting: talk.isWriting, name: front.value.name, task: meta.task }),
 );
 const head = computed(() =>
   isReading.value
-    ? { detail: standing.value.own, title: owner.value.name }
+    ? { detail: standing.value.own, title: front.value.name }
     : { detail: standing.value.whole, title: meta.title },
 );
 
@@ -86,7 +85,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !artifact.isFul
         :title="head.title"
         @back="ticket.toBoard()"
       >
-        <template #lead><ChannelFace is-openable :size="36" :speaker="owner" /></template>
+        <template #lead><ChannelFace is-openable :size="36" :speaker="front" /></template>
         <template #end>
           <Popover v-model:open="isMenuOpen" align="end" placement="bottom" :width="72">
             <template #trigger>
@@ -105,7 +104,7 @@ useShortcuts({}, { dismiss: back, layer: Layer.Base, when: () => !artifact.isFul
               <TicketPage :page="talk.page" @drawn="isDrawn = true" @open="ticket.beside = meta.slug" />
             </div>
           </div>
-          <TicketTalk :is-at-end="isAtEnd" :meta="meta" :owner="owner" />
+          <TicketTalk :front="front" :is-at-end="isAtEnd" :meta="meta" :owner="owner" />
         </div>
       </div>
       <TicketComposer :meta="meta" :owner="owner" />
