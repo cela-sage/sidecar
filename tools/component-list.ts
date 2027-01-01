@@ -4,7 +4,7 @@ import { InkRegistry, type InkShape } from "../shared/utils/markdown/index.ts";
 
 const RULE = new URL("../rules/sidecar.md", import.meta.url);
 const OPENS = "Records and status are comark components";
-const CLOSES = "anything else draws as written.";
+const CLOSES = "repeated on the card correcting it.";
 
 const propsOf = ({ acts, flags = {}, props }: InkShape): string => {
   const keys = Object.entries(props.shape).filter(([key]) => !acts || key !== "id");
@@ -34,14 +34,19 @@ const listed = InkRegistry.names.flatMap((name) => {
 
 const drawn = listed.flatMap((one) => (one.acts ? [] : [one.signature]));
 const asks = listed.flatMap((one) => (one.acts ? [one.signature] : []));
-const ids = "each with a new random `id` of 4 to 8 lowercase letters and digits, repeated on the card correcting it";
-const sentence = `${OPENS}, props as \`key="value"\` or a bare flag, a block closing on \`::\`: ${drawn.join(", ")}, the asks ${asks.join(", ")}, ${ids}, and ${CLOSES}`;
+const list = [
+  `${OPENS}, with props as \`key="value"\` or a bare flag. A block closes on \`::\`, and anything else draws as written.`,
+  [
+    `- **To show:** ${drawn.join(", ")}.`,
+    `- **To ask:** ${asks.join(", ")}. Each takes a new random \`id\` of 4 to 8 lowercase letters and digits, ${CLOSES}`,
+  ].join("\n"),
+].join("\n\n");
 
 const rule = readFileSync(RULE, "utf8");
 const from = rule.indexOf(OPENS);
 const to = rule.indexOf(CLOSES, from) + CLOSES.length;
-if (from < 0 || to < CLOSES.length) throw new Error(`rules/sidecar.md has no sentence opening on "${OPENS}"`);
-const next = `${rule.slice(0, from)}${sentence}${rule.slice(to)}`;
+if (from < 0 || to < CLOSES.length) throw new Error(`rules/sidecar.md has no list opening on "${OPENS}"`);
+const next = `${rule.slice(0, from)}${list}${rule.slice(to)}`;
 
 if (!process.argv.includes("--check")) writeFileSync(RULE, next);
 else if (next !== rule) {

@@ -8,8 +8,8 @@ import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { Copies, type CopyNote, type CopySeen } from "./copy.ts";
 
 const KIND = "house-rule" as const;
-// The rule opened on "The sidecar is installed" before 0.269.3, and a transcript from then still holds that copy.
-const OPENING = /^(?:The s|S)idecar is installed/;
+// A transcript still holds the copy it was given, which had no heading at first and opened on "The sidecar" before 0.269.3.
+const OPENING = /^(?:# Sidecar\s+S|S|The s)idecar is installed/;
 const MARK = "idecar is installed";
 const Injected = z.object({
   attachment: z.object({ hookEvent: z.literal("SessionStart"), content: z.union([z.string(), z.array(z.string())]) }),

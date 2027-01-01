@@ -1,14 +1,46 @@
 # Install
 
-You need an Apple silicon Mac and a Pro, Max, Ultra, Team or Enterprise login for Claude Code, which Sidecar installs and signs in on the first open where the Mac has none. Download the newest disk image from [sidecar.madong.me/download](https://sidecar.madong.me/download), open it and double-click Sidecar, which asks to move into Applications and does it by itself. The app is signed with an Apple Development certificate rather than a Developer ID, so the first open is refused, and Open Anyway in System Settings, Privacy & Security, lets it through once.
+You need an Apple silicon Mac and a Pro, Max, Ultra, Team or Enterprise login for Claude Code. Where the Mac has no Claude Code, Sidecar installs it and signs it in on the first open.
 
-The first launch is the install. The app links `~/.claude/skills/sidecar` to the plugin inside its bundle, which makes it a Claude Code plugin, writes the command `~/.local/bin/sidecar`, which runs whichever plugin that link points at, and installs the LaunchAgent that keeps its server on localhost up for as long as something needs it, and its first screen is the New project flow. Every later launch checks the same three and repairs what moved, and a link that points at a checkout is left alone. From then on Sidecar downloads its next version by itself and asks for the restart. Dragging a newer app over the old one does the same by hand. Your data stays in `~/.claude/sidecar`, in `sidecar.db` and the document folders beside it. Run `claude` in your first project once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust.
+1. Download the newest disk image from [sidecar.madong.me/download](https://sidecar.madong.me/download), open it and double-click Sidecar.
+2. macOS refuses the first open, because the app is signed with an Apple Development certificate rather than a Developer ID. Open Anyway in System Settings, Privacy & Security, lets it through once.
+3. Sidecar asks to move into Applications and does it by itself.
+4. Run `claude` in your first project once to accept its trust prompt, because Claude Code starts no agent in a folder it does not trust.
 
-`disableAllHooks`, or an admin's `allowManagedHooksOnly`, `allowManagedModsOnly` or a marketplace allowlist without `skills-dir`, would stop every delivery after 60 s. On a Team or Enterprise login, or a Mac with managed settings, Claude Code passes over some events of a mod, so what Sidecar needs from those comes from the plain hooks in `hooks/hooks.json`, which run on every login.
+## What the first launch sets up
+
+The first launch is the install, and its first screen is the New project flow. It sets up three things:
+
+- the link `~/.claude/skills/sidecar` to the plugin inside the app's bundle, which makes it a Claude Code plugin.
+- the command `~/.local/bin/sidecar`, which runs whichever plugin that link points at.
+- the LaunchAgent that keeps its server on localhost up for as long as something needs it.
+
+Every later launch checks the same three and repairs what moved. A link that points at a checkout is left alone.
+
+Your data stays in `~/.claude/sidecar`, in `sidecar.db` and the document folders beside it.
+
+## Updates
+
+Sidecar downloads its next version by itself and asks for the restart. Dragging a newer app over the old one does the same by hand.
+
+## On a company's Mac
+
+These settings of Claude Code would stop every delivery after 60 s:
+
+- `disableAllHooks`
+- an admin's `allowManagedHooksOnly` or `allowManagedModsOnly`
+- a marketplace allowlist without `skills-dir`
+
+On a Team or Enterprise login, or a Mac with managed settings, Claude Code passes over some events of a mod. What Sidecar needs from those comes from the plain hooks in `hooks/hooks.json`, which run on every login.
 
 ## Uninstall
 
-Run `sidecar uninstall` in your own terminal, while the app is still in Applications. `~/.local/bin/sidecar uninstall` is the same command for a shell that does not find `sidecar`. It lists what goes and what stays, then looks through every agent's scratch files for work saved nowhere else, where S skips an agent that takes long, and asks which you want: everything, or everything but the app, which then opens like new. Your Touch ID starts it.
+Run `sidecar uninstall` in your own terminal, while the app is still in Applications. `~/.local/bin/sidecar uninstall` is the same command for a shell that does not find `sidecar`.
+
+1. It lists what goes and what stays.
+2. It looks through every agent's scratch files for work saved nowhere else, where S skips an agent that takes long.
+3. It asks which you want: everything, or everything but the app, which then opens like new.
+4. Your Touch ID starts it.
 
 | It removes | It leaves |
 | --- | --- |
@@ -16,11 +48,16 @@ Run `sidecar uninstall` in your own terminal, while the app is still in Applicat
 | Every agent, with its chats in `~/.claude/projects`, its folder in `~/.claude/jobs` and the programs it left running there | Your own Claude Code conversations and settings |
 | The LaunchAgent, the plugin link, the `sidecar` command, the app and what macOS keeps for it in `~/Library` | A checkout of Sidecar, the backups in `~/.claude/sidecar-backups`, and an app that another user of the Mac put in `/Applications` |
 
-An agent's worktree inside your repository goes when it is clean and its commits are on a branch. The command names each one git kept. Ctrl+C stops it between two agents, and running it again goes on from there. The agents' scratch files, which can be millions, move to the Mac's temporary folder and are deleted from there in the background, so your disk goes on emptying for some minutes after the command is done. An agent that runs it is refused.
+- An agent's worktree inside your repository goes when it is clean and its commits are on a branch. The command names each one git kept.
+- Ctrl+C stops it between two agents, and running it again goes on from there.
+- The agents' scratch files, which can be millions, move to the Mac's temporary folder and are deleted from there in the background. So your disk goes on emptying for some minutes after the command is done.
+- An agent that runs it is refused.
 
 ## Notebooks
 
-The first run of a notebook builds a Python of its own at `~/.claude/sidecar/python`, which takes about a minute and needs the network. Install what a notebook imports with `~/.claude/sidecar/python/bin/pip install`, or point `SIDECAR_PYTHON` at a Python of your own that has `jupyter_server` and `ipykernel`.
+The first run of a notebook builds a Python of its own at `~/.claude/sidecar/python`, which takes about a minute and needs the network.
+
+Install what a notebook imports with `~/.claude/sidecar/python/bin/pip install`, or point `SIDECAR_PYTHON` at a Python of your own that has `jupyter_server` and `ipykernel`.
 
 ## From a checkout
 

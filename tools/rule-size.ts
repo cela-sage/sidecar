@@ -11,7 +11,10 @@ import { Role } from "../shared/types/workstream/state.ts";
 
 const MAX_TOOL_CHARS = 4_096;
 
-const { length } = readFileSync(new URL("../rules/sidecar.md", import.meta.url), "utf8");
+const files = ["sidecar.md", "roles.md"].map((name) => ({
+  name,
+  length: readFileSync(new URL(`../rules/${name}`, import.meta.url), "utf8").length,
+}));
 
 const SEATS = [...Role.map((role) => ({ role })), { role: "IC", agent: QaSeat.AGENT } as const];
 
@@ -23,11 +26,12 @@ const told = [
 ];
 
 const wrong = [
-  ...(length > RuleStore.MAX_CHARS
-    ? [
-        `rules/sidecar.md runs ${length} characters and holds ${RuleStore.MAX_CHARS}, because past 10,000 Claude Code gives the model a path and the first 2,000`,
-      ]
-    : []),
+  ...files
+    .filter(({ length }) => length > RuleStore.MAX_CHARS)
+    .map(
+      ({ length, name }) =>
+        `rules/${name} runs ${length} characters and holds ${RuleStore.MAX_CHARS}, because past 10,000 a page of the start hook cuts it in two`,
+    ),
   ...uniqBy(
     told.filter(({ description }) => description.length > MAX_TOOL_CHARS),
     ({ description }) => description,
