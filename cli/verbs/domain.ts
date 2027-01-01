@@ -1,5 +1,5 @@
 import z from "zod";
-import type { DomainsListed, TeamSeats } from "../../shared/types/workstream/lane.ts";
+import type { DomainsListed, PlaceLead, TeamSeats } from "../../shared/types/workstream/lane.ts";
 import { filled } from "../../shared/utils/filled.ts";
 import { Refusal } from "../../lib/refusal.ts";
 import { Palette } from "../../shared/utils/look/palette.ts";
@@ -23,15 +23,21 @@ const Listed = z.custom<DomainsListed>();
 const seatsOf = (seats: TeamSeats[]): string =>
   seats.map(({ seat, held, cap }) => `${held} of ${cap} ${seat}`).join(", ");
 
+const ledBy = (leads?: PlaceLead[]): string => {
+  if (!leads) return "";
+  if (!leads.length) return "  no lead";
+  return `  led by ${leads.map(({ name, key, presence }) => `${name} ${key} ${presence}`).join(", ")}`;
+};
+
 const scopeLine = (owns?: string): string => (owns ? `Owns: ${owns}` : "no scope yet");
 
 const printed = ({ project, domains }: DomainsListed): string[] => {
   if (!domains.length) return [`${project} has no domains yet`];
-  return domains.flatMap(({ slug, title, note, owns, teams }) => [
-    `${title}  #${slug}${note ? `  ${note}` : ""}`,
+  return domains.flatMap(({ slug, title, leads, note, owns, teams }) => [
+    `${title}  #${slug}${ledBy(leads)}${note ? `  ${note}` : ""}`,
     `  ${scopeLine(owns)}`,
     ...teams.flatMap((team) => [
-      `  ${team.title}  #${team.slug}  ${seatsOf(team.seats)}`,
+      `  ${team.title}  #${team.slug}${ledBy(team.leads)}  ${seatsOf(team.seats)}`,
       `    ${scopeLine(team.owns)}`,
     ]),
   ]);

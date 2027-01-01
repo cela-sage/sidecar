@@ -1,3 +1,4 @@
+import type { Presence } from "../conversation/status.ts";
 import type { HistoryEntry } from "./history.ts";
 import type { AskThread, TaskFile } from "./state.ts";
 
@@ -22,9 +23,16 @@ export interface LaneShown extends LaneFiled {
   place?: LanePlace;
 }
 
+export interface PlaceLead {
+  key: string;
+  name: string;
+  presence: Presence;
+}
+
 export interface DomainTeam {
   slug: string;
   title: string;
+  leads?: PlaceLead[];
   owns?: string;
   seats: TeamSeats[];
 }
@@ -32,6 +40,7 @@ export interface DomainTeam {
 export interface DomainRow {
   slug: string;
   title: string;
+  leads?: PlaceLead[];
   note?: string;
   owns?: string;
   teams: DomainTeam[];

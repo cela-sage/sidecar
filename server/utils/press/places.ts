@@ -4,7 +4,6 @@ import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import type { PressPlace } from "../../../shared/utils/press/index.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
-import { Projects } from "../project/index.ts";
 import { liveSessions, sessionOf } from "../conversation/list/index.ts";
 import { isKey } from "../conversation/list/paths.ts";
 import { Domains } from "../project/domain.ts";
@@ -12,7 +11,7 @@ import { Tickets } from "../ticket/fields.ts";
 import type { Caller } from "../workstream/caller.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { TaskPlace } from "../workstream/place.ts";
-import { Teams } from "../tasks/teams.ts";
+import { Leads } from "../team/lead.ts";
 
 export interface Recipient {
   key: string;
@@ -65,22 +64,14 @@ const agent = (session: LiveSession): Recipient => {
   return { key: session.key, name: Seated.nameOf(session), channel };
 };
 
-const leadOf = (sessions: LiveSession[]): LiveSession | undefined =>
-  Seated.latestFirst(sessions.filter((one) => one.presence === "online" || !one.archived))[0];
-
 const team = (file: TaskFile): Recipient => {
-  const lead = leadOf(Teams.seatedIn(file, liveSessions()).filter((one) => one.seat.role === "AL"));
+  const [lead] = Leads.of(file, liveSessions());
   if (!lead) throw new Refusal(`no Accountable Lead sits in #${file.slug}, so nobody would own the handover`, 2);
   return { key: lead.key, name: Seated.nameOf(lead), channel: file.slug };
 };
 
 const domain = (file: TaskFile): Recipient => {
-  const project = Projects.find(file.task.project)?.key;
-  const lead = leadOf(
-    liveSessions().filter(
-      ({ seat }) => seat.role === "DL" && !!project && seat.project === project && seat.domain === file.task.domain,
-    ),
-  );
+  const [lead] = Leads.of(file, liveSessions());
   if (!lead) throw new Refusal(`no Domain Lead sits on #${file.slug}, so nobody would own the handover`, 2);
   return { key: lead.key, name: Seated.nameOf(lead), channel: file.slug };
 };

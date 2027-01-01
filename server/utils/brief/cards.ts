@@ -1,5 +1,12 @@
 import { partition, sortBy } from "es-toolkit";
-import type { BriefDomain, BriefLead, BriefPerson, BriefWorkstream } from "../../../shared/types/brief.ts";
+import type {
+  BriefAccountable,
+  BriefDomain,
+  BriefLead,
+  BriefPerson,
+  BriefVacant,
+  BriefWorkstream,
+} from "../../../shared/types/brief.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, Role, TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
@@ -7,6 +14,7 @@ import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Members } from "../channel/members.ts";
 import { ProjectLeads } from "../project/lead.ts";
+import { Leads } from "../team/lead.ts";
 
 const ACCOUNTABLE = new Set<Role>(["DL", "AL"]);
 
@@ -27,16 +35,31 @@ const leadOf = ({ key, lead }: Project, sessions: LiveSession[]): BriefLead | un
   return { name: lead.name, ...filled({ key: session?.key, presence: session?.presence }) };
 };
 
-const accountableOf = ({ key }: Project, sessions: LiveSession[]): BriefPerson[] =>
-  sortBy(
-    sessions
-      .filter((one) => isKept(one) && one.seat.project === key)
-      .flatMap((session) => {
-        const { role } = session.seat;
-        return ACCOUNTABLE.has(role) ? [personOf(session, role)] : [];
-      }),
-    [({ presence }) => presence === "offline", ({ seat }) => seat === "AL"],
-  );
+export interface CardsAccountableOptions {
+  project: Project;
+  files: TaskFile[];
+  sessions: LiveSession[];
+}
+
+const accountableOf = ({
+  project,
+  files,
+  sessions,
+}: CardsAccountableOptions): { accountable: BriefAccountable[]; vacant: BriefVacant } => {
+  const places = files
+    .filter(({ task }) => Workstreams.isDomain(task) || Workstreams.isTeam(task))
+    .map((file) => ({ file, leads: Leads.of(file, sessions) }));
+  const ledBy = new Map(places.flatMap(({ file, leads }) => leads.map(({ key }) => [key, file.title])));
+  const accountable = sessions
+    .filter((one) => isKept(one) && one.seat.project === project.key && ACCOUNTABLE.has(one.seat.role))
+    .map((one) => ({ ...personOf(one, one.seat.role), ...filled({ leads: ledBy.get(one.key) }) }));
+  const empty = places.flatMap(({ file, leads }) => (leads.length || !Leads.isLed(file) ? [] : [file]));
+  const [domains, teams] = partition(empty, ({ task }) => Workstreams.isDomain(task));
+  return {
+    accountable: sortBy(accountable, [({ presence }) => presence === "offline", ({ seat }) => seat === "AL"]),
+    vacant: { domains: domains.map(({ title }) => title), teams: teams.map(({ title }) => title) },
+  };
+};
 
 export interface CardsWorkstreamOptions {
   file: TaskFile;
