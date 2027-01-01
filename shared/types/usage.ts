@@ -11,6 +11,36 @@ export interface RateLimit {
   model?: string;
 }
 
+/** The curve of a window that has ended, or that a switch of account or a real drop cut off before its end. */
+export interface LimitCurve {
+  kind: string;
+  model?: string;
+  account?: string;
+  startedAt: number;
+  endsAt: number;
+  percentUsed: number;
+  marks: LimitMark[];
+}
+
+export const SpendStep = ["hour", "day", "week"] as const;
+export type SpendStep = (typeof SpendStep)[number];
+
+export const SpendGroup = ["project", "agent", "model"] as const;
+export type SpendGroup = (typeof SpendGroup)[number];
+
+/** What one project, agent or model used in an hour, a day or a week of the user's own time zone. */
+export interface SpendSum {
+  at: number;
+  of?: string;
+  name?: string;
+  output: number;
+  newInput: number;
+  cacheReads: number;
+  usd: number;
+  hasUnpriced?: boolean;
+  workedMs: number;
+}
+
 export interface PlanSpend {
   currency: string;
   limit?: number;

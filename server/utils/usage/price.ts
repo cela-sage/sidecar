@@ -71,4 +71,6 @@ const usdOf = ({ model, isFast, input, writtenShort, writtenLong, read, output }
   return (inputs * (isFast ? FAST : 1)) / MILLION + output * perOutput(model, isFast);
 };
 
-export const Prices = { perOutput, standInFor, usdOf };
+const isKnown = (model: unknown): boolean => !!priceOf(model);
+
+export const Prices = { isKnown, nameOf, perOutput, standInFor, usdOf };

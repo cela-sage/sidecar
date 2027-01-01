@@ -4,7 +4,8 @@ import type { TurnRequest } from "../../../../shared/types/conversation/turn/sta
 import { filled } from "../../../../shared/utils/filled.ts";
 import { readRange, type TranscriptRef } from "../list/transcripts.ts";
 import { entryTurns } from "../row/entry.ts";
-import { QUEUE_ECHO_MS, type ConversationTurn } from "../turn/chat.ts";
+import type { ConversationTurn } from "../turn/chat.ts";
+import { QUEUE_ECHO_MS } from "../row/echo.ts";
 import { Uses, type Figures, type Use } from "./use.ts";
 
 interface Opened {
@@ -30,6 +31,13 @@ export interface WorkFold {
   said?: { text: string; at: number };
   branch?: string;
   request?: TurnRequest & { branch?: string };
+}
+
+export interface TurnLeft {
+  at: number;
+  until: number;
+  stop?: string;
+  isSettled?: boolean;
 }
 
 interface Closing {
@@ -126,7 +134,7 @@ const requestOf = ({ prNumber, prUrl }: Record<string, unknown>, branch?: string
   return { label: `${prUrl.includes("gitlab") ? "!" : "#"}${prNumber}`, url: prUrl, ...filled({ branch }) };
 };
 
-const foldEntry = (fold: WorkFold, entry: Record<string, unknown>): void => {
+export const foldEntry = (fold: WorkFold, entry: Record<string, unknown>): void => {
   if (entry.isSidechain === true) return;
   if (typeof entry.gitBranch === "string" && entry.gitBranch)
     fold.branch = entry.gitBranch === "HEAD" ? undefined : entry.gitBranch;
@@ -137,6 +145,26 @@ const foldEntry = (fold: WorkFold, entry: Record<string, unknown>): void => {
   const ms = Json.number(entry.durationMs) || undefined;
   for (const turn of entryTurns(entry)) foldTurn(fold, { turn, ms });
   foldUse(fold, entry);
+};
+
+/** The turn a fold is in, or the last it closed. */
+export const turnIn = ({ closed, open, settled }: WorkFold): Pick<Closed, "at" | "until"> | undefined =>
+  open ?? settled?.row ?? closed.at(-1);
+
+export const leftIn = ({ open, settled }: WorkFold): TurnLeft | undefined => {
+  const { at, stop, until } = open ?? settled?.open ?? {};
+  return at && until ? { at, until, ...filled({ stop, isSettled: !open }) } : undefined;
+};
+
+/** A fold that goes on in the turn another one left. */
+export const foldFrom = (left?: TurnLeft): WorkFold => {
+  const fold: WorkFold = { offset: 0, closed: [] };
+  if (!left) return fold;
+  const { at, isSettled, stop, until } = left;
+  const open: Opened = { at, until, messages: new Map(), ...filled({ stop }) };
+  if (!isSettled) return { ...fold, open };
+  const row = closedOf(open, { isStopped: false });
+  return { ...fold, closed: [row], settled: { open, row } };
 };
 
 export const foldOf = ({ path, size }: TranscriptRef): WorkFold => {

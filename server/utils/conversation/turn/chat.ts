@@ -9,6 +9,7 @@ import { sizesOf, type CompactSizes } from "./compaction.ts";
 import { entryTurns } from "../row/entry.ts";
 import { OwnReloads } from "../row/reload.ts";
 import { readRange, transcriptOf } from "../list/transcripts.ts";
+import { QUEUE_ECHO_MS } from "../row/echo.ts";
 
 // Narration and answer share the provider's `text` block, told apart only by position.
 export type TurnKind =
@@ -84,8 +85,6 @@ export interface ConversationQuery {
   since?: number;
   until?: number;
 }
-
-export const QUEUE_ECHO_MS = 60_000;
 
 export type TurnReader = (entry: Record<string, unknown>) => ConversationTurn[];
 

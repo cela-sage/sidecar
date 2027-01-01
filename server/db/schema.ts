@@ -1,6 +1,6 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { AskState, AskType, type Ask } from "../../shared/types/asks.ts";
-import { packedMarks } from "./packed.ts";
+import { packedMarks, packedReplies } from "./packed.ts";
 
 export const events = sqliteTable(
   "events",
@@ -82,3 +82,30 @@ export const limitCurves = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.startedAt, table.kind, table.model] })],
 );
+
+export const spendHours = sqliteTable(
+  "spend_hours",
+  {
+    hour: integer().notNull(),
+    conversation: text().notNull(),
+    model: text().notNull(),
+    output: integer().notNull(),
+    input: integer().notNull(),
+    writtenShort: integer("written_short").notNull(),
+    writtenLong: integer("written_long").notNull(),
+    cacheReads: integer("cache_reads").notNull(),
+    usd: real(),
+    workedMs: integer("worked_ms").notNull(),
+    project: text(),
+    team: text(),
+    ticket: text(),
+    replies: packedReplies().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.hour, table.conversation, table.model] })],
+);
+
+export const spendFiles = sqliteTable("spend_files", {
+  file: text().primaryKey(),
+  offset: integer().notNull(),
+  pace: text({ mode: "json" }),
+});

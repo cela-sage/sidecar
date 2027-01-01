@@ -129,6 +129,10 @@ export const Env = {
   },
   // The longest a tool call runs before Claude Code ends it, so an open turn silent past it is a loop that died.
   specialist: { staleMs: every("SIDECAR_SPECIALIST_STALE_MS", 600_000) },
+  spend: {
+    apartMs: wait("SIDECAR_SPEND_APART_MS", 60_000),
+    delayMs: wait("SIDECAR_SPEND_DELAY_MS", 30_000),
+  },
   sweep: {
     everyMs: every("SIDECAR_SWEEP_MS", 60_000),
     settleMs: wait("SIDECAR_SWEEP_SETTLE_MS", 500),

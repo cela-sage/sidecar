@@ -1,7 +1,8 @@
 import { Json } from "../../../../lib/json.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { createClosing } from "../../../../shared/utils/conversation/closing.ts";
-import { conversationOf, QUEUE_ECHO_MS, settle, type ConversationTurn } from "./chat.ts";
+import { conversationOf, settle, type ConversationTurn } from "./chat.ts";
+import { QUEUE_ECHO_MS } from "../row/echo.ts";
 import { entryTurns } from "../row/entry.ts";
 import { LiveTurns } from "./live.ts";
 import { readBack, rowAt, transcriptOf } from "../list/transcripts.ts";
