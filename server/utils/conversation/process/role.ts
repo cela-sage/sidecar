@@ -4,14 +4,13 @@ import { join } from "node:path";
 import { SidecarConfig } from "../../../../lib/config.ts";
 import { configRoot, isLiveRoot, Sidecar } from "../../../../lib/sidecar/paths.ts";
 import type { Seat } from "../../../../shared/types/conversation/status.ts";
-import { Role, type Project } from "../../../../shared/types/workstream/state.ts";
+import { Role } from "../../../../shared/types/workstream/state.ts";
 import type { VoicePick } from "../../../../shared/utils/project/index.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { Personality } from "../../personality/index.ts";
 import { Projects } from "../../../../lib/project/store.ts";
 import { Faces } from "../list/avatar.ts";
 import { keyOf } from "../list/paths.ts";
-import { liveEntries, newestFirst } from "../list/registry.ts";
 import { bySidecar, signed } from "../reach/marker.ts";
 import { AgentLog } from "../../log/index.ts";
 import { ProjectHome } from "../../project/home.ts";
@@ -84,16 +83,6 @@ const bareOf = (agent: string): string => agent.replace(/^[^:]+:/, "");
 const isGone = (flag: string): boolean => flag.startsWith(PLUGIN) && !pathOf(bareOf(flag));
 
 const seatOf = (agent: string): Role | undefined => Role.find((seat) => agentOf(seat) === bareOf(agent));
-
-const leadOf = (project: Project, domain?: string): { key: string; name: string } | undefined => {
-  const seats = Seating.all();
-  const leads = liveEntries().filter((one) => {
-    const seat = seats.get(keyOf(one.id));
-    return seat?.role === "DL" && seat.project === project.key && (!domain || seat.domain === domain);
-  });
-  const [entry] = newestFirst(leads);
-  return entry ? { key: keyOf(entry.id), name: entry.name ?? keyOf(entry.id) } : undefined;
-};
 
 const wordsOf = ({ prompt, isHis, from }: Pick<Launch, "prompt" | "isHis" | "from">): string => {
   if (from) return signed({ text: prompt, from });
@@ -196,7 +185,6 @@ export const Roles = {
   flagOf,
   isGone,
   launch,
-  leadOf,
   relaunch,
   seatOf,
   started,
