@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.423.0
+
+### Added
+
+- Trust a project's folder with one press in Sidecar, in place of running `claude` there in a terminal ([#264](../../pull/264))
+
 ## 0.422.0
 
 ### Added
