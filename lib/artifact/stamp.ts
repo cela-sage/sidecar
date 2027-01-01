@@ -73,6 +73,8 @@ const write = (text: string, patch: StampFields): string => {
   return `${text.slice(0, at)}${block}\n${text.slice(at)}`;
 };
 
+const without = (text: string): string => text.replace(BLOCK, "");
+
 const ticket = ({ team, parent, ...stamped }: StampFields): TicketFields => {
   const { label, priority, bug, testing, review } = TICKET.parse(stamped);
   return {
@@ -112,4 +114,4 @@ const task = (stamped: StampFields): ArtifactTask | undefined => {
   };
 };
 
-export const Stamp = { fields, ids, task, ticketFields, write };
+export const Stamp = { fields, ids, task, ticketFields, without, write };

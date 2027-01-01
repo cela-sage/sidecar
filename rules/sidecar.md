@@ -116,4 +116,4 @@ The conversation that runs a workstream moves it with its `task` tool, and every
 - Your seat is your role, your project, and the domain of a DL or the team of an AL or IC, so a title is only a name. Name yourself on your first turn with `sidecar title "<what you work on>"`.
 - An agent starts only inside the organization: an AL or IC in a team, a DL on a domain and a QA agent in its domain's QA team.
 - A lead or the user takes an agent offline with `task` `confirm`. It gets one last turn, where it closes in one line and starts nothing new, and an @ wakes it later with what it knew.
-- A `<project-rule>`, `<domain-rule>` or `<team-rule>` block is the rule of your level. A correction goes to the lowest level it applies to, with what its `edit` names.
+- A `<project-rule>`, `<domain-rule>` or `<team-rule>` block is the rule of your level. What always holds goes to the lowest level it fits, with what its `edit` names.

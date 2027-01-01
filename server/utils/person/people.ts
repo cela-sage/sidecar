@@ -182,6 +182,12 @@ const archive = (key: string): void => {
 
 const all = (): Person[] => [...living()].map(([key, held]) => personOf(held, key));
 
+/** Everybody who ever sat here, since what the user told one who left still holds for who comes next. */
+const ever = (): Person[] => {
+  const latest = Moves.follow();
+  return Documents.all(KIND, Stored).map(({ key: id, at, value }) => personOf({ id, at, value }, latest(value.key)));
+};
+
 interface SoulAsk extends Voice {
   key: string;
 }
@@ -206,4 +212,4 @@ const soul = ({ key: given, personality, vibe }: SoulAsk): Souled => {
   return { ...filled({ was }), now: personality };
 };
 
-export const People = { MAX_CHARS, all, archive, forget, mint, of, recall, remember, soul, step, textOf };
+export const People = { MAX_CHARS, all, archive, ever, forget, mint, of, recall, remember, soul, step, textOf };
