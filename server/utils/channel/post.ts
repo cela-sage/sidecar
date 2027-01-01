@@ -12,6 +12,7 @@ import { SameAsks } from "../asks/same.ts";
 import { Asks } from "../asks/store.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
+import type { Named } from "../conversation/reach/named.ts";
 import { HelperWork } from "../helper/work.ts";
 import { Domains } from "../project/domain.ts";
 import { Projects } from "../project/index.ts";
@@ -20,7 +21,7 @@ import { TicketMentions } from "../ticket/mentions.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import type { Folded } from "./fold.ts";
 import { Members } from "./members.ts";
-import { Reach, type Author, type Named, type NoteKind, type Speaker } from "./reach.ts";
+import { Reach, type Author, type NoteKind, type Speaker } from "./reach.ts";
 import { ChannelStore, type PostMentions } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
 

@@ -14,7 +14,9 @@ import { Teams } from "../../tasks/teams.ts";
 import { liveSessions } from "../list/index.ts";
 import { deliver as deliverTo, sendTo } from "./inbox.ts";
 import { bySidecar } from "./marker.ts";
-import { isKey, keyOf } from "../list/paths.ts";
+import { AgentNames } from "./named.ts";
+import { Faces } from "../list/avatar.ts";
+import { keyOf } from "../list/paths.ts";
 import { entryOf, liveEntries, newestFirst, type RegistryEntry } from "../list/registry.ts";
 import { Leads } from "../../team/lead.ts";
 import { Places, type Where } from "../../team/place.ts";
@@ -60,6 +62,11 @@ export interface RelayProject extends Omit<RelaySend, "ticket" | "who"> {
   project: string;
 }
 
+interface Found {
+  key: string;
+  entry?: RegistryEntry;
+}
+
 interface Seated {
   seat: Seat;
   cwd: string;
@@ -86,9 +93,23 @@ const rowOf = (entry: RegistryEntry, me: string): RelayRow => ({
   isSelf: keyOf(entry.id) === me,
 });
 
+const rowAt = ({ key, entry }: Found, me: string): RelayRow =>
+  entry ? rowOf(entry, me) : { key, status: "offline", name: Faces.nameOf(key), cwd: "", isSelf: false };
+
 const agents = (): RegistryEntry[] => {
   const seats = Seating.all();
   return newestFirst(liveEntries()).filter(({ id }) => seats.has(keyOf(id)));
+};
+
+/** A key or a name means that agent wherever it stands, and only a word nobody goes by is looked for in what agents work on. */
+const calledBy = ({ me, who }: RelaySend, running: RegistryEntry[]): string[] => {
+  const everyone = liveSessions().map(({ agent, key, seat }) => ({ key, name: agent?.name, project: seat.project }));
+  const mine = Seating.of(me)?.project;
+  const near = everyone.filter(({ project }) => project === mine);
+  const titles = running.map(({ id, name = "" }) => ({ key: keyOf(id), name }));
+  const named = AgentNames.find(who, near, everyone, titles);
+  const found = named.length ? named : titles.filter(({ name }) => name.toLowerCase().includes(who.toLowerCase()));
+  return found.map(({ key }) => key).filter((key) => key !== me);
 };
 
 const list = (me: string): RelayRow[] => agents().map((one) => rowOf(one, me));
@@ -104,39 +125,40 @@ export interface RelayWakingOptions {
   all: RegistryEntry[];
 }
 
-const sendWaking = async ({ asked: { me, who, text, slug }, key, all }: RelayWakingOptions): Promise<RelayOutcome> => {
+const noneNamed = ({ me, who }: RelaySend, all: RegistryEntry[]): RelayOutcome => ({
+  kind: "unmatched",
+  why: `no live agent matches ${JSON.stringify(who)}:`,
+  rows: all.map((one) => rowOf(one, me)),
+});
+
+const sendWaking = async ({ asked, key, all }: RelayWakingOptions): Promise<RelayOutcome> => {
+  const { me, text, slug } = asked;
   const sent = await deliverTo({ key, text, isHandover: true, ...filled({ slug, from: me }) });
   const entry = entryOf(key);
   if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
-  return {
-    kind: "unmatched",
-    why: `no live agent matches ${JSON.stringify(who)}:`,
-    rows: all.map((one) => rowOf(one, me)),
-  };
+  return noneNamed(asked, all);
 };
 
 const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Promise<RelaySaid> =>
   saidOf(await sendTo(target, { text: me ? text : bySidecar(text), isHandover: true, ...filled({ slug, from: me }) }));
 
 const sendTold = async (asked: RelaySend): Promise<RelayOutcome> => {
-  const { me, who, text, isSelf } = asked;
+  const { me, text, isSelf } = asked;
   if (isSelf && !me) throw new Refusal("only a conversation writes to itself");
   const all = agents();
-  const needle = (isSelf ? me : who).toLowerCase();
-  const live = all.filter((one) =>
-    isSelf
-      ? keyOf(one.id) === me
-      : keyOf(one.id) !== me && (keyOf(one.id) === needle || (one.name || "").toLowerCase().includes(needle)),
-  );
-  if (!live.length && !!text && !isSelf && isKey(needle) && needle !== me && Seating.of(needle))
-    return sendWaking({ asked, key: needle, all });
-  const [target] = live;
-  if (live.length !== 1 || !text || !target) {
-    const unmatched = live.length ? "ambiguous, pick a key:" : `no live agent matches ${JSON.stringify(who)}:`;
-    const why = live.length === 1 ? "nothing to send: pass the text after the agent" : unmatched;
-    return { kind: "unmatched", why, rows: (live.length ? live : all).map((one) => rowOf(one, me)) };
-  }
-  return { kind: "sent", said: await deliver(target, asked), row: rowOf(target, me), woke: false };
+  const found = (isSelf ? [me] : calledBy(asked, all)).flatMap((key) => {
+    const entry = all.find(({ id }) => keyOf(id) === key);
+    return entry || Seating.of(key) ? [{ key, entry }] : [];
+  });
+  const [one, ...more] = found;
+  if (!one) return noneNamed(asked, all);
+  if (more.length)
+    return { kind: "unmatched", why: "ambiguous, pick a key:", rows: found.map((each) => rowAt(each, me)) };
+  if (!text)
+    return { kind: "unmatched", why: "nothing to send: pass the text after the agent", rows: [rowAt(one, me)] };
+  const { key, entry } = one;
+  if (!entry) return sendWaking({ asked, key, all });
+  return { kind: "sent", said: await deliver(entry, asked), row: rowOf(entry, me), woke: false };
 };
 
 const handedOver = (ticket?: string): TaskFile | undefined =>
