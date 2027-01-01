@@ -86,11 +86,11 @@ async function joinWords($: EngineInterface, api: string): Promise<void> {
   await Promise.all((await takeQueued($)).map((text) => enter($, { api, text })));
 }
 
-// Claude Code takes a row a plugin adds for nobody's yes, and the next request carries it, which the press then starts.
+// Claude Code takes a row a plugin adds for nobody's yes, and the next request carries it, which the user's own words then start.
 async function appendBeside($: EngineInterface, text: string): Promise<void> {
   await $.session
     .append({ message: { type: "user", content: [{ type: "text", text }] } })
-    .catch(() => $.ui.toast("Sidecar could not hand over what came of your press"));
+    .catch(() => $.ui.toast("Sidecar could not hand over what came of it"));
 }
 
 export async function submitWords(

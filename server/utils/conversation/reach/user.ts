@@ -19,6 +19,10 @@ export interface UserSaid {
   slug?: string;
 }
 
+interface UserRan extends Pick<UserSaid, "key" | "text"> {
+  beside: string;
+}
+
 interface Going extends UserSaid {
   owed: ReactionsOwed;
 }
@@ -49,8 +53,9 @@ const send = async (said: UserSaid): Promise<Delivery> => {
   return sent;
 };
 
-const printed = async ({ key, text }: UserSaid): Promise<Delivery> => {
-  const sent = await deliver({ key, text, fromPlugin: OwnPage.ORIGIN });
+/** A command is the user's to run, and what it printed goes beside it, since nobody typed that. */
+const ran = async ({ key, text, beside }: UserRan): Promise<Delivery> => {
+  const sent = await deliver({ key, text, beside, fromPlugin: OwnPage.ORIGIN });
   if (sent.delivered) ChatAsked.put(key);
   return sent;
 };
@@ -64,4 +69,4 @@ const sendReactions = async (key: string): Promise<void> => {
 
 const reacted = (key: string): void => Reactions.settled(key, () => sendReactions(key));
 
-export const UserWords = { printed, reacted, send };
+export const UserWords = { ran, reacted, send };
