@@ -57,7 +57,7 @@ export const ASKS = {
     form: "block",
     ink: "AskCard",
     fits,
-    example: '::route-ask{to="cela-product"}\nThe handover.\n::',
+    example: '::route-ask{to="fernway-product"}\nThe handover.\n::',
     props: PressProps.routeAsk,
     slash: {
       group: "Asks",
@@ -81,7 +81,7 @@ export const ASKS = {
     form: "block",
     ink: "AskCard",
     fits,
-    example: '::ticket-action{create in="cela-product"}\nEach agent gets a page\n::',
+    example: '::ticket-action{create in="fernway-product"}\nEach agent gets a page\n::',
     props: PressProps.ticketAction,
     slash: {
       group: "Asks",

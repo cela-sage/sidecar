@@ -9,7 +9,9 @@ import z from "zod";
 import { Signing, type Signer } from "../../desktop/signing.ts";
 import { Desktop } from "../../lib/desktop.ts";
 import { Json } from "../../lib/json.ts";
+import { Env } from "../../lib/env.ts";
 import { BuildQueue } from "../../lib/sidecar/build-queue.ts";
+import { DesignCheckout } from "../../lib/sidecar/design-checkout.ts";
 import { HeadBuild } from "../../lib/sidecar/head-build.ts";
 import { GithubRelease } from "./github.ts";
 import { Signers } from "./signers.ts";
@@ -28,7 +30,11 @@ const folded = async (title: string, work: (run: Run) => Promise<string>): Promi
   const width = (process.stdout.columns || 120) - 4;
   const run: Run = (cwd, [command = "", ...args]) =>
     new Promise((done, failed) => {
-      const child = spawn(command, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+      const child = spawn(command, args, {
+        cwd,
+        env: Env.inherit(DesignCheckout.installedEnv),
+        stdio: ["ignore", "pipe", "pipe"],
+      });
       for (const stream of [child.stdout, child.stderr])
         createInterface({ input: stream }).on("line", (line) => {
           said.push(line);
@@ -99,6 +105,13 @@ const releaseSigner = (): Signer => {
   );
 };
 
+// Packages linked from the checkout, as a restart links them, would write its folder's path into the app people download.
+const installPackages = (copy: string): Promise<void> =>
+  folded("Installing the packages it is built from", async (run) => {
+    await run(copy, ["pnpm", "install", "--frozen-lockfile"]);
+    return "Installed the packages it is built from";
+  });
+
 // The landing repo's own release script writes what /download and the installed apps read, so it is cloned fresh rather than copied here.
 const ship = async (): Promise<void> => {
   const who = releaseSigner();
@@ -121,6 +134,7 @@ const ship = async (): Promise<void> => {
     });
     landing(site, ["--check"]);
     await HeadBuild.copy({ root: ROOT, copy, commit });
+    await installPackages(copy);
     const desktop = join(copy, "desktop");
     const image = join(desktop, "out", `${Desktop.name}.dmg`);
     const zipFor = (team: string): string => join(desktop, "out", team, `${Desktop.name}.zip`);

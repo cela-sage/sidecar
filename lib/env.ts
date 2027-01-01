@@ -110,7 +110,7 @@ export const Env = {
     waitMs: wait("SIDECAR_WAIT_MS", 30_000),
   },
   sidecar: {
-    artifacts: read("NOTES_ARTIFACTS"),
+    artifacts: read("SIDECAR_ARTIFACTS"),
     isEcho: read("SIDECAR_LAUNCH") === "echo",
     probe: read("SIDECAR_PROBE"),
     root: read("SIDECAR_ROOT"),

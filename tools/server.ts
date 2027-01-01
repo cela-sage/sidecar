@@ -34,7 +34,7 @@ const programOf = (): string[] => {
 };
 
 const job = (): LaunchJob => {
-  const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "NOTES_ARTIFACTS"];
+  const passed = ["CLAUDE_CONFIG_DIR", "CLAUDE_BIN", "SIDECAR_PYTHON", "SIDECAR_ARTIFACTS"];
   const env = Env.inherit(SERVER_ENV, (name) => passed.includes(name));
   return { program: programOf(), root: ROOT, env, log: LOG };
 };
