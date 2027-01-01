@@ -6,6 +6,7 @@ import { filled } from "../../../../shared/utils/filled.ts";
 import { TaskTool } from "../../../../shared/utils/tool/index.ts";
 import { ChannelCli } from "../../channel/cli.ts";
 import { Channels } from "../../channel/index.ts";
+import { ChannelSync } from "../../channel/sync.ts";
 import { keyOf } from "../../conversation/list/paths.ts";
 import { cwdOf } from "../../file/tree.ts";
 import { TaskFiling } from "../../tasks/filing.ts";
@@ -41,9 +42,10 @@ export const TaskRuns = ToolRuns.bind(TaskTool, {
   tasks: ({ slug, tasks: asked, whole: isWhole }, session) => {
     const { caller, given } = LaneCli.targetOf({ given: slug, session });
     const file = TicketTasks.openTicket(given);
+    const room = ChannelSync.homeOf(file) ?? file.slug;
     const tasks = asked.map(({ who, ...one }) => ({
       ...one,
-      ...(who ? { who: Channels.keyOf({ given: file.slug, named: who }) } : {}),
+      ...(who ? { who: Channels.keyOf({ given: room, named: who }) } : {}),
     }));
     return TaskSaid.tasks(file, TicketTasks.write({ file, caller, tasks, ...filled({ isWhole }) }));
   },
