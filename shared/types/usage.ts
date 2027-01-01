@@ -24,6 +24,7 @@ export interface PlanEstimate {
 
 export interface PlanReading {
   limits: RateLimit[];
+  account?: string;
   estimate?: PlanEstimate;
   spend?: PlanSpend;
 }
