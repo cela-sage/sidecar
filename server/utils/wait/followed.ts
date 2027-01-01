@@ -2,7 +2,7 @@ import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { liveSessions } from "../conversation/list/index.ts";
-import { Moves } from "../conversation/list/move.ts";
+import { AgentNames } from "../conversation/reach/named.ts";
 import { TaskFiles } from "../workstream/file.ts";
 
 const isNamed = (given: string, names: (string | undefined)[]): boolean =>
@@ -14,8 +14,12 @@ const ticketOf = (given: string): TaskFile | undefined =>
   );
 
 const agentOf = (given: string): LiveSession | undefined => {
-  const key = Moves.latest(given);
-  return liveSessions({ scope: "live" }).find((one) => one.key === key || isNamed(given, [one.agent?.name]));
+  const sessions = liveSessions({ scope: "live" });
+  const [found] = AgentNames.find(
+    given,
+    sessions.map(({ key, agent }) => ({ key, name: agent?.name })),
+  );
+  return sessions.find(({ key }) => key === found?.key);
 };
 
 /** What an agent names in a message, by the id, slug, key or name it knows it by. */

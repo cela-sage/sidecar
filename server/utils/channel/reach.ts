@@ -1,4 +1,4 @@
-import { uniq, uniqBy } from "es-toolkit";
+import { uniq } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ChannelMember, ChannelPost } from "../../../shared/types/channel.ts";
 import type { Who } from "../../../shared/types/workstream/state.ts";
@@ -7,20 +7,13 @@ import { ChannelTool } from "../../../shared/utils/channel/tool.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Hearer } from "../../../shared/utils/hearer.ts";
 import { andList, does } from "../../../shared/utils/text.ts";
-import { Moves } from "../conversation/list/move.ts";
-import { isKey } from "../conversation/list/paths.ts";
+import { AgentNames, type Named } from "../conversation/reach/named.ts";
 import type { PostMentions } from "./store.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 
 export interface Author {
   by: string;
   who: Who;
-}
-
-export interface Named {
-  key: string;
-  name?: string;
-  project?: string;
 }
 
 export interface Roster {
@@ -75,22 +68,11 @@ export interface NoteInput {
   thread: string;
 }
 
-const resolve = (word: string, { members, left, everyone, removed }: Roster): Named[] => {
-  const lower = word.toLowerCase();
-  if (isKey(lower)) return [{ key: Moves.latest(lower) }];
-  const named = (list: Named[]): Named[] =>
-    uniqBy(
-      list.filter((one) => one.name?.toLowerCase() === lower),
-      ({ key }) => key,
-    );
-  return [members, everyone, left, removed].map(named).find((found) => found.length) ?? [];
-};
-
-const mentioned = (text: string, roster: Roster): Mentioned => {
+const mentioned = (text: string, { members, everyone, left, removed }: Roster): Mentioned => {
   const words = Handles.of(text).map((one) => one.word.toLowerCase());
   const resolved = words
     .filter((word) => word !== Handles.ALL && word !== Handles.USER)
-    .map((word) => ({ word, named: resolve(word, roster) }));
+    .map((word) => ({ word, named: AgentNames.find(word, members, everyone, left, removed) }));
   return {
     keys: uniq(resolved.flatMap(({ named }) => (named.length === 1 ? named.map((one) => one.key) : []))),
     all: words.includes(Handles.ALL),
@@ -194,4 +176,4 @@ const note = (input: NoteInput): string => {
   return ChannelNote.format({ words: `${OPENERS[kind](input)} ${text}`, hints: [reply, read] });
 };
 
-export const Reach = { aim, isPrivileged, mentioned, note, resolve, speakerOf };
+export const Reach = { aim, isPrivileged, mentioned, note, speakerOf };

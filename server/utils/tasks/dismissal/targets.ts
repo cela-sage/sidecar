@@ -6,10 +6,10 @@ import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { plural } from "../../../../shared/utils/text.ts";
 import { Members } from "../../channel/members.ts";
-import { Reach } from "../../channel/reach.ts";
 import { Projects } from "../../project/index.ts";
 import { Faces } from "../../conversation/list/avatar.ts";
 import { liveSessions } from "../../conversation/list/index.ts";
+import { AgentNames } from "../../conversation/reach/named.ts";
 import { Seating } from "../../team/seating.ts";
 import { TaskCaller } from "../../workstream/caller.ts";
 import { Domains } from "../../project/domain.ts";
@@ -48,10 +48,8 @@ const agentOf = (given: string, project?: string): LiveSession => {
   const members = sessions
     .filter((one) => !project || one.seat.project === project)
     .map(({ key, agent }) => ({ key, name: agent?.name ?? faces.get(key)?.name }));
-  const found = Reach.resolve(given.replace(/^@/, ""), { members, left: [], everyone: [], removed: [] });
-  if (found.length > 1)
-    throw new Refusal(`${given} names ${found.map((one) => one.key).join(" and ")}, so give its key`, 2);
-  const session = sessions.find((one) => one.key === found[0]?.key);
+  const found = AgentNames.keyOf(given, members);
+  const session = sessions.find(({ key }) => key === found);
   if (session) return session;
   throw new Refusal(`no conversation is named ${given}${project ? ` on ${project}` : ""}`, 2);
 };

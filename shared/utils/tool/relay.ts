@@ -20,7 +20,7 @@ export const RelayTool = {
       seats: ALL_BUT_SPROUT,
       takes: {
         text,
-        to: Words.optional().describe("The key or the name of a running agent"),
+        to: Words.optional().describe("The key or the name of an agent"),
         project: Words.optional().describe("The key of a project, whose Project Lead gets it"),
         domain,
         ticket: Words.optional().describe(

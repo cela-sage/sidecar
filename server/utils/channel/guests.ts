@@ -3,8 +3,9 @@ import type { Guested } from "../../../shared/types/channel.ts";
 import { Projects } from "../project/index.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { Moves } from "../conversation/list/move.ts";
+import { AgentNames } from "../conversation/reach/named.ts";
 import { Members } from "./members.ts";
-import { Reach, type Author } from "./reach.ts";
+import type { Author } from "./reach.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync, type Synced } from "./sync.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
@@ -73,11 +74,9 @@ const keyOf = ({ given, named }: NamedInput): string => {
   const nameOf = (key: string): string | undefined => faces.get(key)?.name;
   const members = Members.of(folded, sessions).map(({ key }) => ({ key, name: nameOf(key) }));
   const everyone = sessions.map(({ key, agent }) => ({ key, name: agent?.name ?? nameOf(key) }));
-  const found = Reach.resolve(named.replace(/^@/, ""), { members, left: [], everyone, removed: [] });
-  const [one, ...more] = found;
-  if (!one) throw new Refusal(`no agent is named ${named}`, 2);
-  if (more.length) throw new Refusal(`${named} names ${found.map((hit) => hit.key).join(" and ")}, so give its key`, 2);
-  return one.key;
+  const found = AgentNames.keyOf(named, members, everyone);
+  if (!found) throw new Refusal(`no agent is named ${named}`, 2);
+  return found;
 };
 
 export const Guests = { invite, keyOf, uninvite };
