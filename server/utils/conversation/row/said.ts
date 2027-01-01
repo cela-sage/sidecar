@@ -1,6 +1,6 @@
 import { Json } from "../../../../lib/json.ts";
 import type { AgentMessage, MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
-import type { ToolCall } from "../../../../shared/types/conversation/tool.ts";
+import type { ToolAim, ToolCall } from "../../../../shared/types/conversation/tool.ts";
 import type { Question, QuestionOption } from "../../../../shared/types/question.ts";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
@@ -13,6 +13,7 @@ export interface RowWords {
   tool?: string;
   act?: string;
   arg?: string;
+  aims?: ToolAim[];
   call?: ToolCall;
   ref?: string;
   bg?: true;
@@ -56,6 +57,7 @@ export const saidOf = (content: unknown): RowWords | undefined => {
   let tool: string | undefined;
   let act: string | undefined;
   let arg: string | undefined;
+  let aims: ToolAim[] | undefined;
   let call: ToolCall | undefined;
   let ref: string | undefined;
   let bg: true | undefined;
@@ -72,6 +74,7 @@ export const saidOf = (content: unknown): RowWords | undefined => {
       message = AgentMessages.of({ tool, input: rec.input, ...filled({ ref }) });
       act = ToolCalls.actOf(rec.name, rec.input);
       arg = ToolCalls.argOf(rec.name, rec.input);
+      aims = ToolCalls.aimsOf(rec.name, rec.input);
       call = ToolCalls.callOf(rec.name, rec.input);
       ask = rec.name === "AskUserQuestion" ? asksOf(rec.input) : undefined;
       bg = Json.record(rec.input)?.run_in_background === true ? true : undefined;
@@ -83,6 +86,6 @@ export const saidOf = (content: unknown): RowWords | undefined => {
   if (think.trim()) return { text: think, kind: "thinking" };
   if (message) return { ...message, kind: "message", ref };
   return tool && tool !== AgentMessages.TOOL
-    ? { text: tool, kind: "acting", tool, act, arg, call, ref, bg, ask }
+    ? { text: tool, kind: "acting", tool, act, arg, aims, call, ref, bg, ask }
     : undefined;
 };

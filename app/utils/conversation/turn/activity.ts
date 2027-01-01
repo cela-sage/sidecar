@@ -3,6 +3,7 @@ import { AgentMessages } from "../../../../shared/utils/conversation/message/cal
 import { Plain } from "../../../../shared/utils/plain.ts";
 import { basename, capital, cutAtWord } from "../../text/label.ts";
 import { ToolName } from "../tool/name.ts";
+import type { AimNames } from "../tool/own.ts";
 
 const WRITING = "Writing to you";
 const LINE_MAX = 72;
@@ -93,28 +94,43 @@ const ofOrder = (words: string): string => {
 const ofCommand = ({ arg, call }: ConversationTurn): string | undefined =>
   call?.kind !== "run" || !arg || call.command.trim().startsWith(arg) ? undefined : ofOrder(arg);
 
-const ofCall = ({ act, arg = "", call, tool = "" }: ConversationTurn): string | undefined => {
+export interface ActivityInput {
+  names: AimNames;
+  results: Map<string, ConversationTurn>;
+  turns: ConversationTurn[];
+}
+
+type Around = Pick<ActivityInput, "names" | "results">;
+
+const isDone = ({ ref }: ConversationTurn, { results }: Around): boolean => {
+  const result = ref ? results.get(ref) : undefined;
+  return !!result && !result.failed;
+};
+
+const ofCall = (turn: ConversationTurn, around: Around): string | undefined => {
+  const { arg = "", call, tool = "" } = turn;
   if (tool === AgentMessages.TOOL) return WRITING;
   if (call?.kind === "run") return "Running a command";
   const phrase = PHRASES[tool];
   if (phrase) return asLine(phrase(arg));
-  const called = ToolName.of(tool, act);
-  return called && asLine([called.doing, called.what || arg].filter(Boolean).join(" "));
+  const called = ToolName.of(turn, around.names);
+  const verb = called && (isDone(turn, around) ? called.did : called.doing);
+  return called && asLine([verb, called.what].filter(Boolean).join(" "));
 };
 
-const lineOf = (turns: ConversationTurn[]): string | undefined => {
+const lineOf = ({ turns, ...around }: ActivityInput): string | undefined => {
   const calls = turns.filter(({ kind }) => kind === "acting");
   const newest = calls.at(-1);
   const newestAt = turns.findLastIndex(({ kind }) => kind === "acting");
-  if (newest?.isWriting && newest.tool === AgentMessages.TOOL) return ofCall(newest);
-  const changing = newest && CHANGES.has(newest.tool ?? "") ? ofCall(newest) : undefined;
+  if (newest?.isWriting && newest.tool === AgentMessages.TOOL) return ofCall(newest, around);
+  const changing = newest && CHANGES.has(newest.tool ?? "") ? ofCall(newest, around) : undefined;
   const from = calls.at(-REMARK_CALLS);
   const recent = from ? turns.slice(turns.indexOf(from)) : turns;
   for (const turn of recent.toReversed()) {
     const said = turn.kind === "narration" ? ofRemark(turn) : turn === newest && ofCommand(turn);
     if (said) return changing && LOOKS.test(said) && turns.indexOf(turn) < newestAt ? changing : said;
   }
-  return calls.map(ofCall).findLast(Boolean);
+  return calls.map((call) => ofCall(call, around)).findLast(Boolean);
 };
 
 export const Activity = { WRITING, lineOf, ofOrder };

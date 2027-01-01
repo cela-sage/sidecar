@@ -1,7 +1,7 @@
 import { splitLines } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import type { MessageAttachment } from "../../../../shared/types/conversation/turn/message.ts";
-import type { PickedElement, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
+import type { PickedElement, ToolAim, ToolCall, ToolDiff } from "../../../../shared/types/conversation/tool.ts";
 import type { Question } from "../../../../shared/types/question.ts";
 import type { Fault } from "../../../../shared/types/conversation/stopped.ts";
 import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
@@ -51,6 +51,7 @@ export interface ConversationTurn {
   tool?: string;
   act?: string;
   arg?: string;
+  aims?: ToolAim[];
   call?: ToolCall;
   ask?: Question[];
   attached?: MessageAttachment[];

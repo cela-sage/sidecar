@@ -1,10 +1,12 @@
+import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { capital } from "../../text/label.ts";
-import { OwnTool } from "./own.ts";
+import { OwnTool, type AimNames } from "./own.ts";
 
 export interface ToolCalled {
   did: string;
   doing: string;
   what: string;
+  target: string;
 }
 
 type Verb = [did: string, doing: string];
@@ -68,9 +70,9 @@ const thingOf = (words: string[]): string => {
   return isMany(last) ? `the ${said(words)}` : oneOf(words);
 };
 
-const of = (tool: string, act?: string): ToolCalled | undefined => {
-  const own = OwnTool.of(tool, act);
-  if (own || !tool.startsWith("mcp__")) return own;
+type Named = Omit<ToolCalled, "target">;
+
+const foreign = (tool: string): Named => {
   const [server = "", ...rest] = tool.slice("mcp__".length).split("__");
   const owner = IDENTIFIER.test(server) ? [] : splitOf(server.replace(/^claude_ai_/, ""));
   const from = said(owner);
@@ -88,6 +90,14 @@ const of = (tool: string, act?: string): ToolCalled | undefined => {
   const [brand] = owner;
   const isNamed = words.some((word) => BRANDS.has(word)) || !brand || !BRANDS.has(brand);
   return { did, doing, what: thingOf(isNamed ? words : [brand, ...words]) };
+};
+
+const of = (turn: ConversationTurn, names: AimNames): ToolCalled | undefined => {
+  const { arg = "", tool = "" } = turn;
+  const own = OwnTool.of(turn, names);
+  if (own || !tool.startsWith("mcp__")) return own;
+  const { what, ...verbs } = foreign(tool);
+  return { ...verbs, what: what || arg, target: [what, arg].filter(Boolean).join(": ") };
 };
 
 export const ToolName = { of };

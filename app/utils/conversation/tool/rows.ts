@@ -2,6 +2,7 @@ import type { ToolCall } from "@cela/design";
 import type { ToolDiff } from "~~/shared/types/conversation/tool";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { ToolName } from "./name.ts";
+import type { AimNames } from "./own.ts";
 
 type Look = NonNullable<InstanceType<typeof ToolCall>["$props"]["kind"]>;
 export type ToolStatus = NonNullable<InstanceType<typeof ToolCall>["$props"]["status"]>;
@@ -31,12 +32,14 @@ export interface ToolRowsInput {
   turns: ConversationTurn[];
   results: Map<string, ConversationTurn>;
   isBusy: boolean;
+  names: AimNames;
 }
 
 interface Called {
   turn: ConversationTurn;
   status: ToolStatus;
   key: string;
+  names: AimNames;
   result?: ConversationTurn;
 }
 
@@ -86,7 +89,7 @@ const readOf = ({ call }: ConversationTurn): ReadFile[] => {
   return [{ path, name: nameOf(path), ...filled({ lines }) }];
 };
 
-const rowOf = ({ turn, status, key, result }: Called): ToolRow => {
+const rowOf = ({ turn, status, key, names, result }: Called): ToolRow => {
   const isLive = status === "running";
   const { call } = turn;
   const base = { key, status, ...durationOf(turn, result) };
@@ -109,13 +112,10 @@ const rowOf = ({ turn, status, key, result }: Called): ToolRow => {
       ...out,
     };
   }
-  const { act, arg = "", tool = "Tool" } = turn;
+  const { arg = "", tool = "Tool" } = turn;
   const other = { ...base, kind: "other", look: LOOKS[tool] ?? "tool", ...out } as const;
-  const called = ToolName.of(tool, act);
-  if (called) {
-    const target = [called.what, arg].filter(Boolean).join(": ");
-    return { ...other, label: isLive ? called.doing : called.did, target };
-  }
+  const called = ToolName.of(turn, names);
+  if (called) return { ...other, label: isLive ? called.doing : called.did, target: called.target };
   const [doing, did] = VERBS[tool] ?? [tool, tool];
   return { ...other, label: isLive ? doing : did, target: tool === "ToolSearch" ? "the tools" : arg };
 };
@@ -136,7 +136,7 @@ const readsOf = (reads: Called[]): ToolRow => {
 };
 
 // Consecutive reads fold into one row, since a file per row would bury the edit they led to.
-const of = ({ turns, results, isBusy }: ToolRowsInput): ToolRow[] => {
+const of = ({ turns, results, isBusy, names }: ToolRowsInput): ToolRow[] => {
   const rows: ToolRow[] = [];
   let reads: Called[] = [];
   const flush = (): void => {
@@ -145,7 +145,8 @@ const of = ({ turns, results, isBusy }: ToolRowsInput): ToolRow[] => {
   };
   for (const [at, turn] of turns.entries()) {
     const result = turn.ref ? results.get(turn.ref) : undefined;
-    const called: Called = { turn, result, status: statusOf(result, isBusy), key: turn.ref ?? `${turn.at}-${at}` };
+    const key = turn.ref ?? `${turn.at}-${at}`;
+    const called: Called = { turn, result, status: statusOf(result, isBusy), key, names };
     if (turn.call?.kind === "read") {
       reads.push(called);
       continue;

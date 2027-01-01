@@ -11,9 +11,10 @@ const { isBusy, results, turns } = defineProps<{
 
 const links = useLinks();
 const review = $review();
+const names = useAimNames();
 const opened = ref(new Set<string>());
 
-const rows = computed(() => ToolRows.of({ turns, results, isBusy }));
+const rows = computed(() => ToolRows.of({ turns, results, isBusy, names }));
 
 const canOpen = (row: ToolRow): boolean =>
   row.kind === "read" || row.kind === "run" || (row.kind === "edit" ? !!row.diff : !!row.out);

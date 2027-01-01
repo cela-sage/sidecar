@@ -13,6 +13,7 @@ export { SessionConfig, type ConfigGroup } from "./config/option.ts";
 export type { FoldedBlocks, FoldOptions } from "./fold.ts";
 export { SpawnPlace } from "./spawn-place.ts";
 export { ToolGroup, type GroupItem } from "./tool/group.ts";
+export type { AimNames } from "./tool/own.ts";
 export { ToolRows, type ReadFile, type ToolRow, type ToolRowsInput, type ToolStatus } from "./tool/rows.ts";
 export {
   commandReceipts,
