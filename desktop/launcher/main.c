@@ -43,6 +43,9 @@ static int run_in_shell(int argc, char *argv[]) {
   args[2] = "exec \"$@\"";
   args[3] = "sidecar";
   for (int i = 1; i < argc; i++) args[i + 3] = argv[i];
+  // ps names a program by the path it was started by, and the one given here is a link to the file with the server's name.
+  char *server = realpath(argv[1], NULL);
+  if (server) args[4] = server;
   return run(shell, args, NULL);
 }
 
