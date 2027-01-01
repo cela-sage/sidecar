@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.409.2
+
+### Fixed
+
+- Every command in a terminal lights up with its Ask button, also one that prints nothing, like `cd` or `mkdir` ([#228](../../pull/228))
+
 ## 0.409.1
 
 ### Fixed
