@@ -1,11 +1,12 @@
 import z from "zod";
 import { SidecarConfig } from "../../lib/config.ts";
 import { Refusal } from "../../lib/refusal.ts";
+import { NoticeWay } from "../../shared/types/notice.ts";
 import { ThemePick, type ChatDetail, type SettingRow, type WindowSettings } from "../../shared/types/settings.ts";
 import { filled } from "../../shared/utils/filled.ts";
 import * as Events from "../db/events.ts";
 import { MenuBar } from "./menu-bar.ts";
-import { Mac } from "./notice/mac.ts";
+import { NoticeWays } from "./notice/way.ts";
 import { Power } from "./power.ts";
 import { Resuming } from "./wrap/resume.ts";
 import { TaskCaller } from "./workstream/caller.ts";
@@ -47,10 +48,13 @@ const SETTINGS: Record<string, Setting> = {
     set: (value) => ({ hasLatest: value === "on" }),
   },
   notices: {
-    about: "Mac notifications",
-    now: () => (Mac.isOn() ? "on" : "off"),
-    takes: SWITCH,
-    set: (value) => kept({ macNotices: value === "on" }),
+    about: "Mac notifications, off or as macOS shows them",
+    now: NoticeWays.now,
+    takes: NoticeWay.options,
+    set: (value) => {
+      NoticeWays.pick(NoticeWay.parse(value));
+      return {};
+    },
   },
   awake: {
     about: "keeps the Mac awake while Sidecar is open",

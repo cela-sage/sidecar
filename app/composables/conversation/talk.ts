@@ -28,6 +28,7 @@ export interface Talk {
   isTyping: ComputedRef<boolean>;
   key: ComputedRef<string>;
   line: Readonly<Ref<string>>;
+  live?: Conversation;
   pending: ComputedRef<PromptSent[]>;
   reactions?: SpotReactions;
   results: Readonly<Ref<Map<string, ConversationTurn>>>;

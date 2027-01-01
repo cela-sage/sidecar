@@ -1,4 +1,4 @@
-import { until } from "@vueuse/core";
+import { until, useTimeoutFn } from "@vueuse/core";
 import { Json } from "~~/lib/json";
 import type { Place } from "~~/shared/types/place";
 import { FollowTarget } from "~~/shared/types/review";
@@ -9,12 +9,19 @@ export interface FollowPlace {
   slug?: string;
 }
 
+export type ChatPlace = Extract<Place, { kind: "conversation" }>;
+
 const NEWS_MS = 30_000;
 
 export const $follow = defineStore(() => {
   const stage = $face();
   const router = useRouter();
   const opening = ref<string>();
+  const landing = ref<ChatPlace>();
+  const landed = (): void => {
+    landing.value = undefined;
+  };
+  const forget = useTimeoutFn(landed, NEWS_MS, { immediate: false });
   let heardAt = 0;
 
   const isHere = (key: string): boolean => key === router.currentRoute.value.params.key;
@@ -26,14 +33,24 @@ export const $follow = defineStore(() => {
     if (place.key) $nav().go({ kind: "conversation", key: place.key });
   };
 
-  const bringChief = async (): Promise<void> => {
+  // A message that is nowhere in its chat is given up after a while, or it would pull the reader there later.
+  const landAt = (place?: ChatPlace): void => {
+    landing.value = place;
+    forget.start();
+  };
+
+  const bringChief = async (place: ChatPlace): Promise<void> => {
+    const chief = $chief();
     await until(() => !$nav().isAtHome || $nav().hasLanded).toBe(true);
-    $chief().call();
+    chief.call();
+    if (place.at) chief.recall();
+    landAt(place);
   };
 
   const arrive = (place: Place): void => {
-    if (place.kind === "conversation" && $chief().isIts(place.key)) void bringChief();
-    else $nav().arrive(place);
+    if (place.kind === "conversation" && $chief().isIts(place.key)) return void bringChief(place);
+    landAt(place.kind === "conversation" ? place : undefined);
+    $nav().arrive(place);
   };
 
   // A stream that reconnects says its last target again, so one is acted on once.
@@ -58,5 +75,5 @@ export const $follow = defineStore(() => {
     onScopeDispose(close);
   };
 
-  return { listen, opening, show };
+  return { landed, landing, listen, opening, show };
 });

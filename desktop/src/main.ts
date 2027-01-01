@@ -85,6 +85,8 @@ const launch = async (): Promise<void> => {
   void OwnServer.wake();
   const [, opener] = await once(app, "ready");
   if (await MoveIn.givesWay()) return app.exit();
+  const press = Notices.pressOf(opener);
+  if (press?.reply) app.dock?.hide();
   AppLog.start();
   powerMonitor.on("shutdown", Quitting.unasked);
   powerMonitor.on("resume", Updates.woke);
@@ -97,8 +99,8 @@ const launch = async (): Promise<void> => {
   Updates.start({ isInstalled: FirstRun.isInstalled({ plugin: root }) });
   await OwnServer.start({ bundle, entry, root }).catch((error) => console.error(String(error)));
   void Hello.held();
+  if (press && (await Notices.take(press))) return Quitting.unasked();
   void Notices.listen(() => reopen([]));
-  void Notices.goTo(opener);
   void Notices.redrawIcon();
   void Power.follow();
 
