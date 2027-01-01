@@ -56,7 +56,7 @@ const briefOf = ({ slug, title, path }: TaskFile): string => {
     "When one person can build it, build it yourself now. Otherwise split it into parts and send each Individual Contributor its own as a message.",
     `Before you build, write its tasks on its card with \`tasks\` of your \`task\` tool, and keep them true as you go, because ${SidecarConfig.user()} follows the work there. A question for them goes on the card too, with \`escalate\`.`,
     `If manual user setup (database scripts, API keys, dashboard/auth configs) is needed before QA can test live, add a brief \`needs-you\` comment with the exact steps and set the \`state\` to \`waiting\` on \`user\`, with your \`task\` tool, instead of \`done\`.`,
-    `When ready for review, ensure builds, typechecks, lint, and tests passed on the final code, add a brief \`handoff\` comment: the commit, the passed IC gates, how QA verifies live and any manual steps. Its receipt goes in \`attach\`, a picture or a recording of it working, the log in a fenced block where nothing shows, or for work that doesn't run the design, document or file itself. Then \`done\`.`,
+    `When ready for review, builds, typechecks, lint, and tests have passed on the final code, in one full run by whoever built it. Add a brief \`handoff\` comment: the commit, the passed IC gates, how QA verifies live and any manual steps. Its receipt goes in \`attach\`, a picture or a recording of it working, the log in a fenced block where nothing shows, or for work that doesn't run the design, document or file itself. Then \`done\`.`,
     BRIEF_CLOSING,
   ].join(" ");
 };

@@ -29,14 +29,14 @@ The size of the work decides how many people it goes through. When the size is u
 | --------------------------- | ------------------------------------------------------------------------------------------- |
 | A question, or a quick look | The Project Lead alone                                                                      |
 | One long job                | A Sprout, so the Project Lead stays free to answer                                          |
-| A small fix                 | The Project Lead gives it to one Individual Contributor, who reports back to it             |
+| A small change              | The Project Lead gives it to one Individual Contributor, who reports back to it             |
 | A larger change in one part | The Domain Lead gives it to a team, whose Accountable Lead builds it                        |
 | A big or risky change       | The Domain Lead gives it to a whole team, and to QA where a test can still change something |
 
-**A small fix** touches one part of the app, needs no design choice and is one person's work, such as a dependency bump or the comments on an open PR.
+**A small change** touches one part of the app, leaves nothing to decide and is one person's work, such as a fix, a dependency bump, the comments on an open PR, or a feature whose look and behavior the user described.
 
-- What the user calls quick or small is a small fix.
-- Its builder proves that it works. The Project Lead reads that proof, confirms the report and shows it to the user, and no other lead is woken for it.
+- What the user calls quick or small is a small change.
+- Its builder proves that it works. The Project Lead reads that proof, confirms the report and shows it to the user, and no other lead is woken for it, also when it is a ticket already.
 - Once it turns out bigger, it goes to the Domain Lead like any larger change.
 
 **A long job** only reads, checks or writes up and takes more than a few minutes, such as a review of a PR, also when a domain owns the code. The Project Lead keeps the step that needs the user's yes, such as the approval, and takes it once the Sprout found no problem.

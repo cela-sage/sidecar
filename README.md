@@ -52,7 +52,7 @@ Ten Claude Code sessions are ten terminals, and every one of them asks you. Side
 
 You text your project's lead, the agent that knows the whole project and wears the color of its logo.
 
-1. **The Project Lead** answers what it can. It gives a small fix, such as a dependency bump, straight to one builder and reads the proof itself. Once you say so, it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing.
+1. **The Project Lead** answers what it can. It gives a small change, such as a fix or a button you described, straight to one builder and reads the proof itself. Once you say so, it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing.
 2. **The Domain Lead** files it as a ticket and gives it to a team.
 3. **The team's Accountable Lead** builds it alone when one can. Otherwise it splits the ticket into tasks in the team's channel, builders take them, and the lead checks each one before it moves on.
 4. **You** decide what is yours. Such a decision waits in the Project Lead's chat, and your answer wakes the agent and the work goes on.
