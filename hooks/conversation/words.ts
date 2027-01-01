@@ -5,6 +5,7 @@ import type { EngineInterface, Register } from "claude-code";
 import { tellBroken } from "../broken";
 import { ChannelNote } from "../../shared/utils/channel/note";
 
+import { holdAnswer, takeAnswers } from "./answers";
 import { owe } from "./owed";
 
 type On = Parameters<Register>[0];
@@ -22,6 +23,7 @@ export interface Words {
   api: string;
   text: string;
   isNote: boolean;
+  isAnswer: boolean;
 }
 
 // Left behind, the entry would act on a stranger's same words later.
@@ -77,22 +79,27 @@ async function enter($: EngineInterface, { api, text }: Entering): Promise<void>
   await owe($, { api, text, isNote });
 }
 
-// Claude Code lets words that enter a running turn approve nothing, so near its end they wait and start their own.
+// Claude Code lets words that enter a running turn approve nothing, so what the user pressed on a card never joins one.
 async function joinWords($: EngineInterface, api: string): Promise<void> {
   await nextCall();
   await Promise.all((await takeQueued($)).map((text) => enter($, { api, text })));
 }
 
-export async function submitWords($: EngineInterface, { api, text, isNote }: Words): Promise<boolean> {
+export async function submitWords($: EngineInterface, { api, text, isAnswer, isNote }: Words): Promise<boolean> {
   if (isNote) await update($, notes, (list) => [...list, text]);
   if (!(await isTurnRunning($))) return submitted($, text);
+  if (isAnswer) {
+    await holdAnswer($, text);
+    if (!(await isTurnRunning($))) await settleWords($);
+    return true;
+  }
   await keep($, text);
   void joinWords($, api).catch(() => undefined);
   return true;
 }
 
 export async function settleWords($: EngineInterface): Promise<void> {
-  for (const text of await takeQueued($))
+  for (const text of [...(await takeQueued($)), ...(await takeAnswers($))])
     if (!(await submitted($, text))) $.ui.toast(`Sidecar could not hand your words to this conversation: ${text}`);
 }
 

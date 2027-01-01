@@ -7,6 +7,7 @@ import { Draft } from "./draft";
 import { Relay } from "../relay";
 import { workedOn } from "../../message";
 import { endedStopped, startRun, tellRan, withAsked } from "../../permission/blocked";
+import { withAnswers } from "../answers";
 import { beginCall, endCall } from "../words";
 import { entryOf, type HeardRow, type Waited } from "./entry";
 import { flush, flushSoon, Outbox } from "./outbox";
@@ -173,9 +174,10 @@ export const registerLive = (on: On, api: string): void => {
     const error = done.deny ?? (done.isError ? done.text : undefined);
     if (!endedStopped({ id: e.tool_use_id, error })) {
       void tellRan($, { api, tool: e.tool, input: givenOf(e) }).catch(() => undefined);
-      return done;
+      return e.agentId ? done : withAnswers($, done);
     }
-    return e.agentId || !(await isAgent($, api)) ? done : withAsked(done);
+    if (e.agentId) return done;
+    return withAnswers($, (await isAgent($, api)) ? withAsked(done) : done);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
 
   on("tool.run", ($, e, next) => {

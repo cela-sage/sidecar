@@ -64,7 +64,7 @@ const decided = async ({ action, author, caller }: ActInput, answer: string): Pr
   const settled = TaskAsks.decide({ given: ticketOf(action), caller, answer, ...thread });
   const { from } = settled.ask;
   const isAuthors = !!from && TaskCaller.anyKeyByTitle(from) === author.key;
-  if (!isAuthors) await TaskAsks.tell(settled, { fromPlugin: OwnPage.ORIGIN });
+  if (!isAuthors) await TaskAsks.tell(settled, { fromPlugin: OwnPage.ORIGIN, isAnswer: true });
   return settled.text;
 };
 

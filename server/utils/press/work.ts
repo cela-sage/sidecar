@@ -112,6 +112,7 @@ const answerOf = ({ button, values }: Work, told: string[] = []): PressAnswer =>
     about: PressButtons.aboutOf(button),
     said: words ? PressButtons.fill(words, values) : button.label,
     ...filled({ more }),
+    hasResult: !!told.length,
   };
 };
 

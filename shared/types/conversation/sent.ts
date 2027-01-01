@@ -1,5 +1,13 @@
 export type SentAnswer =
-  { isSent: false } | { isSent: true; isHandover: boolean; isHis: boolean; isNote: boolean; isRaised: boolean };
+  | { isSent: false }
+  | {
+      isSent: true;
+      isAnswer: boolean;
+      isHandover: boolean;
+      isHis: boolean;
+      isNote: boolean;
+      isRaised: boolean;
+    };
 
 export interface OwedWords {
   at: number;
