@@ -37,8 +37,8 @@ const canAskHelper = computed(
           <Icon name="link" :size="14" />
           <span class="line">Your answer also closes {{ closing }}</span>
         </p>
-        <Button v-if="canAskHelper" class="ask" size="sm" variant="ghost" @click="askHelper">
-          <HelperFace :size="20" />
+        <Button v-if="canAskHelper" @click="askHelper">
+          <HelperFace class="translate-y-0.75" :size="20" />
           {{ HelperSays.ASK }}
         </Button>
       </div>
@@ -61,9 +61,5 @@ const canAskHelper = computed(
 
 .line {
   @apply truncate;
-}
-
-.ask {
-  @apply -my-0.5 -ml-3 min-w-0;
 }
 </style>
