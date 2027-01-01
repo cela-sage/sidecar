@@ -5,6 +5,7 @@ import { Host } from "../../lib/claude.ts";
 import { Disk } from "../../lib/disk.ts";
 import { homePath } from "../../lib/file.ts";
 import { Refusal } from "../../lib/refusal.ts";
+import { isLiveRoot } from "../../lib/sidecar/paths.ts";
 import { Uninstall } from "../../lib/sidecar/uninstall.ts";
 import {
   type UninstallAgent,
@@ -133,17 +134,26 @@ const removeAgents = async (agents: Agent[], pass: string): Promise<boolean> => 
   return !isStopped;
 };
 
+const removeChats = async (pass: string): Promise<string[]> => {
+  const last = { path: "uninstall/end", body: { pass }, reply: UninstallEnd, isOnce: true };
+  return (await Live.during({ says: () => "Removing the chats" }, () => ServerCall.ask(last))).worktrees;
+};
+
+const outcome = (isAppKept: boolean): string =>
+  isAppKept ? "Open Sidecar to start fresh." : "Sidecar is gone from this Mac.";
+
 const run = async (argv: string[]): Promise<number> => {
   const { values } = Args.read(argv, { switches: ["help"] });
   if (values.help) return (console.log(USAGE), 0);
   if (!Host.session() && !process.stdin.isTTY)
     throw new Refusal("sidecar uninstall asks before it removes anything, so run it in a terminal", 2);
-  const { agents, goes, hasApp, server, stays } = await ServerCall.ask({
+  const { agents, goes, hasApp, home, server, stays } = await ServerCall.ask({
     path: "uninstall/plan",
     reply: UninstallPlan,
   });
+  Uninstall.demandSame(home);
   await Uninstall.demandTerminal(server);
-  console.log(`\n${heading("Remove Sidecar from this Mac")}\n`);
+  console.log(`\n${heading(isLiveRoot() ? "Remove Sidecar from this Mac" : "Remove this test copy of Sidecar")}\n`);
   listed("Goes for good", goes);
   listed("Stays", stays);
   listed("Unsaved work that would be lost", await findUnsaved(agents));
@@ -159,18 +169,18 @@ const run = async (argv: string[]): Promise<number> => {
     isOnce: true,
   });
 
-  if (!(await removeAgents(agents, pass))) return 130;
-  const last = { path: "uninstall/end", body: { pass }, reply: UninstallEnd, isOnce: true };
-  const { worktrees } = await Live.during({ says: () => "Removing the chats" }, () => ServerCall.ask(last));
+  if (agents.length && !(await removeAgents(agents, pass))) return 130;
+  const worktrees = isLiveRoot() ? await removeChats(pass) : [];
   const left = await Live.during({ says: () => "Removing the rest" }, () => Uninstall.finish({ isAppKept, server }));
 
-  console.log(`\n${heading(`Done. ${isAppKept ? "Open Sidecar to start fresh." : "Sidecar is gone from this Mac."}`)}`);
+  console.log(`\n${heading(`Done. ${isLiveRoot() ? outcome(isAppKept) : "The test copy is gone."}`)}`);
   if (await Disk.isDiscarding())
     console.log("Your disk frees up over the next minutes, as old files are still being deleted.");
   console.log();
   listed("Git kept these worktrees, which may hold unsaved work", worktrees);
+  if (!isLiveRoot()) listed("Left alone", stays);
   listed("macOS kept these, so move them to the Trash", left.map(homePath));
-  console.log("Is Claude Code still open somewhere? Type /exit there, then run claude --continue.");
+  if (isLiveRoot()) console.log("Is Claude Code still open somewhere? Type /exit there, then run claude --continue.");
   return left.length ? 1 : 0;
 };
 

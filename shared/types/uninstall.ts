@@ -7,6 +7,7 @@ export const UninstallPlan = z.object({
   agents: z.array(UninstallAgent),
   goes: z.array(z.string()),
   hasApp: z.boolean(),
+  home: z.string(),
   server: z.number(),
   stays: z.array(z.string()),
 });
