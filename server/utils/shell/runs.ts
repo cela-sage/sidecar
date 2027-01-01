@@ -86,8 +86,9 @@ const printing = Pace.spaced(SHOWN_PACE, (id) => void show(id));
 
 const print = async (run: ShellRun, { ms, ...ended }: ShellEnded): Promise<boolean> => {
   const { id, key, command, message, startedAt } = run;
-  const text = ShellRow.format({ ran: { id, isAttached: !!message, ms, startedAt }, command, ...ended });
-  return (await UserWords.printed({ key: Moves.latest(key), text })).delivered;
+  const ran = { command, ran: { id, isAttached: !!message, ms, startedAt }, ...ended };
+  const sent = { text: ShellRow.asked(ran), beside: ShellRow.noted(ran) };
+  return (await UserWords.ran({ key: Moves.latest(key), ...sent })).delivered;
 };
 
 const land = async ({ heard, one, run }: Landing): Promise<void> => {

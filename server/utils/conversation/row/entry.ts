@@ -1,7 +1,7 @@
 import { isObject } from "../../../../lib/text.ts";
 import { Json } from "../../../../lib/json.ts";
 import { ChannelNote } from "../../../../shared/utils/channel/note.ts";
-import type { ShellPiece } from "../../../../shared/utils/shell.ts";
+import { ShellRow, type ShellPiece } from "../../../../shared/utils/shell.ts";
 import { SignedRelay } from "../../../../shared/utils/conversation/relay.ts";
 import { Faults } from "../../../../shared/utils/conversation/fault.ts";
 import { BlockedWords } from "../../../../shared/utils/permission.ts";
@@ -41,7 +41,9 @@ interface Spoken {
   isHis?: boolean;
 }
 
-const shellTurns = (row: ShellPiece, { at, queued }: Spoken): ConversationTurn[] => {
+// What the user ran is drawn from the note beside it, which holds the command and what it printed.
+const shellTurns = (row: ShellPiece, { at, queued }: Pick<Spoken, "at" | "queued">): ConversationTurn[] => {
+  if (row.kind === "asked") return [];
   if (row.kind === "input") return [{ role: "system", text: row.command, at, kind: "shell-input" }];
   const { stdout, exit } = row.output;
   if (row.kind === "output") return [{ role: "system", text: stdout, at, kind: "shell-output", shell: { exit } }];
@@ -89,10 +91,16 @@ const spoke = (spoken: Spoken): ConversationTurn[] => {
   });
 };
 
+const notedOf = ({ content, plugin }: Record<string, unknown>, at: number): ConversationTurn[] => {
+  const [note] = plugin === "sidecar" && Array.isArray(content) ? content : [];
+  return typeof note === "string" ? ShellRow.parseNoted(note).flatMap((row) => shellTurns(row, { at })) : [];
+};
+
 // A message that reaches a running turn is recorded as this attachment alone, stamped with when it arrived and with no user row.
 const joinedOf = ({ attachment, timestamp, uuid }: Record<string, unknown>): ConversationTurn[] => {
   const at = Json.at(timestamp);
   if (!at || !isObject(attachment)) return [];
+  if (attachment.type === "plugin_note") return notedOf(attachment, at);
   const isPrompt = attachment.type === "queued_command" && attachment.commandMode === "prompt";
   const said = isPrompt ? saidOf(attachment.prompt) : undefined;
   if (!said) return [];

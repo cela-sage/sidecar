@@ -1,3 +1,4 @@
+import { BesideNote } from "./conversation/beside.ts";
 import { filled } from "./filled.ts";
 
 export interface ShellSaved {
@@ -18,6 +19,7 @@ export interface ShellOutput {
 }
 
 export type ShellPiece =
+  | { kind: "asked" }
   | { kind: "input"; command: string }
   | { kind: "output"; output: ShellOutput }
   | { kind: "run"; command: string; output: ShellOutput; ran: ShellRan };
@@ -36,9 +38,11 @@ const BOTH = /^<bash-input>([\s\S]*?)<\/bash-input>\s*(<bash-stdout>[\s\S]*)$/;
 const OUTPUT =
   /^<bash-stdout>([\s\S]*?)<\/bash-stdout><bash-stderr>[\s\S]*?<\/bash-stderr>(?:<bash-exit-code>(\d+)<\/bash-exit-code>)?$/;
 const RAN = /\n<sidecar-run id="(\w+)" ms="(\d+)" at="(\d+)"( attached)?\/>$/;
+const ASKED = /^<bash-input>[\s\S]*<\/bash-input>\n<sidecar-run id="\w+">[^<]*<\/sidecar-run>$/;
 const PERSISTED = /^<persisted-output>\n[\s\S]*?\n\nPreview \([^)]+\):\n([\s\S]*)\n<\/persisted-output>\s*$/;
 const NO_OUTPUT = "(Bash completed with no output)";
 const PREVIEW_CHARS = 2000;
+const NOTED = "the command the user ran in this chat";
 const INTERRUPTED = "[interrupted]";
 const STOPPED_EXIT = 130;
 
@@ -58,7 +62,7 @@ const persisted = (stdout: string, { path, size }: ShellSaved): string =>
 const printedOf = ({ saved, stdout }: Pick<ShellPrinted, "saved" | "stdout">): string =>
   `<bash-stdout>${(saved ? persisted(stdout, saved) : escaped(stdout)) || NO_OUTPUT}</bash-stdout>`;
 
-const format = ({ command, exit, ran: { id, isAttached, ms, startedAt }, saved, stdout }: ShellPrinted): string => {
+const printed = ({ command, exit, ran: { id, isAttached, ms, startedAt }, saved, stdout }: ShellPrinted): string => {
   const stderr = exit === STOPPED_EXIT ? INTERRUPTED : "";
   return [
     `<bash-input>${command}</bash-input>`,
@@ -66,6 +70,12 @@ const format = ({ command, exit, ran: { id, isAttached, ms, startedAt }, saved, 
     `<sidecar-run id="${id}" ms="${ms}" at="${startedAt}"${isAttached ? " attached" : ""}/>`,
   ].join("\n");
 };
+
+// The id keeps two runs of one command apart, where Claude Code drops a message it was just sent.
+const asked = ({ command, ran }: Pick<ShellPrinted, "command" | "ran">): string =>
+  `<bash-input>${command}</bash-input>\n<sidecar-run id="${ran.id}">What it printed is in Sidecar's note beside this message.</sidecar-run>`;
+
+const noted = (run: ShellPrinted): string => BesideNote.textOf({ of: NOTED, came: printed(run) });
 
 const outputOf = (row: string): ShellOutput | undefined => {
   const [isOutput, stdout = "", exit] = OUTPUT.exec(row) ?? [];
@@ -80,6 +90,7 @@ const ranOf = (row: string): ShellRan | undefined => {
 };
 
 const parse = (row: string): ShellPiece[] => {
+  if (ASKED.test(row)) return [{ kind: "asked" }];
   const ran = ranOf(row);
   const [, typed, rest = row] = BOTH.exec(row.replace(RAN, "")) ?? [];
   const output = outputOf(rest);
@@ -91,4 +102,6 @@ const parse = (row: string): ShellPiece[] => {
   ];
 };
 
-export const ShellRow = { STOPPED_EXIT, format, parse, printedOf, tail };
+const parseNoted = (note: string): ShellPiece[] => parse(BesideNote.cameOf({ of: NOTED, text: note }) ?? "");
+
+export const ShellRow = { STOPPED_EXIT, asked, noted, parse, parseNoted, printedOf, tail };

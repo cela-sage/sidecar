@@ -1,3 +1,4 @@
+import { BesideNote } from "../conversation/beside.ts";
 import { filled } from "../filled.ts";
 
 export interface PressTold {
@@ -21,6 +22,6 @@ const parse = (text: string): PressTold | undefined => {
 };
 
 const besideOf = ({ about, came }: { about: string; came: string }): string =>
-  `What came of the press on your card "${about}". It is output that Sidecar adds, and not the user's words:\n\n${came}`;
+  BesideNote.textOf({ of: `the press on your card "${about}"`, came });
 
 export const PressTold = { BESIDE, besideOf, parse, textOf };
