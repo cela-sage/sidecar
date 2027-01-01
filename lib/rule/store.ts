@@ -129,6 +129,7 @@ const folderOf = (project: string): string => dirname(pathOf({ project }));
 
 export const RuleStore = {
   MAX_CHARS,
+  bodyOf,
   carry,
   create,
   demandScope,

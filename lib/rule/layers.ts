@@ -11,7 +11,7 @@ import type { ArtifactTask, Project, Role } from "../../shared/types/workstream/
 import { andList } from "../../shared/utils/text.ts";
 import { Workstreams } from "../../shared/utils/workstream/name.ts";
 
-export const LayerLevel = ["project", "domain", "team", "agent", "profile"] as const;
+export const LayerLevel = ["project", "domain", "team", "agent", "profile", "above"] as const;
 export type LayerLevel = (typeof LayerLevel)[number];
 
 export interface Layer {
@@ -96,6 +96,7 @@ const TAGS: Record<LayerLevel, string> = {
   team: "team-rule",
   agent: "agent",
   profile: "profile",
+  above: "folder-rules",
 };
 
 const blockOf = ({ level, of, edit, text, at }: Layer): string =>

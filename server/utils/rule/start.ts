@@ -12,6 +12,7 @@ import { Profile } from "../person/profile.ts";
 import { Personality } from "../personality/index.ts";
 import { OwnAgents } from "../team/own.ts";
 import { SeatFiles } from "../team/seat-file.ts";
+import { AboveRules } from "./above.ts";
 import { CommandRules } from "./commands.ts";
 import { Copies, type CopySeen, RuleKind } from "./copy.ts";
 import { HouseRule } from "./house.ts";
@@ -41,7 +42,8 @@ const starts = Pace.kept<Promise<RulePage[]>>(10_000);
 const layers = async ({ key, source, seat }: StartAsk & { seat: Seat }): Promise<Layer[]> => {
   await Personality.awaitOf(key, source === "startup" ? DRAFT_MS : 0);
   const ruled = await Layers.onPath(seat);
-  return [...ruled, PersonLayer.of({ key, seat }), Profile.layer()].filter((one) => !!one);
+  const above = await AboveRules.layer(key, seat);
+  return [...ruled, PersonLayer.of({ key, seat }), Profile.layer(), above].filter((one) => !!one);
 };
 
 const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
@@ -90,10 +92,15 @@ const changed = async (key: string): Promise<RuleText[]> => {
     const name = CHANGING[layer.level];
     return name ? renewedOf(name, ruleOf(layer)) : [];
   });
-  const own = commands(seat);
-  const isNew = !copies.some((one) => Copies.held(own.kind, one));
-  const told = isNew ? [own] : renewedOf("The page of your commands", own);
-  return [...renewedOf("Sidecar's rule on who does what", roles()), ...told, ...layered];
+  const newOrRenewedOf = (name: string, rule: RuleText): RuleText[] =>
+    copies.some((one) => Copies.held(rule.kind, one)) ? renewedOf(name, rule) : [rule];
+  const above = await AboveRules.layer(key, seat);
+  return [
+    ...renewedOf("Sidecar's rule on who does what", roles()),
+    ...newOrRenewedOf("The page of your commands", commands(seat)),
+    ...layered,
+    ...(above ? newOrRenewedOf("What the CLAUDE.md files above your project say", ruleOf(above)) : []),
+  ];
 };
 
 const begin = async (ask: StartAsk): Promise<void> => {
