@@ -7,6 +7,16 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.412.0
+
+### Added
+
+- Run is green and Stop is red on a run's tab, and on the draft of a commit message ([#243](../../pull/243))
+
+### Fixed
+
+- "Ask Sprout about it" lines up with the answers, and Sprout sits in its middle ([#242](../../pull/242))
+
 ## 0.411.0
 
 ### Added
