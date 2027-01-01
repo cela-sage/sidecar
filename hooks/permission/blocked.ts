@@ -9,6 +9,10 @@ export interface Ran {
   api: string;
   tool: string;
   input: unknown;
+}
+
+interface Ended {
+  id: string;
   error?: string;
 }
 
@@ -20,8 +24,15 @@ const approved = atom({ plugin: "sidecar", key: "approved" }, []);
 // The validator reads an atom only in the file that declares it, so this repeats the one the review hooks write.
 const runningTurn = atom({ plugin: "sidecar", key: "running" }, {});
 
-export async function tellRan($: EngineInterface, { api, tool, input, error }: Ran): Promise<void> {
-  if (error?.includes(DENIED)) return;
+const started = new Set<string>();
+
+/** Claude Code fires `tool.run` for an allowed call alone, so one heard here was not stopped, whatever its output says. */
+export const startRun = (id: string): void => void started.add(id);
+
+/** Whether auto mode stopped the call that just ended. It forgets the call's start, so it answers once. */
+export const endedStopped = ({ id, error }: Ended): boolean => !started.delete(id) && !!error?.startsWith(DENIED);
+
+export async function tellRan($: EngineInterface, { api, tool, input }: Ran): Promise<void> {
   const command = BlockedWords.callOf(tool, input);
   await update($, approved, (held) => held.filter((words) => BlockedWords.commandOf(words) !== command));
   await tell($, { api, path: "blocked/ran", body: { command } });
@@ -29,9 +40,8 @@ export async function tellRan($: EngineInterface, { api, tool, input, error }: R
 
 /** Claude Code tells a stopped agent to ask the user, who already has the call in front of them, so this says who asks. */
 export const withAsked = (done: ToolCallResult): ToolCallResult => {
-  if (done.deny) return done.deny.includes(DENIED) ? { deny: `${done.deny}\n\n${ASKED}` } : done;
-  const isDenied = !!done.isError && !!done.text?.includes(DENIED);
-  return isDenied ? { ...done, context: [...(done.context ?? []), ASKED] } : done;
+  if (done.isError) return { ...done, context: [...(done.context ?? []), ASKED] };
+  return done.deny ? { deny: `${done.deny}\n\n${ASKED}` } : done;
 };
 
 async function startRetry($: EngineInterface, { api, words }: { api: string; words: string }): Promise<void> {

@@ -6,7 +6,7 @@ import { tellBroken } from "../../broken";
 import { Draft } from "./draft";
 import { Relay } from "../relay";
 import { workedOn } from "../../message";
-import { tellRan, withAsked } from "../../permission/blocked";
+import { endedStopped, startRun, tellRan, withAsked } from "../../permission/blocked";
 import { beginCall, endCall } from "../words";
 import { entryOf, type HeardRow, type Waited } from "./entry";
 import { flush, flushSoon, Outbox } from "./outbox";
@@ -171,7 +171,15 @@ export const registerLive = (on: On, api: string): void => {
     const done = await next(e).finally(() => endCall(e.tool_use_id));
     if (!e.agentId && done.result) results.set(e.tool_use_id, done.result);
     const error = done.deny ?? (done.isError ? done.text : undefined);
-    void tellRan($, { api, tool: e.tool, input: givenOf(e), error }).catch(() => undefined);
-    return !error || e.agentId || !(await isAgent($, api)) ? done : withAsked(done);
+    if (!endedStopped({ id: e.tool_use_id, error })) {
+      void tellRan($, { api, tool: e.tool, input: givenOf(e) }).catch(() => undefined);
+      return done;
+    }
+    return e.agentId || !(await isAgent($, api)) ? done : withAsked(done);
   }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.call", next }));
+
+  on("tool.run", ($, e, next) => {
+    startRun(e.tool_use_id);
+    return next(e);
+  }).catch(($, _e, next) => tellBroken($, { api, hook: "tool.run", next }));
 };
