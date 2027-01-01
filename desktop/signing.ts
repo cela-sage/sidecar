@@ -94,7 +94,7 @@ const MAY_ASK = [
 
 // The server's Node skips library validation, because a checkout's native modules carry ad hoc signatures it would refuse.
 const sign = async (app: string, who: Signer): Promise<void> => {
-  const node = Desktop.launcher.node(app);
+  const node = Desktop.launcher.nodeFile(app);
   const timestamp = who.kind === "ad-hoc" ? "none" : undefined;
   const requirements = requirementsOf(who);
   const askers = [app, Desktop.launcher.in(app)];
