@@ -5,6 +5,7 @@ import z from "zod";
 import { Host } from "../lib/claude.ts";
 import { LaunchAgent } from "../lib/sidecar/launch-agent.ts";
 import { Refusal } from "../lib/refusal.ts";
+import { isLiveRoot } from "../lib/sidecar/paths.ts";
 import { CliSecret } from "../lib/sidecar/secret.ts";
 import { SidecarConfig } from "../lib/config.ts";
 import { SidecarServer } from "../lib/server/address.ts";
@@ -30,11 +31,13 @@ export interface TaskAsk<T> extends Omit<ServerAsk<T>, "body"> {
   fields?: object;
 }
 
-type Waiting = "down" | "old";
+type Waiting = "down" | "old" | "test";
 
 type Outcome<T> = { kind: "answer"; value: T } | { kind: Waiting };
 
 const address = SidecarServer.loopback;
+// Only the installed server is launchd's to start, so a test copy waits for its own.
+const DOWN: Waiting = isLiveRoot() ? "down" : "test";
 const POLL_MS = 500;
 const KICK_MS = 5000;
 const kicks = Pace.tries(KICK_MS);
@@ -51,6 +54,8 @@ const WAITS: Record<Waiting, (address: string, seconds: number) => string> = {
   down: (address, seconds) => `Sidecar is not answering at ${address}, so this waits up to ${seconds} s`,
   old: (address, seconds) =>
     `Sidecar at ${address} runs an older build than this CLI, so this waits up to ${seconds} s for its restart`,
+  test: (address, seconds) =>
+    `the test copy is not answering at ${address}, so this waits up to ${seconds} s and leaves the installed Sidecar as it is`,
 };
 
 const GAVE_UP: Record<Waiting, (address: string, seconds: number) => string> = {
@@ -58,6 +63,8 @@ const GAVE_UP: Record<Waiting, (address: string, seconds: number) => string> = {
     `Sidecar did not answer at ${address} for ${seconds} s, so nothing happened. Opening Sidecar starts it`,
   old: (address) =>
     `Sidecar at ${address} runs an older build than this CLI, so nothing happened. The release that moved this CLI has not restarted it yet, so try again in a minute and tell ${SidecarConfig.user()} if it lasts`,
+  test: (address, seconds) =>
+    `the test copy did not answer at ${address} for ${seconds} s, so nothing happened. Start its server again`,
 };
 
 const neverSent = (error: unknown): boolean =>
@@ -90,7 +97,7 @@ const attempt = async <T>(ask: ServerAsk<T>, timeoutMs: number): Promise<Outcome
       );
     return undefined;
   });
-  if (!reply) return { kind: "down" };
+  if (!reply) return { kind: DOWN };
   if (!reply.headers.get("content-type")?.includes("json")) return { kind: "old" };
   return { kind: "answer", value: await answered(ask, reply) };
 };

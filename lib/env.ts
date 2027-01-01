@@ -89,6 +89,7 @@ export const Env = {
   owner: {
     check: read("SIDECAR_OWNER_CHECK"),
     heldMs: every("SIDECAR_OWNER_HELD_MS", 300_000),
+    standIn: read("SIDECAR_OWNER_STAND_IN"),
     timeoutMs: every("SIDECAR_OWNER_MS", 60_000),
   },
   plan: {
