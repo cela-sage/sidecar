@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, globSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { flipFuses, FuseV1Options, FuseVersion } from "@electron/fuses";
@@ -125,6 +125,19 @@ const packZip = async ({ app, team, who }: ZipOptions): Promise<string> => {
 const replaceIcon = (app: string): void =>
   cpSync(join(root, "icon.icns"), join(app, "Contents", "Resources", "electron.icns"));
 
+// Electron looks for its helpers under the app's own name too, and a program without a CFBundleExecutable is named as its bundle.
+const renameHelpers = (app: string): void => {
+  const frameworks = join(app, "Contents", "Frameworks");
+  for (const was of globSync("Electron Helper*.app", { cwd: frameworks }).map((file) => basename(file, ".app"))) {
+    const name = was.replace("Electron", NAME);
+    const helper = join(frameworks, `${name}.app`);
+    renameSync(join(frameworks, `${was}.app`), helper);
+    renameSync(join(helper, "Contents", "MacOS", was), join(helper, "Contents", "MacOS", name));
+    const plist = join(helper, "Contents", "Info.plist");
+    writeFileSync(plist, setPlist({ xml: readFileSync(plist, "utf8"), key: "CFBundleName", value: name }));
+  }
+};
+
 // The fuses live in the framework every process of the app shares, so no script can run as the signed app.
 const closeFuses = async (app: string): Promise<void> => {
   await flipFuses(app, {
@@ -155,6 +168,7 @@ const packageApp = async (who: Signer): Promise<string> => {
   const macos = join(app, "Contents", "MacOS");
   renameSync(join(macos, "Electron"), join(macos, NAME));
   replaceIcon(app);
+  renameHelpers(app);
 
   const plistPath = join(app, "Contents", "Info.plist");
   let plist = readFileSync(plistPath, "utf8");

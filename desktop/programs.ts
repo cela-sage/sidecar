@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { Desktop } from "../lib/desktop.ts";
 import { REASONS } from "./reasons.ts";
 
@@ -36,8 +36,12 @@ const bundleLauncher = async (app: string): Promise<void> => {
   mkdirSync(join(launcher, "Contents", "Resources"), { recursive: true });
   execFileSync("clang", ["-O2", "-o", Desktop.launcher.program(app), join(root, "launcher", "main.c")]);
   const { file, name } = await nodeTarball();
-  const macos = dirname(Desktop.launcher.node(app));
-  execFileSync("tar", ["-xzf", file, "-C", macos, "--strip-components=2", `${name}/bin/node`]);
+  const [node, nodeFile] = [Desktop.launcher.node(app), Desktop.launcher.nodeFile(app)];
+  const helpers = dirname(nodeFile);
+  mkdirSync(helpers, { recursive: true });
+  execFileSync("tar", ["-xzf", file, "-C", helpers, "--strip-components=2", `${name}/bin/node`]);
+  renameSync(join(helpers, "node"), nodeFile);
+  symlinkSync(relative(dirname(node), nodeFile), node);
   cpSync(join(root, "icon.icns"), join(launcher, "Contents", "Resources", "icon.icns"));
   writeFileSync(
     join(launcher, "Contents", "Info.plist"),

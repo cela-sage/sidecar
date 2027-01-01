@@ -25,6 +25,9 @@ const launcherProgram = (bundle: string): string => join(launcherIn(bundle), "Co
 const program = (bundle: string): string => join(bundle, "Contents", "MacOS", NAME);
 const node = (bundle: string): string => join(launcherIn(bundle), "Contents", "MacOS", "node");
 
+// Activity Monitor shows a program by its file's name, so `node` is a link to the one that carries the server's.
+const nodeFile = (bundle: string): string => join(launcherIn(bundle), "Contents", "Helpers", LAUNCHER);
+
 // The app's fuses keep its binary from running as Node, and SIGUSR1 would open an inspector into the server for any process.
 const serverProgram = (bundle: string, entry: string): string[] => [
   launcherProgram(bundle),
@@ -55,7 +58,7 @@ export const Desktop = {
   isInApp,
   isMine,
   hello: { devPeer: "x-sidecar-dev-peer", header: "x-sidecar-desktop", path: "/api/desktop/hello" },
-  launcher: { id: "local.sidecar.server", in: launcherIn, name: LAUNCHER, node, program: launcherProgram },
+  launcher: { id: "local.sidecar.server", in: launcherIn, name: LAUNCHER, node, nodeFile, program: launcherProgram },
   menuBarIcon: "menu-bar.png",
   name: NAME,
   noticeFlag: "--notice",
