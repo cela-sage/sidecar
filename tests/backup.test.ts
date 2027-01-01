@@ -7,7 +7,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { Git } from "../lib/git.ts";
 import { configRoot, Sidecar } from "../lib/sidecar/paths.ts";
 import { open } from "../server/db/connection.ts";
-import { documents, entries } from "../server/db/schema.ts";
+import { documents, entries, limitCurves } from "../server/db/schema.ts";
 import { Moves } from "../server/utils/conversation/list/move.ts";
 import { filesOf, folderSlug, jobsHome, projectsHome, registryHome } from "../server/utils/conversation/list/paths.ts";
 import { Seating } from "../server/utils/team/seating.ts";
@@ -53,7 +53,9 @@ const leaveUnsavedWork = async (): Promise<void> => {
 
 const rows = (): string => {
   const database = new DatabaseSync(join(Sidecar.home(), "sidecar.db"), { readOnly: true });
-  const tables = ["documents", "entries"].map((table) => database.prepare(`SELECT * FROM ${table}`).all());
+  const tables = ["documents", "entries", "limit_curves"].map((table) =>
+    database.prepare(`SELECT * FROM ${table}`).all(),
+  );
   database.close();
   return JSON.stringify(tables);
 };
@@ -85,6 +87,14 @@ beforeEach(async () => {
     .insert(entries)
     .values({ stream: Moves.STREAM, at: "", body: { from: BEFORE_A_CLEAR, to: AGENT } })
     .run();
+  const marks = [
+    { at: 1, percentUsed: 12 },
+    { at: 2, percentUsed: 37.6 },
+  ];
+  live
+    .insert(limitCurves)
+    .values({ startedAt: 1, kind: "five_hour", model: "", endsAt: 3, percentUsed: 38, marks })
+    .run();
   write(join(projectsHome(), folderSlug(join(Sidecar.home(), "projects", "maps")), "memory", "MEMORY.md"), "a lead's");
   write(join(Sidecar.home(), "config.json"), "{}");
   write(join(Sidecar.home(), "a-later-version", "kept.md"), "kept");
@@ -113,6 +123,7 @@ test("a restore keeps what it replaces, so it can be undone", async () => {
   const before = everything();
   const backup = await Backups.make();
   live.delete(documents).run();
+  live.delete(limitCurves).run();
   hire(HIRED_LATER);
   appendFileSync(chatOf(AGENT), "and one more thing\n");
   write(pageOf("plan"), "the second plan");
@@ -150,6 +161,7 @@ test("a backup that would miss something fails instead of looking finished", asy
 test("an awake agent is counted, whether only the backup or only Sidecar still knows it", async () => {
   const backup = await Backups.make();
   live.delete(documents).run();
+  live.delete(limitCurves).run();
   hire(HIRED_LATER);
   for (const key of [AGENT, HIRED_LATER]) {
     write(join(registryHome(), "one.json"), JSON.stringify({ pid: process.pid, sessionId: idOf(key) }));
