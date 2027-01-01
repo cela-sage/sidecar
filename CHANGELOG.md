@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.421.1
+
+### Fixed
+
+- The chat scrolls on when your pointer is on an open step ([#262](../../pull/262))
+
 ## 0.421.0
 
 ### Added
