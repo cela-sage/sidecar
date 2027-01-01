@@ -1,15 +1,14 @@
-import type { AskReply } from "../../../shared/types/asks.ts";
-import type { Answer } from "../../../shared/types/question.ts";
-import { Plain } from "../../../shared/utils/plain.ts";
-import { RaisedAsks } from "../../../shared/utils/raised-ask.ts";
-import type { PressedAnswer } from "../question/answer.ts";
-import { capital } from "../text/label.ts";
+import { upperFirst } from "es-toolkit";
+import type { AskReply } from "../types/asks.ts";
+import type { Answer, QuestionOption } from "../types/question.ts";
+import { Plain } from "./plain.ts";
+import { RaisedAsks } from "./raised-ask.ts";
 
-export interface RaiseAnswer extends PressedAnswer {
+export interface RaisedAnswer extends QuestionOption {
   reply: AskReply;
 }
 
-export interface RaiseAnswersOptions {
+export interface MentionAnswersOptions {
   name: string;
   options?: Answer[];
   text: string;
@@ -37,7 +36,7 @@ const clauseAfter = (text: string, at: number): string | undefined => {
   const clause = Plain.of(lead.replace(TO, "").replace(TAIL, ""));
   const least = TO.test(lead) ? 1 : 2;
   if (!clause || NAMED.test(clause) || clause.split(/\s+/u).length < least) return undefined;
-  return capital(clause);
+  return upperFirst(clause);
 };
 
 // "Your ✅ lands it" names a meaning, while "the ✅" or the first of "✅ and ❌" only names the reaction.
@@ -50,7 +49,7 @@ const meaningOf = (text: string, emoji: keyof typeof SAID): string | undefined =
   return undefined;
 };
 
-const answers = ({ text, name, options }: RaiseAnswersOptions): RaiseAnswer[] => {
+const answers = ({ text, name, options }: MentionAnswersOptions): RaisedAnswer[] => {
   if (options?.length) return options.map((one) => ({ ...one, reply: { text: one.label } }));
   const reason = meaningOf(text, "✅") ?? `Reacts with a check, and ${name} goes on`;
   if (!RaisedAsks.isYesNo(text))
@@ -61,4 +60,4 @@ const answers = ({ text, name, options }: RaiseAnswersOptions): RaiseAnswer[] =>
   ];
 };
 
-export const ChannelRaise = { answers };
+export const MentionAnswers = { of: answers };

@@ -7,7 +7,7 @@ import { Handles } from "../../../shared/utils/handles.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { andList, shorten } from "../../../shared/utils/text.ts";
 import { ChannelCast, type Cast, type Speaker } from "./cast.ts";
-import { ChannelRaise, type RaiseAnswer } from "./raise.ts";
+import { MentionAnswers, type RaisedAnswer } from "../../../shared/utils/mention-answer.ts";
 
 export type Raise = "none" | "waiting" | "answered" | "withdrawn";
 
@@ -30,7 +30,7 @@ export interface PostItem {
   pages: string[];
   attached: MessageAttachment[];
   raise: Raise;
-  answers: RaiseAnswer[];
+  answers: RaisedAnswer[];
   reactions: ReactionItem[];
   missed?: string;
   thread: ThreadSummary;
@@ -124,7 +124,7 @@ const of = (post: ChannelPost, context: ChannelContext): PostItem => {
     pages,
     attached: post.attached ?? [],
     raise,
-    answers: raise === "waiting" ? ChannelRaise.answers({ name, options: post.options, text }) : [],
+    answers: raise === "waiting" ? MentionAnswers.of({ name, options: post.options, text }) : [],
     reactions: reactionsOf(post, cast),
     thread: summaryOf(post, context),
     isFinished: !!post.finished,

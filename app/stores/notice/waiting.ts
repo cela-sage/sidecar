@@ -3,6 +3,7 @@ import { omit, uniq } from "es-toolkit";
 import type { AskReply } from "~~/shared/types/asks";
 import type { QuestionOption } from "~~/shared/types/question";
 import type { MentionCard, PermissionCard, QuestionCard, StackCard } from "~/utils/notice/card/kind";
+import { MentionAnswers, type RaisedAnswer } from "~~/shared/utils/mention-answer";
 import { $needs } from "./needs.ts";
 
 export interface Press {
@@ -46,8 +47,8 @@ const LEAVING_MS = 3000;
 const LINGERS_MS = 2500;
 const BACK = "Claude Code is back";
 
-const raisedOf = ({ name, raise: { options, text } }: MentionCard): RaiseAnswer[] =>
-  ChannelRaise.answers({ name, options, text });
+const raisedOf = ({ name, raise: { options, text } }: MentionCard): RaisedAnswer[] =>
+  MentionAnswers.of({ name, options, text });
 const TAKES_WORDS: StackCard["kind"][] = ["escalation", "mention", "question", "signOff"];
 
 export const $waiting = defineStore(() => {
