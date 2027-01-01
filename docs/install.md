@@ -52,6 +52,7 @@ Run `sidecar uninstall` in your own terminal, while the app is still in Applicat
 - Ctrl+C stops it between two agents, and running it again goes on from there.
 - The agents' scratch files, which can be millions, move to the Mac's temporary folder and are deleted from there in the background. So your disk goes on emptying for some minutes after the command is done.
 - An agent that runs it is refused.
+- Run in a test copy, a Sidecar with a `CLAUDE_CONFIG_DIR` of its own, it removes only the `sidecar` folder in there and ends that copy's server.
 
 ## Notebooks
 

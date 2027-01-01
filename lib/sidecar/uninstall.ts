@@ -2,14 +2,14 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { Desktop } from "../desktop.ts";
-import { listDir } from "../file.ts";
+import { homePath, listDir } from "../file.ts";
 import { MacApp } from "../mac-app.ts";
 import { Pace } from "../pace.ts";
 import { Processes } from "../processes.ts";
 import { Refusal } from "../refusal.ts";
 import { LaunchAgent } from "./launch-agent.ts";
 import { SidecarLinks } from "./links.ts";
-import { Sidecar } from "./paths.ts";
+import { isLiveRoot, realOf, Sidecar } from "./paths.ts";
 
 export interface Uninstalling {
   isAppKept: boolean;
@@ -25,10 +25,19 @@ const isStartedBy = async (server: number): Promise<boolean> => {
   return false;
 };
 
+// What the server lists and what this process removes have to be one Sidecar, or a yes for a test copy would take the user's.
+const demandSame = (home: string): void => {
+  if (realOf(home) !== realOf(Sidecar.home()))
+    throw new Refusal(
+      `${homePath(home)} is the Sidecar that answers and ${homePath(Sidecar.home())} the one this terminal names, so nothing was removed. Set SIDECAR_URL and CLAUDE_CONFIG_DIR to the same one`,
+      2,
+    );
+};
+
 const demandTerminal = async (server: number): Promise<void> => {
   if (await isStartedBy(server))
     throw new Refusal("This terminal closes with Sidecar, so run it again in the Terminal app", 2);
-  if (LaunchAgent.isInstalled() && !LaunchAgent.isReachable())
+  if (isLiveRoot() && LaunchAgent.isInstalled() && !LaunchAgent.isReachable())
     throw new Refusal("macOS does not let this terminal stop Sidecar's server, so run it again in a new window", 2);
 };
 
@@ -54,8 +63,16 @@ const endServer = async (pid: number): Promise<void> => {
   }
 };
 
-/** Runs outside the server, which goes with it, and quits the app first, since an open one starts the server again. */
-const finish = async ({ isAppKept, server }: Uninstalling): Promise<string[]> => {
+// The app, launchd's job, the permissions and the command are the installed Sidecar's, whichever copy asks.
+const finishCopy = async (server: number): Promise<string[]> => {
+  const home = Sidecar.home();
+  await endServer(server);
+  await MacApp.remove(home);
+  return [home].filter((path) => existsSync(path));
+};
+
+// An open app starts the server again, so it is quit first.
+const finishInstalled = async ({ isAppKept, server }: Uninstalling): Promise<string[]> => {
   const apps = Desktop.places.filter(Desktop.isMine);
   for (const app of Desktop.places) await MacApp.quit(app);
   await LaunchAgent.uninstall();
@@ -68,4 +85,8 @@ const finish = async ({ isAppKept, server }: Uninstalling): Promise<string[]> =>
   return [...(isAppKept ? [] : apps), ...going].filter((path) => existsSync(path));
 };
 
-export const Uninstall = { demandTerminal, files, finish };
+/** Runs outside the server, which goes with it. */
+const finish = (uninstalling: Uninstalling): Promise<string[]> =>
+  isLiveRoot() ? finishInstalled(uninstalling) : finishCopy(uninstalling.server);
+
+export const Uninstall = { demandSame, demandTerminal, files, finish };
