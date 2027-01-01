@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.419.0
+
+### Added
+
+- A lead's summary after compacting keeps only what is still open, your limits and what it promised ([#255](../../pull/255))
+
 ## 0.418.0
 
 ### Added
