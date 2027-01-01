@@ -77,7 +77,7 @@ export default defineNuxtConfig({
         execFileSync("swiftc", ["-O", "-o", join(folder, "Sidecar"), source], { stdio: "inherit" });
       },
     },
-    // node-pty and sqlite-vec find their native binaries by a computed path, which the tracer cannot follow.
+    // node-pty and sqlite-vec find their native binaries by a computed path, and the search reader runs beside the server.
     externals: {
       traceInclude: [
         ...["pty.node", "spawn-helper"].map((file) =>
@@ -86,6 +86,7 @@ export default defineNuxtConfig({
           ),
         ),
         ...["package.json", "vec0.dylib"].map((file) => join(sqliteVecPlatform, file)),
+        fileURLToPath(import.meta.resolve("@huggingface/transformers")),
       ],
     },
   },

@@ -67,6 +67,7 @@ export interface SearchGroup<T> {
 export type SearchState =
   | { phase: "model"; loaded: number; total: number }
   | { phase: "reading"; done: number; total: number }
+  | { phase: "catching-up" }
   | { phase: "failed" }
   | { phase: "ready" };
 

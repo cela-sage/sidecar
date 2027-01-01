@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import z from "zod";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
@@ -15,7 +16,9 @@ import { SearchTerms } from "./terms.ts";
 import { Vectors } from "./vectors.ts";
 import { SearchWords } from "./words.ts";
 
-const BATCH = 16;
+// Read before a person finished typing, so a backlog this small waits for a search.
+const FEW = 50;
+const CATCH_UP_MS = 300;
 const NEIGHBOURS = 100;
 const CLOSEST = 3;
 const MIN_MEANING_CHARS = 3;
@@ -49,51 +52,61 @@ const modelOf = (): Model => (model ??= SidecarConfig.read().searchModel ?? DEFA
 let state: SearchState = { phase: "model", loaded: 0, total: 0 };
 let embed: Embed | undefined;
 let filling: Promise<void> | undefined;
-let isAgain = false;
+let isPrepared = false;
 let isStarted = false;
 
-const prepare = async (setting: Model): Promise<Embed> => {
+const prepare = async ({ dimensions, name }: Model): Promise<void> => {
   await Vectors.load();
+  const isOldShape = Documents.get({ kind: KIND, key: SHAPE_KEY, schema: z.number() }) !== SHAPE;
+  if (isOldShape) SearchStore.clear();
   const kept = Documents.get({ kind: KIND, key: STAMP, schema: Stamp });
-  if (kept && (kept.name !== setting.name || kept.dimensions !== setting.dimensions)) Vectors.drop();
-  Vectors.create(setting.dimensions);
-  Documents.put({ kind: KIND, key: STAMP, value: { name: setting.name, dimensions: setting.dimensions } });
-  return Embedder.load(setting, (fetched) => {
-    state = { phase: "model", ...fetched };
+  if (isOldShape || (kept && (kept.name !== name || kept.dimensions !== dimensions))) Vectors.drop();
+  Vectors.create(dimensions);
+  Documents.put({ kind: KIND, key: STAMP, value: { name, dimensions } });
+  Documents.put({ kind: KIND, key: SHAPE_KEY, value: SHAPE });
+  isPrepared = true;
+};
+
+const fail = (error: unknown): void => {
+  console.error("[search] the meaning index stopped", error);
+  state = { phase: "failed" };
+};
+
+const left = (): number => SearchStore.size() - Vectors.size();
+
+const readerOf = (): Embed => {
+  if (embed) return embed;
+  const isFetched = Embedder.isFetched(modelOf());
+  embed = Embedder.open(modelOf(), (fetched) => {
+    if (!isFetched) state = { phase: "model", ...fetched };
   });
+  return embed;
 };
 
-const read = async (run: Embed): Promise<void> => {
-  for (let batch = SearchStore.unread(BATCH); batch.length; batch = SearchStore.unread(BATCH)) {
-    const vectors = await run(batch.map((one) => one.text));
-    Vectors.put(batch.flatMap((one, i) => (vectors[i] ? [{ row: one.row, vector: vectors[i] }] : [])));
-    if (state.phase !== "ready") state = { phase: "reading", done: Vectors.size(), total: SearchStore.size() };
-  }
-};
-
+// One at a time, because the model takes memory for all it reads at once and a search waits only for the text it is on.
 const fill = async (): Promise<void> => {
-  embed ??= await prepare(modelOf());
-  if (state.phase === "model") state = { phase: "reading", done: Vectors.size(), total: SearchStore.size() };
-  do {
-    isAgain = false;
-    await read(embed);
-  } while (isAgain);
+  const read = readerOf();
+  await read("");
+  for (let [next] = SearchStore.unread(1); next; [next] = SearchStore.unread(1)) {
+    state =
+      left() > FEW ? { phase: "reading", done: Vectors.size(), total: SearchStore.size() } : { phase: "catching-up" };
+    Vectors.put([{ row: next.row, vector: await read(next.text) }]);
+  }
   state = { phase: "ready" };
 };
 
 const pump = (): void => {
-  if (filling) {
-    isAgain = true;
-    return;
-  }
-  filling = fill()
-    .catch((error: unknown) => {
-      console.error("[search] the meaning index stopped", error);
-      state = { phase: "failed" };
-    })
+  if (!isPrepared) return;
+  filling ??= fill()
+    .catch(fail)
     .finally(() => {
       filling = undefined;
     });
+};
+
+// A few new posts wait for the next search, which reads them, and the model stays off until then.
+const pumpMany = (): void => {
+  if (isPrepared && (left() > FEW || state.phase === "failed" || !Embedder.isFetched(modelOf()))) pump();
 };
 
 const syncSlug = (slug: string): number => {
@@ -129,13 +142,13 @@ const follow = (): void => {
     slugs.clear();
     if (isStreams) syncWorkstreams();
     isStreams = false;
-    pump();
+    pumpMany();
   };
 
   const syncAgentsLater = (): void => {
     agentsTimer ??= setTimeout(() => {
       agentsTimer = undefined;
-      if (syncAgents()) pump();
+      if (syncAgents()) pumpMany();
     }, AGENTS_MS);
   };
 
@@ -157,35 +170,32 @@ const start = (): void => {
   setImmediate(() => void boot());
 };
 
-const loadVectors = async (): Promise<boolean> => {
-  await Vectors.load();
-  return true;
+const boot = async (): Promise<void> => {
+  await prepare(modelOf()).catch(fail);
+  syncAll();
+  if (isPrepared && Embedder.isFetched(modelOf())) state = { phase: "ready" };
+  pumpMany();
 };
 
-const boot = async (): Promise<void> => {
-  const isLoaded = await loadVectors().catch((error: unknown) => {
-    console.error("[search] sqlite-vec did not load", error);
-    return false;
-  });
-  if (isLoaded && Documents.get({ kind: KIND, key: SHAPE_KEY, schema: z.number() }) !== SHAPE) {
-    SearchStore.clear();
-    Vectors.drop();
-    Documents.put({ kind: KIND, key: SHAPE_KEY, value: SHAPE });
-  }
-  syncAll();
+/** The vector of a search, or none while the model is being fetched or can't run, when words answer alone. */
+const vectorOf = async (text: string): Promise<Float32Array | undefined> => {
+  if (!isPrepared || state.phase === "failed") return undefined;
   pump();
+  if (state.phase === "model" || text.length < MIN_MEANING_CHARS) return undefined;
+  const vector = await readerOf()(`${modelOf().queryPrefix ?? ""}${text}`).catch(fail);
+  await Promise.race([filling, wait(CATCH_UP_MS)]);
+  return vector ?? undefined;
 };
 
 const query = async ({ q, mode = "both" }: SearchAsk): Promise<SearchAnswer> => {
   const began = performance.now();
   const terms = SearchTerms.parse(q);
-  const setting = modelOf();
-  const isMeaning = mode !== "words" && state.phase === "ready" && !!embed && terms.text.length >= MIN_MEANING_CHARS;
-  const [vector] = isMeaning && embed ? await embed([`${setting.queryPrefix ?? ""}${terms.text}`]) : [];
+  const { floor } = modelOf();
+  const vector = mode === "words" ? undefined : await vectorOf(terms.text);
   const among = vector ? SearchWords.among(terms.narrowed) : undefined;
   const near = vector ? Vectors.nearest({ vector, k: NEIGHBOURS, ...filled({ among }) }) : [];
   const marked = mode === "meaning" ? [] : SearchWords.find(terms);
-  const groups = groupsOf({ marked, near, floor: setting.floor });
+  const groups = groupsOf({ marked, near, floor });
   const nearest = vector ? Vectors.nearest({ vector, k: CLOSEST, among: SearchWords.decisions(terms.narrowed) }) : [];
   const closest = closestOf({ near: nearest, found: groups.decisions });
   return { ...groups, closest, state, ms: performance.now() - began };
@@ -194,19 +204,19 @@ const query = async ({ q, mode = "both" }: SearchAsk): Promise<SearchAnswer> => 
 const rebuild = async (): Promise<void> => {
   await filling;
   SearchStore.clear();
-  if (embed) {
+  if (isPrepared) {
     Vectors.drop();
     Vectors.create(modelOf().dimensions);
   }
-  state = { phase: "model", loaded: 0, total: 0 };
   syncAll();
   pump();
   await filling;
 };
 
-const retry = (): void => {
+const retry = async (): Promise<void> => {
   embed = undefined;
   state = { phase: "model", loaded: 0, total: 0 };
+  await prepare(modelOf()).catch(fail);
   pump();
 };
 

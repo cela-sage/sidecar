@@ -34,7 +34,8 @@ const threadOf = (one: ThreadResult | DmResult): string => {
 
 const STATE: Record<SearchAnswer["state"]["phase"], string[]> = {
   model: ["The search model is still coming down, so this searched words only"],
-  reading: ["The index is still reading the history, so this searched words only"],
+  reading: ["The index is still reading the history, so by meaning this found only a part of it"],
+  "catching-up": ["The newest posts are still being read, so those were found by their words only"],
   failed: ["Search by meaning is off, so this searched words only"],
   ready: [],
 };
