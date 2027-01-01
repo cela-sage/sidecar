@@ -50,7 +50,12 @@ Ten Claude Code sessions are ten terminals, and every one of them asks you. Side
   <img src="docs/media/how-it-works-light.svg" alt="You send one text to the Project Lead, who hands it to a Domain Lead, who gives a ticket to a team. In the team's channel an Accountable Lead gives builders their tasks and gets them back done, with proof. The verified work comes back as a sign-off that waits for you, and a question for you goes from the Accountable Lead to the Project Lead." width="100%" />
 </picture>
 
-You text your project's lead, the agent that knows the whole project and wears the color of its logo. It answers what it can, gives a small fix such as a dependency bump straight to one builder and reads the proof itself, and once you say so it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing. The Domain Lead files it as a ticket and gives it to a team. The team's Accountable Lead builds it alone when one can, and otherwise splits it into tasks in the team's channel, builders take them, and the lead checks each one before it moves on. A decision that is yours waits in the Project Lead's chat. Your answer wakes the agent and the work goes on.
+You text your project's lead, the agent that knows the whole project and wears the color of its logo.
+
+1. **The Project Lead** answers what it can. It gives a small fix, such as a dependency bump, straight to one builder and reads the proof itself. Once you say so, it hands the rest to the Domain Lead of the part it belongs to, such as Product or Marketing.
+2. **The Domain Lead** files it as a ticket and gives it to a team.
+3. **The team's Accountable Lead** builds it alone when one can. Otherwise it splits the ticket into tasks in the team's channel, builders take them, and the lead checks each one before it moves on.
+4. **You** decide what is yours. Such a decision waits in the Project Lead's chat, and your answer wakes the agent and the work goes on.
 
 When a job is long, such as a review of a PR, the Project Lead splits off a little one, Sprout, which does it in a thread of its own, sends the result and goes home. You can go on texting the lead meanwhile.
 
@@ -116,11 +121,25 @@ Every question and every sign-off waits in one list in the Project Lead's chat, 
 
 ### A terminal that takes plain words
 
-Type `?` and what you want in Sidecar's terminal, such as `? what is using port 3000`, and Claude writes the command and says how safe it is. One that changes something waits in a card under your line with what it does. Enter runs it, and Tab puts it on your line so you can change it. One that can't be taken back never runs from the card, it only goes on your line. One that only looks at things runs by itself, but only when every program in it is also on Sidecar's own list of programs that just read. It works in zsh, bash, fish and most other shells, and adds nothing to your shell's files.
+Type `?` and what you want in Sidecar's terminal, such as `? what is using port 3000`, and Claude writes the command and says how safe it is:
 
-Point at any command you ran and press Ask, and it waits in your message to the agent you're talking to, with what it printed. You only write the question. The bash that comes with macOS is too old for this, a newer one works.
+- **One that only looks at things** runs by itself, but only when every program in it is also on Sidecar's own list of programs that just read.
+- **One that changes something** waits in a card under your line with what it does. Enter runs it, and Tab puts it on your line so you can change it.
+- **One that can't be taken back** never runs from the card, it only goes on your line.
 
-Nothing is sent until you press Enter on a `?` line. Then Claude gets your words through your own Claude Code login, with the folder and branch you are in, your projects' folders and run commands, how you like to work, and the last commands you entered in that terminal. Keys and passwords in those commands are hidden by what they look like, so an unusual one can slip through.
+Point at any command you ran and press Ask, and it waits in your message to the agent you're talking to, with what it printed. You only write the question.
+
+It works in zsh, bash, fish and most other shells, and adds nothing to your shell's files. The bash that comes with macOS is too old for this, a newer one works.
+
+Nothing is sent until you press Enter on a `?` line. Then Claude gets, through your own Claude Code login:
+
+- your words
+- the folder and branch you are in
+- your projects' folders and run commands
+- how you like to work
+- the last commands you entered in that terminal
+
+Keys and passwords in those commands are hidden by what they look like, so an unusual one can slip through.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/terminal-dark.png" />
@@ -147,11 +166,15 @@ Nothing is sent until you press Enter on a `?` line. Then Claude gets your words
 | When one needs you       | You notice             | You review each workspace     | The first mate asks you         | You switch to its session   | It mentions you in a channel | One list, answers as buttons      |
 | Licence                  | Proprietary            | Not stated                    | MIT                             | AGPL-3.0                    | Apache-2.0                   | MIT                               |
 
-**Buzz is a room, Sidecar is an organization.** [Buzz](https://buzz.xyz), by Block, is the closest of these to Sidecar, and it is open source too. There, people and agents are members of the same channels, and you mention the agent you want. In Sidecar you text one lead, who splits the work between its teams and comes back when a decision is yours. If several people should share the same agents, or you want Codex next to Claude, or you work on Windows or Linux, choose Buzz.
+**Buzz is a room, Sidecar is an organization.** [Buzz](https://buzz.xyz), by Block, is the closest of these to Sidecar, and it is open source too. There, people and agents are members of the same channels, and you mention the agent you want. In Sidecar you text one lead, who splits the work between its teams and comes back when a decision is yours.
+
+Choose Buzz if several people should share the same agents, if you want Codex next to Claude, or if you work on Windows or Linux.
 
 ## FAQ
 
-**Does my code leave my Mac?** Sidecar runs on your Mac, and every agent is a Claude Code conversation on your own login. Sidecar keeps its data in `~/.claude/sidecar`, in `sidecar.db` and the folders beside it, and its server listens on localhost. It copies your Chrome cookies only when you say so, which signs you in to the sites you use there: the first web page inside Sidecar that wants a sign-in asks you, and macOS asks for your password before anything is read. The cookies are a copy that stays on your Mac, and you can import them at any time in Settings.
+**Does my code leave my Mac?** Sidecar runs on your Mac, and every agent is a Claude Code conversation on your own login. Sidecar keeps its data in `~/.claude/sidecar`, in `sidecar.db` and the folders beside it, and its server listens on localhost.
+
+**Does it use my Chrome cookies?** It copies them only when you say so, which signs you in to the sites you use there. The first web page inside Sidecar that wants a sign-in asks you, and macOS asks for your password before anything is read. The cookies are a copy that stays on your Mac, and you can import them at any time in Settings.
 
 **Does it replace Claude Code?** No. You keep your own Claude Code, and Sidecar is where many of its agents work together.
 
