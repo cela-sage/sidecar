@@ -28,6 +28,13 @@ const of = (text: string): string =>
 
 const prose = (text: string): string => joined(markdown.parse(text, {}).filter((one) => !isCode(one)));
 
+/** What stands outside code, where an `@path` names a file and not an example of one. */
+const besideCode = (text: string): string =>
+  markdown
+    .parse(text, {})
+    .map(({ children }) => (children ?? []).map(({ content, type }) => (type === "text" ? content : "\n")).join(""))
+    .join("\n");
+
 const isShaped = (text: string): boolean => {
   const tokens = markdown.parse(text, {});
   const [first, ...others] = tokens.filter(({ level, nesting }) => !level && nesting >= 0);
@@ -39,4 +46,4 @@ const isShaped = (text: string): boolean => {
   );
 };
 
-export const Plain = { isShaped, of, prose };
+export const Plain = { besideCode, isShaped, of, prose };
