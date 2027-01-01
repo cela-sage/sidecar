@@ -11,7 +11,6 @@ import { ClaudeBook } from "../../claude/book.ts";
 import { Alarms } from "../../event/alarm.ts";
 import { EventSweep } from "../../event/sweep.ts";
 import { transcriptOf } from "../list/transcripts.ts";
-import { CompactionRules } from "../../team/compaction-rule.ts";
 import { isResting } from "./idle.ts";
 import { deliver } from "../reach/inbox.ts";
 import { liveSessions } from "../list/index.ts";
@@ -44,7 +43,7 @@ const plans = new Map<string, Plan>();
 const tokensOf = (key: string): number => UsageStore.held(key)?.context.tokens ?? 0;
 
 const compact = async (key: string): Promise<boolean> => {
-  const text = JSON.stringify({ do: "command", name: "compact", args: CompactionRules.of(key).focus ?? "" });
+  const text = JSON.stringify({ do: "command", name: "compact", args: "" });
   const sent = await deliver({ key, text, canWake: false });
   if (!sent.delivered) console.error(`[context] ${key} did not take /compact: ${sent.reason}`);
   return sent.delivered;
