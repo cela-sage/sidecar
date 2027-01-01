@@ -87,4 +87,6 @@ const keep = (): (() => void) => {
   return Watched.hold(lockFile(), take);
 };
 
-export const ClaudeDaemon = { keep, own, release };
+const pid = (): number | undefined => running()?.pid;
+
+export const ClaudeDaemon = { keep, own, pid, release };

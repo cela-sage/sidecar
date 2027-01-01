@@ -106,4 +106,18 @@ const proofOf = (given?: string): DesktopProof => {
   return !!token && held.length === sent.length && timingSafeEqual(held, sent) ? "proven" : "stale";
 };
 
+const attending = new Map<H3Event, number>();
+
+/** Knows the app's process for as long as the connection it hears notices on is open, also after this server restarted. */
+const attend = async (event: H3Event): Promise<void> => {
+  const pid = await peerOf(event);
+  if (pid) attending.set(event, pid);
+};
+
+const leave = (event: H3Event): void => void attending.delete(event);
+
+const pids = (): number[] => [...attending.values()];
+
+export const DesktopApp = { attend, leave, pids };
+
 export const DesktopToken = { hello, proofOf };

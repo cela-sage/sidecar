@@ -20,7 +20,12 @@ const gigabytes = (bytes: number): string => `${Math.max(1, Math.round(bytes / 1
 
 const megabytes = (bytes: number): string => `${Math.round(bytes / MILLION)} MB`;
 
+const memory = (bytes: number): string => {
+  const whole = Math.round(bytes / 1024 ** 2);
+  return whole < 1024 ? `${whole} MB` : `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+};
+
 const loaded = (bytes: number, total?: number): string =>
   total ? `${Math.round(Math.min(bytes, total) / MILLION)} of ${megabytes(total)}` : megabytes(bytes);
 
-export const Count = { fine, gigabytes, loaded, money, paid, whole };
+export const Count = { fine, gigabytes, loaded, memory, money, paid, whole };

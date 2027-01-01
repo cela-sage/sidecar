@@ -87,6 +87,7 @@ useShortcuts({}, { dismiss: settings.close, layer: Layer.Surface });
         >
           <span class="used">{{ longest.value }}</span>
         </SettingsRow>
+        <SettingsMemory />
         <SettingsClaude />
         <SettingsSidecar />
         <SettingsRest />

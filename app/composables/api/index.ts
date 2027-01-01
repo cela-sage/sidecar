@@ -15,6 +15,7 @@ import { dock } from "~~/shared/api/dock";
 import { domain } from "~~/shared/api/domain";
 import { file } from "~~/shared/api/file";
 import { follow } from "~~/shared/api/follow";
+import { footprint } from "~~/shared/api/footprint";
 import { git } from "~~/shared/api/git";
 import { helper } from "~~/shared/api/helper";
 import { icon } from "~~/shared/api/icon";
@@ -68,6 +69,7 @@ export const api = {
   domain,
   file,
   follow,
+  footprint,
   git,
   helper,
   icon,

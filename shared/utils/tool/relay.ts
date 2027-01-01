@@ -30,6 +30,12 @@ export const RelayTool = {
       seats: ALL_BUT_SPROUT,
       takes: {},
     },
+    memory: {
+      words:
+        "how much of the Mac's memory Sidecar takes now, with the share of Sidecar itself, of each agent that is awake and of the user's terminals, as Settings shows it",
+      seats: ["EA"],
+      takes: {},
+    },
     start: {
       words:
         "starts a new agent with `text` as its first message, in a `team`, on a `ticket` or on a `domain`. In a team it is an Individual Contributor unless `agent` says otherwise, and `raised` puts it on the stronger model for research. Where the project has more than one folder, `cwd` says which",

@@ -164,6 +164,8 @@ const freeNumber = (project: string): number => {
   return number;
 };
 
+const pids = (): number[] => [...live.values()].filter(({ ended }) => !ended).map(({ pty }) => pty.pid);
+
 const shellPid = (id: string): number | undefined => {
   const one = live.get(id);
   return one?.tab.kind === "shell" ? one.pty.pid : undefined;
@@ -178,6 +180,7 @@ export const Terminals = {
   keep,
   leave,
   list,
+  pids,
   resize,
   runOf,
   shellPid,
