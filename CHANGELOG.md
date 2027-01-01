@@ -7,6 +7,13 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.424.3
+
+### Fixed
+
+- A test copy of Sidecar asks for no fingerprint and leaves the installed server alone ([#271](../../pull/271))
+- A message to an agent's key or name reaches that agent, whatever another one's title quotes ([#270](../../pull/270))
+
 ## 0.424.2
 
 ### Fixed
