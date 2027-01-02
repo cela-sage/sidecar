@@ -1,4 +1,4 @@
-import { Compaction } from "~~/server/utils/conversation/turn/compaction";
+import { Compaction } from "~~/server/utils/conversation/compact/compaction";
 import { TurnStates } from "~~/server/utils/conversation/turn/state";
 import { route, SessionKey } from "~~/server/utils/route";
 

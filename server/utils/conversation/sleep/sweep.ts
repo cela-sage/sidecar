@@ -19,7 +19,7 @@ import { Lifecycle } from "../process/lifecycle.ts";
 import { Naps } from "./naps.ts";
 import { Wakeups } from "./wakeups.ts";
 import { Arrivals } from "../reach/arrival.ts";
-import { Compaction } from "../turn/compaction.ts";
+import { Compaction } from "../compact/compaction.ts";
 import { Drafts } from "./draft.ts";
 import { isResting } from "../turn/idle.ts";
 import { LiveTurns } from "../turn/live.ts";

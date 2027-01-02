@@ -1,14 +1,9 @@
-import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
 import z from "zod";
-import { Json } from "../../../../lib/json.ts";
 import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
-import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { ClaudeBook } from "../../claude/book.ts";
 import { EventSweep } from "../../event/sweep.ts";
-import { transcriptOf } from "../list/transcripts.ts";
-import { isResting } from "./idle.ts";
+import { isResting } from "../turn/idle.ts";
 import { deliver } from "../reach/inbox.ts";
 import { liveSessions } from "../list/index.ts";
 import { Moves } from "../list/move.ts";
@@ -91,14 +86,6 @@ const turnEnded = (given: string): void => settled.soon(Moves.latest(given));
 
 export const Compaction = { shorten, start: sweep.start, turnEnded };
 
-const Row = z.object({
-  isCompactSummary: z.literal(true),
-  uuid: z.string(),
-  message: z.object({
-    content: z.union([z.string(), z.array(z.object({ text: z.string().optional() }))]),
-  }),
-});
-
 const Boundary = z.object({
   subtype: z.literal("compact_boundary"),
   compactMetadata: z.object({ preTokens: z.number(), postTokens: z.number() }),
@@ -113,22 +100,4 @@ export const sizesOf = (entry: Record<string, unknown>): CompactSizes | undefine
   if (entry.subtype !== "compact_boundary") return undefined;
   const { data } = Boundary.safeParse(entry);
   return data && { before: data.compactMetadata.preTokens, after: data.compactMetadata.postTokens };
-};
-
-export const summaryOf = async ({ key, row }: { key: string; row: string }): Promise<string | undefined> => {
-  const path = transcriptOf(key)?.path;
-  if (!path) return undefined;
-  const input = createReadStream(path);
-  try {
-    for await (const line of createInterface({ input, crlfDelay: Infinity })) {
-      if (!line.includes('"isCompactSummary":true') || !line.includes(row)) continue;
-      const summary = Json.parse(Row, line);
-      if (summary?.uuid !== row) continue;
-      const { content } = summary.message;
-      return Reminder.strip(typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
-    }
-    return undefined;
-  } finally {
-    input.destroy();
-  }
 };
