@@ -1,5 +1,4 @@
-import { Owed } from "~~/server/utils/conversation/reach/owed";
+import { Owed, type PlanAsked } from "~~/server/utils/conversation/reach/owed";
 import { route, SessionKey } from "~~/server/utils/route";
-import { filled } from "~~/shared/utils/filled";
 
-export default route({ key: SessionKey }, ({ key }): { missing?: string } => filled({ missing: Owed.plan(key) }));
+export default route({ key: SessionKey }, ({ key }): PlanAsked => Owed.plan(key));

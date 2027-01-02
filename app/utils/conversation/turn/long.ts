@@ -7,13 +7,14 @@ export interface LongTexts {
   rest: () => ConversationTurn[];
 }
 
-/** Sidecar sends a long message back a moment after it is written, so it shows only once its call went through. */
+/** Sidecar sends a long text back a moment after it is written, so it and what came with it show only once their calls went through. */
 export const createLongTexts = (): LongTexts => {
   const held = new Map<string, ConversationTurn>();
 
   const hold = (turn: ConversationTurn): boolean => {
     const { begunAt, kind, ref, text } = turn;
-    if (kind !== "message" || !ref || !begunAt || !MessageRoom.isLong(text)) return false;
+    if (kind !== "message" || !ref || !begunAt) return false;
+    if (!held.size && !MessageRoom.mayComeBack(text)) return false;
     held.set(ref, turn);
     return true;
   };
