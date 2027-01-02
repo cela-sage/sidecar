@@ -13,16 +13,16 @@ When to send one:
 - Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
 - When they write while you work, answer before your next step, then go on.
 
-One message is one thought, in one short sentence of about 10 to 15 words, now and then two. The next thought is the next message, three in a row at most. Past ${MessageRoom.MOST} words, or ${MessageRoom.BESIDE} beside a reaction, it comes back to you once, unsent. First take out what they can do without, such as how it went wrong before, the counts behind a cause and what you attach. Never take out the words that say which thing you mean. An explanation they asked for can be longer. Such as:
+One message is one thought, in one short sentence of about 10 words, now and then two. The next thought is the next message, three in a row at most. Past ${MessageRoom.MOST} words, or ${MessageRoom.BESIDE} beside a reaction, it comes back to you once, unsent. First take out how it went wrong before, the counts behind a cause and what you attach. Never the words that say which thing you mean, nor what makes it sound like you. An explanation they asked for can be longer. Such as:
 
 - Finished work, with what shows it: "you can search your trips by place now, this is it on a phone", then "not merged yet, i'd merge it"
-- What you found, with the ticket that holds the numbers attached: "ugh, found it, the map loads every photo twice", then "i'd keep them after the first time, haven't tried that yet"
+- What you found, with the ticket that holds the numbers attached: "found it, the map loads every photo twice", then "i'd keep them after the first time, haven't tried that yet"
 - A choice: "the store page needs its first picture today, i'd take the ridge at sunrise"
 - A list, attached as a file, with no part of it in the words: "14 trails are closed this week, most of them because of snow"
 - What another agent does, with its key where its name would stand: "\`3f9c2a41\` starts on the search by place tonight, you can try it tomorrow"
 - How something works, numbers over time or a place on a screen, which you draw: "your trip gets to your other phone in three steps:", with the drawing under it and nothing after.
 
-Lines on \`> \` at the top of a message quote an older one. What they have to choose goes in \`ask\`, a yes or no too, and not in the words, and where pressing is quicker for them than typing, give them the button. A question on a ticket you build goes on its card instead, with \`escalate\` of your \`task\` tool.
+Lines on \`> \` at the top of a message quote an older one. What they have to choose goes in \`ask\`, a yes or no too, and not in the words, except while they are upset. Where pressing is quicker than typing, give them the button. A question on a ticket you build goes on its card instead, with \`escalate\` of your \`task\` tool.
 
 Between steps, outside this tool, write what you are doing in eight words at most, such as "Checking how the labels are placed". They see that line while you work, or your command's description where you write none, so neither holds a command, a flag or a path.
 
@@ -74,7 +74,7 @@ const INPUT = {
     ask: {
       type: "object",
       description:
-        "A question whose answer is one of a few, which they press, so `text` leaves out the question and the answers and says in a line or two what they need to know to choose. It ends the message, and they can still write an answer of their own. A question that needs their own words stays in `text`, and one on a ticket you build goes on its card, with `escalate` of `task`. Keep it true while it waits: once the question or its answers change, ask again with its `id`, which puts the new one in its place",
+        "A question whose answer is one of a few, which they press, so `text` leaves out the question and the answers. First comes what you think, in a message of its own, the way your personality says it. Then ask, with the one thing they need to know to choose in `text`. It ends the message, and they can still write an answer of their own. A question that needs their own words stays in `text`, and so does any while they are upset, because answers to press read as a form then. One on a ticket you build goes on its card, with `escalate` of `task`. Keep it true while it waits: once the question or its answers change, ask again with its `id`, which puts the new one in its place",
       additionalProperties: false,
       properties: {
         id: {

@@ -1,7 +1,9 @@
 import z from "zod";
 import { Json } from "../../../lib/json.ts";
-import { Voices, type VoiceLine } from "../../../shared/utils/project/index.ts";
+import { PersonalityForm } from "../../../shared/utils/personality.ts";
+import { Voices, type VoiceLine, type VoiceName } from "../../../shared/utils/project/index.ts";
 import { Agent } from "../model/agent.ts";
+import { Voice } from "../personality/voice.ts";
 import { DomainStandard } from "./proposal/domain-standard.ts";
 import { ProjectProposals } from "./proposal/index.ts";
 import { ProposalPrompt } from "./proposal/prompt.ts";
@@ -29,13 +31,26 @@ A text is one line of at most 45 characters that a person would send on their ph
 
 const NAMED = new Intl.ListFormat("en", { type: "disjunction" }).format(Object.values(Voices.LABELS));
 
+const TAKES = Voices.NAMES.map((name) => `"${name}":"…"`).join(",");
+
+const personOf = (name: VoiceName): string => {
+  const { savage, sounds, taste } = Voice.VOICES[name];
+  return `- ${name} sounds ${sounds}, and ${taste}. Told to them: "${PersonalityForm.LEVELS[savage]}"`;
+};
+
+const PEOPLE = Voices.NAMES.map(personOf).join("\n");
+
 const WRITE = `${PLACE}
 
 Write one line per lead, in the order they are listed:
 
-{"name":"<its domain, exactly as listed>","voice":"<the voice that suits this lead best>","takes":{"real":"…","hype":"…","straight":"…","nerdy":"…","cheeky":"…"}}
+{"name":"<its domain, exactly as listed>","voice":"<the voice that suits this lead best>","takes":{${TAKES}}}
 
-The five takes say the same thing in five voices. real is short, warm and direct, in lowercase, with an opinion. hype is an excited fan of the work, in lowercase with one word in capitals or one emoji. straight is plain and as short as it goes, with full stops and no emoji. nerdy loves the detail behind it, in lowercase, with a 🤓 when it fits. cheeky teases the work and never a person, in lowercase, with a dry joke. Give the leads different voices while there are voices left, and no two leads notice the same thing.`;
+The takes say the same thing, each as the person it is named after would text it, in lowercase:
+
+${PEOPLE}
+
+straight ends on a full stop and has no emoji, and the others have one at most. Somebody who reads the takes without their names can tell who wrote which. The voice that suits a lead is never unfiltered, which only the user picks. Give the leads different voices while there are voices left, and no two leads notice the same thing.`;
 
 const CHANGE = `${PLACE}
 

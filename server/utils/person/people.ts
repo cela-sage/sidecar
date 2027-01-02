@@ -10,13 +10,13 @@ import {
   type Recalled,
 } from "../../../shared/types/conversation/status.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { PersonalityForm, type PersonalityOwn } from "../../../shared/utils/personality.ts";
 import { Documents } from "../../db/documents.ts";
 import { Streams } from "../../db/streams.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Seating } from "../team/seating.ts";
 
 const KIND = "person";
-const MAX_CHARS = 2000;
 const MEMORY_CHARS = 6000;
 
 const Line = z.object({ text: z.string(), as: z.enum(MemoryKind), source: z.string(), at: z.string() });
@@ -28,16 +28,11 @@ const Stored = z.object({
   memory: z.array(Line),
   career: z.array(Step),
   archived: z.string().optional(),
+  lines: PersonalityForm.Own.optional(),
   personality: z.string().optional(),
-  vibe: z.string().optional(),
 });
 
 type Stored = z.infer<typeof Stored>;
-
-interface Voice {
-  personality: string;
-  vibe?: string;
-}
 
 type Change =
   | { change: "minted"; key: string }
@@ -45,7 +40,7 @@ type Change =
   | { change: "forgot"; line: Memory; reason: string }
   | { change: "career"; line: CareerStep }
   | { change: "archived"; key: string }
-  | { change: "personality"; key: string; was?: Partial<Voice>; now: Voice };
+  | { change: "personality"; key: string; was?: PersonalityOwn | string; now: PersonalityOwn };
 
 interface Held {
   id: string;
@@ -62,13 +57,13 @@ const living = (): Map<string, Held> => {
   );
 };
 
-const personOf = ({ id, at, value: { memory, career, personality, vibe } }: Held, key: string): Person => ({
+const personOf = ({ id, at, value: { memory, career, lines, personality } }: Held, key: string): Person => ({
   id,
   key,
   at,
   memory,
   career,
-  ...filled({ personality, vibe }),
+  ...filled({ lines, was: lines ? undefined : personality }),
 });
 
 const of = (given: string): Person | undefined => {
@@ -188,28 +183,18 @@ const ever = (): Person[] => {
   return Documents.all(KIND, Stored).map(({ key: id, at, value }) => personOf({ id, at, value }, latest(value.key)));
 };
 
-interface SoulAsk extends Voice {
+export interface Shaping {
   key: string;
+  lines: PersonalityOwn;
 }
 
-interface Souled {
-  was?: string;
-  now: string;
-}
-
-const soul = ({ key: given, personality, vibe }: SoulAsk): Souled => {
-  if (personality.length > MAX_CHARS)
-    throw new Refusal(`a personality holds at most ${MAX_CHARS} characters, and this one has ${personality.length}`, 2);
+const shape = ({ key: given, lines: now }: Shaping): void => {
   const key = Moves.latest(given);
   const held = living().get(key);
   if (!held) throw new Refusal(`no person sits at ${key}`, 2);
-  const { personality: was, vibe: wasVibe } = held.value;
-  const kept = vibe ?? wasVibe;
-  const now = { personality, ...filled({ vibe: kept }) };
-  const before = filled({ personality: was, vibe: wasVibe });
-  const change: Change = { change: "personality", key, ...(was || wasVibe ? { was: before } : {}), now };
-  write({ id: held.id, value: { ...held.value, ...now }, change });
-  return { ...filled({ was }), now: personality };
+  const { personality, ...value } = held.value;
+  const change: Change = { change: "personality", key, ...filled({ was: value.lines ?? personality }), now };
+  write({ id: held.id, value: { ...value, lines: now }, change });
 };
 
-export const People = { MAX_CHARS, all, archive, ever, forget, mint, of, recall, remember, soul, step, textOf };
+export const People = { all, archive, ever, forget, mint, of, recall, remember, shape, step, textOf };

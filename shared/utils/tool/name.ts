@@ -8,6 +8,7 @@ export const ToolName = [
   "helper",
   "remember",
   "forget",
+  "personality",
   "comments",
 ] as const;
 export type ToolName = (typeof ToolName)[number];
