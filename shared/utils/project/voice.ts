@@ -1,6 +1,6 @@
 import z from "zod";
 
-const NAMES = ["real", "hype", "straight", "nerdy", "cheeky"] as const;
+const NAMES = ["real", "hype", "straight", "nerdy", "cheeky", "unfiltered"] as const;
 
 const LABELS: Record<(typeof NAMES)[number], string> = {
   cheeky: "Cheeky",
@@ -8,7 +8,11 @@ const LABELS: Record<(typeof NAMES)[number], string> = {
   nerdy: "Nerdy",
   real: "Real one",
   straight: "No fluff",
+  unfiltered: "Unfiltered",
 };
+
+/** The voices a lead can have before the user picked one, since nobody is roasted unasked. */
+const UNASKED = NAMES.filter((name) => name !== "unfiltered");
 
 const Name = z.enum(NAMES);
 const Text = z.string().trim().min(1).max(200);
@@ -37,4 +41,4 @@ const given = (words: string): VoicePick => {
   return name ? { line: "", name } : { line: "", name: "own", told: words };
 };
 
-export const Voices = { LABELS, Line, NAMES, Name, Picked, Text, given };
+export const Voices = { LABELS, Line, NAMES, Name, Picked, Text, UNASKED, given };
