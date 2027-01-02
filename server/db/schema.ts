@@ -30,7 +30,7 @@ export const searchDocs = sqliteTable(
   {
     row: integer().primaryKey({ autoIncrement: true }),
     id: text().notNull().unique(),
-    kind: text({ enum: ["agent", "channel", "decision", "post", "dm"] }).notNull(),
+    kind: text({ enum: ["agent", "channel", "choice", "decision", "post", "dm"] }).notNull(),
     slug: text(),
     slugs: text({ mode: "json" }).$type<string[]>(),
     root: text(),

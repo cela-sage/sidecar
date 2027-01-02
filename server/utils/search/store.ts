@@ -7,7 +7,7 @@ import { readRows } from "./rows.ts";
 import { Vectors } from "./vectors.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 
-const DocKind = ["agent", "channel", "decision", "post", "dm"] as const;
+const DocKind = ["agent", "channel", "choice", "decision", "post", "dm"] as const;
 export type DocKind = (typeof DocKind)[number];
 
 export interface SearchDoc {
@@ -25,7 +25,7 @@ export interface SearchDoc {
   body: string;
 }
 
-export type Scope = { kind: "agent" | "channel" } | { kind: "decision" | "post"; slug: string };
+export type Scope = { kind: "agent" | "channel" | "choice" } | { kind: "decision" | "post"; slug: string };
 
 export interface Unread {
   row: number;
@@ -149,6 +149,7 @@ const size = (): number => db().select({ all: count() }).from(searchDocs).get()?
 const TEXT_OF: Record<DocKind, (doc: UnreadRow) => string> = {
   agent: ({ names, title }) => `${names} ${title}`,
   channel: ({ title, body }) => `${title} ${body}`,
+  choice: ({ title, body }) => `${title} ${body}`,
   decision: ({ names, title, body }) => `${names} ${title} ${body}`,
   post: ({ body }) => body,
   dm: ({ body }) => body,

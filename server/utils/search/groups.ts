@@ -115,10 +115,13 @@ const channelsOf = (hits: Hit[]): Groups["channels"] => {
 };
 
 const decisionOf = ({ doc, marks }: Pick<Hit, "doc" | "marks">): DecisionResult[] => {
-  if (doc.kind !== "decision") return [];
-  const { at, head, id, kind, slug, title, who } = doc;
+  if (doc.kind !== "choice" && doc.kind !== "decision") return [];
+  const { at, head, id, title, who } = doc;
+  const place: DecisionResult["place"] =
+    doc.kind === "choice" ? { kind: "conversation", key: doc.by } : { kind: "channel", slug: doc.slug };
   const question = SearchWords.segments(marks?.title || title);
-  return [{ kind, id, slug, who, at, question, line: SearchWords.segments(marks?.body || head), byMeaning: !marks }];
+  const line = SearchWords.segments(marks?.body || head);
+  return [{ kind: "decision", id, place, who, at, question, line, byMeaning: !marks }];
 };
 
 const decisionsOf = (hits: Hit[]): Groups["decisions"] => {

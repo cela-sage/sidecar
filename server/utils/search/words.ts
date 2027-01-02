@@ -28,7 +28,7 @@ const isHit = (marked: string): boolean => marked.includes(HIT_OPEN);
 const filterOf = ({ in: slug, from }: Narrowed): Filter => {
   if (!slug && !from) return { sql: "", params: [] };
   const kept = [
-    "AND d.kind IN ('decision', 'post', 'dm')",
+    "AND d.kind IN ('choice', 'decision', 'post', 'dm')",
     ...(slug ? ["AND (d.slug = ? OR EXISTS (SELECT 1 FROM json_each(d.slugs) WHERE value = ?))"] : []),
     ...(from ? ["AND lower(d.who) = lower(?)"] : []),
   ];
@@ -40,7 +40,7 @@ const hits = (expression: string, { sql, params }: Filter): Marked[] =>
     query: "word hit",
     sql: `SELECT d.row,
          snippet(search_fts, 0, char(1), char(2), '…', 24) AS title,
-         CASE d.kind WHEN 'decision' THEN highlight(search_fts, 2, char(1), char(2))
+         CASE WHEN d.kind IN ('choice', 'decision') THEN highlight(search_fts, 2, char(1), char(2))
            ELSE snippet(search_fts, 2, char(1), char(2), '…', 40) END AS body
        FROM search_fts JOIN search_docs d ON d.row = search_fts.rowid
        WHERE search_fts MATCH ? ${sql}
@@ -73,7 +73,7 @@ const among = (narrowed: Narrowed): number[] | undefined => {
 
 const decisions = (narrowed: Narrowed): number[] => {
   const { sql, params } = filterOf(narrowed);
-  const all = `SELECT d.row FROM search_docs d WHERE d.kind = 'decision' ${sql}`;
+  const all = `SELECT d.row FROM search_docs d WHERE d.kind IN ('choice', 'decision') ${sql}`;
   return readRows({ query: "decision rows", sql: all, params, schema: RowNumber }).map((one) => one.row);
 };
 
