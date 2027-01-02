@@ -52,7 +52,7 @@ export const $nav = defineStore(() => {
       sidecar.sessionKey = key;
       void navigateTo(`/c/${key}`, { replace: true });
     },
-    channel: ({ slug, thread }) => channel.land({ slug, ...filled({ thread }) }),
+    channel: ({ slug, thread, post }) => channel.land({ slug, ...filled({ post, thread }) }),
     board: ({ project }) => ticket.openBoard(project),
     coming: ({ project }) => ticket.openComing(project),
     ticket: ({ slug }) => ticket.open(slug),

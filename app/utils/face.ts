@@ -2,6 +2,7 @@ import { Agent } from "@cela/design";
 import type { AgentPresence } from "~~/shared/types/conversation/status";
 import type { AgentLook } from "~~/shared/types/look";
 import type { ProjectLead, Role } from "~~/shared/types/workstream/state";
+import { AgentRanks } from "~~/shared/utils/look/rank";
 
 export interface FaceOf extends AgentLook {
   name: string;
@@ -19,17 +20,8 @@ export const ROLE_NAME: Record<Role, string> = {
   IC: "Individual Contributor",
 };
 
-const RANKS: Record<Role, Agent.Rank> = {
-  EA: "chief",
-  PL: "project",
-  OA: "aide",
-  DL: "lead",
-  AL: "lead",
-  IC: "member",
-};
-
 export const faceOf = ({ name, born, role, state = "idle", ...look }: FaceOf): Agent => {
-  const rank = role ? RANKS[role] : "member";
+  const rank = AgentRanks.of(role);
   return { name, rank, state, ...(born ? window.InkAvatar.look(born, rank) : {}), ...look };
 };
 

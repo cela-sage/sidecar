@@ -1,5 +1,5 @@
 import type { InkAvatarLook, InkAvatarPart } from "@cela/design/utils/ink-avatar";
-import { whiteAt } from "../icons/face.ts";
+import { FaceEyes } from "../../server/utils/look/eyes.ts";
 
 export interface Face {
   look: InkAvatarLook;
@@ -19,24 +19,9 @@ const partOf = ({ tag, at: { fill = "none", stroke = "none", ...at } }: InkAvata
   return `<${tag} ${traits.join(" ")} style="fill:${SHADES[fill] ?? fill};stroke:${SHADES[stroke] ?? stroke}"/>`;
 };
 
-const eyesOf = ({ eyes, shape, wear }: InkAvatarLook): string => {
-  const { InkAvatar } = globalThis;
-  const eye = InkAvatar.spec.eyes[eyes];
-  const head = InkAvatar.head(shape, wear);
-  if (!eye || !head) throw new Error(`Drawing: Ink has no ${shape} or no ${eyes} eyes`);
-  const y = (head.middle ?? 16) - (head.lift ?? InkAvatar.spec.rig.eyeLift);
-  const sides = [-eye.offset, eye.offset];
-  const whites = (eye.joined ? [0] : sides).map((side) => {
-    const isRight = side > 0;
-    const white = isRight && eye.other ? eye.other.white : eye.white;
-    return whiteAt({ white, x: 16 + side, y, isMirrored: isRight && eye.mirror });
-  });
-  const pupils = (eye.single ? [0] : sides).map((side) => {
-    const radius = side > 0 && eye.other ? eye.other.pupil : eye.pupil;
-    return `<circle cx="${16 + side}" cy="${y + (eye.pupilY ?? 0)}" r="${radius}"/>`;
-  });
-  const parts = [`<g class="white">${whites.join("")}</g>`, `<g class="pupil">${pupils.join("")}</g>`];
-  return `<g class="eyes" style="transform-origin:16px ${y}px">${parts.join("")}</g>`;
+const eyesOf = (look: InkAvatarLook): string => {
+  const { pupils, whites, y } = FaceEyes.of(look);
+  return `<g class="eyes" style="transform-origin:16px ${y}px"><g class="white">${whites}</g><g class="pupil">${pupils}</g></g>`;
 };
 
 export const faceSvg = ({ look, x, y, size }: Face, gaze: string): string => {

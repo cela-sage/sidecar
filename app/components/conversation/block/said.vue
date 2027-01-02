@@ -128,6 +128,7 @@ const isAskedBelow = computed(() => !!options.value.length && !isAsked(parts.val
         class="card"
         :data-kind="piece.kind"
         :conversation="conversation"
+        :data-spot="piece.frame.said.spot"
         :frame="piece.frame"
         :turn="block.turn.id"
         :value="piece.text"

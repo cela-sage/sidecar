@@ -1,4 +1,4 @@
-import { useTimeoutFn } from "@vueuse/core";
+import { useParentElement, useTimeoutFn } from "@vueuse/core";
 import { uniq } from "es-toolkit";
 import type { InjectionKey } from "vue";
 import type { ReactionItem } from "@cela/design";
@@ -7,6 +7,7 @@ import { Emoji } from "~~/shared/utils/emoji";
 import { Plain } from "~~/shared/utils/plain";
 import { QuoteNotes, QuoteReactions } from "~~/shared/utils/quote";
 import type { Talk } from "../talk.ts";
+import { useChatLanding } from "./landing.ts";
 
 export interface ChatBubble {
   message: string;
@@ -83,18 +84,33 @@ const useKeptReactions = (talk: Talk): SpotReactions => {
 
 export const provideChatSpots = (talk: Talk): void => {
   const { draft } = $composer();
+  const home = useParentElement();
   const marked = ref<string>();
   const pageOf = usePageNames();
   const bubbles = computed(() => talk.blocks.value.flatMap((block) => bubblesOf(block, pageOf)));
   const settle = useTimeoutFn(() => (marked.value = undefined), MARK_MS, { immediate: false });
 
-  const jump = (spot: string): void => {
-    document
-      .querySelector(`[data-spot="${CSS.escape(spot)}"]`)
-      ?.scrollIntoView({ block: "center", behavior: Motion.isReduced() ? "auto" : "smooth" });
+  const hold = useHeld();
+  const bubbleAt = (spot: string): Element | undefined =>
+    home.value?.querySelector(`[data-spot="${CSS.escape(spot)}"]`) ?? undefined;
+
+  const mark = (spot: string): void => {
     marked.value = spot;
     settle.start();
   };
+  const jump = (spot: string): void => {
+    bubbleAt(spot)?.scrollIntoView({ block: "center", behavior: Motion.isReduced() ? "auto" : "smooth" });
+    mark(spot);
+  };
+  const land = (spot: string, onLanded: () => void): void => {
+    const onShown = (): void => {
+      mark(spot);
+      onLanded();
+    };
+    hold({ find: () => bubbleAt(spot), onShown });
+  };
+
+  useChatLanding({ land, talk });
 
   provide(KEY, {
     ...(talk.reactions ?? useKeptReactions(talk)),
