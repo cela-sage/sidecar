@@ -61,6 +61,7 @@ onMounted(async () => {
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void text.save());
   editor.onDidChangeModelContent(text.edited);
   const got = await text.pull();
+  if (!host.value) return;
   if (!got) {
     unread.value = "The workstream's markdown could not be read.";
     return;
