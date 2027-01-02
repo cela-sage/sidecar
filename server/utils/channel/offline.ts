@@ -261,6 +261,7 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   }
   if (isAsleep) {
     signedOff(input);
+    TurnBus.republish(key);
     drop(key);
     ChannelSync.changed(file.slug);
     return { state: "asleep", key, name };

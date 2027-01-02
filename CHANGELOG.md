@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.434.0
+
+### Added
+
+- An agent quiet for 50 minutes goes to sleep by itself and wakes on the next message, and a long one compacts first ([#275](../../pull/275))
+
 ## 0.433.0
 
 ### Added

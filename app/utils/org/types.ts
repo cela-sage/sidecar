@@ -33,6 +33,7 @@ export interface OrgConversation {
   project?: string;
   mark: Mark;
   presence: Presence;
+  isNapping: boolean;
   slug?: string;
   agent?: AgentFace;
   agents?: SessionAgent[];

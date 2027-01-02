@@ -18,7 +18,7 @@ const TASK_MARK: Record<TaskState, Mark> = {
   archived: "archived",
 };
 
-const { byLead, byName, conversationOf, isTeamSeat, onlineOf, placedOf, worst } = Rows;
+const { aroundOf, byLead, byName, conversationOf, isTeamSeat, onlineOf, placedOf, worst } = Rows;
 
 interface Seating {
   seats: Placed[];
@@ -55,7 +55,7 @@ const teamOf = (meta: TaskMeta, seating: Seating): OrgTask => {
   const status = isRunning ? "running" : meta.task.state;
   const raised: Mark[] = heard.raised.has(meta.slug) ? ["raised"] : [];
   const own = isRunning ? [] : [TASK_MARK[status], ...raised];
-  const mark = worst([...own, ...online.map((one) => one.mark)]) ?? "queued";
+  const mark = worst([...own, ...aroundOf(leads).map((one) => one.mark)]) ?? "queued";
   return {
     meta,
     status,

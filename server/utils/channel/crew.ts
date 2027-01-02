@@ -2,8 +2,10 @@ import { difference, uniq } from "es-toolkit";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Killed, Resumed } from "../../../shared/types/channel.ts";
 import type { Moved } from "../../../shared/types/conversation/status.ts";
+import { Presences } from "../conversation/list/presence.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { Naps } from "../conversation/sleep/naps.ts";
+import { TurnBus } from "../conversation/turn/bus.ts";
 import { TaskLane } from "../workstream/lane.ts";
 import { ChannelStore } from "./store.ts";
 import { ChannelSync } from "./sync.ts";
@@ -20,14 +22,16 @@ export interface ResumeInput extends KillInput {
 const kill = async ({ given, by }: KillInput): Promise<Killed> => {
   const { file, sessions } = ChannelSync.sync(given);
   const crew = TaskLane.leadsOf(sessions, file);
-  const online = crew.filter((one) => one.presence === "online").map((one) => one.key);
-  const asleep = crew.filter((one) => one.presence === "offline" && Naps.has(one.key)).map((one) => one.key);
-  const keys = [...online, ...asleep];
-  for (const { key } of crew) Naps.over(key);
-  if (!keys.length) throw new Refusal(`no Individual Contributor of ${file.slug} is online`, 2);
+  const keys = crew.filter((one) => one.presence === "online" || one.napping).map((one) => one.key);
+  if (!keys.length) throw new Refusal(`no Individual Contributor of ${file.slug} is awake`, 2);
+  const asleep = new Set<string>();
   const stopping = new Set<string>();
   const stop = async (key: string): Promise<void> => {
-    if (asleep.includes(key)) return;
+    Naps.over(key);
+    if (Presences.ofKey(key) === "offline") {
+      asleep.add(key);
+      return TurnBus.republish(key);
+    }
     if ((await Lifecycle.kill(key)).stopping) stopping.add(key);
   };
   const record = (ended: string[]): void => {
@@ -37,7 +41,7 @@ const kill = async ({ given, by }: KillInput): Promise<Killed> => {
   const { done, refused } = await ChannelSync.settled({ keys, act: stop, record });
   ChannelSync.changed(file.slug);
   const killed = difference(done, [...stopping, ...asleep]);
-  return { killed, asleep, stopping: [...stopping], refused };
+  return { killed, asleep: [...asleep], stopping: [...stopping], refused };
 };
 
 const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {

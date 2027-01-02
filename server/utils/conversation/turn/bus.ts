@@ -4,6 +4,7 @@ import type { Moved } from "../../../../shared/types/conversation/status.ts";
 import { BusyRules, type Busy, type BusyTurn, type Edges } from "../../../../shared/utils/conversation/busy.ts";
 import { Presences } from "../list/presence.ts";
 import { Seen } from "../list/seen.ts";
+import { Naps } from "../sleep/naps.ts";
 import { QuietTurns } from "./quiet.ts";
 
 const Edge = z.object({ turn: z.boolean().optional(), compact: z.boolean().optional(), at: z.number() });
@@ -16,9 +17,14 @@ interface Reported {
 const inferred = new Map<string, Busy>();
 const reported = new Map<string, Reported>();
 const states = new Map<string, Busy>();
+const inTurn = new Set<string>();
 
-const publish = (key: string, now: Busy): void =>
-  Events.publish({ topic: "conversation.changed", key, data: { key, ...now, presence: Presences.ofKey(key) } });
+const publish = (key: string, now: Busy): void => {
+  const presence = Presences.ofKey(key);
+  const isNapping = presence === "offline" && Naps.has(key);
+  const data = { key, ...now, presence, ...(isNapping ? { napping: true as const } : {}) };
+  Events.publish({ topic: "conversation.changed", key, data });
+};
 
 const busyOf = (key: string): Busy =>
   BusyRules.told(inferred.get(key) ?? BusyRules.IDLE, reported.get(key)?.edges ?? BusyRules.CALM);
@@ -31,14 +37,15 @@ const ended = (key: string): void => {
   if (quiet) Seen.see(key, Date.now());
 };
 
-// The seen mark moves before the change goes out, so the working mark gives way to the dot and never to a check in between.
+// The seen mark moves before the change goes out, so the working mark gives way to the dot. A compaction alone leaves nothing to read.
 const settle = (key: string): void => {
   const was = states.get(key) ?? BusyRules.IDLE;
   const now = busyOf(key);
+  if (now.asking || reported.get(key)?.edges.turn) inTurn.add(key);
   if (BusyRules.same(was, now)) return;
   if (now.doing || now.asking) states.set(key, now);
   else states.delete(key);
-  if (was.doing && !now.doing) ended(key);
+  if (was.doing && !now.doing && inTurn.delete(key)) ended(key);
   publish(key, now);
 };
 
@@ -53,6 +60,7 @@ const republish = (key: string): void => {
     inferred.delete(key);
     reported.delete(key);
     states.delete(key);
+    inTurn.delete(key);
   }
   publish(key, states.get(key) ?? BusyRules.IDLE);
 };
@@ -89,6 +97,7 @@ const moved = ({ from, to }: Moved): void => {
   reported.delete(from);
   inferred.delete(from);
   states.delete(from);
+  inTurn.delete(from);
   publish(from, BusyRules.IDLE);
   settle(to);
 };
