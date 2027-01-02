@@ -7,6 +7,13 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.428.0
+
+### Added
+
+- A message is one bubble with all it brings, and you see how long the agent has been working ([#281](../../pull/281))
+- Ask a Project Lead what something is, and it explains it in words you know ([#278](../../pull/278))
+
 ## 0.427.0
 
 ### Added
