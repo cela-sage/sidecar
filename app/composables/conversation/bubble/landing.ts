@@ -18,7 +18,10 @@ export const useChatLanding = ({ land, talk }: ChatLandingOptions): void => {
   const at = computed(() => (follow.landing?.key === talk.key.value ? follow.landing.at : undefined));
 
   const place = computed((): ChatLanding | undefined => {
-    const block = at.value && talk.blocks.value.find((one) => one.kind === "said" && one.turn.id === at.value?.turn);
+    const turn = at.value?.turn;
+    const block = talk.blocks.value.find(
+      (one) => one.kind === "said" && turn && [one.turn.id, one.turn.ref].includes(turn),
+    );
     return block?.kind === "said" ? { card: at.value?.card, spot: ChatSpot.of(block.turn) } : undefined;
   });
 

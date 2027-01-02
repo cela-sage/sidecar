@@ -21,6 +21,11 @@ const whole = computed(() => {
   const isSame = shown.ask.scope === "against" && !changes?.length;
   return isNew || isSame ? current : undefined;
 });
+const changed = computed(() =>
+  (file.value?.changes ?? []).flatMap(({ newEnd, newStart }): [number, number][] =>
+    newEnd > newStart ? [[newStart + 1, newEnd]] : [],
+  ),
+);
 const { marks, point, press } = useCodeTicks({
   file: () => file.value,
   isDirty: () => isDirty.value,
@@ -34,10 +39,11 @@ const said = computed(() => {
 </script>
 
 <template>
-  <CodeDisk v-if="isOnDisk" :blame="shown.blame" :path="shown.path" />
+  <CodeDisk v-if="isOnDisk" :blame="shown.blame" :has-said="!!file?.isNew" :path="shown.path" />
   <CodePlain
     v-else-if="whole"
     :blame="file?.isDeleted ? undefined : shown.blame"
+    :has-said="!!file?.isNew"
     :line="shown.line"
     :lines="whole"
     :path="shown.path"
@@ -65,6 +71,14 @@ const said = computed(() => {
     >
       <template #over="{ api, editor, save }">
         <CodeWriter :api="api" :ask="shown.blame" :editor="editor" :is-dirty="isDirty" />
+        <CodeSaid
+          :api="api"
+          :ask="shown.blame"
+          :editor="editor"
+          :file="shown.path"
+          :is-dirty="isDirty"
+          :rows="changed"
+        />
         <CodeEdit :api="api" :ask="shown.blame" :editor="editor" :file="shown.path" :is-dirty="isDirty" :save="save" />
         <CodeSense
           v-if="shown.tree"

@@ -200,6 +200,22 @@ export interface CodeMistake {
   words: string;
 }
 
+/** The lines of a file that are asked about, the first and the last of each run. With no `rows` it is every line. */
+export const CodeSaidAsk = CodeSenseAsk.extend({
+  rows: z.array(z.tuple([z.number().int().positive(), z.number().int().positive()])).optional(),
+});
+export type CodeSaidAsk = z.infer<typeof CodeSaidAsk>;
+
+/** What an agent wrote about lines it attached to a message. `turn` is that message in its chat. */
+export interface CodeSaid {
+  agent: CodeAgent;
+  at: string;
+  from: number;
+  text: string;
+  to: number;
+  turn?: string;
+}
+
 /** What changed a line, and the last place it had. With no `commit` it is work in `tree` that nobody committed yet. */
 export interface CodeChanged {
   at: CodeLineAt;

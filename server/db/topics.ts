@@ -204,6 +204,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
   },
   "offline.changed": () => ({}),
   "notices.changed": () => ({}),
+  "code.said": keyOf,
   "press.changed": keyOf,
   "pull.changed": (data) => {
     const of = text(data.of);

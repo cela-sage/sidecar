@@ -21,7 +21,7 @@ import { TicketCards } from "../../../../shared/utils/ticket/card.ts";
 import { TaskTool } from "../../../../shared/utils/tool/index.ts";
 import { SameAsks } from "../../asks/same.ts";
 import { ChannelStore } from "../../channel/store.ts";
-import { QuoteCheck, type CodeQuote } from "../../code/quote/index.ts";
+import { QuoteBook, QuoteCheck, type CodeQuote } from "../../code/quote/index.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { HelperThread } from "../../helper/thread.ts";
 import { DomainLooks } from "../../look/domain.ts";
@@ -170,7 +170,7 @@ const ringFor = (key: string): void => {
   if (role === "EA" || role === "PL") ChatAsked.first(key, Date.now() - WRITTEN_MS);
 };
 
-const land = async ({ key, text, attach, nodes, react }: Landing): Promise<void> => {
+const land = async ({ key, text, attach, nodes, react, ref }: Landing): Promise<void> => {
   const helper = HelperStore.byKey(key);
   for (const emoji of react) {
     if (helper) HelperThread.react({ helper, key, emoji: Emoji.parse(emoji) ?? emoji });
@@ -179,6 +179,8 @@ const land = async ({ key, text, attach, nodes, react }: Landing): Promise<void>
   const attached = z.array(MessageAttachment).parse(attach);
   if (helper && (text || attach.length)) await HelperThread.text({ helper, key, text, attached });
   for (const one of attached) if (one.kind === "faces") LookPicks.offer(one.agent);
+  const pieces = attached.filter((one) => one.kind === "code");
+  if (text && pieces.length) await QuoteBook.keep({ by: key, pieces, text, ...filled({ turn: ref }) });
   if (text || attach.length) ringFor(key);
   if (text || attach.length) Routines.heard(key, Latest.sentOf({ attached, text }));
   if (text) TaskNotes.heard({ caller: TaskCaller.of(key), kind: "turn", text });

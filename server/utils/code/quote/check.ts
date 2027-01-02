@@ -13,7 +13,7 @@ const MOST = 60;
 /** Why an agent can't show these lines, in words that say how it can. */
 const wrongIn = ({ code, path }: CodeQuote): string | undefined => {
   const name = basename(path);
-  const count = code.trim().split("\n").length;
+  const count = QuoteLines.countOf(code);
   if (count > MOST)
     return `That is ${count} lines of ${name}. Show the ones it is about, ${MOST} at most, or attach the file.`;
   const starts = QuoteLines.startsOf(readTextSafe(path) ?? "", code);

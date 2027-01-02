@@ -2,10 +2,18 @@
 import type { CodeBlameAsk } from "~~/shared/api/code";
 import type { CodePane } from "~/utils/editor/code/monaco";
 
-const { blame, line, lines, path, tree } = defineProps<{
+const {
+  blame,
+  hasSaid = false,
+  line,
+  lines,
+  path,
+  tree,
+} = defineProps<{
   lines: string[];
   path: string;
   blame?: CodeBlameAsk;
+  hasSaid?: boolean;
   line?: number;
   tree?: string;
 }>();
@@ -36,6 +44,7 @@ onBeforeUnmount(() => {
   <div ref="host" class="host">
     <template v-if="pane && blame">
       <CodeWriter :api="pane.api" :ask="blame" :editor="pane.editor" />
+      <CodeSaid v-if="hasSaid" :api="pane.api" :ask="blame" :editor="pane.editor" :file="path" />
       <CodeEdit :api="pane.api" :ask="blame" :editor="pane.editor" :file="path" />
       <CodeSense v-if="tree" :api="pane.api" :editor="pane.editor" :file="path" :path="blame.path" :tree="tree" />
     </template>
