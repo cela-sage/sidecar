@@ -97,6 +97,7 @@ const VERBS: Record<ToolName, OwnVerbs> = {
   },
   remember: { did: "Remembered", doing: "Remembering" },
   forget: { did: "Forgot a line", doing: "Forgetting a line" },
+  personality: { did: "Changed how it texts", doing: "Changing how it texts" },
   comments: { did: "Went through the comments on", doing: "Going through the comments on", any: "a page" },
 };
 

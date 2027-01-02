@@ -3,6 +3,7 @@ export { CommentsTool } from "./comments.ts";
 export { HelperTool } from "./helper.ts";
 export { ForgetTool, RememberTool } from "./memory.ts";
 export { Tools } from "./offers.ts";
+export { PersonalityTool } from "./personality.ts";
 export { ProjectTool } from "./project.ts";
 export { RelayTool } from "./relay.ts";
 export { SearchTool } from "./search.ts";

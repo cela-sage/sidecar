@@ -64,9 +64,6 @@ const USAGE = `usage: sidecar <command>
               the user's profile, which loads into every agent: print it numbered, or ask the user yes or no
               to add an Always, Never or Prefer line, which lands on their ✅ and is refused past 4,000 characters, or
               take a line out, from the user's own terminal
-  soul [<key>] --from <file|->
-              write this conversation's personality, or the one at <key>, at most 2,000 characters, which
-              keeps the old text in the person's history and tells the user both
   blocked [drop [<n>...]]
               an agent's calls that auto mode stopped and that the user has yet to answer: list them, or take one
               back that it no longer needs, which clears its notification
@@ -113,7 +110,6 @@ const COMMANDS = {
   forget: async () => (await import("./verbs/conversation/memory.ts")).MemoryCommand.forget(args),
   blocked: async () => (await import("./verbs/conversation/blocked.ts")).BlockedCommand.run(args),
   wait: async () => (await import("./verbs/conversation/wait.ts")).WaitCommand.run(args),
-  soul: async () => (await import("./verbs/conversation/soul.ts")).SoulCommand.run(args),
   profile: async () => (await import("./verbs/conversation/profile.ts")).ProfileCommand.run(args),
   project: async () => (await import("./verbs/project.ts")).ProjectCommand.run(args),
   search: async () => (await import("./verbs/search.ts")).SearchCommand.run(args),

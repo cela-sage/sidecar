@@ -14,9 +14,13 @@ const ANYWAY: Record<VoiceName, string> = {
   nerdy: "already found three details i love 🤓",
   real: "read everything, i know where i'd start",
   straight: "read it. i know where to start.",
+  unfiltered: "read it all. who hurt you 💀",
 };
 
-const anyway = (at: number): DraftTexts => ({ takes: ANYWAY, voice: Voices.NAMES[at % Voices.NAMES.length] ?? "real" });
+const anyway = (at: number): DraftTexts => ({
+  takes: ANYWAY,
+  voice: Voices.UNASKED[at % Voices.UNASKED.length] ?? "real",
+});
 
 const lineOf = ({ own, takes, voice }: DraftTexts): string => (voice === "own" ? (own?.line ?? "") : takes[voice]);
 

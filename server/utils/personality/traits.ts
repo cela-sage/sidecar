@@ -51,27 +51,7 @@ const AXES = {
     "respects old code that has survived",
     "wants every claim to come with its receipt",
   ],
-  imagery: [
-    "carpentry and the workshop",
-    "the kitchen",
-    "sailing",
-    "gardening",
-    "chess",
-    "music",
-    "mountaineering",
-    "maps and surveying",
-    "printing and type",
-    "cycling",
-    "astronomy",
-    "beekeeping",
-    "the theatre",
-    "football",
-    "the weather",
-    "trains and timetables",
-    "tailoring",
-    "pottery",
-    "the post office",
-  ],
+  savage: ["kind", "teases", "teases", "roasts"],
 } as const;
 
 export type Axis = keyof typeof AXES;
@@ -91,7 +71,7 @@ const draw = (beside: Mix[] = []): Mix => {
     tone: pick(AXES.tone, taken("tone")),
     humour: pick(AXES.humour, taken("humour")),
     taste: pick(AXES.taste, taken("taste")),
-    imagery: pick(AXES.imagery, taken("imagery")),
+    savage: pick(AXES.savage, new Set()),
   };
 };
 

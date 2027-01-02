@@ -1,15 +1,17 @@
 <script lang="ts" setup>
-import { Voices, type VoicePick } from "~~/shared/utils/project";
+import type { VoicePick } from "~~/shared/utils/project";
 import type { DraftTexts } from "~/utils/project";
 
 const { isWriting, texts } = defineProps<{ isWriting: boolean; texts: DraftTexts }>();
 const emit = defineEmits<{ pick: [voice: VoicePick["name"]] }>();
 
+const ROOMY = 5;
+
 const takes = computed(() => DraftVoices.takesOf(texts));
 </script>
 
 <template>
-  <div class="takes" :data-tight="takes.length > Voices.NAMES.length" role="group" aria-label="How they could text">
+  <div class="takes" :data-tight="takes.length > ROOMY" role="group" aria-label="How they could text">
     <button
       v-for="(one, at) in takes"
       :key="at"
@@ -64,6 +66,15 @@ const takes = computed(() => DraftVoices.takesOf(texts));
 
 .takes[data-tight="true"] .words {
   @apply py-2;
+}
+
+/* With a voice of your own there are seven, which have to end under Chief of Staff on the lowest window. */
+.takes:has(.take:nth-child(7)) {
+  @apply gap-y-0.5;
+}
+
+.takes:has(.take:nth-child(7)) .words {
+  @apply py-1.5;
 }
 
 .take:focus-visible .words {

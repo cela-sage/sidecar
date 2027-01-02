@@ -7,6 +7,22 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.433.0
+
+### Added
+
+- Every agent has a personality form, a domain sounds like its lead, and you can ask for more or less savage ([#295](../../pull/295))
+
+### Fixed
+
+- Nobody below a Project Lead can write to Chief of Staff unasked, and nobody tells their lead what to do ([#294](../../pull/294))
+
+## 0.432.2
+
+### Changed
+
+- Drawing Sidecar while agents work takes under a third of the processor it did, and their dots beat together ([#279](../../pull/279))
+
 ## 0.432.1
 
 ### Fixed

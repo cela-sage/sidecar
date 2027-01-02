@@ -1,15 +1,12 @@
-import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Project, ProjectLead } from "../../../shared/types/workstream/state.ts";
 import { Voices } from "../../../shared/utils/project/index.ts";
 import { Faces } from "../conversation/list/avatar.ts";
-import { bySidecar } from "../conversation/reach/marker.ts";
 import { ProjectLeadLooks } from "../look/project-lead.ts";
 import { Voice } from "../personality/voice.ts";
 import { Projects } from "../project/index.ts";
 import { ProjectLeads } from "../project/lead.ts";
-import { Tells } from "../review/keep/tell.ts";
-import { People } from "./people.ts";
+import { Reshaping } from "./reshape.ts";
 import { renamePerson } from "./rename.ts";
 
 export interface LeadNaming {
@@ -44,17 +41,12 @@ const rename = ({ project, name: given }: LeadNaming): void => {
   Projects.setLead(project.key, { ...lead, name });
 };
 
-const revoice = ({ project, words }: LeadVoicing): void => {
+const revoice = async ({ project, words }: LeadVoicing): Promise<void> => {
   const voice = Voices.given(words);
   Projects.setLead(project.key, { ...leadOf(project), voice });
   const session = ProjectLeads.lasting(project.key);
   if (!session) return;
-  const { key, id, presence } = session;
-  People.mint(key);
-  const { now } = People.soul({ key, ...Voice.of(voice) });
-  if (presence !== "online") return;
-  const asked = `${SidecarConfig.userAtStart()} wants you to text another way from now on.`;
-  Tells.tell(id, bySidecar(`${asked} This is your personality now:\n\n${now}`));
+  Reshaping.land({ key: session.key, lines: await Voice.of(voice) });
 };
 
 export const LeadPerson = { rename, revoice };

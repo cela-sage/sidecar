@@ -4,6 +4,7 @@ import { CommentsTool } from "./comments.ts";
 import { HelperTool } from "./helper.ts";
 import { ForgetTool, RememberTool } from "./memory.ts";
 import type { ToolName } from "./name.ts";
+import { PersonalityTool } from "./personality.ts";
 import { ProjectTool } from "./project.ts";
 import { RelayTool } from "./relay.ts";
 import { RoutineTool } from "./routine.ts";
@@ -21,6 +22,7 @@ const ALL: Record<ToolName, Tool> = {
   helper: HelperTool,
   remember: RememberTool,
   forget: ForgetTool,
+  personality: PersonalityTool,
   comments: CommentsTool,
 };
 

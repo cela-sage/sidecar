@@ -141,7 +141,7 @@ const seated = async ({ seat, probe, face, voice, ...start }: Launch): Promise<L
   const placed = { ...seat, ...(agent ? { agent: bareOf(agent) } : {}), ...filled({ probe: owner }) };
   const cwd = start.cwd ?? (await ProjectHome.folderFor(seat));
   if (!cwd) return { failed: "its seat names no project folder to start in" };
-  const drafting = Personality.begin(placed, voice);
+  const drafting = Personality.begin({ seat: placed, ...filled({ voice }) });
   const ran = await background({
     ...start,
     cwd,
