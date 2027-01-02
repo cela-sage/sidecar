@@ -6,19 +6,18 @@ import { TaskPlace } from "~~/server/utils/workstream/place";
 import { TaskLane } from "~~/server/utils/workstream/lane";
 import { TaskRoute } from "~~/server/utils/workstream/route";
 import type { TaskChanged } from "~~/shared/types/desk";
-import { TaskState, Tester } from "~~/shared/types/workstream/state";
+import { TaskState } from "~~/shared/types/workstream/state";
 import { filled } from "~~/shared/utils/filled";
 
 const Body = z.object({
   project: z.string().min(1).optional(),
   state: z.enum(TaskState).optional(),
-  testing: z.array(z.enum(Tester)).optional(),
   reason: z.string().trim().min(1).optional(),
   title: z.string().trim().min(1).optional(),
 });
 
 export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Promise<TaskChanged> => {
-  const { project, state, testing, reason, title } = body;
+  const { project, state, reason, title } = body;
   const file = await TaskRoute.task(slug);
   const caller = { who: "YOU" } as const;
   if (title) {
@@ -30,7 +29,7 @@ export default ownRoute({ slug: Param, body: Body }, async ({ slug, body }): Pro
       given: file.slug,
       caller,
       state,
-      ...filled({ reason, testing }),
+      ...filled({ reason }),
     });
     return TaskRoute.changed(moved);
   }

@@ -11,7 +11,7 @@ const SEGMENT = String.raw`[\w.@+-]+`;
 const BARE = new RegExp(String.raw`(?<![\w/:.~-])~?\/(?:${SEGMENT}\/)*${SEGMENT}${EXTENSION}(?![\w/-])`, "g");
 const CODE = new RegExp(String.raw`^(?:~\/|\.{1,2}\/|\/)?(?:${SEGMENT}\/)*${SEGMENT}${EXTENSION}$`);
 const KNOWN =
-  /\.(?:md|mdx|html?|tsx?|jsx?|mjs|cjs|vue|json|ya?ml|toml|sh|zsh|py|txt|css|lock|ipynb|png|jpe?g|gif|svg|webp|pdf|csv|log)$/i;
+  /\.(?:md|mdx|html?|tsx?|jsx?|mjs|cjs|vue|json|ya?ml|toml|sh|zsh|py|txt|css|lock|png|jpe?g|gif|svg|webp|pdf|csv|log|go|rs|rb|php|swift|kts?|java|[ch]pp|cs|scala|dart|lua|exs?|erl|hs|jl|zig|sol|nix|svelte|astro|s[ac]ss|less|jsonc|sql|prisma|graphql|proto|xml|tf|ini|tex|ps1|pem|docx?|xlsx?|pptx?|fig|mp[34]|mov|webm|wav|zip)$/i;
 const HOME = /^\/Users\/[^/]+/;
 const VERBATIM = new Set(["a", "code", "pre", "line-ref", "media-ref", "media-set", "tag"]);
 

@@ -24,24 +24,13 @@ const shown = computed(() =>
       <span class="words">{{ one.text }}</span>
     </p>
     <ConversationYouSent
-      v-else-if="one.text"
+      v-else
       :at="one.at"
       :cast="cast"
       :conversation="conversation"
-      :has-below="!!one.paths.length || !!one.pages.length"
       :is-arriving="one.isNew"
+      :media="one"
       :text="one.text"
-    />
-    <ConversationYouFiles
-      v-if="one.paths.length || one.pages.length"
-      :at="one.at"
-      class="files"
-      :data-follows="!!one.text"
-      :has-above="!!one.text"
-      :conversation="conversation"
-      :pages="one.pages"
-      :paths="one.paths"
-      tick="sent"
     />
   </template>
 </template>
@@ -57,9 +46,5 @@ const shown = computed(() =>
 
 .words {
   @apply min-w-0 wrap-anywhere;
-}
-
-.files[data-follows="true"] {
-  @apply -mt-2.75;
 }
 </style>

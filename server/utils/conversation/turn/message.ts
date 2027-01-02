@@ -13,11 +13,12 @@ import {
 } from "../../../../shared/types/conversation/turn/message.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
+import { MessageRoom } from "../../../../shared/utils/conversation/message/room.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { shorten } from "../../../../shared/utils/text.ts";
 import { TicketCards } from "../../../../shared/utils/ticket/card.ts";
-import { Acts, TaskTool } from "../../../../shared/utils/tool/index.ts";
+import { TaskTool } from "../../../../shared/utils/tool/index.ts";
 import { SameAsks } from "../../asks/same.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
@@ -55,6 +56,7 @@ const Sent = z.object({
   react: z.array(z.string()).default([]),
   withdraw: z.array(CardId).default([]),
   ref: z.string().optional(),
+  step: z.number().optional(),
 });
 type Sent = z.infer<typeof Sent>;
 
@@ -120,7 +122,7 @@ const wrongWaits = async (nodes: Node[]): Promise<string[]> => {
 /** The ticket an agent works on, whose card holds its question so that the chat holds only what was said. */
 const cardFor = (key: string): string | undefined => {
   const seat = Seating.of(key);
-  if (!seat || !TaskTool.acts.escalate.seats.some((one) => one === Acts.seatOf(seat))) return undefined;
+  if (!seat || !TaskTool.acts.escalate.seats.some((one) => one === seat.role)) return undefined;
   return TicketCards.of({ agent: { key, seat }, cards: TicketTasks.all(), files: TaskFiles.all() })?.slug;
 };
 
@@ -198,6 +200,21 @@ const toldOf = async ({ gone, id, isSaying: hasWords, key, settled }: AskedNow):
   ].join(" ");
 };
 
+const sentBack = new Map<string, number | undefined>();
+
+const isBesideSentBack = ({ key, step }: Pick<Landing, "key" | "step">): boolean =>
+  !!step && sentBack.get(key) === step;
+
+// Once for each text, so what really needs the room gets through, and a text written with it never lands first.
+const tooLong = ({ key, react, step, text }: Pick<Landing, "key" | "react" | "step" | "text">): string[] => {
+  if (!text) return [];
+  if (isBesideSentBack({ key, step })) return [MessageRoom.waitingOf({ text, isReacting: !!react.length })];
+  const refusal = sentBack.has(key) ? undefined : MessageRoom.refusalOf({ text, isReacting: !!react.length });
+  if (!refusal) return [];
+  sentBack.set(key, step);
+  return [refusal];
+};
+
 /** Takes what an agent sends the user, whole or not at all, since half a message says something else. */
 const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const read = Sent.safeParse(raw);
@@ -206,10 +223,11 @@ const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const text = AgentMessages.textOf(read.data, ref);
   const nodes = await Replies.checkedOf(text, PressAuthors.of(key));
   const sent: Landing = { ...read.data, key, nodes, text };
-  const wrong = await wrongIn(sent);
+  const wrong = [...tooLong(sent), ...(await wrongIn(sent))];
   if (wrong.length) return { refused: wrong.join(" ") };
   try {
     await land(sent);
+    if (!isBesideSentBack(sent)) sentBack.delete(key);
     if (isSaying(sent)) MessageLog.answered(key);
   } catch (error) {
     if (error instanceof Refusal) return { refused: error.message };

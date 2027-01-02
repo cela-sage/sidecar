@@ -42,10 +42,8 @@ const look = (): PlaceOf => {
   return ({ at, conversation, cwd }) => {
     const seat = seats.get(latest(conversation));
     if (!seat) return filled({ project: projectIn(cwd) });
-    const tested = tickets.find(({ slug }) => slug === Seated.testsOf(seat));
-    const built =
+    const ticket =
       seat.team && Seated.isTeamRole(seat) ? TicketSpans.at(spansOf(seat.team), { at, until: at })?.file : undefined;
-    const ticket = tested ?? built;
     return filled({
       project: seat.project ?? projectIn(cwd),
       team: seat.team,

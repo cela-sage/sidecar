@@ -6,9 +6,7 @@ const { isCut = false, value, ...written } = defineProps<Omit<ProseWritten, "abo
 provideMessageParts(() => value);
 
 const pageOf = usePageNames();
-const pieces = computed(() =>
-  Bubbles.ofTurn({ kind: "message", text: value }, { pageOf, ...filled({ isTyped: written.isTyped }) }),
-);
+const pieces = computed(() => Bubbles.partsOf(value, { pageOf, ...filled({ isTyped: written.isTyped }) }));
 const shown = computed(() => (isCut ? pieces.value.slice(0, 1) : pieces.value));
 </script>
 

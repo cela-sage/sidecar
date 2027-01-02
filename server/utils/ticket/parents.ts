@@ -7,7 +7,7 @@ import { TaskFiles } from "../workstream/file.ts";
 import { TaskLane } from "../workstream/lane.ts";
 
 const WAITING: TaskState[] = ["backlog", "todo"];
-const STARTED: TaskState[] = ["running", "blocked", "waiting", "review", "finished", "archived"];
+const STARTED: TaskState[] = ["running", "blocked", "waiting", "finished", "archived"];
 const SWEEP: Caller = { who: "YOU", by: "sidecar" };
 
 const named = (slugs: string[]): string => `${slugs.length < 2 ? "subtask" : "subtasks"} ${andList(slugs)}`;

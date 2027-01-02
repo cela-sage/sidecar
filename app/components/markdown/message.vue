@@ -222,7 +222,7 @@ watch(
   @apply max-w-full rounded-lg;
 }
 
-.prose :deep(.part) {
+.prose :deep(.part:not(:where([data-region="press-card"] *))) {
   @apply mb-3;
 }
 

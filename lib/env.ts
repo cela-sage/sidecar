@@ -84,7 +84,6 @@ export const Env = {
     trailMs: wait("SIDECAR_MESSAGE_TRAIL_MS", 7000),
     verdictMs: wait("SIDECAR_VERDICT_MS", 3000),
   },
-  notebook: { python: read("SIDECAR_PYTHON") },
   notice: { leadMs: wait("SIDECAR_LEAD_MS", 600_000) },
   owner: {
     check: read("SIDECAR_OWNER_CHECK"),

@@ -7,7 +7,7 @@ import { TaskHistory } from "../../workstream/history.ts";
 import type { AskSource } from "./source.ts";
 
 const movedTo = (slug: string, now: "finished" | "archived"): { at?: string; from?: string } => {
-  const entry = TaskHistory.read(slug).findLast((one) => one.kind === "state" && one.move.now === now);
+  const entry = TaskHistory.read(slug).findLast((one) => "move" in one && one.move?.now === now);
   return { at: entry?.at, from: entry?.from };
 };
 

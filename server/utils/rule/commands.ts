@@ -1,10 +1,10 @@
 import type { Seat } from "../../../shared/types/conversation/status.ts";
-import { Acts, type ToolSeat } from "../../../shared/utils/tool/act.ts";
+import type { Role } from "../../../shared/types/workstream/state.ts";
 
 interface CommandRow {
   need: string;
   command: string;
-  seats?: readonly ToolSeat[];
+  seats?: readonly Role[];
 }
 
 const TEAM = ["AL", "IC"] as const;
@@ -111,7 +111,7 @@ const ROWS: CommandRow[] = [
   {
     need: "Name this conversation after what you work on",
     command: 'title "<five plain words at most>"',
-    seats: [...LEADS, ...TEAM, "EA", "QA"],
+    seats: [...LEADS, ...TEAM, "EA"],
   },
   { need: "See your own role, project, domain and team", command: "seat" },
   { need: "Run a long command and be told once it ends", command: 'wait --run "<command>"' },
@@ -120,7 +120,7 @@ const ROWS: CommandRow[] = [
   {
     need: "Ask the user to add a preference to their profile",
     command: 'profile propose "<Always, Never or Prefer …>" --source "<where they said it>"',
-    seats: ["EA", ...LEADS, ...TEAM, "QA"],
+    seats: ["EA", ...LEADS, ...TEAM],
   },
   { need: "List your calls that auto mode stopped, or take one back", command: "blocked [drop <n>]" },
 ];
@@ -128,8 +128,8 @@ const ROWS: CommandRow[] = [
 const lineOf = ({ command, need }: CommandRow): string => `| ${need} | \`sidecar ${command.replaceAll("|", "\\|")}\` |`;
 
 /** What none of an agent's tools does, with only the commands that its role may run. */
-const pageFor = (seat: Pick<Seat, "agent" | "role">): string => {
-  const own = ROWS.filter(({ seats }) => !seats || seats.includes(Acts.seatOf(seat)));
+const pageFor = ({ role }: Pick<Seat, "role">): string => {
+  const own = ROWS.filter(({ seats }) => !seats || seats.includes(role));
   return [
     "# Your commands",
     "These you run in Bash, and all else you do in Sidecar goes through your tools. Where Touch ID is named, the user is asked on their Mac with your reason, a no refuses the same ask for 5 minutes, and one they miss waits in a notification. `sidecar agent`, `domain`, `team`, `rule` and `run` with nothing after them say how they work.",

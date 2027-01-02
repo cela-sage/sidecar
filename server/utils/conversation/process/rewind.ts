@@ -1,17 +1,20 @@
-import { mkdirSync, readFileSync, truncateSync, writeFileSync, appendFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, renameSync, truncateSync, writeFileSync, appendFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { Pace } from "../../../../lib/pace.ts";
 import * as Events from "../../../db/events.ts";
 import { Json } from "../../../../lib/json.ts";
 import { Sidecar } from "../../../../lib/sidecar/paths.ts";
 import { Refusal } from "../../../../lib/refusal.ts";
+import { ShellRuns } from "../../shell/runs.ts";
 import { isKey } from "../list/paths.ts";
 import { Lifecycle } from "./lifecycle.ts";
 import { freshJobOf, jobStateOf, type JobEntry } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
 import { Presences } from "../list/presence.ts";
-import { transcriptOf } from "../list/transcripts.ts";
+import { transcriptOf, type TranscriptRef } from "../list/transcripts.ts";
 import { LiveTurns } from "../turn/live.ts";
+import { TurnStates } from "../turn/state.ts";
+import { WorkedAgents } from "../worked/agents.ts";
 
 const canRewind = (job?: JobEntry): boolean => {
   if (!job?.background) return false;
@@ -29,6 +32,17 @@ export interface RewindInput {
 const TITLES = ["custom-title", "agent-name"];
 
 const rewinding = Pace.shared();
+
+interface Cut {
+  at: number;
+  since: number;
+}
+
+interface Keeping {
+  ref: TranscriptRef;
+  saved: string;
+  since: number;
+}
 
 interface Lines {
   file: Buffer;
@@ -54,19 +68,25 @@ const lineOf = (lines: Lines, uuid: string): number => {
 };
 
 // What stays is the chain up to the parent of the message's own record, which is where the engine would branch a rewind from.
-const cutOf = (file: Buffer, id: string): number => {
+const cutOf = (file: Buffer, id: string): Cut => {
   const lines = linesOf(file);
   const own = lineOf(lines, id);
-  if (own < 0) return -1;
-  const parent = Json.text(recordAt(lines, own)?.parentUuid);
-  const at = parent ? lineOf(lines, parent) : -1;
-  return at < 0 ? 0 : (lines.ends[at] ?? 0);
+  if (own < 0) throw new Refusal("that message is not in the conversation");
+  const { parentUuid, timestamp } = recordAt(lines, own) ?? {};
+  const parent = Json.text(parentUuid);
+  const at = parent ? lines.ends[lineOf(lines, parent)] : undefined;
+  if (!at) throw new Refusal("there is nothing before that message to go back to");
+  return { at, since: Json.at(timestamp) ?? Infinity };
 };
 
-const checked = (at: number): number => {
-  if (at < 0) throw new Refusal("that message is not in the conversation");
-  if (!at) throw new Refusal("there is nothing before that message to go back to");
-  return at;
+// An agent counts for the turn it started in by time alone, so one left here would count for the last turn that stays.
+const keepAgents = ({ ref, saved, since }: Keeping): void => {
+  const from = ref.path.replace(/\.jsonl$/, "");
+  for (const path of WorkedAgents.filesSince(ref, since)) {
+    const to = join(saved, relative(from, path));
+    mkdirSync(dirname(to), { recursive: true });
+    renameSync(path, to);
+  }
 };
 
 const titlesIn = (tail: Buffer): string[] => {
@@ -87,19 +107,23 @@ const failed = (error: unknown): never => {
 const cut = async ({ key, id }: RewindInput): Promise<void> => {
   const job = await freshJobOf(key);
   if (!Rewindable.is(job)) throw new Refusal("only a background session outside worktree isolation can be rewound");
-  const path = transcriptOf(key)?.path;
-  if (!path) throw new Refusal("that conversation has no transcript");
-  checked(cutOf(readFileSync(path), id));
+  const ref = transcriptOf(key);
+  if (!ref) throw new Refusal("that conversation has no transcript");
+  const { path } = ref;
+  cutOf(readFileSync(path), id);
   const wasOnline = Presences.ofKey(key) === "online";
   await Lifecycle.stopped(key);
   const file = readFileSync(path);
-  const at = checked(cutOf(file, id));
+  const { at, since } = cutOf(file, id);
   const tail = file.subarray(at);
-  const saved = join(Sidecar.home(), "rewinds", key);
-  mkdirSync(saved, { recursive: true });
-  writeFileSync(join(saved, `${new Date().toISOString().replaceAll(":", "-")}.jsonl`), tail);
+  const saved = join(Sidecar.home(), "rewinds", key, new Date().toISOString().replaceAll(":", "-"));
+  mkdirSync(dirname(saved), { recursive: true });
+  writeFileSync(`${saved}.jsonl`, tail);
   truncateSync(path, at);
+  keepAgents({ ref, saved, since });
   LiveTurns.forget(key);
+  TurnStates.forget(key);
+  ShellRuns.rewound(key, since);
   const titles = titlesIn(tail);
   if (titles.length) appendFileSync(path, `${titles.join("\n")}\n`);
   Events.publish({ topic: "conversation.rewound", key, data: { key } });

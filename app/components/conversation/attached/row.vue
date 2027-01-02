@@ -1,17 +1,38 @@
 <script lang="ts" setup>
+import { Attachment, type AttachmentTone, Tooltip } from "@cela/design";
+
 const {
   canOpen = true,
   detail = "",
   hasFace = false,
+  isSmall = false,
+  tip = "",
   title,
-} = defineProps<{ canOpen?: boolean; detail?: string; hasFace?: boolean; title: string }>();
+  tone,
+} = defineProps<{
+  canOpen?: boolean;
+  detail?: string;
+  hasFace?: boolean;
+  isSmall?: boolean;
+  tip?: string;
+  title: string;
+  tone?: AttachmentTone;
+}>();
 const emit = defineEmits<{ open: [] }>();
 </script>
 
 <template>
-  <ConversationBubble class="bubble">
+  <Tooltip v-if="isSmall" :label="tip" :open="tip ? undefined : false">
+    <Attachment :disabled="!canOpen" :label="title" :tone="tone" @click="emit('open')">
+      <template #lead><slot /></template>
+      <template v-if="detail || $slots.detail" #default>
+        <slot name="detail">{{ detail }}</slot>
+      </template>
+    </Attachment>
+  </Tooltip>
+  <ConversationBubble v-else class="bubble">
     <div class="row">
-      <span class="mark" :data-face="hasFace"><slot /></span>
+      <span class="mark" :data-face="hasFace" :data-tone="tone"><slot /></span>
       <div class="words">
         <button class="open plain-button" :disabled="!canOpen" type="button" @click="emit('open')">{{ title }}</button>
         <div v-if="detail || $slots.detail" class="detail">
@@ -25,6 +46,10 @@ const emit = defineEmits<{ open: [] }>();
 </template>
 
 <style scoped>
+.bubble[data-inside="true"] {
+  @apply -mx-2 max-w-none rounded-lg px-2 py-1;
+}
+
 .bubble:has(.open:enabled:hover) {
   background-image: linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 0 0);
 }
@@ -43,6 +68,26 @@ const emit = defineEmits<{ open: [] }>();
 
 .mark[data-face="true"] {
   @apply bg-transparent;
+}
+
+.mark[data-tone="success"] {
+  @apply text-success;
+}
+
+.mark[data-tone="danger"] {
+  @apply text-danger;
+}
+
+.mark[data-tone="pending"] {
+  @apply text-pending;
+}
+
+.mark[data-tone="merged"] {
+  @apply text-merged;
+}
+
+.mark[data-tone="quiet"] {
+  @apply text-ink-secondary;
 }
 
 .words {
@@ -75,5 +120,9 @@ const emit = defineEmits<{ open: [] }>();
 
 .act {
   @apply relative z-1 -mt-0.5 flex flex-none items-center gap-1.5 self-start;
+}
+
+.bubble[data-inside="true"] .act {
+  @apply mt-0 self-center;
 }
 </style>

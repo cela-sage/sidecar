@@ -21,6 +21,4 @@ const isApart = (path: string, folder: string): boolean => !isWithin(path, folde
 
 const beside = ({ folders }: Project, path: string): string[] => folders.filter((one) => isApart(path, one));
 
-const near = ({ folders }: Project, path: string): string | undefined => folders.find((one) => !isApart(path, one));
-
-export const ProjectFolders = { beside, holding, isWithin, moved, near };
+export const ProjectFolders = { beside, holding, isWithin, moved };

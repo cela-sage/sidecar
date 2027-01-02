@@ -28,6 +28,7 @@ const {
 }>();
 
 const emit = defineEmits<{ pick: [answer: string] }>();
+defineSlots<{ now?: () => unknown }>();
 
 const usage = $usage();
 </script>
@@ -52,7 +53,9 @@ const usage = $usage();
     :has-below="hasBelow"
     :is-arriving="isArriving"
     @pick="emit('pick', $event)"
-  />
+  >
+    <template v-if="$slots.now" #now><slot name="now" /></template>
+  </ConversationBlockSaid>
   <ConversationEventAside
     v-else-if="block.kind === 'aside'"
     :aside="block.aside"
@@ -61,16 +64,6 @@ const usage = $usage();
     :conversation="conversation"
   />
   <ConversationEventAllowed v-else-if="block.kind === 'allowed'" :aim="block.aim" :turn="block.turn" />
-  <ConversationYouFiles
-    v-else-if="block.kind === 'pictures'"
-    :at="block.at"
-    :conversation="conversation"
-    :has-above="hasAbove"
-    :has-below="hasBelow"
-    :pages="block.pages"
-    :paths="block.paths"
-    :tick="block.isQueued ? 'sent' : 'read'"
-  />
   <div v-else-if="block.kind === 'ran'" class="ran">
     <p v-if="block.line" class="line">
       <Icon class="arrow" name="chevronRight" :size="12" />

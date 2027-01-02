@@ -176,7 +176,7 @@ const reicon = (file: TaskFile, icon: string): TaskFile => {
 };
 
 const isTaken = (slug: string): boolean =>
-  ["html", "ipynb", "md"].some((format) => existsSync(join(Sidecar.artifacts(), `${slug}.${format}`)));
+  ["html", "md"].some((format) => existsSync(join(Sidecar.artifacts(), `${slug}.${format}`)));
 
 const freeSlug = (title: string): string => {
   const base = Workstreams.slugOf(title);

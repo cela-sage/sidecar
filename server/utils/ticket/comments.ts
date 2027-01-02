@@ -32,7 +32,7 @@ const Stored = z.object({
   who: z.enum(Who),
   from: z.string().optional(),
   key: z.string().optional(),
-  kind: z.enum(CommentKind).optional(),
+  kind: z.enum(CommentKind).optional().catch(undefined),
   text: z.string(),
   attachments: z.array(Attachment).optional(),
 });

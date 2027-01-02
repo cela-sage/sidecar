@@ -42,3 +42,23 @@ export const commandReceipts = <T extends Sequenced>(): CommandReceipts<T> => {
     clear: () => receipts.clear(),
   };
 };
+
+export interface ReadRuns {
+  repeats: (turn: ConversationTurn) => boolean;
+  clear: () => void;
+}
+
+// Runs stay out of a reader's turns, so a replay of one is recognised here instead.
+export const readRuns = (): ReadRuns => {
+  const heard = new Set<string>();
+  return {
+    repeats: (turn) => {
+      if (turn.kind !== "acting" && turn.kind !== "narration" && turn.kind !== "thinking") return false;
+      const key = turn.row ?? `${turn.at}|${turn.ref ?? turn.text}`;
+      if (heard.has(key)) return true;
+      heard.add(key);
+      return false;
+    },
+    clear: () => heard.clear(),
+  };
+};

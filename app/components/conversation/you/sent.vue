@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, Quote, type ReactionItem } from "@cela/design";
 import type { Cast } from "~/utils/channel/cast";
-import { SentPieces } from "~/utils/conversation/sent";
+import { SentRows } from "~/utils/conversation/sent";
 
 const {
   at,
@@ -13,6 +13,7 @@ const {
   isArriving = false,
   isMarked = false,
   isRead = false,
+  media,
   reactions = [],
   spot,
   text,
@@ -26,6 +27,7 @@ const {
   isArriving?: boolean;
   isMarked?: boolean;
   isRead?: boolean;
+  media: SentMedia;
   reactions?: ReactionItem[];
   spot?: string;
   text: string;
@@ -34,77 +36,84 @@ const {
 const spots = useChatSpots();
 
 const isWhole = ref(false);
-
-const pieces = computed(() =>
-  SentPieces.of(text, { isWhole: isWhole.value, spotOf: (quote) => spots?.spotOf(quote) }).map((piece, place, all) => ({
-    ...piece,
-    words: all.length > 1 ? SentPieces.wordsOf(piece) : text,
-    bubble: {
-      above: !!place || hasAbove,
-      arriving: isArriving,
-      below: place < all.length - 1 || hasBelow,
-      marked: isMarked,
-      reactions: place ? [] : reactions,
-      side: "mine" as const,
-      tick: isRead ? ("read" as const) : ("sent" as const),
-      ...filled({ at }),
-    },
-  })),
-);
+const rows = computed(() => SentRows.of(text, { isWhole: isWhole.value, spotOf: (quote) => spots?.spotOf(quote) }));
+const isWide = computed(() => rows.value.some(({ kind }) => kind === "attached"));
+const isLooked = computed(() => !isWide.value && (!!media.paths.length || !!media.pages.length));
 </script>
 
 <template>
-  <div class="sent">
-    <template v-for="(piece, place) in pieces" :key="place">
-      <ConversationBubblePiece
-        v-if="piece.kind === 'attached'"
-        v-bind="piece.bubble"
-        :cast="cast"
-        class="bubble"
+  <ConversationBubble
+    :above="hasAbove"
+    :arriving="isArriving"
+    :at="at"
+    :below="hasBelow"
+    class="bubble"
+    :data-looked="isLooked"
+    :data-spot="spot"
+    :marked="isMarked"
+    :reactions="reactions"
+    side="mine"
+    :tick="isRead ? 'read' : 'sent'"
+    :wide="isWide"
+  >
+    <div class="rows">
+      <template v-for="(row, nth) in rows" :key="nth">
+        <Quote
+          v-if="row.kind === 'quote'"
+          class="quote"
+          :aria-label="row.spot && 'Go to the message this answers'"
+          :linked="!!row.spot"
+          @click="row.spot && spots?.jump(row.spot)"
+        >
+          {{ row.text }}
+        </Quote>
+        <Button v-else-if="row.kind === 'more'" class="more" size="sm" variant="ghost" @click="isWhole = !isWhole">
+          {{ row.text }}
+        </Button>
+        <ConversationDrawn
+          v-else-if="row.kind === 'attached'"
+          :cast="cast"
+          :conversation="conversation"
+          data-kind="attached"
+          is-typed
+          :value="row.text"
+        />
+        <ConversationWords
+          v-else
+          :cast="cast"
+          :conversation="conversation"
+          :data-kind="row.kind"
+          :images="images"
+          is-typed
+          :value="row.text"
+        />
+      </template>
+      <ConversationAttachedMedia
+        v-if="media.paths.length"
+        class="media"
         :conversation="conversation"
-        :data-spot="spot"
-        is-typed
-        :piece="{ above: '', isRich: true, kind: 'attached', text: piece.text }"
-      >
-        <template v-if="$slots.aside" #aside><slot name="aside" :words="piece.words" /></template>
-      </ConversationBubblePiece>
-      <ConversationBubble v-else v-bind="piece.bubble" class="bubble" :data-spot="spot">
-        <template v-for="(row, nth) in piece.rows" :key="nth">
-          <Quote
-            v-if="row.kind === 'quote'"
-            class="quote"
-            :aria-label="row.spot && 'Go to the message this answers'"
-            :linked="!!row.spot"
-            @click="row.spot && spots?.jump(row.spot)"
-          >
-            {{ row.text }}
-          </Quote>
-          <Button v-else-if="row.kind === 'more'" class="more" size="sm" variant="ghost" @click="isWhole = !isWhole">
-            {{ row.text }}
-          </Button>
-          <ConversationWords
-            v-else
-            :cast="cast"
-            :conversation="conversation"
-            :data-kind="row.kind"
-            :images="images"
-            is-typed
-            :value="row.text"
-          />
-        </template>
-        <template v-if="$slots.aside" #aside><slot name="aside" :words="piece.words" /></template>
-      </ConversationBubble>
-    </template>
-  </div>
+        is-attached
+        :paths="media.paths"
+      />
+      <ConversationAttachedWhole v-for="path in media.pages" :key="path" class="media" is-wide>
+        <MarkdownPage :conversation="conversation" :path="path" />
+      </ConversationAttachedWhole>
+    </div>
+    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
+  </ConversationBubble>
 </template>
 
 <style scoped>
-.sent {
-  @apply flex w-full min-w-0 flex-col gap-0.75;
-}
-
 .bubble[data-arriving="true"] {
   animation-delay: var(--grown, 0s);
+}
+
+.bubble[data-looked="true"] {
+  @apply looked;
+}
+
+.rows {
+  @apply bubble-last flex min-w-0 flex-col;
 }
 
 .quote {
@@ -118,6 +127,10 @@ const pieces = computed(() =>
 
 :is([data-kind="note"], [data-kind="answer"]):not(:first-child) {
   @apply mt-2;
+}
+
+:is([data-kind="attached"], .media):not(:first-child) {
+  @apply mt-3;
 }
 
 .more {

@@ -2,7 +2,7 @@
 const { slug } = defineProps<{ slug: string }>();
 
 const { isLoaded, isSeen, onLoad, theme } = useThemedFrame();
-const src = PageFrame.srcOf(`/artifact/${encodeURIComponent(slug)}?cells=static`, theme);
+const src = PageFrame.srcOf(`/artifact/${encodeURIComponent(slug)}`, theme);
 </script>
 
 <template>

@@ -54,8 +54,7 @@ const moved =
   ({ action, caller }: ActInput, state: "todo" | "archived"): Run =>
   async () => {
     const given = ticketOf(action);
-    const testing = state === "todo" && action.testing ? { testing: action.testing } : {};
-    const next = await TaskLane.state({ given, caller, state, ...testing });
+    const next = await TaskLane.state({ given, caller, state });
     return { line: state === "todo" ? "Moved to todo" : "Closed", ticket: next.slug };
   };
 

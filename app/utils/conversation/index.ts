@@ -6,8 +6,10 @@ export {
   type ConversationBlocksShellOptions,
   type SaidAnswers,
   type SaidBlock,
+  type SentMedia,
 } from "./blocks.ts";
-export { Bubbles, type Bubble } from "./bubbles.ts";
+export { Brought, type BroughtParts } from "./brought.ts";
+export { Bubbles, type BubblePart } from "./bubbles.ts";
 export { SessionModes, type SessionMode } from "./config/mode.ts";
 export { SessionConfig, type ConfigGroup } from "./config/option.ts";
 export type { FoldedBlocks, FoldOptions } from "./fold.ts";
@@ -21,7 +23,9 @@ export {
   isHookTalk,
   isRun,
   isStep,
+  readRuns,
   type CommandReceipts,
+  type ReadRuns,
   type Sequenced,
 } from "./transcript.ts";
 export { TurnFigures } from "./turn/figures.ts";

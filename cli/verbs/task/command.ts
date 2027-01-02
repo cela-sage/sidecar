@@ -6,10 +6,10 @@ import { TaskVerbs } from "./tool.ts";
 
 const TASK_USAGE = `usage: sidecar task new "<title>" [--description "<line>"] [--domain <project-domain> | --parent <slug>] [--bug | --permanent]
        sidecar task <slug>
-       sidecar task <slug> state <${TaskState.join("|")}> [--reason "why"] [--on "who"] [--testing qa,you,pr|none]
+       sidecar task <slug> state <${TaskState.join("|")}> [--reason "why"] [--on "who"]
        sidecar task <slug> assign <project|domain> | team <slug> | label <${TicketLabel.join("|")}> | priority <${Priority.join("|")}>
        sidecar task <slug> rename "<title>" | describe "<line>" | describe --clear
-       sidecar task <slug> comment ["<text>"] [--kind handoff|qa|needs-you|receipt] [--attach <file> ...]
+       sidecar task <slug> comment ["<text>"] [--kind handoff|needs-you|receipt] [--attach <file> ...]
        sidecar task <slug> done | pass ["<note>"] | back "<note>"
        sidecar task <slug> escalate "<question>" [--options "first" --options "second"] [--quote "<text>"] | hire "<who, why, tier>"
        sidecar task <slug> judge "<verdict>" [--pick <n>] [--thread <n>] [--settle]
@@ -22,20 +22,7 @@ An agent does the same with its tools: task, post and channel.`;
 
 const argsOf = (argv: string[]) =>
   Args.read(argv, {
-    text: [
-      "description",
-      "domain",
-      "kind",
-      "on",
-      "parent",
-      "pick",
-      "quote",
-      "reason",
-      "testing",
-      "thread",
-      "told",
-      "upto",
-    ],
+    text: ["description", "domain", "kind", "on", "parent", "pick", "quote", "reason", "thread", "told", "upto"],
     lists: ["attach", "options"],
     switches: ["broadcast", "bug", "clear", "finished", "json", "new", "permanent", "remove", "settle"],
   });
