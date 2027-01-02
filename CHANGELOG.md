@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.430.1
+
+### Changed
+
+- Notebooks are gone, and an `.ipynb` opens in Files as plain text ([#290](../../pull/290))
+
 ## 0.430.0
 
 ### Added
