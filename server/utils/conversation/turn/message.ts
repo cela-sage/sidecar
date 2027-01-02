@@ -208,7 +208,7 @@ const isBesideSentBack = ({ key, step }: Pick<Landing, "key" | "step">): boolean
 // Once for each text, so what really needs the room gets through, and a text written with it never lands first.
 const tooLong = ({ key, react, step, text }: Pick<Landing, "key" | "react" | "step" | "text">): string[] => {
   if (!text) return [];
-  if (isBesideSentBack({ key, step })) return [MessageRoom.WAITS];
+  if (isBesideSentBack({ key, step })) return [MessageRoom.waitingOf({ text, isReacting: !!react.length })];
   const refusal = sentBack.has(key) ? undefined : MessageRoom.refusalOf({ text, isReacting: !!react.length });
   if (!refusal) return [];
   sentBack.set(key, step);

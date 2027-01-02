@@ -31,7 +31,12 @@ const refusalOf = ({ text, isReacting }: RoomAsked): string | undefined => {
   return `Not sent yet. That is ${words} words in one text, and ${isReacting ? WHY.beside : WHY.long}`;
 };
 
-const WAITS =
-  "Not sent yet, since the text you wrote before it came back. Send that one first, then this one if it still fits.";
+/** Told its length at once, a text that waits for the one before it doesn't come back a second time. */
+const waitingOf = ({ text, isReacting }: RoomAsked): string => {
+  const words = wordsOf(text);
+  const most = roomOf(isReacting);
+  const short = words > most ? ` It has ${words} words, so get it down to ${most} too.` : "";
+  return `Not sent yet, since the text you wrote before it came back. Send that one first, then this one if it still fits.${short}`;
+};
 
-export const MessageRoom = { BESIDE, MOST, WAITS, mayComeBack, refusalOf, wordsOf };
+export const MessageRoom = { BESIDE, MOST, mayComeBack, refusalOf, waitingOf, wordsOf };
