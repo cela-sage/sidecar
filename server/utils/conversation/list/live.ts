@@ -13,6 +13,7 @@ import { Faces } from "./avatar.ts";
 import { agentView, jobOnDisk, jobs, type JobEntry } from "./jobs.ts";
 import { Latest } from "./latest.ts";
 import { Moves } from "./move.ts";
+import { Naps } from "../sleep/naps.ts";
 import { Presences } from "./presence.ts";
 import { conversationsHome, isKey, keyOf } from "./paths.ts";
 import { liveEntries, type RegistryEntry } from "./registry.ts";
@@ -45,11 +46,12 @@ interface Sources {
   ref?: TranscriptRef;
   view?: Set<string>;
   agent?: AgentFace;
+  isNapping: boolean;
   seat: Seat;
 }
 
 // A running process lists the name it started with until its turn ends, so its transcript holds the title in force.
-const build = (key: string, { entry, job, ref, view, agent, seat }: Sources): LiveSession | undefined => {
+const build = (key: string, { entry, job, ref, view, agent, isNapping, seat }: Sources): LiveSession | undefined => {
   const id = job?.id || entry?.id || ref?.id;
   if (!id) return undefined;
   const identity: TranscriptIdentity = ref ? identityOf(ref) : { names: [] };
@@ -70,6 +72,7 @@ const build = (key: string, { entry, job, ref, view, agent, seat }: Sources): Li
     cwd,
     folder: ProjectHome.shownFor(cwd),
     presence,
+    ...(isNapping && presence === "offline" ? { napping: true as const } : {}),
     color: sessionColor(key),
     artifacts: artifactsOf(key),
     agents: ref ? Agents.of(ref) : undefined,
@@ -117,13 +120,14 @@ export const liveSessions = ({ scope = "all", key, only }: SessionsQuery = {}): 
   const keys = new Set<string>(only ?? [...running.keys(), ...entries.keys(), ...beyond]);
   if (key) keys.add(key);
   const left = Moves.left();
+  const naps = Naps.all();
   const out: LiveSession[] = [];
   for (const one of keys) {
     const seat = seats.get(one);
     if (!seat || (left.has(one) && !entries.has(one))) continue;
     const job = running.get(one) ?? (entries.has(one) ? jobOnDisk(one) : undefined);
     const sources = { entry: entries.get(one), job, ref: transcriptOf(one), view };
-    const session = build(one, { ...sources, agent: faces.get(one), seat });
+    const session = build(one, { ...sources, agent: faces.get(one), isNapping: naps.has(one), seat });
     const latest = sources.ref ? Latest.of(sources.ref) : undefined;
     if (session) out.push(withFace({ ...session, ...filled({ latest }) }));
   }

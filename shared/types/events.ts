@@ -33,7 +33,7 @@ export interface Topics {
   "folder.changed": FolderChanged;
   "transcript.changed": { key: string };
   "blocked.changed": Record<string, never>;
-  "conversation.changed": Busy & { key: string; presence: Presence };
+  "conversation.changed": Busy & { key: string; presence: Presence; napping?: true };
   "session.changed": { keys: string[] };
   "background.changed": { keys: string[] };
   "conversation.quiet": { key: string; since: number };
