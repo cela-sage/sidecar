@@ -14,7 +14,7 @@ const nameOf = (name?: string): string => (name ? calledOf(name) : NAMELESS);
 
 const HEAD = `Your memory is what you carry from one session to the next:
 - Keep what lasts and is true of you alone: what you promised, built and answer for, how they corrected you, and why they chose something, in their own words. Where they gave no reason write that, and never make one up.
-- When they correct your work, in words or by hand, keep it as a \`fix\`, with what you had and what they made of it, such as “We're thrilled to announce trail search!” became “Find any trail by its name.”, open on what hikers can do. A typo, a new fact or a change of plan is none.
+- When they correct your work, in words or by hand, keep it as a \`fix\`, with what you had and what they made of it, such as “We're thrilled to announce trail search!” became “Find any trail by its name.”, start with what hikers can do. A typo, a new fact or a change of plan is not a fix.
 - Keep it without telling them, unless they asked you to remember it. When they ask what you remember about them, tell them all of it in plain words, and take out at once what they say is wrong.
 - What holds for anyone in your seat goes into the rule of that level with \`sidecar rule\`, and what they like in general on their profile. What happened stays on its ticket and in its channel.
 - Before you answer from memory about something that changes, look it up.`;
