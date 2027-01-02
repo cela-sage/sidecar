@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useElementSize, useResizeObserver } from "@vueuse/core";
+import { useElementSize } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 
 const sidecar = $sidecar();
@@ -25,8 +25,7 @@ const dockEl = useTemplateRef<HTMLElement>("dockEl");
 const projectEl = useTemplateRef<HTMLElement>("projectEl");
 const limitsEl = useTemplateRef<HTMLElement>("limitsEl");
 const { width: limitsWidth } = useElementSize(limitsEl, undefined, { box: "border-box" });
-// Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
-const dockHeight = ref(0);
+const dockHeight = useShellSize({ dock: dockEl, shell: shellEl });
 const isDown = computed(() => !!sidecar.failure);
 const isCovered = computed(() => flow.covers || leaving.isShown || settings.isOpen);
 const isBehind = computed(() => isCovered.value || chief.isCalled);
@@ -50,29 +49,6 @@ onMounted(() => {
 useFocusReturn(() => isDown.value);
 useFocusReturn(() => settings.isOpen);
 useFocusReturn(() => chief.isCalled);
-
-let queued = 0;
-
-const stageTop = (): number => {
-  const style = getComputedStyle(document.documentElement);
-  const px = (token: string): number => Number.parseFloat(style.getPropertyValue(token)) || 0;
-  return px("--gutter") * 2 + px("--island-row-h");
-};
-
-onScopeDispose(() => cancelAnimationFrame(queued));
-
-useResizeObserver(shellEl, ([entry]) => {
-  if (!entry?.contentRect.width) return;
-  layout.width = Math.round(entry.contentRect.width);
-  layout.height = Math.round(entry.contentRect.height);
-  layout.stageTop = stageTop();
-});
-
-// A frame later, since the board beside it is a flex sibling that a write at once would measure again.
-useResizeObserver(dockEl, ([entry]) => {
-  cancelAnimationFrame(queued);
-  queued = requestAnimationFrame(() => (dockHeight.value = Math.round(entry?.contentRect.height ?? 0)));
-});
 </script>
 
 <template>
