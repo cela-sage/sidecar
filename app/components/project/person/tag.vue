@@ -1,19 +1,19 @@
 <script lang="ts" setup>
 import { Icon } from "@cela/design";
-import type { DraftDomain } from "~/utils/project";
+import type { DraftTexts } from "~/utils/project";
 
-const { domain } = defineProps<{ domain: DraftDomain }>();
+const { job, name, note, texts } = defineProps<{ job: string; name: string; note?: string; texts?: DraftTexts }>();
 
 const { flow } = $project();
 </script>
 
 <template>
   <span class="tag" data-leaves>
-    <b class="who">{{ domain.lead }}</b>
-    <span class="what">{{ domain.name }}</span>
-    <span v-if="flow.step === 'chart'" class="covers">{{ domain.note }}</span>
-    <span v-if="flow.step === 'voices' && domain.texts" class="voice">
-      {{ DraftVoices.labelOf(domain.texts) }}
+    <b class="who">{{ name }}</b>
+    <span class="what">{{ job }}</span>
+    <span v-if="flow.step === 'chart'" class="covers">{{ note }}</span>
+    <span v-if="texts" class="voice">
+      {{ DraftVoices.labelOf(texts) }}
       <Icon class="opens" name="chevronDown" :size="14" />
     </span>
   </span>
@@ -48,6 +48,10 @@ const { flow } = $project();
   @apply mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-raised pr-2.5 pl-3.5 ink-text-body-lg font-medium whitespace-nowrap text-ink transition-[background-color,color,opacity] duration-quick ease-out;
 }
 
+.lead[data-narrow="true"] .voice {
+  @apply h-8 gap-0.5 pr-1.5 pl-2.5 ink-text-body-strong;
+}
+
 .opens {
   @apply text-ink-tertiary;
 }
@@ -57,7 +61,7 @@ const { flow } = $project();
 }
 
 .lead[data-aside="true"] .voice {
-  @apply bg-transparent p-0 text-ink-secondary;
+  @apply h-9 bg-transparent p-0 text-ink-secondary;
 }
 
 .lead[data-aside="true"] .opens {
