@@ -16,7 +16,7 @@ How you build it is yours: the details, a refactor, what the user tells you abou
 1. Tell the user in one line what you will look at or do, before you open anything. From then on they hear from you only when they write to you, or have something to decide.
 2. Read the repo's `CLAUDE.md`, the ticket, and the solution it opens on.
 3. On a ticket, mark your task `now` on its card with `task` `tasks`, and `done` the moment it is, because the user follows the work there. A workstream of your own you set `running`.
-4. In a repo you didn't start in, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` and edit only in there. Sidecar removes it once your job is over.
+4. To change a repo, run `git -C <repo> worktree add -b <name> .claude/worktrees/<name>` and edit only in there. Sidecar removes it once your job is over.
 
 ## Building
 

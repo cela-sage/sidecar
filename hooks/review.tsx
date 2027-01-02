@@ -1,6 +1,7 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
+import { Json } from "../lib/json";
 import { tellBroken } from "./broken";
 import type { AgentTurn } from "../types";
 import { MessageTool } from "../shared/utils/conversation/message/tool";
@@ -33,34 +34,28 @@ export async function stopTurn($: EngineInterface): Promise<void> {
 }
 
 // Bookkeeping must never fail the edit itself, so a broken baseline only costs the review.
-const quietly = (work: Promise<unknown>): Promise<unknown> => work.catch(() => undefined);
+const quietly = <T,>(work: Promise<T>): Promise<T | undefined> => work.catch(() => undefined);
 
 const isTexts = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((one) => typeof one === "string");
 
-const tellsOf = (text?: string): string[] => {
-  try {
-    const said: unknown = JSON.parse(text ?? "");
-    return typeof said === "object" && !!said && "tells" in said && isTexts(said.tells) ? said.tells : [];
-  } catch {
-    return [];
-  }
-};
-
 async function review(
   $: EngineInterface,
   { api, step }: { api: string; step: Record<string, unknown> },
-): Promise<void> {
+): Promise<string | undefined> {
   const body = { session: await $.session.id(), cwd, step };
-  for (const text of tellsOf(await forward($, { api, path: "review", body, waitMs: REVIEW_WAIT_MS })))
+  const said = Json.recordOf((await forward($, { api, path: "review", body, waitMs: REVIEW_WAIT_MS })) ?? "");
+  for (const text of isTexts(said?.tells) ? said.tells : [])
     await $.session.append({ message: { type: "user", content: [{ type: "text", text }] } });
+  return Json.text(said?.deny);
 }
 
 async function around<T>(
   $: EngineInterface,
   { api, path, run }: { api: string; path: string; run: () => Promise<T> },
-): Promise<T> {
-  await quietly(review($, { api, step: { event: "baseline", path } }));
+): Promise<T | { deny: string }> {
+  const deny = await quietly(review($, { api, step: { event: "baseline", path } }));
+  if (deny) return { deny };
   const ran = await run();
   await quietly(review($, { api, step: { event: "touched", path } }));
   return ran;
