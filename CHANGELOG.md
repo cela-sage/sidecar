@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.441.0
+
+### Added
+
+- Pick how your Project Lead texts when you first meet them ([#305](../../pull/305))
+
 ## 0.440.0
 
 ### Added
