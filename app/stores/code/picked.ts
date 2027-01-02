@@ -1,4 +1,12 @@
-import type { CodeBranch, CodeChange, CodeFile, CodeLineAt, CodeLogRow, CodeRef } from "~~/shared/types/code";
+import type {
+  CodeBranch,
+  CodeChange,
+  CodeChanged,
+  CodeFile,
+  CodeLineAt,
+  CodeLogRow,
+  CodeRef,
+} from "~~/shared/types/code";
 import type { CodePick, CodeVersion } from "~/types/code";
 import { $branches } from "./branches.ts";
 import { $log } from "./log.ts";
@@ -62,9 +70,10 @@ export const $picked = defineStore(() => {
 
   const agent = computed(() => (commit.value ? commit.value.maker : (work.value ?? branches.picked)?.agent));
 
+  const at = computed(() => (pick.value && "at" in pick.value ? pick.value.at : undefined));
+
   const openFile = ({ from, path }: CodeFile, isLoose = true): void => {
-    const { at } = pick.value?.kind === "commit" ? pick.value : {};
-    const line = at?.path === path ? at.line : undefined;
+    const line = at.value?.path === path ? at.value.line : undefined;
     tabs.open({ isLoose, path, version: versionOf(), ...filled({ agent: agent.value, from, line }) });
     if (!place.isOpen) place.open();
   };
@@ -77,8 +86,7 @@ export const $picked = defineStore(() => {
 
   // The file that is open stays open at the version just picked, so one file can be followed from commit to commit.
   const openFirst = (): void => {
-    const { at } = pick.value?.kind === "commit" ? pick.value : {};
-    const path = at?.path ?? tabs.current?.path;
+    const path = at.value?.path ?? tabs.current?.path;
     const next = files.value.find((one) => one.path === path) ?? files.value[0];
     if (place.isOpen && next) openFile(next);
   };
@@ -92,6 +100,17 @@ export const $picked = defineStore(() => {
     log.know(row);
     $dock().turnTo("git");
     take({ at, kind: "commit", sha: row.sha });
+  };
+
+  // Picking another folder forgets what was picked in the last one, so this one is picked after that.
+  const openChanged = async ({ at, branch, commit, folder, tree }: CodeChanged): Promise<void> => {
+    place.pick(folder, branch ? { kind: "local", name: branch } : undefined);
+    await nextTick();
+    place.open();
+    if (commit) return openCommit(commit, at);
+    $dock().turnTo("git");
+    take({ at, kind: "work", tree });
+    tabs.open({ isLoose: true, line: at.line, path: at.path, version: { kind: "work", tree } });
   };
 
   const takeRef = (ref?: CodeRef): void => {
@@ -126,5 +145,19 @@ export const $picked = defineStore(() => {
     () => (asked.value = undefined),
   );
 
-  return { change, commit, files, isWriting, openCommit, openFile, pick, step, take, takeRef, takeIn, work };
+  return {
+    change,
+    commit,
+    files,
+    isWriting,
+    openChanged,
+    openCommit,
+    openFile,
+    pick,
+    step,
+    take,
+    takeRef,
+    takeIn,
+    work,
+  };
 });

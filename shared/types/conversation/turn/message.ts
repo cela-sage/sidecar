@@ -23,6 +23,7 @@ export const MessageAttachment = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ticket"), id: z.string().min(1) }),
   z.object({ kind: z.literal("command"), command: CommandLine }),
   z.object({ kind: z.literal("agent"), key: z.string().min(1) }),
+  z.object({ kind: z.literal("code"), path: z.string().min(1), code: z.string().regex(/\S/, "it holds no lines") }),
   z.object({ kind: z.literal("colors"), domain: z.string().min(1) }),
   z.object({ kind: z.literal("project-color"), project: z.string().min(1) }),
   z.object({ kind: z.literal("faces"), agent: z.string().min(1) }),

@@ -30,6 +30,7 @@ const sorted = computed(() => Brought.sorted(attached));
         :conversation="conversation"
         :message="message"
       />
+      <CodeQuote v-else-if="one.kind === 'code'" :code="one.code" :conversation="conversation" :path="one.path" />
       <ConversationAttachedColors v-else-if="one.kind === 'colors'" :domain="one.domain" />
       <ConversationAttachedProjectColor v-else-if="one.kind === 'project-color'" :project="one.project" />
       <ConversationAttachedFaces v-else-if="one.kind === 'faces'" :agent="one.agent" />

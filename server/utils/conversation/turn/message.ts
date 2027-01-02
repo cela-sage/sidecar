@@ -21,6 +21,7 @@ import { TicketCards } from "../../../../shared/utils/ticket/card.ts";
 import { TaskTool } from "../../../../shared/utils/tool/index.ts";
 import { SameAsks } from "../../asks/same.ts";
 import { ChannelStore } from "../../channel/store.ts";
+import { QuoteCheck, type CodeQuote } from "../../code/quote/index.ts";
 import { HelperStore } from "../../helper/store.ts";
 import { HelperThread } from "../../helper/thread.ts";
 import { DomainLooks } from "../../look/domain.ts";
@@ -77,6 +78,9 @@ const missingFile = (path: string): string | undefined => {
   return statSync(path, { throwIfNoEntry: false })?.isFile() ? undefined : `There is no file at ${path}.`;
 };
 
+const missingCode = ({ code, path }: CodeQuote): string | undefined =>
+  missingFile(path) ?? QuoteCheck.wrongIn({ code, path });
+
 const missingThread = (channel: string, post: string): string | undefined => {
   if (ChannelStore.read(channel).some((one) => one.kind === "post" && one.id === post)) return undefined;
   return `#${channel} has no post ${post}: your \`${ChannelTool.READ.NAME}\` tool lists them.`;
@@ -105,6 +109,7 @@ const missingLook = async (key: string, look: () => unknown): Promise<string | u
 
 const missing = async (one: MessageAttachment, key: string): Promise<string | undefined> => {
   if (one.kind === "file") return missingFile(one.path);
+  if (one.kind === "code") return missingCode(one);
   if (one.kind === "thread") return missingThread(one.channel, one.post);
   if (one.kind === "ticket") return missingTicket(one.id);
   if (one.kind === "colors") return missingLook(key, () => DomainLooks.colors(one.domain));

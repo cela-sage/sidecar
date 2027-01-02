@@ -18,6 +18,7 @@ const KEPT = 6;
 
 const SENT: Record<MessageAttachment["kind"], string> = {
   agent: "Sent an agent",
+  code: "Sent some code",
   colors: "Sent colors to pick from",
   coming: "Sent what is coming up",
   command: "Sent a command to run",
@@ -53,7 +54,7 @@ const MADE: Record<string, string> = {
   button: PRESSED,
   chart: "Sent a chart",
   choice: PRESSED,
-  code: "Sent some code",
+  code: SENT.code,
   diff: "Sent a change",
   drawing: "Sent a drawing",
   field: PRESSED,

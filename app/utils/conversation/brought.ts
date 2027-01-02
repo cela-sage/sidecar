@@ -12,7 +12,7 @@ export interface BroughtParts {
 }
 
 const OPENED = new Set<Kind>(["agent", "file", "link", "ticket"]);
-const WIDE = new Set<Kind>(["coming", "command"]);
+const WIDE = new Set<Kind>(["code", "coming", "command"]);
 const MEDIA = new Set<FileKind | undefined>(["audio", "image", "video"]);
 
 const isOpened = (one: MessageAttachment): one is Opened => OPENED.has(one.kind);
