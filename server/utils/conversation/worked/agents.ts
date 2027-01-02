@@ -54,15 +54,27 @@ const within = (dir: string): AgentUse[] =>
 
 const dirOf = ({ path }: TranscriptRef): string => join(path.replace(/\.jsonl$/, ""), "subagents");
 
-const of = (ref: TranscriptRef): AgentUse[] => {
+const foldersOf = (ref: TranscriptRef): string[] => {
   const dir = dirOf(ref);
   const flows = join(dir, "workflows");
-  return [...within(dir), ...listDir(flows).flatMap((one) => within(join(flows, one)))];
+  return [dir, ...listDir(flows).map((one) => join(flows, one))];
 };
+
+const of = (ref: TranscriptRef): AgentUse[] => foldersOf(ref).flatMap(within);
+
+/** The files of every agent that started at a time or after it. */
+const filesSince = (ref: TranscriptRef, since: number): string[] =>
+  foldersOf(ref).flatMap((dir) =>
+    listDir(dir).flatMap((name) => {
+      const id = AGENT_FILE.exec(name)?.[1];
+      const { at = 0 } = id ? rowsIn(join(dir, name)) : {};
+      return id && at >= since ? [join(dir, name), metaPath(dir, id)].filter((path) => existsSync(path)) : [];
+    }),
+  );
 
 const metaOf = (ref: TranscriptRef, id: string): AgentMeta => {
   const meta = readJsonRecord(metaPath(dirOf(ref), id));
   return { agentType: Json.text(meta?.agentType), description: Json.text(meta?.description) };
 };
 
-export const WorkedAgents = { metaOf, of };
+export const WorkedAgents = { filesSince, metaOf, of };
