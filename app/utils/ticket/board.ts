@@ -55,10 +55,7 @@ const byPriority = (a: TaskMeta, b: TaskMeta): number =>
 const passes = ({ task }: TaskMeta, { team, domain }: BoardFilter): boolean =>
   (!team || task.team === team) && (!domain || task.domain === domain);
 
-const columnOf = ({ review, state }: Pick<ArtifactTask, "review" | "state">): BoardColumnKey | undefined => {
-  if (state === "review") return review === "pr" ? "doing" : "you";
-  return COLUMN_OF[state];
-};
+const columnOf = ({ state }: Pick<ArtifactTask, "state">): BoardColumnKey | undefined => COLUMN_OF[state];
 
 const standingOf = (task: ArtifactTask): string => {
   const key = columnOf(task);

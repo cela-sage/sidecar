@@ -43,10 +43,15 @@ const held = async (tree: AgentWorktree, { isLeft }: Around): Promise<void> => {
   if (isLeft(tree)) WorktreeBook.put({ ...tree, phase: "left" });
 };
 
+const overOf = ({ by, ticket }: AgentWorktree): string => {
+  const file = TaskFiles.all().find(({ slug }) => slug === ticket);
+  return `${by}'s job${file ? ` on the ticket ${file.task.id ?? file.slug}, "${file.title}",` : ""} is over`;
+};
+
 const left = async (tree: AgentWorktree): Promise<void> => {
   const { path } = tree;
   if (!existsSync(path)) return vanished(tree);
-  if (!(await Git.isClean(path))) return WorktreeAsk.about({ ...tree, over: `${tree.by}'s job is over` });
+  if (!(await Git.isClean(path))) return WorktreeAsk.about({ ...tree, over: overOf(tree) });
   if (!tries.take(path)) return;
   const landing = await removeWorktree(tree);
   if (landing.phase !== "done") return console.error(`[worktree] keeps ${path}: ${landing.intro ?? landing.title}`);

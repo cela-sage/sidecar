@@ -1,5 +1,5 @@
 import { Refusal } from "../../../lib/refusal.ts";
-import type { TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
+import type { TaskFile, TaskState } from "../../../shared/types/workstream/state.ts";
 import { Seated, type NamedWork } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import type { Caller } from "./caller.ts";
@@ -7,7 +7,7 @@ import { Domains } from "../project/domain.ts";
 import { TaskFiles, type NewTask } from "./file.ts";
 import { Renames } from "../tasks/renames.ts";
 import { TaskRecord } from "../tasks/record.ts";
-import { Reviews } from "../ticket/review.ts";
+import { TicketDone } from "../ticket/done.ts";
 import { Tickets } from "../ticket/fields.ts";
 import { TaskTrash } from "./trash.ts";
 import { liveSessions } from "../conversation/list/index.ts";
@@ -22,7 +22,6 @@ export interface StateInput {
   state: TaskState;
   reason?: string;
   on?: string;
-  testing?: Tester[];
 }
 
 export interface DescribeInput {
@@ -53,11 +52,10 @@ const reached = ({ was, asked, caller }: LaneReachedOptions): TaskState => {
   return Workstreams.isArchived(was) ? was : "finished";
 };
 
-// Landing waits on git, so the stamp is read again before the write and a change made meanwhile survives.
-const state = async ({ given, caller, state: asked, reason, on, testing }: StateInput): Promise<TaskFile> => {
+// The check on a finished ticket waits on git, so the stamp is read again before the write and a change made meanwhile survives.
+const state = async ({ given, caller, state: asked, reason, on }: StateInput): Promise<TaskFile> => {
   const opened = TaskFiles.open(given);
   if (asked === "todo") Tickets.demandTodo({ file: opened, caller });
-  const reviewed = asked === "todo" ? filled({ testing }) : {};
   if (Workstreams.isDomain(opened.task) && Workstreams.closes(asked))
     throw new Refusal(`${opened.slug} is a domain, so it never closes`, 2);
   if (Workstreams.isPermanent(opened.task) && Workstreams.closes(asked))
@@ -70,20 +68,15 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
       `${opened.slug} is archived, which is ${SidecarConfig.user()}'s mark, so only they move it back`,
       2,
     );
-  const landed = await Reviews.landing({
-    file: opened,
-    state: reached({ was: opened.task.state, asked, caller }),
-    caller,
-  });
+  const now = reached({ was: opened.task.state, asked, caller });
+  if (now === "finished" && caller.who !== "YOU" && Workstreams.isTicket(opened.task))
+    await TicketDone.demand(opened, caller);
   const file = TaskFiles.open(given);
   const was = file.task.state;
-  const now = landed.state;
-  if (was === now && !reason && !reviewed.testing) return file;
+  if (was === now && !reason) return file;
   const task = {
     ...file.task,
     state: now,
-    review: landed.review,
-    ...reviewed,
     ...(now === "unassigned" ? { project: undefined } : {}),
   };
   const next = TaskFiles.restamp(file, task);
@@ -92,7 +85,6 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
     kind: "state",
     move: { was, now },
     ...filled({ reason, on }),
-    ...reviewed,
   });
   return next;
 };

@@ -4,7 +4,6 @@ import {
   Priority,
   type Settler,
   type TaskState,
-  type Tester,
   type TicketLabel,
   type Who,
 } from "../../types/workstream/state.ts";
@@ -12,7 +11,7 @@ import {
 const DESCRIPTION_MAX = 140;
 const SLUG_WORDS = 5;
 const SETTLER_NAME: Record<Settler, string> = { DL: "the Domain Lead", PL: "the Project Lead" };
-const TESTER_NAME: Record<Tester, string> = { you: "you", pr: "the PR" };
+const JUDGED: Record<ReviewVerdict, TaskState> = { back: "todo", pass: "archived" };
 
 const isArchived = (state: TaskState): boolean => state === "archived";
 
@@ -32,8 +31,8 @@ const neverCloses = (task: Pick<ArtifactTask, "kind">): boolean => isPermanent(t
 
 const isTicket = (task: Pick<ArtifactTask, "kind" | "project">): boolean => !!task.project && !neverCloses(task);
 
-const awaitsYou = (task: Pick<ArtifactTask, "kind" | "project" | "review" | "state">): boolean =>
-  isTicket(task) && (task.state === "finished" || (task.state === "review" && task.review !== "pr"));
+const awaitsYou = (task: Pick<ArtifactTask, "kind" | "project" | "state">): boolean =>
+  isTicket(task) && task.state === "finished";
 
 const labelOf = ({ label }: Pick<ArtifactTask, "label">): TicketLabel => label ?? "draft";
 
@@ -52,27 +51,14 @@ const slugOf = (title: string): string =>
     .slice(0, SLUG_WORDS)
     .join("-") || "task";
 
-const handoffOf = (slug: string): string => `${slug}-handoff`;
-
 const settlerOf = (who?: Who): Settler => (who === "PL" ? "PL" : "DL");
-
-const judged = (
-  { review, testing = [] }: Pick<ArtifactTask, "review" | "testing">,
-  verdict: ReviewVerdict,
-): Pick<ArtifactTask, "review" | "state"> => {
-  if (verdict === "back") return { state: "todo" };
-  const following = review ? testing[testing.indexOf(review) + 1] : undefined;
-  if (following) return { state: "review", review: following };
-  return { state: "archived" };
-};
 
 export const Workstreams = {
   awaitsYou,
   DESCRIPTION_MAX,
+  JUDGED,
   SETTLER_NAME,
-  TESTER_NAME,
   closes,
-  handoffOf,
   isArchived,
   isDomain,
   isLive,
@@ -81,7 +67,6 @@ export const Workstreams = {
   isRoom,
   isTeam,
   isTicket,
-  judged,
   labelOf,
   neverCloses,
   rankOf,

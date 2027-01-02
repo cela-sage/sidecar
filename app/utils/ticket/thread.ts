@@ -61,7 +61,6 @@ const MOVED: Partial<Record<TaskState, (who: string, on: string) => string>> = {
   backlog: (who) => `${who} put it back in Next`,
   blocked: (who) => `${who} is stuck`,
   finished: (who) => `${who} finished it`,
-  review: (who) => `${who} handed it in`,
   running: (who) => `${who} started on it`,
   todo: () => "Ready to start",
   waiting: (who, on) => `${who} is waiting on ${on === "user" ? "you" : on}`,
@@ -74,10 +73,10 @@ const stateOf = ({ at, from, move, on, reason, who }: EntryOf<"state">, { speake
   return text ? [noted({ at, text, tip: reason })] : [];
 };
 
-const reviewOf = ({ at, from, note, step, verdict, who }: EntryOf<"review">, { speakerOf }: TicketTold): TicketLine => {
+const reviewOf = ({ at, from, note, verdict, who }: EntryOf<"review">, { speakerOf }: TicketTold): TicketLine => {
   const speaker = speakerOf({ from, who });
   if (verdict === "back") return { at, id: `back:${at}`, speaker, text: note ?? "" };
-  return noted({ at, text: step === "pr" ? "Merged" : `${speaker.name} signed it off`, tip: note });
+  return noted({ at, text: `${speaker.name} signed it off`, tip: note });
 };
 
 // An Individual Contributor can settle on what its lead already said, so a settled question is told and never drawn as its words.

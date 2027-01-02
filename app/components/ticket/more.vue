@@ -2,19 +2,16 @@
 import { MenuBack, MenuField, MenuItem, MenuLabel, MenuList, MenuSeparator } from "@cela/design";
 import type { TicketSet } from "~~/shared/api/ticket";
 import type { TaskMeta } from "~/utils/workstream/look";
-import { Priority, Tester } from "~~/shared/types/workstream/state";
+import { Priority } from "~~/shared/types/workstream/state";
 
-export type TicketPick = "priority" | "team" | "reviewers";
+export type TicketPick = "priority" | "team";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ close: [] }>();
 const picking = defineModel<TicketPick | undefined>("picking");
 
-const TESTER_NAME: Record<Tester, string> = { pr: "Whoever approves the PR", you: "You" };
-
 const sidecar = $sidecar();
 const ticket = $ticket();
-const saved = $saved();
 const toasts = $toasts();
 const nav = $nav();
 const query = ref("");
@@ -25,10 +22,6 @@ const team = computed(() =>
 );
 const groups = computed(() =>
   Tasks.teamGroupsOf(sidecar.catalogue, { project: meta.task.project, query: query.value }),
-);
-const reviewers = computed(() => ticket.reviewersOf(meta.task));
-const reviewed = computed(
-  () => andList(reviewers.value.map((one) => (one === "pr" ? "the PR" : TESTER_NAME[one]))) || "no one",
 );
 
 const pick = (to?: TicketPick): void => {
@@ -51,10 +44,6 @@ const start = async (): Promise<void> => {
 const setFirst = (): void => {
   const first = groups.value[0]?.teams[0];
   if (first) void set({ team: first.slug });
-};
-
-const turn = (one: Tester): void => {
-  saved.ticket.testers = Tester.filter((other) => saved.ticket.testers.includes(other) !== (other === one));
 };
 
 const act = (run: () => void): void => {
@@ -94,12 +83,6 @@ const act = (run: () => void): void => {
     </template>
     <p v-if="!groups.length" class="state-list">{{ query.trim() ? "No team by that name" : "No team yet" }}</p>
   </MenuList>
-  <MenuList v-else-if="picking === 'reviewers'" label="Reviewed by">
-    <MenuBack @back="pick()" />
-    <MenuItem v-for="one in Tester" :key="one" :checked="reviewers.includes(one)" @click="turn(one)">
-      {{ TESTER_NAME[one] }}
-    </MenuItem>
-  </MenuList>
   <MenuList v-else label="Ticket">
     <MenuItem v-if="meta.task.parent" @click="act(() => nav.go({ kind: 'ticket', slug: meta.task.parent ?? '' }))">
       Open the ticket it is part of
@@ -115,12 +98,6 @@ const act = (run: () => void): void => {
       Priority
       <template #end>
         <span class="value">{{ meta.task.priority ?? "none" }}</span>
-      </template>
-    </MenuItem>
-    <MenuItem v-if="isNext && ticket.needsPr(meta.task)" opens @click="pick('reviewers')">
-      Reviewed by
-      <template #end>
-        <span class="value">{{ reviewed }}</span>
       </template>
     </MenuItem>
     <MenuItem :checked="!!meta.task.bug" @click="set({ bug: !meta.task.bug })">Bug</MenuItem>

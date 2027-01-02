@@ -17,13 +17,9 @@ const held = (name: string, own: string): Standing => ({ own: capital(own), whol
 const is = (name: string, own: string): Standing => ({ own: capital(own), whole: `${name} is ${own}` });
 const same = (line: string): Standing => ({ own: line, whole: line });
 
-const inReview = (name: string, { review }: ArtifactTask): Standing =>
-  review === "pr" ? same("Its PR waits for a merge") : is(name, "done, your turn");
-
 const of = ({ isWriting, name, task }: StandingOptions): Standing => {
   if (isWriting) return is(name, "writing it up");
-  if (task.state === "review") return inReview(name, task);
-  const lines: Record<Exclude<ArtifactTask["state"], "review">, Standing> = {
+  const lines: Record<ArtifactTask["state"], Standing> = {
     archived: same("Done and signed off"),
     backlog: held(name, "not started yet"),
     blocked: same("Stuck, your turn"),

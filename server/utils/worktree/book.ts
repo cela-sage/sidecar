@@ -3,7 +3,7 @@ import { join, sep } from "node:path";
 import { uniq } from "es-toolkit";
 import z from "zod";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
-import type { TaskFile } from "../../../shared/types/workstream/state.ts";
+import { TicketCards } from "../../../shared/utils/ticket/card.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
@@ -12,6 +12,7 @@ import { hasJob } from "../conversation/list/jobs.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { GitPlace } from "../git/place.ts";
 import { Seating } from "../team/seating.ts";
+import { TicketTasks } from "../ticket/card/tasks.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import { listDir } from "../../../lib/file.ts";
 import { Git } from "../../../lib/git.ts";
@@ -73,11 +74,12 @@ const isMadeIn = async (path: string, branch: string): Promise<boolean> => {
   return !!born && checkouts.some((at) => Math.abs(at - born) <= TOGETHER_S);
 };
 
-const ticketOf = ({ team, ticket }: Seat): string | undefined => {
-  if (ticket || !team) return ticket;
-  const isBuilding = ({ task }: TaskFile): boolean =>
-    Workstreams.isTicket(task) && task.team === team && task.state === "running";
-  return TaskFiles.all().find(isBuilding)?.slug;
+// A team can have two tickets going, so the one whose task the agent is at comes first.
+const ticketOf = (key: string, seat: Seat): string | undefined => {
+  if (seat.ticket || !seat.team) return seat.ticket;
+  const files = TaskFiles.all().filter(({ task }) => Workstreams.isTicket(task) && task.state === "running");
+  const own = TicketCards.of({ agent: { key, seat }, cards: TicketTasks.all(), files });
+  return (own ?? files.find(({ task }) => task.team === seat.team))?.slug;
 };
 
 const note = async ({ key, root }: WorktreeNote): Promise<void> => {
@@ -89,7 +91,7 @@ const note = async ({ key, root }: WorktreeNote): Promise<void> => {
   const place = hasJob(key) ? await GitPlace.at(root) : undefined;
   if (!place?.isWorktree) return;
   const { base, branch } = place;
-  const ticket = ticketOf(seat) ?? was?.ticket;
+  const ticket = ticketOf(key, seat) ?? was?.ticket;
   const isOwnBranch = !!branch && ((was?.branch === branch && was.isOwnBranch) || (await isMadeIn(root, branch)));
   put({
     path: root,

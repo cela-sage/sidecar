@@ -1,6 +1,6 @@
 import { upperFirst } from "es-toolkit";
 import type { HistoryEntry, HistoryKind, MentionWhere, SaidBy } from "../../types/workstream/history.ts";
-import type { Role, Tester, TicketLabel, Who } from "../../types/workstream/state.ts";
+import type { Role, TicketLabel, Who } from "../../types/workstream/state.ts";
 import { Workstreams } from "./name.ts";
 import { andList } from "../text.ts";
 import { Count } from "../count.ts";
@@ -25,7 +25,6 @@ const ROLE_NAME: Record<Role, string> = {
 
 const BY_NAME: Record<SaidBy, string> = { assistant: "The board assistant ", sidecar: "Sidecar " };
 const LABEL_NAME: Record<TicketLabel, string> = { draft: "draft", refine: "to refine", refined: "refined" };
-const REVIEWED: Record<Tester, string> = { you: "Accepted it.", pr: "Merged it." };
 
 const toldWhom = (to: string, role?: Role): string => (role ? ROLE_NAME[role] : to);
 
@@ -44,16 +43,12 @@ const deciderLead = (who: string): string => (who === "YOU" ? "You decided: " : 
 
 const isMark = ({ move, who }: EntryOf["state"]): boolean => who === "YOU" && Workstreams.isArchived(move.now);
 
-const reviewedBy = (testing: Tester[]): string =>
-  testing.length ? `Reviewed by ${andList(testing.map((one) => Workstreams.TESTER_NAME[one]))}.` : "With no review.";
-
 const movedTo = (entry: EntryOf["state"]): string => {
-  const { move, testing } = entry;
+  const { move } = entry;
   if (move.now === "running" && move.was === "waiting") return "Picked it back up.";
-  if (move.now === "review") return `Handed it off for review.${testing ? ` ${reviewedBy(testing)}` : ""}`;
   if (move.now === "finished") return "Finished it, and it waits on your mark.";
   if (Workstreams.isArchived(move.now)) return isMark(entry) ? "You archived it." : "Archived it.";
-  return testing ? `Moved it to ${move.now}. ${reviewedBy(testing)}` : `Moved it to ${move.now}.`;
+  return `Moved it to ${move.now}.`;
 };
 
 const stated = (entry: EntryOf["state"]): string => {
@@ -91,9 +86,9 @@ const LINES: { [K in HistoryKind]: (entry: EntryOf[K]) => Line } = {
     text: stated(entry),
   }),
   ticket: (entry) => ({ lead: "", text: ticketed(entry) }),
-  review: ({ note, step, verdict }) => ({
+  review: ({ note, verdict }) => ({
     lead: verdict === "back" ? "Sent it back: " : "",
-    text: verdict === "back" ? (note ?? "") : `${REVIEWED[step]}${note ? ` ${note}` : ""}`,
+    text: verdict === "back" ? (note ?? "") : `Accepted it.${note ? ` ${note}` : ""}`,
   }),
   assign: ({ project }) => ({ lead: "", text: `Put it on ${project}.` }),
   content: ({ by, parts }) => ({

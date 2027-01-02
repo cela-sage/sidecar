@@ -107,8 +107,6 @@ TICKETS = [
 ]
 for n, (slug, title, team, state, priority, impact) in enumerate(TICKETS, 1):
     stamp = {"id": f"FW-{n}", "title": title, "updated": day, "project": "fernway", "state": state, "domain": DOMAIN_OF[team], "team": team, "label": "refined", "priority": priority}
-    if state == "finished":
-        stamp["testing"] = "you"
     body = f"# {title}\n\n## Problem\n\nHikers ask for it in every round of feedback.\n\n## Pain point\n\nWithout it they leave the app for a paper map.\n\n## Solution\n\nBuilt by the {TEAMS[team][0]} team.\n\n## Impact\n\n{impact}\n"
     doc(slug, stamp, body)
 
@@ -121,7 +119,7 @@ snap_body = (
     "| Case | What the hiker sees |\n|---|---|\n| Trail within 200 m | The line jumps onto the trail |\n| No trail nearby | A dashed line, marked off trail |\n| Line across a lake | The shore path |\n\n"
     "## Impact\n\nThe distance shown matches the trail, within 2 percent, and the time estimate with it. Theo and Iris tried it on 40 routes from last summer's trips.\n\n"
 )
-doc(snap, {"id": "FW-2", "title": "Snap a drawn route to the nearest trail", "updated": day, "project": "fernway", "state": "running", "domain": "product", "team": "maps", "label": "refined", "priority": "high", "testing": "you"}, snap_body)
+doc(snap, {"id": "FW-2", "title": "Snap a drawn route to the nearest trail", "updated": day, "project": "fernway", "state": "running", "domain": "product", "team": "maps", "label": "refined", "priority": "high"}, snap_body)
 
 ENC = "-" + REPO.strip("/").replace("/", "-").replace(".", "-")
 PEOPLE = [

@@ -15,7 +15,6 @@ export {
   Priority,
   Role,
   TaskState,
-  Tester,
   TicketLabel,
   Who,
   WorkstreamKind,
