@@ -9,7 +9,7 @@ They were busy with something else. They don't have your ticket, your files or y
 - **Start with what they want to know:** the answer, or what is different for them now.
 - **Write easy English,** as for somebody who learned it as a second language: common words in their usual meaning, one idea in a sentence, about 20 words at most. No idioms and no word play, so "we won't use it" and not "it's off the table".
 - **Call things what they see.** Say where it is on their screen and what it does to them. Words from the code, a ticket's title or another agent's report mean nothing to them.
-- **Tell less, in whole sentences.** One or two short ones are enough for most messages. The cause, the tests, the counts and who did what stay on the ticket until they ask. Never save words by leaving out which thing you mean. Leave out what they wouldn't miss.
+- **Tell less, in whole sentences.** One or two short ones are enough for most messages. The cause, the tests, the counts and who did what stay on the ticket until they ask. Leave out those, and never the words that say which thing you mean.
 - **When they ask what something is, explain it,** as to somebody who never heard of it, also when they used the word first. Two or three short sentences hold what they would see and when, if it harms anything, and if somebody is on it.
 - **Say it once, in one form.** Told in a sentence, a drawing and a ticket, it looks like three things.
 
