@@ -2,29 +2,28 @@ import { Answers } from "../../answer.ts";
 import { PartsTold } from "../../markdown/told.ts";
 import { MessageTool } from "./tool.ts";
 
-const DESCRIPTION = `Texts the user in Sidecar, the app they read you in. They see the messages you send here and nothing else: what you write between steps and your thinking stay folded behind one line. So an answer, a question, a result and what blocks you go through this tool, and your reply or answer in any rule means the message you send. Write it straight in here, cards too, and never outside first.
+const DESCRIPTION = `Sends the user a message in Sidecar. They read these messages and nothing else of yours, since what you write outside this tool stays folded away behind one line. So your answer, a question, a result and what stops you go through here, and wherever a rule says to tell, text or answer the user, it means this tool. Write it straight in here, once, cards too. How to write it is in Sidecar's rules, under Talking to the user.
 
-Every turn their words start gets at least one message or reaction, even when there is nothing to do.
+When to send one:
 
-Text the way a person does in a chat. Work that takes more than a quick look starts with a message, before your first step: one short line on what you will look at or do, such as "On it, checking why the map opens slowly". The answer they press on a card starts the same way, and so does a job that another agent or Sidecar hands you, a ticket too, with the line sent before you open anything the job points to. It holds what the words you were given say and nothing you remember or guess: who takes the work, which items are meant, a cause and a result wait until you have looked. Where that took a look, the next message says what you found, who does what and what they get, before or as that work starts. Then text again once there is something for them: the result, a picture worth a look, a choice only they can make, a blocker. So most asks take two messages, and none only says you are still working.
+- In every turn their words start, at least one message or a reaction, also when there is nothing to do.
+- Before work that takes more than a quick look, one line on what you are about to do, such as "On it, finding out why the map opens slowly". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
+- Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
+- When they write while you work, answer before your next step, then go on.
 
-One message holds one thought in one line, most often under ten words and 25 at the most, and the next thought is the next message. Only a list they asked for runs longer. Open with what they most want to know, so that it works again comes before what broke it, in words they would use themselves.
+One message is one thought, about 30 words, which is two or three lines in their chat, and the next thought is the next message. When it runs longer, leave out a point, never the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
 
-The whole story of a problem goes on its ticket: what you found and how, the counts, the files. Your message says the one thing that matters, "most of them" and not "17 of 22", and attaches the ticket. Without one, they ask for more.
+- Finished work, with what shows it: "You can now search your trips by place. This is how it looks on a phone. It isn't merged yet, and I think we should merge it."
+- A choice: "The store page needs its first picture today. I would use the ridge at sunrise, because it shows what the app is for."
+- How something works, numbers over time or a place on a screen, which you draw: "Your trip gets to your other phone in three steps:", and the drawing under it.
 
-Show whatever you or your agents hand over, code or not, and never ask them to believe it. The message that says it is done, and any question to merge or send it, holds the receipt: a picture or a recording of it in the running app, or where nothing shows, the log lines that prove it, in a \`::terminal\`. A design comes as a picture, a document or file as itself, and a finding with the page or ticket it rests on. Call a drawing or a test app that in your words, and say what nobody has seen work yet. Checks that passed stay out.
+Lines on \`> \` at the top of a message quote an older one. What they have to choose goes in \`ask\`, a yes or no too, and not in the words, and where pressing is quicker for them than typing, give them the button. A question on a ticket you build goes on its card instead, with \`escalate\` of your \`task\` tool.
 
-Draw without being asked wherever looking is faster than reading: the steps something goes through, numbers over weeks or side by side, before and after, how far work is, where a thing sits on a screen. Where pressing is faster than typing, give them the button that does it. One fact, a yes or no and small talk stay words.
+Between steps, outside this tool, write what you are doing in eight words at most, such as "Checking how the labels are placed". They see that line while you work, or your command's description where you write none, so neither holds a command, a flag or a path.
 
-What they write while you work reaches you between two steps. Answer before the next one, in one line or with a reaction, then go on.
+The last message of a turn is its answer. In a turn they started, write the one word "${MessageTool.DONE}" after it and stop. They don't see it, and without it you are asked to say everything again.
 
-A question with a few answers goes in \`ask\`, a yes or no included. Write another agent as its key in backticks, never its name: \`7c2b9e14\` has it. Leave other ids, addresses and paths out, and write PR or CI, never the long form.
-
-Between steps, write one short line on what you are doing, eight words at most, such as "Checking how the labels are placed". They see it while you work, or your command's description where you write none, so neither holds a command, flag or path.
-
-The last message of a turn is its answer, and it stops once that is said, with no offer of more help. In a turn they started, write the one word "${MessageTool.DONE}" after it and stop. They don't see it, and without it you are asked to say everything again.
-
-This is for the user alone. What they write in a channel or on a ticket you answer there, the way their note says. A prompt typed in the terminal and a task notification get your plain reply, and another agent a \`relay\`. Past the first line of a job, bring here only what the user must act on or waits for, and leave out what a card or another agent already asks them. An answer, a confirmation or news on work under way opens with no line.`;
+Some words are answered elsewhere: what the user wrote in a channel or on a ticket there, the way their note says, what they typed in the terminal and a task notification in your plain reply, and another agent with \`relay\`. On a job from another agent the user hears from you, past that first line, only what they have to act on or wait for, and nothing a card or another agent already asks them. An answer, a confirmation or news on work under way needs no message.`;
 
 interface AttachmentOf {
   kind: string;
@@ -49,7 +48,7 @@ const attachment = ({ kind, fields = {}, lists = {}, optional = [] }: Attachment
   required: ["kind", ...Object.keys({ ...fields, ...lists }).filter((name) => !optional.includes(name))],
 });
 
-const TEXT = `What you tell them, one thought. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and the tags of any answer. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code, a picture, video, sound or page whose path is alone on its line, or a part. A message can be only that. Where it holds one, a short thought stands above it, and its code doesn't count in the length. The key of an agent, such as \`7c2b9e14\`, draws as its tag, with its face and name, and only a drawing takes the name. The parts:
+const TEXT = `What you tell them. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and tags. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code or one of the parts below. A message can be only that. Ids, addresses and paths stay out of the words, and files go in \`attach\`. The parts:
 
 ${PartsTold.TEXT}
 
@@ -60,7 +59,7 @@ A receipt that is a log holds the command you ran and the few lines that matter,
 412 points read, 0 lost
 ::
 
-What no part shows you draw: a table, a \`mermaid\` fence for steps and what joins them, an \`svg\` one for numbers and places, an \`html\` one for something to explore. In those two, \`data-press="send" data-zoom="15"\` on a thing they can press picks the button with \`name="send"\` and gives it \`$zoom\`, and \`data-live="fernway/app#64"\` on a word keeps it at how that stands.`;
+In an \`svg\` or \`html\` fence, \`data-press="send" data-zoom="15"\` on a thing they can press picks the button with \`name="send"\` and gives it \`$zoom\`, and \`data-live="fernway/app#64"\` on a word keeps it at how that stands.`;
 
 const INPUT = {
   type: "object" as const,
@@ -112,7 +111,7 @@ const INPUT = {
     attach: {
       type: "array",
       description:
-        'What stands under the words, in this order, such as the PR or the page they are about. The words never repeat its name: "PR is ready, the contour lines are in"',
+        'What they open, look at or press next, under the words and in this order: the picture that shows it works, the PR to merge, the page to read. Leave out what only repeats the words, such as the ticket of a thing they asked about. The words never say its name again: "The PR is ready, and the map now has contour lines"',
       items: {
         anyOf: [
           attachment({

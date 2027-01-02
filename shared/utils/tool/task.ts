@@ -12,7 +12,9 @@ const text = Words.describe("What you say, in markdown");
 const agent = Words.describe("The agent, as @name or its key");
 const thread = Words.describe("The number of the question, where more than one is open");
 const pick = z.number().int().min(1).describe("The number of the option you pick");
-const title = Words.describe("The title, in a few words");
+const title = Words.describe(
+  "What the user notices or gets, in a few words they would say themselves, such as The laptop shows old trips. They read it on the Board and over your chat, so it holds no word from the code",
+);
 const domain = Words.describe("A domain as <project>-<domain>");
 const label = z.enum(TicketLabel);
 const priority = z.enum(Priority);
