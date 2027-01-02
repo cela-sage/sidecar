@@ -1,4 +1,5 @@
 import type { CodeAt } from "~~/shared/api/code";
+import type { CodeRef } from "~~/shared/types/code";
 import { CodeKeys } from "~~/shared/utils/code";
 import type { CodeLeft } from "~/types/code";
 
@@ -27,9 +28,9 @@ export const $place = defineStore(() => {
     code.left = { ...code.left, [folder.value]: { ...left.value, ...next } };
   };
 
-  const pick = (next: string, branch?: string): void => {
+  const pick = (next: string, ref?: CodeRef): void => {
     code.folder = { ...code.folder, [project.value]: next };
-    if (branch) keep({ branch });
+    if (ref) keep({ isAll: false, ref });
   };
 
   const open = (): void => $nav().go({ kind: "code", project: project.value });

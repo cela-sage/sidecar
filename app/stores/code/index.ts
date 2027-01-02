@@ -1,4 +1,5 @@
 import { $act } from "./act.ts";
+import { $ask } from "./ask.ts";
 import { $branches } from "./branches.ts";
 import { $filter } from "./filter.ts";
 import { $log } from "./log.ts";
@@ -8,6 +9,7 @@ import { $tabs } from "./tabs.ts";
 
 export const $code = defineStores({
   act: $act,
+  ask: $ask,
   branches: $branches,
   filter: $filter,
   log: $log,

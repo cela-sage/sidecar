@@ -21,7 +21,7 @@ const words = computed(() => text.value.trim());
 const { data: found, isPending } = useApi(
   () =>
     place.at && words.value
-      ? api.code.find(place.at, { hasFolders, text: words.value, tree: branches.mine.path })
+      ? api.code.find(place.at, { hasFolders, text: words.value, tree: branches.opened.path })
       : undefined,
   { debounce: Motion.duration("instant"), watch: words },
 );

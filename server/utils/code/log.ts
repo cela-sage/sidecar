@@ -74,12 +74,16 @@ const rowsFrom = (
     root,
   });
 
-const ownOf = async (reading: Reading): Promise<CodeLogRow[]> => {
+const withOwners = (rows: GitLogRow[], owners: Map<string, string>): CodeLogRow[] =>
+  rows.map((row) => ({ ...row, ...filled({ of: owners.get(row.sha) }) }));
+
+/** The first tip is the branch that is asked for, and the others are the ones it builds on. */
+const ownOf = async (reading: Reading, owners: Map<string, string>): Promise<CodeLogRow[]> => {
   const { mains, skip, tips } = reading;
   const [tip] = tips;
   if (!tip || skip) return [];
-  const args = [`--max-count=${OWN_MOST}`, ...without(mains)];
-  return (await rowsFrom(reading, { args, revs: [tip] })).map((row) => ({ ...row, of: tip }));
+  const args = ["--topo-order", `--max-count=${OWN_MOST}`, ...without(mains)];
+  return withOwners(await rowsFrom(reading, { args, revs: [tip] }), owners);
 };
 
 // Main reads as one line, where each PR is one row, but a filter looks at the commits inside them too.
@@ -93,9 +97,6 @@ const trunkOf = async ({ filter, isAll, main, mains, root, tips }: Reading): Pro
 const shownOf = async (asked: CodeLogAsked, rows: CodeLogRow[]): Promise<CodeLogRow[]> =>
   (await named(asked, rows)).filter(isBy(asked.filter));
 
-const withOwners = (rows: GitLogRow[], owners: Map<string, string>): CodeLogRow[] =>
-  rows.map((row) => ({ ...row, ...filled({ of: owners.get(row.sha) }) }));
-
 const single = async (asked: CodeLogAsked, { sha, ...reading }: Reading & { sha: string }): Promise<CodeLogPage> => {
   const { hasRemote, root } = reading;
   const [rows, owners] = await Promise.all([
@@ -108,11 +109,8 @@ const single = async (asked: CodeLogAsked, { sha, ...reading }: Reading & { sha:
 /** An agent's commits are only known once each was looked at, so it reads on until it has enough of them to show. */
 const many = async (asked: CodeLogAsked, reading: Reading): Promise<CodeLogPage> => {
   const { isAll, skip } = reading;
-  const [{ args, revs }, own, owners] = await Promise.all([
-    trunkOf(reading),
-    isAll ? [] : ownOf(reading),
-    isAll ? ownersOf(reading) : new Map<string, string>(),
-  ]);
+  const [{ args, revs }, owners] = await Promise.all([trunkOf(reading), ownersOf(reading)]);
+  const own = isAll ? [] : await ownOf(reading, owners);
   const rows = await shownOf(asked, own);
   for (let at = skip; ; at += PAGE) {
     const read = await rowsFrom(reading, { args: [...args, `--max-count=${PAGE + 1}`, `--skip=${at}`], revs });

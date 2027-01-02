@@ -1,13 +1,15 @@
 <script lang="ts" setup>
 import { FileIcon, Icon, MenuItem, MenuList } from "@cela/design";
 
-const { place } = $code();
+const { branches, place } = $code();
 const isOpen = ref(false);
-const others = computed(() => place.folders.filter((one) => one !== place.folder));
+const away = computed(() => branches.all.find((one) => branches.isOpened(one) && !branches.isYours(one)));
+const others = computed(() => place.folders.filter((one) => away.value || one !== place.folder));
 
 const pick = (folder: string, close: () => void): void => {
   close();
-  place.pick(folder);
+  if (folder === place.folder) branches.open(folder);
+  else place.pick(folder);
 };
 </script>
 
@@ -21,8 +23,9 @@ const pick = (folder: string, close: () => void): void => {
         :aria-expanded="isOpen"
         @keydown.down.prevent="isOpen = true"
       >
-        <FileIcon folder />
-        <span class="name">{{ basename(place.folder) }}</span>
+        <CodeFace v-if="away?.agent" :agent="away.agent" />
+        <FileIcon v-else folder />
+        <span class="name">{{ away?.name ?? basename(place.folder) }}</span>
         <Icon name="chevronDown" :size="14" />
       </button>
     </template>

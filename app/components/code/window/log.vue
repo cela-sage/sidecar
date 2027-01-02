@@ -11,50 +11,50 @@ const workOf = (all: typeof branches.all): CodeLine[] =>
         .filter((one) => one.tree?.changes.length)
         .map((branch) => ({ branch, id: `work:${branch.tree?.path}`, kind: "work" }));
 
-const everyone = (): CodeLine[] => {
-  const byTip = new Map(branches.all.map((one) => [one.sha, one]));
+const byTip = computed(
+  () => new Map([...branches.all, branches.picked].flatMap((one) => (one ? [[one.sha, one]] : []))),
+);
+
+const lines = computed((): CodeLine[] => {
+  const { all, isAll, picked: one } = branches;
+  const isWhole = isAll || !one?.commits || one.isMain;
   const commits = log.rows.map((row): CodeLine => ({
     id: row.sha,
+    isDim: !isWhole && row.of !== one.sha,
     kind: "commit",
     row,
-    ...filled({ branch: row.of ? byTip.get(row.of) : undefined }),
+    ...filled({ branch: row.of ? byTip.value.get(row.of) : undefined }),
   }));
-  return [...workOf(branches.all), ...commits];
-};
+  return [...workOf(isAll ? all : [one].flatMap((given) => given ?? [])), ...commits];
+});
 
-const one = (): CodeLine[] => {
-  const branch = branches.picked;
-  if (!branch) return [];
-  const isMain = !!branch.isMain;
-  const commits = log.rows.map((row): CodeLine => {
-    const isOwn = isMain || !!row.of;
-    return { id: row.sha, isDim: !isOwn, kind: "commit", row, ...(isOwn ? { branch } : {}) };
-  });
-  const at = log.rows.findIndex((row) => (isMain ? !row.isLocal : !row.of));
-  if (at < 0 || (isMain && !at)) return [...workOf([branch]), ...commits];
-  const label: CodeLine = { id: "label", kind: "label", text: isMain ? "Pushed" : (branches.main?.name ?? "main") };
-  return [...workOf([branch]), ...commits.slice(0, at), label, ...commits.slice(at)];
-};
-
-const lines = computed(() => (branches.isAll ? everyone() : one()));
 const graph = computed(() => {
   if (filter.isOn) return CodeGraph.apart(lines.value);
-  if (!branches.isAll) return CodeGraph.oneLine(lines.value, log.hasMore);
-  const { main } = branches;
-  return CodeGraph.everyBranch(lines.value, main?.tree?.changes.length ? `work:${main.tree.path}` : main?.sha);
+  const { isAll, main } = branches;
+  const work = lines.value.find((line) => line.kind === "work" && line.branch.isMain);
+  const first = lines.value.find((line) => line.kind === "commit" && !line.row.of);
+  const trunk = work?.id ?? (isAll ? main?.sha : first?.id);
+  return CodeGraph.drawn(lines.value, { isTrunkOnly: !isAll, ...filled({ trunk }) });
 });
+
+// A branch is named once, at its newest row, which is what isn't committed yet where there is some.
+const isNamedAbove = ({ name }: CodeLabel): boolean =>
+  lines.value.some((line) => line.kind === "work" && !line.branch.isMain && line.branch.name === name);
+
+const labelsOf = (line: CodeLine): CodeLabel[] => {
+  if (line.kind === "work") return line.branch.isMain ? [] : [CodeLabels.ofBranch(line.branch)];
+  const labels = CodeLabels.ofRow(line.row, { branches: branches.all, refs: branches.refs });
+  return labels.filter((label) => !isNamedAbove(label));
+};
 
 const isPicked = (line: CodeLine): boolean => {
   const { pick } = picked;
   if (line.kind === "work") return pick?.kind === "work" && pick.tree === line.branch.tree?.path;
-  if (line.kind === "label" || !pick || pick.kind === "work") return false;
-  if (pick.kind === "commit") return pick.sha === line.id;
-  return branches.picked?.isMain ? line.row.isLocal && !line.isDim : !line.isDim;
+  return pick?.kind === "commit" && pick.sha === line.id;
 };
 
 const press = (line: CodeLine): void => {
-  const isAgain = isPicked(line) && picked.pick?.kind !== "branch";
-  if (isAgain && !branches.isAll) return picked.take({ kind: "branch" });
+  if (isPicked(line) && !branches.isAll) return picked.take({ kind: "branch" });
   if (line.kind === "work" && line.branch.tree) picked.take({ kind: "work", tree: line.branch.tree.path });
   if (line.kind === "commit") picked.take({ kind: "commit", sha: line.id });
 };
@@ -80,9 +80,8 @@ watch(
         v-for="(line, at) in lines"
         :key="line.id"
         :graph="graph[at]"
-        :is-first="!isPicked(line) || at === 0 || !isPicked(lines[at - 1] ?? line)"
-        :is-last="!isPicked(line) || at === lines.length - 1 || !isPicked(lines[at + 1] ?? line)"
         :is-picked="isPicked(line)"
+        :labels="labelsOf(line)"
         :line="line"
         @press="press(line)"
       />

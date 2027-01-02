@@ -1,6 +1,6 @@
 import { uniqBy } from "es-toolkit";
 import type { CodeLogAsk } from "~~/shared/api/code";
-import type { CodeLogPage, CodeLogRow } from "~~/shared/types/code";
+import type { CodeBranch, CodeLogPage, CodeLogRow } from "~~/shared/types/code";
 import type { CodeAuthor } from "~/types/code";
 import { $branches } from "./branches.ts";
 import { $filter } from "./filter.ts";
@@ -12,11 +12,16 @@ export const $log = defineStore(() => {
   const filter = $filter();
   const older = shallowRef<CodeLogRow[]>([]);
 
-  const ask = computed((): CodeLogAsk => {
+  const withBases = (branch: CodeBranch): string[] => {
+    const below = branches.named(branch.base);
+    return [branch.sha, ...(below ? withBases(below) : [])];
+  };
+
+  const ask = computed((): CodeLogAsk | undefined => {
     const { all, isAll, picked } = branches;
     const open = all.filter((one) => !one.isMain && one.commits).map((one) => one.sha);
     if (isAll) return { ...filter.asked, isAll, tip: open };
-    return { ...filter.asked, tip: picked && !picked.isMain ? [picked.sha] : [] };
+    return picked && { ...filter.asked, tip: picked.isMain ? [] : withBases(picked) };
   });
   const stamp = computed(() => {
     const { main } = branches;
@@ -24,7 +29,8 @@ export const $log = defineStore(() => {
   });
 
   const { data, refresh } = useApi(
-    () => (place.at && place.isShown && branches.view?.root ? api.code.log(place.at, ask.value) : undefined),
+    () =>
+      place.at && ask.value && place.isShown && branches.view?.root ? api.code.log(place.at, ask.value) : undefined,
     { immediate: false },
   );
   const { isPending, run: readOlder } = useAction(api.code.log);
@@ -60,6 +66,7 @@ export const $log = defineStore(() => {
   };
 
   const read = async (): Promise<void> => {
+    if (branches.view && !ask.value) return;
     const before = data.value?.rows.at(-1)?.sha;
     await refresh();
     if (before && before === data.value?.rows.at(-1)?.sha) return;

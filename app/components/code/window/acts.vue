@@ -3,81 +3,67 @@ import { Button } from "@cela/design";
 
 const { isWriting } = defineProps<{ isWriting: boolean }>();
 
-const { act, branches, log, picked, place } = $code();
-const isArmed = ref(false);
+const { act, ask, branches, picked } = $code();
 
-const branch = computed(() => (picked.pick?.kind === "branch" ? branches.picked : undefined));
 const at = computed(() => picked.work ?? branches.picked);
-const isOwnPlace = computed(() => at.value?.tree?.path === place.folder);
-const canPush = computed(() => branches.hasRemote && isOwnPlace.value);
+const isNamed = computed(() => !!at.value && branches.pickedRef?.kind !== "remote" && branches.isLocal(at.value.name));
 const unpushed = computed(() => {
-  const { commits = 0, isMain, sha } = at.value ?? {};
-  if (!canPush.value || (picked.commit && !picked.commit.isLocal)) return 0;
-  return isMain ? commits : log.rows.filter((one) => one.of === sha && one.isLocal).length;
+  const isSent = picked.commit && !picked.commit.isLocal;
+  return branches.hasRemote && isNamed.value && !isSent ? (at.value?.ahead ?? 0) : 0;
 });
 const canMerge = computed(() => {
-  const one = branch.value;
-  if (!one?.commits || one.isMain || one.isConflicted) return false;
-  const pull = branches.pullOf(one);
-  return pull ? !pull.isDraft : !!branches.main?.tree;
+  const one = picked.pick?.kind === "branch" ? at.value : undefined;
+  return !!one && isNamed.value && CodeLook.canMerge(one, branches.pullOf(one));
 });
-const isElsewhere = computed(() => !!at.value && !picked.commit && !branches.isMine(at.value));
-
+const canOpen = computed(
+  () =>
+    !!branches.pickedRef &&
+    branches.pickedRef.kind !== "tag" &&
+    !picked.commit &&
+    !!at.value &&
+    !branches.isOpened(at.value),
+);
 const isHeld = computed(() => act.isRunning || !act.paths.length);
-const mergeWord = computed(() => {
-  if (act.doing === "merge") return "Merging";
-  return isArmed.value ? "Merge? Press again" : "Merge";
-});
 
-const merge = (): void => {
-  if (!branch.value) return;
-  if (isArmed.value) void act.merge(branch.value);
-  isArmed.value = !isArmed.value;
+const open = (): void => {
+  if (picked.work) void act.open({ kind: "local", name: picked.work.name });
+  else if (branches.pickedRef) void act.open(branches.pickedRef);
 };
 
-watch(
-  () => branch.value?.name,
-  () => (isArmed.value = false),
-);
+const commitAndPush = async (): Promise<void> => {
+  const name = picked.work?.name;
+  if (!(await act.commit())) return;
+  const branch = branches.named(name);
+  if (branch) await ask.open("push", branch);
+};
 </script>
 
 <template>
   <footer v-if="at" class="acts">
-    <Button v-if="isElsewhere" :disabled="act.isRunning" @click="act.goTo(at)">Switch here</Button>
+    <Button v-if="canOpen" :disabled="act.isRunning" @click="open">
+      {{ act.doing === "open" ? "Opening" : "Open" }}
+    </Button>
     <template v-if="isWriting">
-      <Button
-        :disabled="isHeld"
-        :variant="canPush && !isElsewhere ? 'secondary' : 'primary'"
-        @click="act.commit(false)"
-      >
+      <Button :disabled="isHeld" :variant="branches.hasRemote ? 'secondary' : 'primary'" @click="act.commit()">
         {{ act.doing === "commit" ? "Committing" : "Commit" }}
       </Button>
-      <Button v-if="canPush && !isElsewhere" :disabled="isHeld" variant="primary" @click="act.commit(true)">
-        Commit and push
+      <Button v-if="branches.hasRemote && isNamed" :disabled="isHeld" variant="primary" @click="commitAndPush">
+        Commit and push…
       </Button>
     </template>
     <template v-else>
-      <Button v-if="at.isMain && at.behind && isOwnPlace" :disabled="act.isRunning" @click="act.pull(at)">
+      <Button v-if="at.isMain && at.behind && at.tree" :disabled="act.isRunning" @click="act.pull(at)">
         {{ act.doing === "pull" ? "Pulling" : `Pull ${plural(at.behind, "commit")}` }}
       </Button>
       <Button
         v-if="unpushed"
         :disabled="act.isRunning"
         :variant="canMerge ? 'secondary' : 'primary'"
-        @click="act.push(at)"
+        @click="ask.open('push', at)"
       >
-        {{ act.doing === "push" ? "Pushing" : `Push ${plural(unpushed, "commit")}` }}
+        Push {{ plural(unpushed, "commit") }}…
       </Button>
-      <Button
-        v-if="canMerge"
-        :disabled="act.isRunning"
-        variant="primary"
-        @blur="isArmed = false"
-        @click="merge"
-        @keydown.esc.stop="isArmed = false"
-      >
-        {{ mergeWord }}
-      </Button>
+      <Button v-if="canMerge" :disabled="act.isRunning" variant="primary" @click="ask.open('merge', at)">Merge…</Button>
     </template>
   </footer>
 </template>

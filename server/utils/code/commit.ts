@@ -8,7 +8,6 @@ import type { GitRepo } from "../../../shared/types/git/repo.ts";
 
 export interface CodeCommitAsked {
   cwd: string;
-  isPush: boolean;
   onChange: () => void;
   paths: string[];
   signal: AbortSignal;
@@ -35,7 +34,7 @@ const messageOf = async (
 
 /** Commits exactly the files named, whatever was staged before, and writes the message where the user left it empty. */
 const make = async (asked: CodeCommitAsked): Promise<GitLanding> => {
-  const { cwd, isPush, onChange, paths } = asked;
+  const { cwd, onChange, paths } = asked;
   const before = await repoOf(cwd);
   const { root, sha, work } = before;
   const picked = new Set(paths);
@@ -47,7 +46,7 @@ const make = async (asked: CodeCommitAsked): Promise<GitLanding> => {
   await Stage.setFiles({ hasHead: !!sha, isOn: true, paths: on.map((one) => one.path), root });
   const message = await messageOf(before, asked);
   const { tree = "" } = await repoOf(cwd);
-  return Commits.commit({ ...message, cwd, head: sha, isAmend: false, isPush, onChange, tree });
+  return Commits.commit({ ...message, cwd, head: sha, isAmend: false, isPush: false, onChange, tree });
 };
 
 export const CodeCommit = { make };

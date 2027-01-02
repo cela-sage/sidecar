@@ -10,7 +10,7 @@ useShortcuts({ "Mod+W": { run: () => tabs.current && tabs.close(tabs.current.pat
 
 <template>
   <section class="code" aria-label="Code" data-region="code">
-    <CodeFiles v-if="branches.view" :key="branches.mine.path" class="files" />
+    <CodeFiles v-if="branches.view" :key="branches.opened.path" class="files" />
     <div class="open">
       <CodeTabs v-model:actions="actions" />
       <CodeDisk v-if="tabs.shown?.kind === 'file'" :blame="tabs.shown.blame" :path="tabs.shown.path" />

@@ -13,7 +13,7 @@ export interface CodeShownDiff extends Shown {
   kind: "diff";
   ask: GitDiffAsk;
   at: GitAt;
-  isMine: boolean;
+  isOpened: boolean;
   line?: number;
 }
 
@@ -30,28 +30,28 @@ export const $tabs = defineStore(() => {
     { from, line, path }: CodeTab,
     { rev, to, tree }: { rev?: string; to?: string; tree?: string },
   ): CodeShown => {
-    const root = branches.mine.root;
+    const root = branches.opened.root;
     return {
       ...filled({ line }),
       ask: { path, ...filled({ from, rev, to }), scope: tree ? "work" : "against" },
       at: { key: place.key, tree: tree ?? place.folder },
       blame: { path, tree: tree ?? place.folder, ...filled({ rev: to }) },
-      isMine: !!tree && tree === branches.mine.path,
+      isOpened: !!tree && tree === branches.opened.path,
       kind: "diff",
       path: `${root}/${path}`,
     };
   };
 
   const onDisk = ({ path }: CodeTab): CodeShown => ({
-    blame: { path, tree: branches.mine.path },
+    blame: { path, tree: branches.opened.path },
     kind: "file",
-    path: `${branches.mine.root}/${path}`,
+    path: `${branches.opened.root}/${path}`,
   });
 
   const workOf = (tab: CodeTab, tree: string): CodeShown => {
     const held = branches.all.find((one) => one.tree?.path === tree)?.tree;
     const change = held?.changes.find((one) => one.path === tab.path);
-    const isNewHere = change?.kind === "U" && tree === branches.mine.path;
+    const isNewHere = change?.kind === "U" && tree === branches.opened.path;
     return change && !isNewHere ? diffOf(tab, { tree }) : onDisk(tab);
   };
 
