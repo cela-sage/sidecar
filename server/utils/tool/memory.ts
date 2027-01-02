@@ -3,9 +3,11 @@ import type { Recalled } from "../../../shared/types/conversation/status.ts";
 import { oneLine, plural } from "../../../shared/utils/text.ts";
 import { ForgetTool, RememberTool } from "../../../shared/utils/tool/index.ts";
 import { keyOf } from "../conversation/list/paths.ts";
+import { Choices } from "../person/choices.ts";
 import { Fixes } from "../person/fix.ts";
 import { People } from "../person/people.ts";
 import { Trust } from "../person/trust.ts";
+import { Seating } from "../team/seating.ts";
 import { ToolRuns } from "./bind.ts";
 
 const ownKey = (session: string): string => {
@@ -21,7 +23,9 @@ export const RememberRuns = ToolRuns.bind(RememberTool, {
     const key = ownKey(session);
     if (!line) {
       const recalled = People.recall(key);
-      return recalled.lines ? `${recalled.text}\n${footOf(recalled)}` : "your memory is empty";
+      const memory = recalled.lines ? `${recalled.text}\n${footOf(recalled)}` : "your memory is empty";
+      const seat = Seating.of(key);
+      return [memory, seat && Choices.textOf(seat)].filter(Boolean).join("\n\n");
     }
     if (!as || !source) throw new Refusal("a new line needs `as` and `source` too", 2);
     const before = as === "fix" ? Fixes.toldBefore(key) : undefined;
@@ -32,6 +36,10 @@ export const RememberRuns = ToolRuns.bind(RememberTool, {
 });
 
 export const ForgetRuns = ToolRuns.bind(ForgetTool, {
-  forget: ({ n, reason }, session) =>
-    `forgot line ${n}, ${footOf(People.forget({ key: ownKey(session), n, reason: oneLine(reason) }))}`,
+  forget: ({ n, isChoice, reason: given }, session) => {
+    const key = ownKey(session);
+    const reason = oneLine(given);
+    if (isChoice) return `took out choice ${n}: ${Choices.drop({ seat: Seating.of(key), n, reason })}`;
+    return `forgot line ${n}, ${footOf(People.forget({ key, n, reason }))}`;
+  },
 });

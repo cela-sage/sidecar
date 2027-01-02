@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isEqual, partition, uniq } from "es-toolkit";
 import z from "zod";
 import { Refusal } from "../../../lib/refusal.ts";
 import {
@@ -18,6 +19,7 @@ import { Seating } from "../team/seating.ts";
 
 const KIND = "person";
 const MEMORY_CHARS = 6000;
+const SUMMARY = "your summary";
 
 const Line = z.object({ text: z.string(), as: z.enum(MemoryKind), source: z.string(), at: z.string() });
 const Where = Seating.Held.omit({ probe: true });
@@ -37,6 +39,7 @@ type Stored = z.infer<typeof Stored>;
 type Change =
   | { change: "minted"; key: string }
   | { change: "remembered"; line: Memory }
+  | { change: "promised"; was: Memory[]; now: Memory[] }
   | { change: "forgot"; line: Memory; reason: string }
   | { change: "career"; line: CareerStep }
   | { change: "archived"; key: string }
@@ -146,6 +149,29 @@ const remember = ({ key, ...line }: Remembering): Recalled => {
   return recalledOf(memory);
 };
 
+export interface Promising {
+  key: string;
+  promised: string[];
+}
+
+const isFiled = ({ as, source }: Memory): boolean => as === "commitment" && source === SUMMARY;
+
+/** Each summary lists every promise still open, so its list takes the place of the one before. */
+const promise = ({ key, promised }: Promising): void => {
+  const { id, value } = own(key);
+  const [was, others] = partition(value.memory, isFiled);
+  const at = new Date().toISOString();
+  const texts = uniq(promised).filter((text) => !others.some((line) => line.text === text));
+  const now = texts.map(
+    (text): Memory => was.find((line) => line.text === text) ?? { text, as: "commitment", source: SUMMARY, at },
+  );
+  while (now.length && textOf([...others, ...now]).length > MEMORY_CHARS) now.pop();
+  if (now.length < texts.length)
+    console.error(`[person] ${key}'s memory is full, so ${texts.length - now.length} of its promises stay out of it`);
+  if (isEqual(was, now)) return;
+  write({ id, value: { ...value, memory: [...others, ...now] }, change: { change: "promised", was, now } });
+};
+
 export interface Forgetting {
   key: string;
   n: number;
@@ -197,4 +223,4 @@ const shape = ({ key: given, lines: now }: Shaping): void => {
   write({ id: held.id, value: { ...value, lines: now }, change });
 };
 
-export const People = { all, archive, ever, forget, mint, of, recall, remember, shape, step, textOf };
+export const People = { all, archive, ever, forget, mint, of, promise, recall, remember, shape, step, textOf };

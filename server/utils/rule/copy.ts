@@ -5,12 +5,15 @@ import { MessageTool } from "../../../shared/utils/conversation/message/tool.ts"
 import { ToolName } from "../../../shared/utils/tool/name.ts";
 import { Documents } from "../../db/documents.ts";
 
-export type RuleKind = "house-rule" | "roles" | "command-page" | "said-before" | `layer-${LayerLevel}`;
+export type RuleKind =
+  "house-rule" | "roles" | "command-page" | "said-before" | "last-texts" | "choices" | `layer-${LayerLevel}`;
 export const RuleKind: RuleKind[] = [
   "house-rule",
   "roles",
   "command-page",
   "said-before",
+  "last-texts",
+  "choices",
   ...LayerLevel.map((level) => `layer-${level}` as const),
 ];
 

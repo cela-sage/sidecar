@@ -8,8 +8,9 @@ const remember = async (args: string[]): Promise<number> => {
 };
 
 const forget = async (args: string[]): Promise<number> => {
-  const { positionals, values } = Args.read(args, { text: ["reason"] });
-  return ServerCall.tool("forget", { n: Number(positionals[0]), ...values });
+  const { positionals, values } = Args.read(args, { text: ["reason"], switches: ["choice"] });
+  const { choice, ...said } = values;
+  return ServerCall.tool("forget", { n: Number(positionals[0]), ...said, ...filled({ isChoice: choice }) });
 };
 
 export const MemoryCommand = { forget, remember };

@@ -1,7 +1,10 @@
+import { maxBy } from "es-toolkit";
 import type { CopySeen } from "./copy.ts";
 
+/** With `within`, it leaves its oldest lines out where a start has no room for all of it. */
 export interface RuleText extends CopySeen {
   text: string;
+  within?: (chars: number) => string | undefined;
 }
 
 export interface RulePage {
@@ -27,15 +30,25 @@ const partsOf = (rule: RuleText): RuleText[] => {
   return cuts.map((text, at) => ({ ...rule, text: `(${rule.kind}, part ${at + 1} of ${cuts.length})\n${text}` }));
 };
 
+const roomIn = ({ text }: RulePage): number => MAX_CHARS - text.length - BETWEEN.length;
+
 const pack = (rules: RuleText[], pages: number): RulePage[] => {
   const packed: RulePage[] = [];
-  for (const { text, kind, hash } of rules.flatMap(partsOf)) {
-    const hasRoom = ({ text: held }: RulePage): boolean => held.length + BETWEEN.length + text.length <= MAX_CHARS;
-    const page = packed.find(hasRoom) ?? (packed.length < pages ? undefined : packed.at(-1));
-    if (page) {
-      page.text += `${BETWEEN}${text}`;
-      page.seen.push({ kind, hash });
-    } else packed.push({ text, seen: [{ kind, hash }] });
+  const put = (page: RulePage | undefined, { text, kind, hash }: RuleText): void => {
+    if (!page) return void packed.push({ text, seen: [{ kind, hash }] });
+    page.text += `${BETWEEN}${text}`;
+    page.seen.push({ kind, hash });
+  };
+  for (const rule of rules.flatMap(partsOf)) {
+    const open = packed.find((page) => roomIn(page) >= rule.text.length);
+    if (open || packed.length < pages || !rule.within) {
+      put(open ?? (packed.length < pages ? undefined : packed.at(-1)), rule);
+      continue;
+    }
+    const room = Math.max(...packed.map(roomIn));
+    const text = rule.within(room);
+    if (text && text.length <= room) put(maxBy(packed, roomIn), { ...rule, text });
+    else console.error(`[rules] no page had room for ${rule.kind}, so a conversation started without it`);
   }
   return packed;
 };

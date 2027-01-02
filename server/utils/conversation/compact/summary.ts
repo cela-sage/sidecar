@@ -3,6 +3,7 @@ import { createInterface } from "node:readline";
 import z from "zod";
 import { Json } from "../../../../lib/json.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
+import { CompactionRules } from "../../team/compaction-rule.ts";
 import { transcriptOf } from "../list/transcripts.ts";
 import { ReadOn } from "../row/read-on.ts";
 
@@ -31,7 +32,7 @@ const shown = async ({ key, row }: SummaryShown): Promise<string | undefined> =>
     for await (const line of createInterface({ input, crlfDelay: Infinity })) {
       if (!line.includes('"isCompactSummary":true') || !line.includes(row)) continue;
       const summary = Json.parse(Row, line);
-      if (summary?.uuid === row) return textOf(summary);
+      if (summary?.uuid === row) return CompactionRules.unmarked(textOf(summary));
     }
     return undefined;
   } finally {
