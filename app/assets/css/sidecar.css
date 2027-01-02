@@ -333,6 +333,20 @@ body {
   @apply bg-ink/22;
 }
 
+.monaco-named {
+  @apply rounded-sm bg-ink/12;
+}
+
+.monaco-way {
+  @apply cursor-pointer underline underline-offset-3;
+}
+
+.monaco-mistake::after {
+  @apply absolute inset-x-0 -bottom-px h-1 bg-danger content-[''];
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 4' fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M0 3c1.5 0 1.5-2 3-2s1.5 2 3 2'/%3E%3C/svg%3E")
+    left / 6px 4px repeat-x;
+}
+
 /* An overlay widget Monaco places, so no component's scoped style reaches it. */
 .side-zone {
   @apply z-5 pt-2 pr-3 pb-2.5 pl-0;

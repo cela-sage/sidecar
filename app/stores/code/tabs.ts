@@ -1,12 +1,20 @@
 import type { CodeBlameAsk } from "~~/shared/api/code";
 import type { GitAt, GitDiffAsk } from "~~/shared/api/git";
-import type { CodeTab } from "~/types/code";
+import type { CodeSpot } from "~~/shared/types/code";
+import type { GitChange } from "~~/shared/types/git/change";
+import type { CodeStep, CodeTab, CodeVersion } from "~/types/code";
 import { $branches } from "./branches.ts";
 import { $place } from "./place.ts";
 
+/** `tree` is the checkout that has this version of the file, which an old commit is in none of. */
 interface Shown {
   blame: CodeBlameAsk;
   path: string;
+  tree?: string;
+}
+
+export interface CodeSpotIn extends CodeSpot {
+  tree: string;
 }
 
 export interface CodeShownDiff extends Shown {
@@ -22,6 +30,8 @@ export type CodeShown = CodeShownDiff | (Shown & { kind: "file" });
 export const $tabs = defineStore(() => {
   const place = $place();
   const branches = $branches();
+  const landing = shallowRef<CodeSpot>();
+  const trail = shallowRef<CodeStep[]>([]);
 
   const all = computed(() => place.left.tabs);
   const current = computed(() => all.value.find((one) => one.path === place.left.tab) ?? all.value.at(-1));
@@ -31,12 +41,13 @@ export const $tabs = defineStore(() => {
     { rev, to, tree }: { rev?: string; to?: string; tree?: string },
   ): CodeShown => {
     const root = branches.opened.root;
+    const work = rev ? undefined : tree;
     return {
-      ...filled({ line }),
-      ask: { path, ...filled({ from, rev, to }), scope: tree ? "work" : "against" },
-      at: { key: place.key, tree: tree ?? place.folder },
-      blame: { path, tree: tree ?? place.folder, ...filled({ rev: to }) },
-      isOpened: !!tree && tree === branches.opened.path,
+      ...filled({ line, tree }),
+      ask: { path, ...filled({ from, rev, to }), scope: work ? "work" : "against" },
+      at: { key: place.key, tree: work ?? place.folder },
+      blame: { path, tree: work ?? place.folder, ...filled({ rev: to }) },
+      isOpened: !!work && work === branches.opened.path,
       kind: "diff",
       path: `${root}/${path}`,
     };
@@ -46,18 +57,21 @@ export const $tabs = defineStore(() => {
     blame: { path, tree: branches.opened.path },
     kind: "file",
     path: `${branches.opened.root}/${path}`,
+    tree: branches.opened.path,
   });
 
+  const changeIn = (tree: string, path: string): GitChange | undefined =>
+    branches.all.find((one) => one.tree?.path === tree)?.tree?.changes.find((one) => one.path === path);
+
   const workOf = (tab: CodeTab, tree: string): CodeShown => {
-    const held = branches.all.find((one) => one.tree?.path === tree)?.tree;
-    const change = held?.changes.find((one) => one.path === tab.path);
+    const change = changeIn(tree, tab.path);
     const isNewHere = change?.kind === "U" && tree === branches.opened.path;
     return change && !isNewHere ? diffOf(tab, { tree }) : onDisk(tab);
   };
 
   const branchOf = (tab: CodeTab, name: string): CodeShown => {
-    const { fork: rev, sha: to } = branches.named(name) ?? {};
-    return rev ? diffOf(tab, { rev, to }) : onDisk(tab);
+    const { fork: rev, sha: to, tree } = branches.named(name) ?? {};
+    return rev ? diffOf(tab, { rev, to, tree: tree?.path }) : onDisk(tab);
   };
 
   const shownOf = (tab: CodeTab): CodeShown => {
@@ -78,6 +92,47 @@ export const $tabs = defineStore(() => {
     set(replaced ? all.value.map((one) => (one === replaced ? next : one)) : [...all.value, next], tab.path);
   };
 
+  const versionIn = (tree: string, path: string): CodeVersion => {
+    if (changeIn(tree, path)) return { kind: "work", tree };
+    const name = branches.all.find((one) => one.tree?.path === tree)?.name;
+    return name && tree !== branches.opened.path ? { kind: "branch", name } : { kind: "disk" };
+  };
+
+  const land = (tab: CodeTab, { column, line, path }: CodeSpot): void => {
+    open({ ...tab, line });
+    landing.value = { column, line, path };
+  };
+
+  /** To another place in the same checkout, from the line the caret is on. */
+  const goTo = ({ tree, ...to }: CodeSpotIn, { column, line }: Omit<CodeSpot, "path">): void => {
+    const { agent, path } = current.value ?? {};
+    if (!current.value || !path) return;
+    trail.value = [...trail.value, { column, line, tab: current.value, to: to.path }];
+    const isHere = path === to.path;
+    land(
+      isHere
+        ? current.value
+        : { isLoose: true, path: to.path, version: versionIn(tree, to.path), ...filled({ agent }) },
+      to,
+    );
+  };
+
+  /** True where the open file was reached from another place, which it then goes back to. */
+  const back = (): boolean => {
+    const last = trail.value.at(-1);
+    const isFrom = !!last && last.to === current.value?.path;
+    trail.value = isFrom ? trail.value.slice(0, -1) : [];
+    if (isFrom) land(last.tab, { column: last.column, line: last.line, path: last.tab.path });
+    return isFrom;
+  };
+
+  const arrive = (path: string): CodeSpot | undefined => {
+    const spot = landing.value;
+    if (spot?.path !== path) return undefined;
+    landing.value = undefined;
+    return spot;
+  };
+
   const fix = (path: string): void =>
     set(
       all.value.map((one) => (one.path === path ? { ...one, isLoose: false } : one)),
@@ -93,5 +148,5 @@ export const $tabs = defineStore(() => {
     set(rest, next);
   };
 
-  return { all, close, current, fix, open, show, shown };
+  return { all, arrive, back, close, current, fix, goTo, landing, open, show, shown };
 });

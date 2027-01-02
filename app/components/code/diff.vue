@@ -14,11 +14,12 @@ const { data, error } = useApi(() => api.git.diff(shown.at, shown.ask), {
 });
 const file = computed(() => (data.value && "file" in data.value ? data.value.file : undefined));
 
-// Every line of a new or a deleted file would be coloured, so it reads as plain code.
+// Every line of a new or a deleted file would be coloured and none of one that is the same, so they read as plain code.
 const whole = computed(() => {
-  const { current, isDeleted, isNew, original } = file.value ?? {};
-  if (isNew) return current;
-  return isDeleted ? original : undefined;
+  const { changes, current, isDeleted, isNew, original } = file.value ?? {};
+  if (isDeleted) return original;
+  const isSame = shown.ask.scope === "against" && !changes?.length;
+  return isNew || isSame ? current : undefined;
 });
 const { marks, point, press } = useCodeTicks({
   file: () => file.value,
@@ -36,10 +37,11 @@ const said = computed(() => {
   <CodeDisk v-if="isOnDisk" :blame="shown.blame" :path="shown.path" />
   <CodePlain
     v-else-if="whole"
-    :blame="file?.isNew ? shown.blame : undefined"
+    :blame="file?.isDeleted ? undefined : shown.blame"
     :line="shown.line"
     :lines="whole"
     :path="shown.path"
+    :tree="shown.tree"
   />
   <div v-else class="diff">
     <FaceActions>
@@ -64,6 +66,15 @@ const said = computed(() => {
       <template #over="{ api, editor, save }">
         <CodeWriter :api="api" :ask="shown.blame" :editor="editor" :is-dirty="isDirty" />
         <CodeEdit :api="api" :ask="shown.blame" :editor="editor" :file="shown.path" :is-dirty="isDirty" :save="save" />
+        <CodeSense
+          v-if="shown.tree"
+          :api="api"
+          :can-write="!!save"
+          :editor="editor"
+          :file="shown.path"
+          :path="shown.blame.path"
+          :tree="shown.tree"
+        />
       </template>
     </DiffSideBySide>
     <p v-else-if="said" class="state-pane">{{ said }}</p>
