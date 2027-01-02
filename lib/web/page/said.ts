@@ -27,7 +27,6 @@ export const FramedSaid = z.discriminatedUnion("type", [
   z.object({ type: z.literal("pick"), hit: Hit }),
   z.object({ type: z.literal("ready") }),
   z.object({ type: z.literal("reveal"), top: z.number() }),
-  z.object({ type: z.literal("run"), cell: z.string() }),
   z.object({ type: z.literal("scrolled"), x: z.number(), y: z.number() }),
   z.object({ type: z.literal("select"), selection: z.object({ end: Edge, hit: Hit, quote: z.string() }).optional() }),
   z.object({ type: z.literal("wheel"), delta: z.number() }),

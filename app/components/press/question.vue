@@ -7,7 +7,7 @@ defineOptions({ inheritAttrs: false });
 
 const { press } = defineProps<{ press?: PressStamp }>();
 
-const frame = useChatFrame();
+const inChat = !!useAfterBubble();
 const names = $names();
 const card = computed(() => (press?.card.kind === "question" ? press.card : undefined));
 const { askHelper, closes, kickerOf, lookOf, name, outcome, record, send } = usePressCard(() => press);
@@ -18,7 +18,7 @@ const closing = computed(() => {
   return rest.length ? plural(closes.value.length, "other question") : first && `“${names.named(first.asks)}”`;
 });
 const canAskHelper = computed(
-  () => !!frame && !!card.value?.isIdeas && (!other.value || other.value.state === "failed"),
+  () => inChat && !!card.value?.isIdeas && (!other.value || other.value.state === "failed"),
 );
 </script>
 

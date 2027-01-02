@@ -1,14 +1,12 @@
-import { open, readFile } from "node:fs/promises";
+import { open } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import type { ArtifactFormat, ArtifactKind, ArtifactMeta } from "../../../shared/types/artifact";
-import { stemOf } from "../../../lib/file.ts";
 import { Stamp } from "../../../lib/artifact/stamp.ts";
 import { Sidecar, plansHome } from "../../../lib/sidecar/paths.ts";
 import { threadsOf } from "../comment/change.ts";
 import { StoredComments } from "../comment/store.ts";
 import { Html } from "../html.ts";
 import { Markdown } from "../markdown/index.ts";
-import { NotebookFormat } from "../notebook/format.ts";
 
 export interface ArtifactFile {
   format: ArtifactFormat;
@@ -20,7 +18,6 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 const FENCE = /^(```|~~~)[\s\S]*?^\1/gm;
 const H1 = /^#[ \t]+(.+?)[ \t#]*$/m;
 const HEAD_BYTES = 4000;
-const NOTEBOOK_BYTES = 4 * 1024 * 1024;
 
 const readHead = async (path: string, bytes: number = HEAD_BYTES): Promise<string> => {
   const handle = await open(path, "r");
@@ -75,11 +72,6 @@ export interface DescribeInput {
 const DESCRIBE: Record<ArtifactFormat, (input: DescribeInput) => ArtifactMeta> = {
   html: ({ file, path, text }) => parseMeta({ format: file.format, head: text, fallbackSlug: file.slug, path }),
   md: ({ file, path, text }) => parseMeta({ format: file.format, head: text, fallbackSlug: file.slug, path }),
-  ipynb: ({ file, path, text }) => {
-    const notebook = NotebookFormat.parse(text);
-    const title = (notebook && NotebookFormat.titleOf(notebook)) || stemOf(path);
-    return { format: "ipynb", kind: kindOf(path), path, slug: file.slug, title };
-  },
   media: ({ file, path }) => ({
     format: "media",
     kind: kindOf(path),
@@ -112,12 +104,12 @@ const metaOf = async ({ file, path, stats }: MetaOfInput): Promise<ArtifactMeta>
   const storedAt = StoredComments.at(path);
   const hit = listed.get(path);
   if (hit && hit.size === stats.size && hit.mtimeMs === stats.mtimeMs && hit.storedAt === storedAt) return hit.meta;
-  const meta = await READ_META[file.format]({ file, path, stats });
+  const meta = await READ_META[file.format]({ file, path });
   listed.set(path, { size: stats.size, mtimeMs: stats.mtimeMs, storedAt, meta });
   return meta;
 };
 
-const pageMeta = async ({ file, path }: MetaOfInput): Promise<ArtifactMeta> => {
+const pageMeta = async ({ file, path }: Omit<MetaOfInput, "stats">): Promise<ArtifactMeta> => {
   const head = await readHead(path, BODY_BYTES);
   return {
     ...describe({ file, path, text: head }),
@@ -128,18 +120,14 @@ const pageMeta = async ({ file, path }: MetaOfInput): Promise<ArtifactMeta> => {
 
 const storedCount = (path: string): number => threadsOf(StoredComments.read(path)).length;
 
-const READ_META: Record<ArtifactFormat, (input: MetaOfInput) => Promise<ArtifactMeta>> = {
+const READ_META: Record<ArtifactFormat, (input: Omit<MetaOfInput, "stats">) => Promise<ArtifactMeta>> = {
   html: pageMeta,
   md: pageMeta,
-  ipynb: async ({ file, path, stats }) => {
-    const text = stats.size <= NOTEBOOK_BYTES ? await readFile(path, "utf8") : "";
-    return { ...DESCRIBE.ipynb({ file, path, text }), threadCount: storedCount(path) };
-  },
   media: async ({ file, path }) => ({ ...DESCRIBE.media({ file, path, text: "" }), threadCount: storedCount(path) }),
 };
 
 const describe = ({ file, path, text }: DescribeInput): ArtifactMeta =>
-  DESCRIBE[file.format]({ file, path, text: file.format === "ipynb" ? text : text.slice(0, HEAD_BYTES) });
+  DESCRIBE[file.format]({ file, path, text: text.slice(0, HEAD_BYTES) });
 
 const forget = (path: string): void => void listed.delete(path);
 

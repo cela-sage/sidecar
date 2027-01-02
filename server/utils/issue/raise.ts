@@ -32,7 +32,7 @@ export interface IssueTelling {
   text: string;
 }
 
-export type IssueScripting = Omit<Scripting, "at" | "card" | "project">;
+export type IssueScripting = Omit<Scripting, "at" | "card" | "isGuarded" | "project">;
 
 export type IssueWords = { words: (card: string) => string } | { script: IssueScripting };
 
@@ -50,6 +50,7 @@ export interface IssueOver extends IssueSpot {
 }
 
 const KIND = "issue";
+const GUARDED: IssueKind[] = ["blocked"];
 const RETRY_MS = 10 * 60_000;
 const WRITES_MS = 2 * 60_000;
 const OWN_WORDS = "Tell it as something you noticed yourself, and leave this note out of it.";
@@ -104,7 +105,7 @@ const raise = async <Facts>({ about, facts, kind, project, ...said }: IssueRaisi
   const where = filled({ project });
   if ("script" in said) {
     const at = Date.now();
-    const chat = IssueScript.say({ ...said.script, ...where, at, card });
+    const chat = IssueScript.say({ ...said.script, ...where, at, card, isGuarded: GUARDED.includes(kind) });
     return put({ ...spot, card, chat, at, facts });
   }
   await tries.run(keyOf(spot), async () => {
@@ -127,6 +128,12 @@ const all = <Facts>({ kind, schema }: Omit<IssueReading<Facts>, "about">): Issue
 
 const byCard = (card: string): Issue<unknown> | undefined =>
   Documents.all(KIND, Raised).find(({ value }) => value.card === card)?.value;
+
+/** One that lets an agent do what it was stopped at, so it is answered only where the Mac is unlocked. */
+const isGuarded = (card: string): boolean => {
+  const issue = byCard(card);
+  return !!issue && GUARDED.includes(issue.kind);
+};
 
 const renew = <Facts>({ facts, ...spot }: IssueSpot & Pick<Issue<Facts>, "facts">): void => {
   const issue = read(spot);
@@ -169,6 +176,7 @@ export const Issues = {
   all,
   answered,
   byCard,
+  isGuarded,
   isWaiting,
   of,
   over,

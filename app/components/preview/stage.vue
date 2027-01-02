@@ -39,7 +39,7 @@ const natural = ref(0);
 const isLoaded = ref(false);
 const isBroken = ref(false);
 
-const isFramed = computed(() => kind === "markdown" || kind === "notebook" || kind === "page" || kind === "pdf");
+const isFramed = computed(() => kind === "markdown" || kind === "page" || kind === "pdf");
 // The browser's PDF viewer will not run in a sandbox, and a PDF runs no script on the app's origin.
 const isPaged = computed(() => isFramed.value && kind !== "pdf");
 const framedSrc = computed(() => (isPaged.value ? PageFrame.srcOf(src, theme.value) : src));

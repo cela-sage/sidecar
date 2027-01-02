@@ -2,7 +2,6 @@ import z from "zod";
 import {
   Priority,
   TaskState,
-  Tester,
   TicketLabel,
   type ArtifactTask,
   type TicketFields,
@@ -28,8 +27,6 @@ const StampField = [
   "label",
   "bug",
   "priority",
-  "testing",
-  "review",
   "parent",
 ] as const;
 type StampField = (typeof StampField)[number];
@@ -37,17 +34,12 @@ export type StampFields = Partial<Record<StampField, string>>;
 
 const BLOCK = /<!--\s*artifact\b([\s\S]*?)-->/;
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
-const STATE = z.enum(TaskState);
-const NO_TESTER = "none";
+// A state Sidecar does not know needs a look, so its task shows up for one instead of getting lost.
+const STATE = z.enum(TaskState).catch("finished");
 const TICKET = z.object({
   label: z.enum(TicketLabel).optional().catch(undefined),
   priority: z.enum(Priority).optional().catch(undefined),
   bug: z.literal("yes").optional().catch(undefined),
-  testing: z
-    .string()
-    .transform((list) => list.split(",").flatMap((word) => Tester.find((one) => one === word.trim()) ?? []))
-    .optional(),
-  review: z.enum(Tester).optional().catch(undefined),
 });
 
 const isField = (key: string): key is StampField => StampField.some((one) => one === key);
@@ -76,22 +68,19 @@ const write = (text: string, patch: StampFields): string => {
 const without = (text: string): string => text.replace(BLOCK, "");
 
 const ticket = ({ team, parent, ...stamped }: StampFields): TicketFields => {
-  const { label, priority, bug, testing, review } = TICKET.parse(stamped);
+  const { label, priority, bug } = TICKET.parse(stamped);
   return {
     ...filled({ label }),
     ...(bug ? { bug: true as const } : {}),
-    ...filled({ priority, team, testing, review, parent }),
+    ...filled({ priority, team, parent }),
   };
 };
 
-// An empty list of testers still has to read as set, so it is written as a word.
-const ticketFields = ({ label, bug, priority, team, testing, review, parent }: TicketFields): StampFields => ({
+const ticketFields = ({ label, bug, priority, team, parent }: TicketFields): StampFields => ({
   label: label ?? "",
   bug: bug ? "yes" : "",
   priority: priority ?? "",
   team: team ?? "",
-  testing: testing ? testing.join(",") || NO_TESTER : "",
-  review: review ?? "",
   parent: parent ?? "",
 });
 
@@ -102,10 +91,9 @@ const ids = ({ id, was }: StampFields): Pick<ArtifactTask, "id" | "was"> => ({
 
 const task = (stamped: StampFields): ArtifactTask | undefined => {
   const { domain, emoji, icon, kind, lead, project, state } = stamped;
-  const parsed = STATE.safeParse(state);
-  if (!parsed.success) return undefined;
+  if (!state) return undefined;
   return {
-    state: project ? parsed.data : "unassigned",
+    state: project ? STATE.parse(state) : "unassigned",
     ...filled({ project, lead }),
     ...(kind === "permanent" || kind === "domain" || kind === "room" ? { kind } : {}),
     ...filled({ domain, emoji, icon }),

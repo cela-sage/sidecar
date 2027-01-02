@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Icon, type IconName, Tag } from "@cela/design";
+import { FileIcon, Tag } from "@cela/design";
 import { TicketSource } from "~~/shared/utils/ticket/source";
 
 const sizes = new Map<string, number | false>();
@@ -9,7 +9,6 @@ const sizes = new Map<string, number | false>();
 const { path } = defineProps<{ path: string }>();
 
 const EXCERPT_LINES = 10;
-const ICONS: Partial<Record<string, IconName>> = { audio: "fileAudio", image: "fileImage", video: "fileVideo" };
 
 const conversation = inject(ProseKeys.conversation, undefined);
 const sidecar = $sidecar();
@@ -26,7 +25,6 @@ const isPeeking = ref(false);
 const root = computed(() => sidecar.sessionOf(conversation)?.folder);
 const absolute = computed(() => FileRefs.absolute({ path, cwd: root.value }));
 const kind = computed(() => FileKind.of(path));
-const icon = computed((): IconName => (kind.value && ICONS[kind.value]) || "fileText");
 const name = computed(() => basename(path));
 const folder = computed(() =>
   absolute.value ? homePath(absolute.value.slice(0, absolute.value.lastIndexOf("/"))) : "",
@@ -81,12 +79,12 @@ const menuFor = (event: MouseEvent): void => {
 <template>
   <Popover v-if="isFile" v-model:open="isPeeking" align="start" hover placement="top" :width="80">
     <template #trigger>
-      <Tag kind="file" @click="open" @contextmenu.prevent="menuFor">{{ name }}</Tag>
+      <Tag :file="path" kind="file" @click="open" @contextmenu.prevent="menuFor">{{ name }}</Tag>
     </template>
     <img v-if="kind === 'image'" alt="" class="shot" :src="src" />
     <pre v-else-if="excerpt" class="excerpt">{{ excerpt }}</pre>
     <span class="head">
-      <Icon class="icon" :name="icon" :size="12" />
+      <FileIcon :name="path" />
       <span class="words">
         <span class="title">{{ name }}</span>
         <span class="where ink-text-meta">{{ folder }}</span>
@@ -98,10 +96,6 @@ const menuFor = (event: MouseEvent): void => {
 </template>
 
 <style scoped>
-.icon {
-  @apply flex-none text-ink-secondary;
-}
-
 .shot {
   @apply max-h-48 w-full border-b border-b-line bg-canvas object-contain;
 }

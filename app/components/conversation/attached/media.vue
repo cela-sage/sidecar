@@ -5,12 +5,17 @@ const {
   paths,
 } = defineProps<{ conversation: string; isAttached?: boolean; paths: string[] }>();
 
-const isPictures = computed(() => paths.every((path) => FileKind.of(path) === "image"));
+const isHolding = ref(false);
+const isWide = computed(() => paths.length > 1 || paths.some((path) => FileKind.of(path) !== "image"));
 </script>
 
 <template>
-  <ConversationAttachedWhole :is-over="isPictures" :is-wide="!isPictures || paths.length > 1">
-    <MarkdownMediaSet :conversation="conversation" :is-attached="isAttached" :paths="paths.join('\n')" />
-    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
+  <ConversationAttachedWhole :data-empty="!isHolding" :is-wide="isWide">
+    <MarkdownMediaSet
+      :conversation="conversation"
+      :is-attached="isAttached"
+      :paths="paths.join('\n')"
+      @hold="isHolding = $event"
+    />
   </ConversationAttachedWhole>
 </template>

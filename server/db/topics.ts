@@ -210,6 +210,10 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     const state = oneOf(PullState, data.state);
     return of && state ? { of, state } : undefined;
   },
+  "github.changed": (data) => {
+    const of = text(data.of);
+    return of ? { of } : undefined;
+  },
   "wait.changed": keyOf,
   "routine.changed": idOf,
   "look.changed": (data) => {

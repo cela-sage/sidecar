@@ -57,10 +57,11 @@ const entryOf = ({ id, at, text, ask, isHis }: Row): ScriptedEntry => {
   return { ...row, type: "assistant", message: { content: [{ type: "tool_use", id, name: MessageTool.ID, input }] } };
 };
 
-const write = ({ key, ...script }: Script): void => {
+const write = ({ key, ...script }: Script): string => {
   const row = { id: randomUUID(), at: Date.now(), ...script };
   Documents.put({ kind: KIND, key, value: [...rowsOf(key), row] });
   LiveTurns.add(key, entryOf(row));
+  return row.id;
 };
 
 const reword = ({ key, card, text, ask }: Rewording): void => {

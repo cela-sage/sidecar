@@ -13,7 +13,6 @@ const Row = z.object({
   folders: z.array(text).min(1),
   icon: text.optional(),
   image: text.optional(),
-  needsPr: z.boolean().optional(),
   lead: z
     .object({
       name: text,

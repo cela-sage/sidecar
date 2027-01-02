@@ -6,21 +6,24 @@ export type BubbleTick = "read" | "sent";
 const {
   at,
   isFull = false,
-  isOver = false,
   tick,
   tip = "",
-} = defineProps<{ at?: number | string; isFull?: boolean; isOver?: boolean; tick?: BubbleTick; tip?: string }>();
+  wide = false,
+} = defineProps<{ at?: number | string; isFull?: boolean; tick?: BubbleTick; tip?: string; wide?: boolean }>();
 
 const TICKS: Record<BubbleTick, { icon: IconName; label: string }> = {
   read: { icon: "checks", label: "Read" },
   sent: { icon: "check", label: "Sent" },
 };
+
+const isInside = useBubbleNest();
 </script>
 
 <template>
-  <Bubble class="bubble" :data-full="isFull" :data-stamped="!!at" :data-ticked="!!tick">
+  <div v-if="isInside" class="part" data-inside="true"><slot /></div>
+  <Bubble v-else class="bubble" :data-full="isFull" :data-stamped="!!at" :data-ticked="!!tick" :wide="wide">
     <slot />
-    <span v-if="at" class="stamp" :data-over="isOver" :data-theme="isOver ? 'dark' : undefined">
+    <span v-if="at" class="stamp">
       <Tooltip :label="tip" :open="tip ? undefined : false">
         <time>{{ When.clock(at) }}</time>
       </Tooltip>
@@ -66,11 +69,15 @@ const TICKS: Record<BubbleTick, { icon: IconName; label: string }> = {
   color: color-mix(in srgb, var(--ink) 72%, transparent);
 }
 
-.stamp[data-over="true"] {
-  @apply right-2 bottom-2 h-5 rounded-full bg-canvas/60 px-2 text-ink;
-}
-
 .tick[data-tick="read"] {
   color: var(--ink-who, inherit);
+}
+
+:where(.part) {
+  @apply relative flex max-w-full min-w-0 flex-col;
+}
+
+div.part {
+  @apply p-0;
 }
 </style>

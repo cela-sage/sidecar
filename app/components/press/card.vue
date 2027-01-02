@@ -25,7 +25,7 @@ defineSlots<{
   other?: (given: { isBusy: boolean; isOpen: boolean; send: PressSend }) => unknown;
 }>();
 
-const frame = useChatFrame();
+const inChat = !!useAfterBubble();
 const names = $names();
 const answer = useTemplateRef<ComponentPublicInstance>("answer");
 const answers = useTemplateRef<ComponentPublicInstance>("answers");
@@ -39,7 +39,7 @@ const isSettled = useStill(
 );
 const isOpen = computed(() => !said && !isSettled.value && picks.length > 0);
 const isAnswerable = computed(() => isOpen.value && !asking.value);
-const isList = computed(() => isAnswerable.value && QuestionAnswer.isList(picks));
+const isLine = computed(() => !line && !risk && !QuestionAnswer.isList(picks));
 
 const send: PressSend = (pick, from) => {
   origin.value = from;
@@ -72,9 +72,9 @@ watch(
 </script>
 
 <template>
-  <section :aria-label="label" class="card" :data-answered="!!said" data-region="press-card" :data-plain="!frame">
+  <section :aria-label="label" class="card" data-region="press-card" :data-plain="!inChat">
     <slot />
-    <PressWords v-if="title || isAnswerable" :has-above="!!$slots.default" :is-full="isList" :is-last="!said">
+    <div v-if="title || isAnswerable" class="ask" :data-line="isLine">
       <p v-if="title" class="words">{{ names.named(title) }}</p>
       <p v-if="line" class="words">{{ names.named(line) }}</p>
       <p v-if="risk" class="words" data-kind="risk">{{ names.named(risk) }}</p>
@@ -93,9 +93,9 @@ watch(
         <template #buttons><slot name="buttons" /></template>
         <template v-if="$slots.foot" #foot><slot name="foot" /></template>
       </QuestionAnswers>
-    </PressWords>
+    </div>
     <slot :is-busy="isBusy" :is-open="isAnswerable" name="other" :send="send" />
-    <p v-if="earlier && isOpen" class="state" data-slides>You answered an earlier one at {{ earlier }}</p>
+    <p v-if="earlier && isOpen" class="state">You answered an earlier one at {{ earlier }}</p>
     <form v-if="isOpen && asking" class="note" @submit.prevent="sendBack">
       <TextField v-model="note" autofocus :label="asking.asks ?? ''" />
       <div class="ends">
@@ -103,48 +103,67 @@ watch(
         <Button :disabled="isBusy || !note.trim()" size="lg" type="submit" variant="primary">{{ asking.label }}</Button>
       </div>
     </form>
-    <ConversationBubble
-      v-if="said && frame"
-      ref="answer"
-      :at="at"
-      :below="frame.below && !$slots.after"
-      class="answer"
-      side="mine"
-      :tick="tick"
-    >
-      <p class="words">{{ names.named(said) }}</p>
-    </ConversationBubble>
-    <p v-else-if="said" class="state" data-slides>
-      <Icon name="check" :size="14" />
-      {{ names.named(said) }}
-      <time>{{ When.clock(at) }}</time>
-    </p>
-    <slot v-if="said" name="after" />
-    <p v-if="state" class="state" data-slides>{{ names.named(state) }}</p>
-    <ErrorLine v-if="error" class="missed" data-slides :text="error" />
+    <ConversationBubbleAfter v-if="said && inChat">
+      <ConversationBubble ref="answer" :at="at" class="answer" side="mine" :tick="tick">
+        <p class="words">{{ names.named(said) }}</p>
+      </ConversationBubble>
+      <slot name="after" />
+      <p v-if="state" class="state told" data-slides>{{ names.named(state) }}</p>
+      <ErrorLine v-if="error" class="missed told" data-slides :text="error" />
+    </ConversationBubbleAfter>
+    <template v-else>
+      <p v-if="said" class="state">
+        <Icon name="check" :size="14" />
+        {{ names.named(said) }}
+        <time>{{ When.clock(at) }}</time>
+      </p>
+      <slot v-if="said" name="after" />
+      <p v-if="state" class="state">{{ names.named(state) }}</p>
+      <ErrorLine v-if="error" class="missed" :text="error" />
+    </template>
   </section>
 </template>
 
 <style scoped>
 .card {
-  @apply flex w-full flex-col gap-0.75;
+  @apply bubble-parts w-full;
 }
 
 .card[data-plain="true"] {
   @apply gap-1.5 [--ink-beside:0px];
 }
 
+.ask {
+  @apply flex flex-col;
+}
+
+/* A short question and its buttons share a line while both fit on it. */
+.ask[data-line="true"] {
+  @apply flex-row flex-wrap items-center gap-x-3.5 gap-y-3;
+}
+
+.ask[data-line="true"]:has(> .answers) {
+  @apply mb-1.5;
+}
+
+.card .ask[data-line="true"] > .answers {
+  @apply my-0;
+}
+
 .words,
-.card[data-plain="true"] .words {
+.card .ask > .words {
   @apply m-0;
 }
 
-.words + .words,
-.card[data-plain="true"] .words + .words {
+.ask > .words:not([data-kind="risk"]) {
+  @apply ink-text-body-lg;
+}
+
+.card .ask > .words + .words {
   @apply mt-2.5;
 }
 
-.words[data-kind="risk"] {
+.card .ask > .words[data-kind="risk"] {
   @apply mt-1 ink-text-small text-ink-secondary;
 }
 
@@ -156,13 +175,12 @@ watch(
   @apply bubble-answers;
 }
 
-.note,
 .answer {
   @apply mt-2.75;
 }
 
 .note {
-  @apply flex w-90 max-w-full flex-col gap-1.5 self-end;
+  @apply flex w-90 max-w-full flex-col gap-1.5;
 }
 
 .note :deep(.ink-field) {
@@ -174,18 +192,14 @@ watch(
 }
 
 .state {
-  @apply m-0 mt-1.5 flex items-center gap-1.5 self-start ink-text-small text-ink-secondary tabular-nums;
+  @apply m-0 flex items-center gap-1.5 self-start pr-(--stamp-width,0px) ink-text-small text-ink-secondary tabular-nums;
 }
 
 .missed {
-  @apply mt-1.5 self-start;
-}
-
-.card[data-answered="true"]:not([data-plain="true"]) :is(.state, .missed) {
-  @apply self-end;
-}
-
-.card[data-plain="true"] .note {
   @apply self-start;
+}
+
+.told {
+  @apply mt-1.5 self-end;
 }
 </style>

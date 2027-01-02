@@ -1,6 +1,5 @@
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { TaskFile } from "../../../shared/types/workstream/state.ts";
-import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Projects } from "../project/index.ts";
@@ -38,8 +37,4 @@ const inProject = ({ domain, project }: ProjectSpot, sessions: LiveSession[]): L
     ),
   )[0];
 
-/** QA agents take their tickets from Sidecar itself, so a QA team runs without a lead. */
-const isLed = (file: TaskFile): boolean =>
-  (Workstreams.isDomain(file.task) || Workstreams.isTeam(file.task)) && !QaSeat.isTeam(file);
-
-export const Leads = { inProject, isLed, of };
+export const Leads = { inProject, of };

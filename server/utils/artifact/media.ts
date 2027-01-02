@@ -6,8 +6,6 @@ import { readTextSafe } from "../../../lib/file.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
 import { FramedPage } from "../frame.ts";
 import { Markdown } from "../markdown/index.ts";
-import { NotebookFormat } from "../notebook/format.ts";
-import { NotebookPage } from "../notebook/page.ts";
 
 interface Span {
   start: number;
@@ -30,21 +28,12 @@ const typeOf = (name: string): string => {
   return type.startsWith("text/") || type.endsWith("+xml") ? `${type}; charset=utf-8` : type;
 };
 
-const pageOf = async ({ file, name }: Pick<Media.Send, "file" | "name">): Promise<string> => {
-  const text = readTextSafe(file) ?? "";
-  const title = basename(name);
-  if (FileKind.of(name) !== "notebook") return Markdown.page({ markdown: text, title });
-  const notebook = NotebookFormat.parse(text);
-  if (!notebook) throw createError({ statusCode: 422, statusMessage: `${title} is not a notebook Sidecar can read` });
-  return NotebookPage.page({ notebook, runnable: false, title });
-};
-
 // A turn rewrites the file in place, so a cached copy would show the version before it.
 const send = async (event: H3Event, { file, name, asPage }: Media.Send): Promise<unknown> => {
   setResponseHeader(event, "cache-control", "no-store");
   if (asPage) {
     setResponseHeader(event, "content-type", "text/html; charset=utf-8");
-    return FramedPage.page(event, await pageOf({ file, name }));
+    return FramedPage.page(event, await Markdown.page({ markdown: readTextSafe(file) ?? "", title: basename(name) }));
   }
   if (FramedPage.isAsked(event) && FileKind.of(name) === "page") {
     setResponseHeader(event, "content-type", "text/html; charset=utf-8");

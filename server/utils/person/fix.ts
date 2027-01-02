@@ -1,7 +1,6 @@
 import type { Memory, Person, Seat } from "../../../shared/types/conversation/status.ts";
 import type { Role } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
-import { Acts } from "../../../shared/utils/tool/act.ts";
 import { RememberTool } from "../../../shared/utils/tool/memory.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Seating } from "../team/seating.ts";
@@ -84,7 +83,7 @@ const toldBefore = (given: string): string | undefined => {
 
 const isKeptBy = (key: string): boolean => {
   const seat = Seating.of(key);
-  return !!seat && RememberTool.acts.remember.seats.some((one) => one === Acts.seatOf(seat));
+  return !!seat && RememberTool.acts.remember.seats.some((one) => one === seat.role);
 };
 
 export const Fixes = { KEEP, isKeptBy, textOf, toldBefore };

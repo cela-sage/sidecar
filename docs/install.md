@@ -54,12 +54,6 @@ Run `sidecar uninstall` in your own terminal, while the app is still in Applicat
 - An agent that runs it is refused.
 - Run in a test copy, a Sidecar with a `CLAUDE_CONFIG_DIR` of its own, it removes only the `sidecar` folder in there and ends that copy's server.
 
-## Notebooks
-
-The first run of a notebook builds a Python of its own at `~/.claude/sidecar/python`, which takes about a minute and needs the network.
-
-Install what a notebook imports with `~/.claude/sidecar/python/bin/pip install`, or point `SIDECAR_PYTHON` at a Python of your own that has `jupyter_server` and `ipykernel`.
-
 ## From a checkout
 
 You need Node 24 or newer. Claude Code loads any directory under `~/.claude/skills/` as a plugin, so point that name at a clone and set it up:
@@ -82,7 +76,7 @@ from a checkout only, on the data of the Sidecar you use. Both leave your reposi
 A backup holds:
 
 - `~/.claude/sidecar`, so every project, domain, team, rule, channel, ticket, page, comment, upload and setting. The log stays out, and so does what
-  Sidecar makes again by itself, such as the search model and Jupyter.
+  Sidecar makes again by itself, such as the search model.
 - each agent's conversation, and the small record in `~/.claude/jobs` that lets Claude Code wake it.
 - git work in an agent's scratch folder that is saved nowhere else, without its `node_modules`. The rest of the scratch folders stays out.
 

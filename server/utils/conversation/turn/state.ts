@@ -33,6 +33,11 @@ const heard = (key: string, { spent, live, ended }: z.infer<typeof Post>): void 
   stir(key);
 };
 
+const forget = (key: string): void => {
+  heardBy.delete(key);
+  stir(key);
+};
+
 export interface TurnFiguresOptions {
   key: string;
   rows: RunningRow[];
@@ -87,4 +92,4 @@ const follow = (key: string, moved: (state: TurnState) => void): (() => void) =>
   };
 };
 
-export const TurnStates = { follow, heard, of, Post, stir };
+export const TurnStates = { follow, forget, heard, of, Post, stir };

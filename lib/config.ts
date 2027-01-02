@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { upperFirst } from "es-toolkit";
+import type { NoticeWay } from "../shared/types/notice.ts";
 import type { ProjectRow, Role } from "../shared/types/workstream/state.ts";
 import { readTextSafe, writeAtomic } from "./file.ts";
 import { errorText, isRecord } from "./text.ts";
@@ -27,6 +28,7 @@ export interface Settings {
   designCheckout?: string;
   keepMacAwake?: boolean;
   macNotices?: boolean;
+  notices?: NoticeWay;
   resumesAgents?: boolean;
   assistant?: AssistantSettings;
   projects?: ProjectRow[];

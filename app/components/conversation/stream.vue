@@ -20,7 +20,7 @@ const ending = computed(() => blocks.value.findLastIndex(({ kind }) => kind !== 
 
 const handOf = (block?: ConversationBlock): string | undefined => {
   if (block?.kind === "helper") return "said";
-  if (block?.kind === "pictures" || block?.kind === "shell") return "you";
+  if (block?.kind === "shell") return "you";
   return block?.kind === "said" && block.by ? `said by ${block.by.key || block.by.name}` : block?.kind;
 };
 
@@ -28,7 +28,7 @@ const conversationOf = (block: ConversationBlock): string =>
   (block.kind === "said" && block.by?.key) || talk.conversation.value;
 
 const lastHandOf = (block?: ConversationBlock): string | undefined => {
-  const card = block?.kind === "said" ? Bubbles.endCardOf(block.turn) : undefined;
+  const card = block?.kind === "said" ? Bubbles.endCardOf(block.turn.text) : undefined;
   if (block?.kind !== "said" || typeof card !== "number") return handOf(block);
   const outcome = press.of({ card, conversation: conversationOf(block), turn: block.turn.id ?? "" }).card;
   if (typeof outcome?.did === "number") return handOf(block);
@@ -52,6 +52,14 @@ const setOpen = (isOpen: boolean, key?: string): void => {
 };
 
 const { grownOf, hasLine, isArriving, isLineArriving, isLive, isSending } = useArrivals({ isAtEnd, talk });
+
+// An agent that already spoke in this turn goes on under its own words, and one that hasn't gets a bubble for the line.
+const speaking = computed(() => {
+  const block = blocks.value.at(-1);
+  const { value: begunAt } = talk.begunAt;
+  if (!hasLine.value || !begunAt || talk.pending.value.length) return undefined;
+  return block?.kind === "said" && !block.by && block.turn.at >= begunAt ? block.key : undefined;
+});
 
 const isNew = (block: ConversationBlock): boolean =>
   (block.kind === "said" || block.kind === "you") && isArriving(block.turn);
@@ -93,7 +101,17 @@ const stepOut = (el: Element): void => {
       :results="talk.results.value"
       :style="block.kind === 'you' && { '--grown': grownOf(block.turn) }"
       @pick="emit('pick', block.key, $event)"
-    />
+    >
+      <template v-if="block.key === speaking" #now>
+        <ConversationLine
+          :open="opened.has(talk.doing.value.key ?? '')"
+          :talk="talk"
+          @update:open="setOpen($event, talk.doing.value.key)"
+        >
+          <template v-if="$slots.doing" #default><slot name="doing" /></template>
+        </ConversationLine>
+      </template>
+    </ConversationBlock>
   </template>
   <ConversationYouPending
     :cast="cast"
@@ -102,26 +120,15 @@ const stepOut = (el: Element): void => {
     :sent="talk.pending.value"
   />
   <Transition :css="isLive" name="line" @before-leave="stepOut">
-    <ConversationNow
-      v-if="hasLine"
-      :agent="talk.agent.value"
-      :can-open="talk.canOpen.value"
+    <ConversationLine
+      v-if="hasLine && !speaking"
       :is-arriving="isLineArriving"
-      :is-live="!talk.isResting.value"
-      :line="talk.line.value"
       :open="opened.has(talk.doing.value.key ?? '')"
-      :tip="talk.tip.value"
+      :talk="talk"
       @update:open="setOpen($event, talk.doing.value.key)"
     >
-      <slot name="doing">
-        <ConversationBlockWork
-          :conversation="talk.conversation.value"
-          is-live
-          :results="talk.results.value"
-          :turns="talk.doing.value.turns"
-        />
-      </slot>
-    </ConversationNow>
+      <template v-if="$slots.doing" #default><slot name="doing" /></template>
+    </ConversationLine>
   </Transition>
 </template>
 

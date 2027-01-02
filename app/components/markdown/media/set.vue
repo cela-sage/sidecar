@@ -7,6 +7,8 @@ const {
   paths,
 } = defineProps<{ conversation?: string; isAttached?: boolean; paths: string }>();
 
+const emit = defineEmits<{ hold: [isHolding: boolean] }>();
+
 const PACKS_FROM = 3;
 
 const sidecar = $sidecar();
@@ -49,6 +51,8 @@ const gone = computed(() =>
   isAttached && sizes.value ? named.value.filter((one) => !one.isSaved && !sizes.value?.has(one.absolute)) : [],
 );
 const isPacked = computed(() => items.value.length >= PACKS_FROM);
+const isHolding = computed(() => !!items.value.length || !!gone.value.length);
+watch(isHolding, (is) => emit("hold", is), { immediate: true });
 
 watch(
   named,
@@ -65,7 +69,7 @@ watch(
 </script>
 
 <template>
-  <div v-if="items.length || gone.length" class="media-set">
+  <div v-if="isHolding" class="media-set">
     <MarkdownMediaGrid v-if="isPacked && pictures.length > 1" :pictures="pictures" />
     <div v-else-if="pictures.length" class="pictures">
       <ConversationMedia v-for="one in pictures" :key="one.path" :media="one" />
