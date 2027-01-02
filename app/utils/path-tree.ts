@@ -17,8 +17,7 @@ const onlyDir = (folder: Folder): [string, Folder] | undefined => {
   return entry;
 };
 
-const fromPaths = (paths: readonly string[]): PathTree | undefined => {
-  if (!paths.length) return undefined;
+const sharedBy = (paths: readonly string[]): string[] => {
   const [first = [], ...rest] = paths.map((path) => path.split("/").slice(0, -1));
   let shared = first;
   for (const parts of rest) {
@@ -26,6 +25,13 @@ const fromPaths = (paths: readonly string[]): PathTree | undefined => {
     while (n < shared.length && n < parts.length && shared[n] === parts[n]) n++;
     shared = shared.slice(0, n);
   }
+  return shared;
+};
+
+/** A tree of the folder all of them share, under its own name, or of `within` where the caller names one. */
+const fromPaths = (paths: readonly string[], within?: string): PathTree | undefined => {
+  if (!paths.length) return undefined;
+  const shared = within ? within.replace(/\/$/, "").split("/") : sharedBy(paths);
   const root = shared.join("/") || "/";
   const top: Folder = { dirs: new Map(), files: [] };
   for (const path of paths) {
@@ -55,7 +61,7 @@ const fromPaths = (paths: readonly string[]): PathTree | undefined => {
     children.set(at, entries.sort(foldersFirst));
   };
   walk(top, root);
-  if (root === "/") return { root, children };
+  if (within || root === "/") return { root, children };
   const cut = root.lastIndexOf("/");
   const parent = root.slice(0, cut) || "/";
   children.set(parent, [{ name: root.slice(cut + 1), path: root, kind: "dir" }]);

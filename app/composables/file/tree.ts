@@ -71,8 +71,11 @@ export const useFolderTree = ({ key, root, showIgnored }: FolderTreeOptions): Fo
   };
 };
 
-export const usePathsTree = (paths: MaybeRefOrGetter<readonly string[]>): TreeSource => {
-  const tree = computed(() => Tree.fromPaths(toValue(paths)));
+export const usePathsTree = (
+  paths: MaybeRefOrGetter<readonly string[]>,
+  within?: MaybeRefOrGetter<string>,
+): TreeSource => {
+  const tree = computed(() => Tree.fromPaths(toValue(paths), toValue(within)));
   return {
     childrenOf: (dir) => tree.value?.children.get(dir),
     open: () => undefined,
