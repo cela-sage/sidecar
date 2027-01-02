@@ -7,6 +7,14 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.430.0
+
+### Added
+
+- QA is gone, so the team that builds a ticket tests it and it comes straight to you ([#284](../../pull/284))
+- Agents text you the way you text them, casual, direct and open about what they didn't try ([#283](../../pull/283))
+- Every role's prompt is shorter, in plain words, and says each thing once ([#282](../../pull/282))
+
 ## 0.429.0
 
 ### Added
