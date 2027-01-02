@@ -1,5 +1,5 @@
 import type { ConversationSlice } from "../../server/utils/conversation/turn/chat.ts";
-import type { ConversationPage } from "../../server/utils/conversation/turn/page.ts";
+import type { ConversationPage, PagePlace } from "../../server/utils/conversation/turn/page.ts";
 import type { AskClaudeReply, AskClaudeRequest } from "../types/ask-claude.ts";
 import type { TurnState, WorkedTurn } from "../types/conversation/turn/state.ts";
 import type { ReceiptsSlice } from "../types/conversation/receipts.ts";
@@ -43,8 +43,8 @@ export const conversation = {
   names: (): Promise<Record<string, string>> => request("/api/sessions/names"),
   newest: (key: string): Promise<ConversationPage> =>
     request(route`/api/sessions/${key}/conversation`, { query: { page: "newest" } }),
-  older: (key: string, before: number): Promise<ConversationPage> =>
-    request(route`/api/sessions/${key}/conversation`, { query: { before } }),
+  older: ({ at, key }: PagePlace): Promise<ConversationPage> =>
+    request(route`/api/sessions/${key}/conversation`, { query: { before: at } }),
   read: (key: string): Promise<ConversationSlice> => request(route`/api/sessions/${key}/conversation`),
   receipts: (key: string): Promise<ReceiptsSlice> => request(route`/api/sessions/${key}/receipts`),
   remove: (key: string): Promise<void> => request(route`/api/sessions/${key}`, { method: "DELETE" }),

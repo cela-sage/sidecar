@@ -33,7 +33,7 @@ const isSpoken = (block: ConversationBlock): boolean =>
 const isJob = (block: ConversationBlock): boolean => turnsOf(block)[0]?.via === "job";
 
 const isOpening = (block: ConversationBlock, hasSpoken: boolean): boolean => {
-  if (block.kind === "allowed") return true;
+  if (block.kind === "allowed" || block.kind === "assigned") return true;
   if (block.kind === "you") return !block.turn.joined && !block.turn.queued;
   return hasSpoken && (isJob(block) || (block.kind === "aside" && !block.isJoined));
 };

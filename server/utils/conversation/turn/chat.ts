@@ -22,6 +22,7 @@ export type TurnKind =
   | "allowed"
   | "lead"
   | "summary"
+  | "assigned"
   | "command"
   | "printed"
   | "shell-input"

@@ -13,6 +13,7 @@ const Kind = z.enum([
   "allowed",
   "lead",
   "summary",
+  "assigned",
   "command",
   "printed",
   "shell-input",
