@@ -1,3 +1,4 @@
+import z from "zod";
 import type { ReviewFile } from "../review.ts";
 
 export type GitKind = "A" | "D" | "M" | "R" | "U";
@@ -17,10 +18,11 @@ export interface GitWorkChange extends GitChange {
   box: GitBox;
 }
 
-export interface GitRows {
-  old: number[];
-  new: number[];
-}
+const Lines = z.array(z.number().int().nonnegative());
+
+/** Lines of a change, counted from 0: `old` in the commit before it, `new` in the file as it is now. */
+export const GitRows = z.object({ new: Lines, old: Lines });
+export type GitRows = z.infer<typeof GitRows>;
 
 export interface GitFilePick {
   stamp: string;

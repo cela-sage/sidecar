@@ -11,10 +11,12 @@ const {
   changes,
   diff,
   height = Infinity,
+  isBare = false,
 } = defineProps<{
   changes: ReviewChange[];
   diff: MonacoApi.editor.IStandaloneDiffEditor;
   height?: number;
+  isBare?: boolean;
 }>();
 
 defineSlots<{ default: (props: { change: number }) => unknown }>();
@@ -56,6 +58,7 @@ onBeforeUnmount(() => {
       v-show="hunk.top > -LINE_HEIGHT && hunk.top < height"
       :key="hunk.change"
       class="hunk"
+      :data-bare="isBare"
       :style="{ top: `${hunk.top}px` }"
     >
       <slot :change="hunk.change" />
@@ -69,6 +72,14 @@ onBeforeUnmount(() => {
 }
 
 .hunk {
-  @apply pointer-events-auto absolute right-1 z-5 decision-pill;
+  @apply pointer-events-auto absolute z-5;
+}
+
+.hunk[data-bare="false"] {
+  @apply right-1 decision-pill;
+}
+
+.hunk[data-bare="true"] {
+  @apply left-0;
 }
 </style>

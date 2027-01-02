@@ -1,9 +1,7 @@
 <script lang="ts" setup>
 import { Button } from "@cela/design";
 
-const { isWriting } = defineProps<{ isWriting: boolean }>();
-
-const { act, ask, branches, picked } = $code();
+const { act, ask, branches, picked, ticks } = $code();
 
 const at = computed(() => picked.work ?? branches.picked);
 const isNamed = computed(() => !!at.value && branches.pickedRef?.kind !== "remote" && branches.isLocal(at.value.name));
@@ -23,7 +21,7 @@ const canOpen = computed(
     !!at.value &&
     !branches.isOpened(at.value),
 );
-const isHeld = computed(() => act.isRunning || !act.paths.length);
+const isHeld = computed(() => act.isRunning || !ticks.files.length);
 
 const open = (): void => {
   if (picked.work) void act.open({ kind: "local", name: picked.work.name });
@@ -43,7 +41,7 @@ const commitAndPush = async (): Promise<void> => {
     <Button v-if="canOpen" :disabled="act.isRunning" @click="open">
       {{ act.doing === "open" ? "Opening" : "Open" }}
     </Button>
-    <template v-if="isWriting">
+    <template v-if="picked.isWriting">
       <Button :disabled="isHeld" :variant="branches.hasRemote ? 'secondary' : 'primary'" @click="act.commit()">
         {{ act.doing === "commit" ? "Committing" : "Commit" }}
       </Button>

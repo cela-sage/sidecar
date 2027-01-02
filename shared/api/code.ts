@@ -2,6 +2,7 @@ import type {
   CodeAsk,
   CodeBlame,
   CodeBranch,
+  CodeCommitFile,
   CodeLogFilter,
   CodeLogPage,
   CodeOutcome,
@@ -24,9 +25,10 @@ export interface CodeBlameAsk {
   rev?: string;
 }
 
-/** With no `words` Sidecar writes the message. */
+/** With no `words` Sidecar writes the message. `sha` is the commit the files were picked on top of. */
 export interface CodeCommitAsk {
-  paths: string[];
+  files: CodeCommitFile[];
+  sha: string;
   tree: string;
   words: string;
 }

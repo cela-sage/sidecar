@@ -2,12 +2,9 @@
 import { FileIcon, Icon } from "@cela/design";
 
 const { act, branches, picked } = $code();
-const { busy } = $conversation();
 
 const branch = computed(() => (picked.pick?.kind === "branch" ? branches.picked : undefined));
 const agent = computed(() => picked.work?.agent);
-const isWorking = computed(() => !!agent.value && !!busy.keys[agent.value.key]?.doing);
-const isWriting = computed(() => !!picked.work && !isWorking.value);
 const pull = computed(() => branch.value && branches.pullOf(branch.value));
 const also = computed(() => branch.value && branches.alsoIn(branch.value));
 
@@ -34,7 +31,7 @@ const sub = computed(() => {
 <template>
   <section class="picked" aria-label="What is picked">
     <textarea
-      v-if="isWriting"
+      v-if="picked.isWriting"
       v-model="act.message"
       class="words"
       aria-label="What changed"
@@ -48,7 +45,7 @@ const sub = computed(() => {
       <p class="sub">{{ sub }}</p>
     </header>
     <div class="files">
-      <CodeWindowFiles v-if="picked.files.length" :key="JSON.stringify(picked.pick)" :can-leave="isWriting" />
+      <CodeWindowFiles v-if="picked.files.length" :key="JSON.stringify(picked.pick)" :can-leave="picked.isWriting" />
     </div>
     <button
       v-if="also && branch"
@@ -61,7 +58,7 @@ const sub = computed(() => {
       <Icon name="chevronRight" :size="14" />
     </button>
     <CodeWindowStop />
-    <CodeWindowActs :is-writing="isWriting" />
+    <CodeWindowActs />
   </section>
 </template>
 

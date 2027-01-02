@@ -20,6 +20,11 @@ const whole = computed(() => {
   if (isNew) return current;
   return isDeleted ? original : undefined;
 });
+const { marks, point, press } = useCodeTicks({
+  file: () => file.value,
+  isDirty: () => isDirty.value,
+  shown: () => shown,
+});
 const isOnDisk = computed(() => shown.isOpened && (!!said.value || !!file.value?.isNew));
 const said = computed(() => {
   if (data.value && "reason" in data.value) return FileSaves.UNSHOWN[data.value.reason];
@@ -44,13 +49,17 @@ const said = computed(() => {
       v-if="file"
       ref="viewer"
       :conversation="place.key"
+      :has-boxes="shown.ask.scope === 'work'"
       :file="file"
       :is-compact="false"
       is-fill
       is-plain
       :is-readonly="!shown.isOpened"
       :line="shown.line"
+      :marks="marks"
+      @box="press"
       @dirty="isDirty = $event"
+      @point="point"
     >
       <template #over="{ api, editor }">
         <CodeWriter :api="api" :ask="shown.blame" :editor="editor" :is-dirty="isDirty" />

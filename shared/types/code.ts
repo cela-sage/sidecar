@@ -1,4 +1,5 @@
-import type { GitChange } from "./git/change.ts";
+import z from "zod";
+import { GitRows, type GitChange } from "./git/change.ts";
 import type { GitLogRow } from "./git/log.ts";
 import type { GitMaker } from "./git/person.ts";
 import type { GitLanding } from "./git/plan.ts";
@@ -89,6 +90,13 @@ export interface CodeFile extends GitChange {
   added?: number;
   removed?: number;
 }
+
+/** A file to commit. `part` leaves lines of it out, and `hash` is the file they were picked in. */
+export const CodeCommitFile = z.object({
+  part: z.object({ hash: z.string().min(1), without: GitRows }).optional(),
+  path: z.string().min(1),
+});
+export type CodeCommitFile = z.infer<typeof CodeCommitFile>;
 
 /** With no `rev` and `to` it is what is not committed in a checkout. */
 export interface CodeChange {
