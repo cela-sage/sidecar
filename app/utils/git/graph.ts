@@ -1,5 +1,6 @@
 import { clamp } from "es-toolkit";
 import type { GitLogRow } from "~~/shared/types/git/log";
+import { GitLanes, type GitLaneLine } from "./lanes.ts";
 
 export type GitGraphTone = "ink" | "main" | "side";
 
@@ -28,11 +29,6 @@ const FLAT_WIDTH = 26;
 
 const xOf = (lane: number): number => LEFT + lane * LANE;
 
-const freeLane = (lanes: (string | undefined)[], taken: number): number => {
-  const at = lanes.findIndex((one, index) => !one && index !== taken);
-  return at >= 0 ? at : lanes.length;
-};
-
 const of = (rows: GitLogRow[], isFlat: boolean): GitGraphRow[] => {
   const local = new Set(rows.filter((one) => one.isLocal).map((one) => one.sha));
   const toneOf = (sha: string, lane: number): GitGraphTone => {
@@ -48,38 +44,23 @@ const of = (rows: GitLogRow[], isFlat: boolean): GitGraphRow[] => {
       x: xOf(0),
     }));
   }
-  const lanes: (string | undefined)[] = [];
-  return rows.map((row) => {
-    const expected = lanes.indexOf(row.sha);
-    const at = expected >= 0 ? expected : freeLane(lanes, -1);
-    lanes[at] = row.sha;
-    const tone = toneOf(row.sha, at);
-    const lines: GitGraphLine[] = [];
-    if (expected >= 0) lines.push({ tone, x1: xOf(at), x2: xOf(at), y1: 0, y2: MID });
-    for (const [lane, sha] of lanes.entries()) {
-      if (!sha || lane === at) continue;
-      if (sha === row.sha) {
-        lines.push({ tone, x1: xOf(lane), x2: xOf(at), y1: 0, y2: MID });
-        lanes[lane] = undefined;
-        continue;
-      }
-      lines.push({ tone: toneOf(sha, lane), x1: xOf(lane), x2: xOf(lane), y1: 0, y2: HEIGHT });
-    }
-    lanes[at] = undefined;
-    for (const [index, parent] of row.parents.entries()) {
-      const known = lanes.indexOf(parent);
-      if (!index && known < 0) {
-        lanes[at] = parent;
-        lines.push({ tone: toneOf(parent, at), x1: xOf(at), x2: xOf(at), y1: MID, y2: HEIGHT });
-        continue;
-      }
-      const target = known >= 0 ? known : freeLane(lanes, at);
-      lanes[target] = parent;
-      lines.push({ tone: toneOf(parent, target), x1: xOf(at), x2: xOf(target), y1: MID, y2: HEIGHT });
-    }
-    while (lanes.length && !lanes[lanes.length - 1]) lanes.pop();
-    const used = clamp(lanes.length, at + 1, MAX_LANES);
-    return { isHollow: row.isLocal, lines, tone, width: xOf(used), x: xOf(at) };
+  const YS: Record<GitLaneLine["part"], [number, number]> = {
+    bottom: [MID, HEIGHT],
+    top: [0, MID],
+    whole: [0, HEIGHT],
+  };
+  return GitLanes.of(rows).map(({ at, lanes, lines }, index) => {
+    const row = rows[index];
+    return {
+      isHollow: !!row?.isLocal,
+      lines: lines.map(({ from, part, sha, to }) => {
+        const [y1, y2] = YS[part];
+        return { tone: toneOf(sha, to), x1: xOf(from), x2: xOf(to), y1, y2 };
+      }),
+      tone: toneOf(row?.sha ?? "", at),
+      width: xOf(clamp(lanes, at + 1, MAX_LANES)),
+      x: xOf(at),
+    };
   });
 };
 
