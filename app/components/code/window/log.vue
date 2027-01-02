@@ -62,6 +62,11 @@ const press = (line: CodeLine): void => {
 useInfiniteScroll(box, () => log.more(), { canLoadMore: () => log.hasMore, distance: 240 });
 
 watch(
+  () => picked.commit?.sha,
+  () => void nextTick(() => box.value?.querySelector('[data-picked="true"]')?.scrollIntoView({ block: "nearest" })),
+);
+
+watch(
   () => [branches.isAll, branches.picked?.name],
   () => box.value?.scrollTo({ top: 0 }),
 );

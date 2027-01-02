@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { ErrorLine, IconButton, Tooltip, type IconName } from "@cela/design";
 import { useIntersectionObserver } from "@vueuse/core";
+import type * as MonacoApi from "monaco-editor";
 import type { DiffPane } from "~/composables/diff";
 import { EditorPicks, type PickMarks, type Picks } from "~/utils/editor/code/picks";
 import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
@@ -17,6 +18,7 @@ const {
   isReadonly = false,
   isBusy = false,
   isFill = false,
+  line,
   marks = { new: { boxes: [], faint: [] }, old: { boxes: [], faint: [] } },
   blame = [],
 } = defineProps<{
@@ -28,6 +30,7 @@ const {
   isReadonly?: boolean;
   isBusy?: boolean;
   isFill?: boolean;
+  line?: number;
   marks?: { old: PickMarks; new: PickMarks };
   blame?: BlameMark[];
 }>();
@@ -39,7 +42,10 @@ const emit = defineEmits<{
   hunk: [change: number, isAccept: boolean, event: MouseEvent];
 }>();
 
-defineSlots<{ hunk?: (props: { change: number }) => unknown }>();
+defineSlots<{
+  hunk?: (props: { change: number }) => unknown;
+  over?: (props: Pick<DiffPane, "api"> & { editor: MonacoApi.editor.ICodeEditor }) => unknown;
+}>();
 
 const hasHunkSlot = !!useSlots().hunk;
 
@@ -135,7 +141,8 @@ const build = async (): Promise<void> => {
   if (!isPlain) return;
   const first = diff.onDidUpdateDiff(() => {
     first.dispose();
-    reveal(0);
+    if (line) Monaco.goTo(newer, line);
+    else reveal(0);
   });
 };
 
@@ -183,6 +190,7 @@ onBeforeUnmount(() => {
     <div ref="host" class="host" />
     <ErrorLine v-if="failure" class="save-failure" :text="failure" />
     <template v-if="pane">
+      <slot name="over" :api="pane.api" :editor="pane.diff.getModifiedEditor()" />
       <SideQuestionZones
         v-if="!isReadonly && !isPlain"
         :api="pane.api"

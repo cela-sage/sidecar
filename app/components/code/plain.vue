@@ -1,7 +1,13 @@
 <script lang="ts" setup>
+import type { CodeBlameAsk } from "~~/shared/api/code";
 import type { CodePane } from "~/utils/editor/code/monaco";
 
-const { lines, path } = defineProps<{ lines: string[]; path: string }>();
+const { blame, line, lines, path } = defineProps<{
+  lines: string[];
+  path: string;
+  blame?: CodeBlameAsk;
+  line?: number;
+}>();
 
 const host = useTemplateRef<HTMLElement>("host");
 const pane = shallowRef<CodePane>();
@@ -14,6 +20,7 @@ onMounted(async () => {
   const look = { ...Monaco.look(), ...Monaco.SIZES.body };
   const editor = monaco.editor.create(host.value, { ...look, model, readOnly: true, wordWrap: "on" });
   pane.value = { api: monaco, editor };
+  if (line) Monaco.goTo(editor, line);
 });
 
 watch(text, (next) => pane.value?.editor.getModel()?.setValue(next));
@@ -25,7 +32,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="host" class="host" />
+  <div ref="host" class="host">
+    <CodeWriter v-if="pane && blame" :api="pane.api" :ask="blame" :editor="pane.editor" />
+  </div>
 </template>
 
 <style scoped>

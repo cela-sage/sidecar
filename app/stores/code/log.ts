@@ -48,6 +48,8 @@ export const $log = defineStore(() => {
     );
   };
 
+  const know = (row: CodeLogRow): void => void seen.set(row.sha, row);
+
   const more = async (): Promise<void> => {
     if (!place.at || !hasMore.value || isPending.value) return;
     const asked = stamp.value;
@@ -74,5 +76,5 @@ export const $log = defineStore(() => {
   );
   watch(rows, meet, { immediate: true });
 
-  return { hasMore, more, people, rowOf, rows };
+  return { hasMore, know, more, people, rowOf, rows };
 });

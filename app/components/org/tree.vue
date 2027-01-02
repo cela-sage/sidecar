@@ -51,7 +51,7 @@ const openBoard = (): void => {
 
 const openCode = (project: string): void => {
   nav.go({ kind: "code", project });
-  if (!dock.isOpen || dock.tool !== "git") dock.press("git");
+  dock.turnTo("git");
 };
 
 useShortcuts({ "Mod+Z": () => desk.undoLast() }, { when: () => !task.isEditing && !sidecar.failure });

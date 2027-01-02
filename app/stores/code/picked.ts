@@ -1,4 +1,4 @@
-import type { CodeBranch, CodeChange, CodeFile } from "~~/shared/types/code";
+import type { CodeBranch, CodeChange, CodeFile, CodeLineAt, CodeLogRow } from "~~/shared/types/code";
 import type { CodePick, CodeVersion } from "~/types/code";
 import { $branches } from "./branches.ts";
 import { $log } from "./log.ts";
@@ -55,7 +55,9 @@ export const $picked = defineStore(() => {
   const agent = computed(() => (commit.value ? commit.value.maker : (work.value ?? branches.picked)?.agent));
 
   const openFile = ({ from, path }: CodeFile, isLoose = true): void => {
-    tabs.open({ isLoose, path, version: versionOf(), ...filled({ agent: agent.value, from }) });
+    const { at } = pick.value?.kind === "commit" ? pick.value : {};
+    const line = at?.path === path ? at.line : undefined;
+    tabs.open({ isLoose, path, version: versionOf(), ...filled({ agent: agent.value, from, line }) });
     if (!place.isOpen) place.open();
   };
 
@@ -67,13 +69,21 @@ export const $picked = defineStore(() => {
 
   // The file that is open stays open at the version just picked, so one file can be followed from commit to commit.
   const openFirst = (): void => {
-    const next = files.value.find((one) => one.path === tabs.current?.path) ?? files.value[0];
+    const { at } = pick.value?.kind === "commit" ? pick.value : {};
+    const path = at?.path ?? tabs.current?.path;
+    const next = files.value.find((one) => one.path === path) ?? files.value[0];
     if (place.isOpen && next) openFile(next);
   };
 
   const take = (next?: CodePick): void => {
     asked.value = next;
     takes.value += 1;
+  };
+
+  const openCommit = (row: CodeLogRow, at: CodeLineAt): void => {
+    log.know(row);
+    $dock().turnTo("git");
+    take({ at, kind: "commit", sha: row.sha });
   };
 
   const takeBranch = (branch?: CodeBranch): void => {
@@ -108,5 +118,5 @@ export const $picked = defineStore(() => {
     () => (asked.value = undefined),
   );
 
-  return { change, commit, files, openFile, pick, step, take, takeBranch, takeIn, work };
+  return { change, commit, files, openCommit, openFile, pick, step, take, takeBranch, takeIn, work };
 });

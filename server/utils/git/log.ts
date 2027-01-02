@@ -149,7 +149,7 @@ const card = async ({ hasRemote, root, sha }: GitCardOptions): Promise<GitCommit
 const blame = async ({ path, rev, root }: GitBlameOptions): Promise<GitBlameLine[]> => {
   const MAX_BLAME_MS = 30_000;
   const answer = await Git.answer({
-    args: ["-C", root, "blame", "--porcelain", ...(rev ? [rev] : []), "--", path],
+    args: ["-C", root, "-c", "core.quotepath=off", "blame", "--porcelain", ...(rev ? [rev] : []), "--", path],
     timeoutMs: MAX_BLAME_MS,
   });
   return answer.isOk ? Parse.blame(answer.stdout) : [];

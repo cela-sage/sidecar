@@ -67,7 +67,10 @@ export interface GitCommitCard {
   files: GitChange[];
 }
 
+/** `line` and `path` are where the line stood in the commit that wrote it. */
 export interface GitBlameLine {
+  line: number;
+  path: string;
   sha: string;
   short: string;
   author: string;
