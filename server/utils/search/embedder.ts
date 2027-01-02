@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
-import { findPackageJSON } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { Env } from "../../../lib/env.ts";
+import { Packages } from "../../../lib/package.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import { Readers, type Fetched, type Reader } from "./reader.ts";
 
@@ -15,11 +15,7 @@ export interface Model {
 export type Embed = (text: string) => Promise<Float32Array>;
 
 // The reader runs beside the server, which alone has the library's folder next to it.
-const libraryAt = (): string => {
-  const manifest = findPackageJSON("@huggingface/transformers", import.meta.url);
-  if (!manifest) throw new Error("the search model's library is not in this build");
-  return join(dirname(manifest), "dist", "transformers.node.mjs");
-};
+const libraryAt = (): string => join(Packages.folderOf("@huggingface/transformers"), "dist", "transformers.node.mjs");
 
 const isFetched = ({ name }: Model): boolean => existsSync(join(Sidecar.home(), "models", name, "onnx"));
 
