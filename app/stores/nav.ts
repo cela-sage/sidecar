@@ -36,6 +36,7 @@ export const $nav = defineStore(() => {
       !ticket.isTicket(slug) && Tasks.withDomains(sidecar.catalogue).some((one) => one.slug === slug),
     board: ({ project }) => task.projects.some((one) => one.key === project),
     coming: ({ project }) => task.projects.some((one) => one.key === project),
+    code: ({ project }) => task.projects.some((one) => one.key === project),
     ticket: ({ slug }) => ticket.isTicket(slug),
   };
 
@@ -55,6 +56,7 @@ export const $nav = defineStore(() => {
     channel: ({ slug, thread, post }) => channel.land({ slug, ...filled({ post, thread }) }),
     board: ({ project }) => ticket.openPage(project, "board"),
     coming: ({ project }) => ticket.openPage(project, "coming"),
+    code: ({ project }) => ticket.openPage(project, "code"),
     ticket: ({ slug }) => ticket.open(slug),
   };
 
@@ -79,6 +81,7 @@ export const $nav = defineStore(() => {
     channel: ({ slug }) => `#${slug}`,
     board: ({ project }) => `the board of ${nameOf(project)}`,
     coming: ({ project }) => `what is coming up in ${nameOf(project)}`,
+    code: ({ project }) => `the code of ${nameOf(project)}`,
     ticket: ({ slug }) => sidecar.metaOf(slug)?.title ?? slug,
   };
 
@@ -109,6 +112,7 @@ export const $nav = defineStore(() => {
     channel: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
     board: ({ project }) => project,
     coming: ({ project }) => project,
+    code: ({ project }) => project,
     ticket: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
   };
 

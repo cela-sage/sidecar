@@ -1,6 +1,7 @@
 import { StorageSerializers, useLocalStorage, type RemovableRef } from "@vueuse/core";
 import type { Place } from "~~/shared/types/place";
 import type { ChatDetail, ThemePick } from "~~/shared/types/settings";
+import type { CodeLeft } from "~/types/code";
 import type { FirstStatus } from "~/types/project-lead";
 import type { OrgOrder } from "~/utils/org/seat";
 import type { ProjectDraft } from "~/utils/project";
@@ -26,6 +27,11 @@ export const $saved = defineStore(() => {
     foldedAt: kept("sc:chief-folded", 0),
     isTicketFolded: kept("sc:ticket-folded", false),
     isWaitingFolded: kept("sc:waiting-folded", false),
+  });
+
+  const code = reactive({
+    folder: kept<By<string>>("sc:code-folder", {}),
+    left: kept<By<CodeLeft>>("sc:code-left", {}),
   });
 
   const dock = reactive({
@@ -70,5 +76,5 @@ export const $saved = defineStore(() => {
   const version = reactive({ seen: kept<By<number>>("sc:history-seen", {}) });
   const workstream = reactive({ hasRail: kept("sc:task-rail", true) });
 
-  return { artifact, channel, chat, dock, face, look, nav, org, preview, project, version, workstream };
+  return { artifact, channel, chat, code, dock, face, look, nav, org, preview, project, version, workstream };
 });

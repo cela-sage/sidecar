@@ -2,7 +2,7 @@
 import { ErrorLine, IconButton, Tooltip } from "@cela/design";
 import type { DockTool } from "~/stores/dock";
 
-const HOLDS: Record<DockTool, string> = { terminal: "terminals", run: "runs" };
+const HOLDS: Record<DockTool, string> = { git: "branches", run: "runs", terminal: "terminals" };
 
 const dock = $dock();
 const shell = useDockShell();

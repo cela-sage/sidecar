@@ -11,7 +11,7 @@ export interface TicketMove extends TicketMoved {
   slug: string;
 }
 
-export type ProjectPage = "board" | "coming";
+export type ProjectPage = "board" | "code" | "coming";
 
 const GONE_MS = 6000;
 
