@@ -35,6 +35,9 @@ mock.module(new URL("../lib/mac-app.ts", import.meta.url).href, {
 });
 mock.module(new URL("../server/utils/log/setup.ts", import.meta.url).href, { namedExports: { SetupLog: {} } });
 mock.module("node-pty", { namedExports: { spawn: undefined } });
+mock.module(new URL("../server/utils/markdown/render.ts", import.meta.url).href, {
+  namedExports: { bodyOf: undefined },
+});
 
 const { isInside, readTextSafe } = await import("../lib/file.ts");
 const { SidecarLinks } = await import("../lib/sidecar/links.ts");

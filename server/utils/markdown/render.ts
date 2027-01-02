@@ -1,7 +1,7 @@
+import { Syntax } from "@cela/design/syntax";
 import { escape as escapeHtml } from "es-toolkit";
 import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
 import { FileKind } from "../../../shared/utils/file.ts";
-import { Syntax } from "../../../shared/utils/highlight.ts";
 import { MarkdownTree } from "../../../shared/utils/markdown/index.ts";
 import { Uploads } from "../attachment/upload.ts";
 import { Diagram } from "./diagram.ts";
@@ -86,7 +86,7 @@ const htmlOf = async (node: MdNode, ctx: Context): Promise<string> => {
   const diagram = fence?.lang === "mermaid" ? await Diagram.block(fence.text, ctx.css) : undefined;
   if (diagram) return diagram;
   if (fence)
-    return `<pre${attrsOf(fence.pre)}><code${attrsOf(fence.code)}>${await Syntax.code(fence.text, fence.lang)}</code></pre>`;
+    return `<pre${attrsOf(fence.pre)}><code${attrsOf(fence.code)}>${await Syntax.html({ language: fence.lang, text: fence.text })}</code></pre>`;
   const [tag, props, ...children] = node;
   if (!tag || Script.isTag(tag)) return "";
   const open = `<${tag}${attrsOf(props)}>`;

@@ -27,6 +27,14 @@
   --bad-soft: color-mix(in srgb, var(--bad) 12%, var(--surface));
   --info: #2563eb;
   --info-soft: color-mix(in srgb, var(--info) 12%, var(--surface));
+  --ink-tertiary: var(--muted);
+  --code-keyword: #7635ca;
+  --code-function: #015ea4;
+  --code-string: #446500;
+  --code-number: #864f00;
+  --code-type: #006762;
+  --code-error: #b61819;
+  --code-comment: var(--muted);
 }
 
 :root[data-theme="dark"] {
@@ -43,4 +51,10 @@
   --warn: #fbbf24;
   --bad: #f87171;
   --info: #60a5fa;
+  --code-keyword: #c08bff;
+  --code-function: #5ab4f5;
+  --code-string: #b4e04a;
+  --code-number: #f5b638;
+  --code-type: #36cfc9;
+  --code-error: #f87171;
 }
