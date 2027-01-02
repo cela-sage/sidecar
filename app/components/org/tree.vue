@@ -20,6 +20,7 @@ const { waiting } = $notice();
 const chief = $chief();
 const cover = $cover();
 const ticket = $ticket();
+const dock = $dock();
 const routine = $routine();
 
 const scoped = computed(() => tree.value.projects.filter((one) => one.project.key === bar.project?.key));
@@ -41,9 +42,16 @@ const spaceOf = (project: string): string | undefined =>
 
 const isAtComing = computed(() => !cover.isOpen && nav.here?.kind === "coming");
 
+const isAtCode = computed(() => !cover.isOpen && nav.here?.kind === "code");
+
 const openBoard = (): void => {
   if (ticket.slug) return ticket.toBoard();
   if (bar.project) nav.go({ kind: "board", project: bar.project.key });
+};
+
+const openCode = (project: string): void => {
+  nav.go({ kind: "code", project });
+  if (!dock.isOpen || dock.tool !== "git") dock.press("git");
 };
 
 useShortcuts({ "Mod+Z": () => desk.undoLast() }, { when: () => !task.isEditing && !sidecar.failure });
@@ -91,6 +99,9 @@ events.on("task.decided", heard);
         <HelperRow :project="bar.project.key" />
         <OrgRow data-region="board-place" :is-front="isAtBoard" mark="idle" name="Board" @open="openBoard">
           <template #lead><Icon name="board" /></template>
+        </OrgRow>
+        <OrgRow data-region="code-place" :is-front="isAtCode" mark="idle" name="Code" @open="openCode(bar.project.key)">
+          <template #lead><Icon name="gitBranch" /></template>
         </OrgRow>
         <OrgRow
           v-if="isAtComing || routine.hasAny(bar.project.key)"

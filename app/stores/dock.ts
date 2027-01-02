@@ -2,7 +2,7 @@ import type { DockTab } from "~~/shared/types/dock";
 import type { TerminalSize } from "~~/shared/types/terminal";
 import type { Project } from "~~/shared/types/workstream/state";
 
-export type DockTool = "run" | "terminal";
+export type DockTool = "git" | "run" | "terminal";
 
 export interface DockProject {
   key: string;
@@ -66,8 +66,14 @@ export const $dock = defineStore(() => {
   };
 
   const runs = computed(() => tabsOf(front.value.key, "run"));
+  const hasGit = computed(() => !!front.value.project);
   const canRun = computed(() => !!front.value.project || runs.value.length > 0);
-  const tool = computed((): DockTool => (savedTool.value === "run" && canRun.value ? "run" : "terminal"));
+  const isThere: Record<DockTool, () => boolean> = {
+    git: () => hasGit.value,
+    run: () => canRun.value,
+    terminal: () => true,
+  };
+  const tool = computed((): DockTool => (isThere[savedTool.value]() ? savedTool.value : "terminal"));
   const tabs = computed(() => tabsOf(front.value.key, tool.value));
   const shown = computed(() => shownOf(front.value.key, tool.value));
 
@@ -207,6 +213,7 @@ export const $dock = defineStore(() => {
     canRun,
     close,
     front,
+    hasGit,
     heard,
     height,
     held,

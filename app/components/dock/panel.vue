@@ -1,13 +1,20 @@
 <script lang="ts" setup>
+import type { DockTool } from "~/stores/dock";
+
 const HEIGHT = 260;
 
 const dock = $dock();
 const agents = $agentShells();
 const chief = $chief();
 
+const LABEL: Record<DockTool, string> = { git: "Git", run: "Run", terminal: "Terminal" };
+
 const shown = computed(() => dock.shown);
+const isGit = computed(() => dock.tool === "git");
 const isEmptyRun = computed(() => dock.tool === "run" && !shown.value);
-const isShown = computed(() => dock.isOpen && dock.isReady && !chief.isInFront && (!!shown.value || isEmptyRun.value));
+const isShown = computed(
+  () => dock.isOpen && dock.isReady && !chief.isInFront && (isGit.value || !!shown.value || isEmptyRun.value),
+);
 const agent = computed(() => (shown.value?.task ? agents.shellOf(shown.value) : undefined));
 const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.failing ?? []) : []));
 </script>
@@ -28,12 +35,13 @@ const failing = computed(() => (shown.value?.status === "failed" ? (shown.value.
         id="dock"
         class="dock"
         data-region="dock"
-        :aria-label="dock.tool === 'run' ? 'Run' : 'Terminal'"
+        :aria-label="LABEL[dock.tool]"
         :style="{ height: `${dock.height}px` }"
       >
         <DockHead v-if="shown" />
         <RunFailure v-if="shown && failing.length" :lines="failing" :tab="shown" />
-        <div class="screens">
+        <CodeWindow v-if="isGit" />
+        <div v-else class="screens">
           <DockScreen v-for="tab in dock.held" :key="tab.id" :is-shown="tab.id === shown?.id" :tab="tab" />
           <DockAgentScreen v-if="agent" :key="`${agent.id}:${agent.task.id}`" :shell="agent" />
           <div v-if="isEmptyRun" class="start"><RunMenu flat /></div>

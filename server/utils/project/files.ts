@@ -30,12 +30,16 @@ const walked = async (folder: string): Promise<string[]> => {
   return paths;
 };
 
-const sources = async (folder: string, names: string[] = []): Promise<string[]> => {
+const every = async (folder: string, names: string[] = []): Promise<string[]> => {
   const only = names.map((name) => `:(icase)${name}`);
   const args = ["-C", folder, "ls-files", "-coz", "--exclude-standard", "--", ...only];
   const { isOk, stdout } = await Git.answer({ args, timeoutMs: GIT_MS });
-  const files = isOk ? stdout.split("\0").filter(Boolean) : await walked(folder);
+  return isOk ? stdout.split("\0").filter(Boolean) : walked(folder);
+};
+
+const sources = async (folder: string, names?: string[]): Promise<string[]> => {
+  const files = await every(folder, names);
   return files.filter((file) => partsOf(dirname(file)).every(isSource));
 };
 
-export const ProjectFiles = { depthOf, isSample, partsOf, sources };
+export const ProjectFiles = { depthOf, every, isSample, partsOf, sources };

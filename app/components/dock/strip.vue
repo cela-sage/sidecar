@@ -16,12 +16,25 @@ const status = computed((): RunStatus | undefined => {
 
 useShortcuts({
   "Alt+F12": () => dock.press("terminal"),
+  "Mod+Digit9": { run: () => dock.press("git"), when: () => dock.hasGit },
   "Mod+T": { run: shell.open, when: () => dock.isOpen },
 });
 </script>
 
 <template>
   <div v-if="dock.isReady" class="strip" data-region="dock-strip">
+    <Tooltip v-if="dock.hasGit" kbd="⌘9" :label="`${dock.front.name}'s branches and commits`">
+      <button
+        class="tool plain-button focusable"
+        type="button"
+        aria-controls="dock"
+        :aria-expanded="isIn('git')"
+        @click="dock.press('git')"
+      >
+        <Icon name="gitBranch" :size="14" />
+        Git
+      </button>
+    </Tooltip>
     <Tooltip kbd="⌥F12" :label="`${dock.front.name}'s terminals`">
       <button
         class="tool plain-button focusable"

@@ -24,7 +24,7 @@ const TONE: Record<GitKind, string> = {
 
 export const GitKinds = { TONE, WORD };
 
-const ofAll = (rows: GitWorkChange[]): GitBox => {
+const ofAll = (rows: Pick<GitWorkChange, "box">[]): GitBox => {
   if (rows.length && rows.every((one) => one.box === "on")) return "on";
   return rows.some((one) => one.box !== "off") ? "mix" : "off";
 };

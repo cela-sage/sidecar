@@ -36,7 +36,7 @@ const hasTickets = computed(() => {
 const openBoard = (): void => {
   if (!project.value || !task.slug || !meta.value) return;
   const filter = channel.kind === "domain" ? { domain: meta.value.task.domain } : { team: task.slug };
-  ticket.openBoard(project.value);
+  ticket.openPage(project.value, "board");
   ticket.filter = filter;
 };
 

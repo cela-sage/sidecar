@@ -7,6 +7,12 @@ export interface CodePane {
   editor: MonacoApi.editor.IStandaloneCodeEditor;
 }
 
+export interface ModelOptions {
+  api: typeof MonacoApi;
+  path: string;
+  text: string;
+}
+
 let loading: Promise<typeof MonacoApi> | undefined;
 
 // Monaco sends a link to a browser tab until the app hands it the Artifacts opener.
@@ -14,6 +20,13 @@ let opener = (_href: string): boolean => false;
 
 const openLinksWith = (open: (href: string) => boolean): void => {
   opener = open;
+};
+
+export type CodeSize = "body" | "small";
+
+const SIZES: Record<CodeSize, { fontSize: number; lineHeight: number }> = {
+  body: { fontSize: 13, lineHeight: 22 },
+  small: { fontSize: 12, lineHeight: 18 },
 };
 
 const look = (): MonacoApi.editor.IEditorOptions =>
@@ -41,4 +54,13 @@ const load = (): Promise<typeof MonacoApi> => {
   return loading;
 };
 
-export const Monaco = { languageOf: InkMonaco.languageOf, load, look, openLinksWith };
+let opened = 0;
+
+/** A text no file is behind, whose name picks the language, in a folder of its own so two of one file never clash. */
+const modelOf = ({ api: monaco, path, text }: ModelOptions): MonacoApi.editor.ITextModel => {
+  opened += 1;
+  const uri = monaco.Uri.from({ path: `/${opened}/${basename(path)}`, scheme: "inmemory" });
+  return monaco.editor.createModel(text, InkMonaco.languageOf(path), uri);
+};
+
+export const Monaco = { SIZES, languageOf: InkMonaco.languageOf, load, look, modelOf, openLinksWith };

@@ -23,7 +23,7 @@ export const $nav = defineStore(() => {
 
   const here = computed((): Place | undefined => {
     if (ticket.slug) return { kind: "ticket", slug: ticket.slug };
-    if (ticket.project) return { kind: ticket.isComing ? "coming" : "board", project: ticket.project };
+    if (ticket.project) return { kind: ticket.page, project: ticket.project };
     if (task.slug) return { kind: "channel", slug: task.slug, ...filled({ thread: channel.thread }) };
     return sidecar.sessionKey ? { kind: "conversation", key: sidecar.sessionKey } : undefined;
   });
@@ -36,6 +36,7 @@ export const $nav = defineStore(() => {
       !ticket.isTicket(slug) && Tasks.withDomains(sidecar.catalogue).some((one) => one.slug === slug),
     board: ({ project }) => task.projects.some((one) => one.key === project),
     coming: ({ project }) => task.projects.some((one) => one.key === project),
+    code: ({ project }) => task.projects.some((one) => one.key === project),
     ticket: ({ slug }) => ticket.isTicket(slug),
   };
 
@@ -53,8 +54,9 @@ export const $nav = defineStore(() => {
       void navigateTo(`/c/${key}`, { replace: true });
     },
     channel: ({ slug, thread, post }) => channel.land({ slug, ...filled({ post, thread }) }),
-    board: ({ project }) => ticket.openBoard(project),
-    coming: ({ project }) => ticket.openComing(project),
+    board: ({ project }) => ticket.openPage(project, "board"),
+    coming: ({ project }) => ticket.openPage(project, "coming"),
+    code: ({ project }) => ticket.openPage(project, "code"),
     ticket: ({ slug }) => ticket.open(slug),
   };
 
@@ -79,6 +81,7 @@ export const $nav = defineStore(() => {
     channel: ({ slug }) => `#${slug}`,
     board: ({ project }) => `the board of ${nameOf(project)}`,
     coming: ({ project }) => `what is coming up in ${nameOf(project)}`,
+    code: ({ project }) => `the code of ${nameOf(project)}`,
     ticket: ({ slug }) => sidecar.metaOf(slug)?.title ?? slug,
   };
 
@@ -109,6 +112,7 @@ export const $nav = defineStore(() => {
     channel: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
     board: ({ project }) => project,
     coming: ({ project }) => project,
+    code: ({ project }) => project,
     ticket: ({ slug }) => sidecar.metaOf(slug)?.task?.project,
   };
 

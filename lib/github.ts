@@ -1,5 +1,6 @@
 import pLimit from "p-limit";
 import z from "zod";
+import type { CodePull } from "../shared/types/code.ts";
 import type { GithubKind, GithubSeen, GithubState } from "../shared/types/github.ts";
 import type { PullSeen, PullState } from "../shared/types/pull.ts";
 import { filled } from "../shared/utils/filled.ts";
@@ -240,7 +241,36 @@ const link = async (ref: GithubRef): Promise<GithubSeen> => {
   return { at: Date.now(), kind: ref.kind, of, url: of, ...(await LINKS[ref.kind](`repos/${GithubLink.pathOf(ref)}`)) };
 };
 
+const Opened = z.array(
+  z.object({ headRefName: z.string(), isDraft: z.boolean(), number: z.number(), title: z.string(), url: z.url() }),
+);
+
+const opened = async (of: string): Promise<CodePull[]> => {
+  const said = await gh([
+    "pr",
+    "list",
+    "--repo",
+    of,
+    "--limit",
+    "100",
+    "--json",
+    "headRefName,isDraft,number,title,url",
+  ]);
+  return Opened.parse(JSON.parse(said)).map(({ headRefName: branch, ...one }) => ({ branch, ...one }));
+};
+
+const Merges = z.object({
+  allow_merge_commit: z.boolean().default(true),
+  allow_squash_merge: z.boolean().default(false),
+});
+
+const mergeWay = async (of: string): Promise<PullAct> => {
+  const { allow_merge_commit: canMerge, allow_squash_merge: canSquash } = await api(`repos/${of}`, Merges);
+  if (canMerge) return "merge";
+  return canSquash ? "squash" : "rebase";
+};
+
 const act = async (ref: PullRef, how: PullAct): Promise<void> => void (await run(FLAGS[how], ref));
 
 /** GitHub through the user's own `gh`, so Sidecar holds no key of its own. */
-export const Github = { act, api, link, pull, repo };
+export const Github = { act, api, link, mergeWay, opened, pull, repo };

@@ -1,3 +1,4 @@
+import type { CodeChange } from "../types/code.ts";
 import type { GitBranchList, GitCompare } from "../types/git/branch.ts";
 import type { GitDiff, GitRows, GitScope, GitTurnGroup } from "../types/git/change.ts";
 import type { GitBlameLine, GitCommitCard, GitLogPage } from "../types/git/log.ts";
@@ -50,13 +51,18 @@ export type GitStage =
   | { isOn: boolean; path?: string; turn?: number }
   | { isOn: boolean; paths: string[] };
 
+/** Who asks, and for a project's Code which of its checkouts too. */
+export type GitAt = string | { key: string; tree: string };
+
 interface GitCall extends RequestOptions {
-  key: string;
+  key: GitAt;
   path?: string;
 }
 
-const ask = <T>({ key, path = "", ...options }: GitCall): Promise<T> =>
-  request(`${route`/api/sessions/${key}/git`}${path}`, options);
+const ask = <T>({ key: at, path = "", query, ...options }: GitCall): Promise<T> => {
+  const { key, tree } = typeof at === "string" ? { key: at } : at;
+  return request(`${route`/api/sessions/${key}/git`}${path}`, { ...options, query: { ...query, tree } });
+};
 
 export const git = {
   amend: (key: string): Promise<void> => ask({ key, method: "POST", path: "/amend" }),
@@ -65,15 +71,17 @@ export const git = {
   branch: (key: string, body: { from?: string; name: string }): Promise<GitLanding> =>
     ask({ body, key, method: "POST", path: "/branch" }),
   branches: (key: string): Promise<GitBranchList> => ask({ key, path: "/branches" }),
+  change: (key: GitAt, query: { rev?: string; to?: string } = {}): Promise<CodeChange> =>
+    ask({ key, path: "/change", query }),
   commit: (key: string, body: GitCommitAsk): Promise<GitLanding> => ask({ body, key, method: "POST", path: "/commit" }),
   compare: (key: string, query: { left: string; right: string }): Promise<GitCompare> =>
     ask({ key, path: "/compare", query }),
-  diff: (key: string, query: GitDiffAsk): Promise<GitDiff> => ask({ key, path: "/diff", query }),
-  dismissLanding: (key: string): Promise<void> => ask({ key, method: "DELETE", path: "/land" }),
+  diff: (key: GitAt, query: GitDiffAsk): Promise<GitDiff> => ask({ key, path: "/diff", query }),
+  dismissLanding: (key: GitAt): Promise<void> => ask({ key, method: "DELETE", path: "/land" }),
   draft: (key: string, { signal, turn }: GitDraftAsk): Promise<GitMessage> =>
     ask({ body: { turn }, key, method: "POST", path: "/draft", signal }),
   fetch: (key: string): Promise<void> => ask({ key, method: "POST", path: "/fetch" }),
-  land: (key: string, head: string): Promise<GitLanding> => ask({ body: { head }, key, method: "POST", path: "/land" }),
+  land: (key: GitAt, head: string): Promise<GitLanding> => ask({ body: { head }, key, method: "POST", path: "/land" }),
   log: (key: string, query: GitLogAsk): Promise<GitLogPage> => ask({ key, path: "/log", query }),
   removeWorktree: (key: string, path: string): Promise<GitLanding> =>
     ask({ body: { path }, key, method: "DELETE", path: "/worktree" }),
@@ -83,14 +91,14 @@ export const git = {
     ask({ body, key, method: "POST", path: "/rollback" }),
   show: (key: string, sha: string): Promise<GitCommitCard> => ask({ key, path: "/show", query: { sha } }),
   stage: (key: string, body: GitStage): Promise<void> => ask({ body, key, method: "POST", path: "/stage" }),
-  switch: (key: string, name: string): Promise<GitLanding> =>
+  switch: (key: GitAt, name: string): Promise<GitLanding> =>
     ask({ body: { name }, key, method: "POST", path: "/switch" }),
   turns: (key: string): Promise<GitTurnGroup[]> => ask({ key, path: "/turns" }),
   undo: (key: string): Promise<void> => ask({ key, method: "POST", path: "/undo" }),
   undoCommit: (key: string, head: string): Promise<GitMessage> =>
     ask({ body: { head }, key, method: "POST", path: "/undo-commit" }),
-  update: (key: string): Promise<GitLanding> => ask({ key, method: "POST", path: "/update" }),
-  view: (key: string): Promise<GitView> => ask({ key }),
+  update: (key: GitAt): Promise<GitLanding> => ask({ key, method: "POST", path: "/update" }),
+  view: (key: GitAt): Promise<GitView> => ask({ key }),
   worktree: (key: string, path: string): Promise<GitTreeDetail> => ask({ key, path: "/worktree", query: { path } }),
   worktrees: (key: string): Promise<GitTreeRow[]> => ask({ key, path: "/worktrees" }),
 };

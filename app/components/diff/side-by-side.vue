@@ -10,6 +10,8 @@ type Side = "old" | "new";
 
 const {
   file,
+  conversation,
+  isPlain = false,
   isCompact = true,
   isWrapped = true,
   isReadonly = false,
@@ -19,6 +21,8 @@ const {
   blame = [],
 } = defineProps<{
   file: ReviewFile;
+  conversation?: string;
+  isPlain?: boolean;
   isCompact?: boolean;
   isWrapped?: boolean;
   isReadonly?: boolean;
@@ -31,6 +35,7 @@ const {
 const emit = defineEmits<{
   blame: [line: number];
   box: [side: Side, line: number];
+  dirty: [isDirty: boolean];
   hunk: [change: number, isAccept: boolean, event: MouseEvent];
 }>();
 
@@ -38,20 +43,27 @@ defineSlots<{ hunk?: (props: { change: number }) => unknown }>();
 
 const hasHunkSlot = !!useSlots().hunk;
 
-const LINE_HEIGHT = 18;
 const READABLE_CHARS = 36;
 const GUTTER_CHARS = 8;
+const CHAR_EM = 0.6;
 const ESTIMATE_MAX = 480;
 const DECISIONS: { icon: IconName; isAccept: boolean; label: string }[] = [
   { icon: "undo", isAccept: false, label: "Undo these lines" },
   { icon: "check", isAccept: true, label: "Keep these lines" },
 ];
 
+const size = Monaco.SIZES[isPlain ? "body" : "small"];
+const sidecar = $sidecar();
 const host = useTemplateRef<HTMLElement>("host");
 const isNear = ref(isFill);
-const height = ref(Math.min(Math.max(file.original.length, file.current.length) * LINE_HEIGHT + 8, ESTIMATE_MAX));
+const height = ref(Math.min(Math.max(file.original.length, file.current.length) * size.lineHeight + 8, ESTIMATE_MAX));
 const pane = shallowRef<DiffPane>();
-const text = useDiffText({ file: () => file, isReadonly: () => isReadonly });
+const text = useDiffText({
+  conversation: () => conversation ?? sidecar.sessionKey,
+  file: () => file,
+  isReadonly: () => isReadonly,
+  onDirty: (isNow) => emit("dirty", isNow),
+});
 const { failure, isDirty, isEditable } = text;
 const path = (): string => file.path;
 const oldNotes = useLineNotes({ isOriginal: true, path, surface: () => undefined });
@@ -59,10 +71,10 @@ const newNotes = useLineNotes({ path, surface: () => (isReadonly ? undefined : "
 let picks: Record<Side, Picks> | undefined;
 let blames: Blames | undefined;
 
-const inlineBelow = ({ api: monaco, diff }: DiffPane): number => {
-  const font = diff.getModifiedEditor().getOption(monaco.editor.EditorOption.fontInfo);
-  const char = font.typicalHalfwidthCharacterWidth || 7.2;
-  return Math.ceil((2 * (GUTTER_CHARS + READABLE_CHARS) + (blame.length ? EditorBlame.EXTRA_CHARS : 0)) * char);
+// Told before the editor is built, because Monaco never wraps the left side again once it began as one column.
+const inlineBelow = (): number => {
+  const chars = 2 * (GUTTER_CHARS + READABLE_CHARS) + (blame.length ? EditorBlame.EXTRA_CHARS : 0);
+  return Math.ceil(chars * size.fontSize * CHAR_EM);
 };
 
 const paintPicks = (): void => {
@@ -77,12 +89,11 @@ const build = async (): Promise<void> => {
   if (!host.value || pane.value) return;
   const diff = monaco.editor.createDiffEditor(host.value, {
     ...Monaco.look(),
+    ...size,
     diffWordWrap: wrapOf(),
-    fontSize: 12,
-    glyphMargin: true,
+    glyphMargin: !isPlain,
     hideUnchangedRegions: { contextLineCount: 3, enabled: isCompact, minimumLineCount: 4, revealLineCount: 20 },
     ignoreTrimWhitespace: false,
-    lineHeight: LINE_HEIGHT,
     originalEditable: false,
     readOnly: !isEditable.value,
     renderGutterMenu: false,
@@ -90,12 +101,12 @@ const build = async (): Promise<void> => {
     renderMarginRevertIcon: false,
     renderOverviewRuler: false,
     renderSideBySide: true,
+    renderSideBySideInlineBreakpoint: inlineBelow(),
     scrollbar: { alwaysConsumeMouseWheel: isFill },
     useInlineViewWhenSpaceIsLimited: true,
     wordWrap: wrapOf(),
   });
   const built = { api: monaco, diff };
-  diff.updateOptions({ renderSideBySideInlineBreakpoint: inlineBelow(built) });
   text.open(built);
   const older = diff.getOriginalEditor();
   const newer = diff.getModifiedEditor();
@@ -107,8 +118,10 @@ const build = async (): Promise<void> => {
       onBox: (line) => emit("box", side, line),
     });
   picks = { new: picksOf("new"), old: picksOf("old") };
-  oldNotes.attach({ api: monaco, editor: older, isTaken: picks.old.has });
-  newNotes.attach({ api: monaco, editor: newer, isTaken: picks.new.has });
+  if (!isPlain) {
+    oldNotes.attach({ api: monaco, editor: older, isTaken: picks.old.has });
+    newNotes.attach({ api: monaco, editor: newer, isTaken: picks.new.has });
+  }
   const measure = (): void => {
     height.value = Math.max(older.getContentHeight(), newer.getContentHeight());
   };
@@ -119,6 +132,11 @@ const build = async (): Promise<void> => {
   blames.paint(blame);
   paintPicks();
   pane.value = built;
+  if (!isPlain) return;
+  const first = diff.onDidUpdateDiff(() => {
+    first.dispose();
+    reveal(0);
+  });
 };
 
 const reveal = (change: number): void => {
@@ -129,7 +147,7 @@ const reveal = (change: number): void => {
   side?.revealLineInCenterIfOutsideViewport((hasNew ? hunk.newStart : hunk.oldStart) + 1);
 };
 
-defineExpose({ reveal });
+defineExpose({ reveal, save: text.save });
 
 useIntersectionObserver(host, ([entry]) => (isNear.value ||= !!entry?.isIntersecting), { rootMargin: "600px" });
 
@@ -145,7 +163,7 @@ watch(
   () => blame,
   (next) => {
     blames?.paint(next);
-    if (pane.value) pane.value.diff.updateOptions({ renderSideBySideInlineBreakpoint: inlineBelow(pane.value) });
+    pane.value?.diff.updateOptions({ renderSideBySideInlineBreakpoint: inlineBelow() });
   },
 );
 watch([() => marks, () => file.original, () => file.current], () => void nextTick(paintPicks));
@@ -166,14 +184,14 @@ onBeforeUnmount(() => {
     <ErrorLine v-if="failure" class="save-failure" :text="failure" />
     <template v-if="pane">
       <SideQuestionZones
-        v-if="!isReadonly"
+        v-if="!isReadonly && !isPlain"
         :api="pane.api"
         :editor="pane.diff.getModifiedEditor()"
         :place="homePath(file.path)"
         surface="review"
       />
       <DiffSeam
-        v-if="!isReadonly || hasHunkSlot"
+        v-if="!isPlain && (!isReadonly || hasHunkSlot)"
         v-slot="{ change }"
         :changes="file.changes"
         :diff="pane.diff"

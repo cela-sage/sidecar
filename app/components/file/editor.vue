@@ -17,7 +17,12 @@ const unsaved = new Set<string>();
 </script>
 
 <script lang="ts" setup>
-const { conversation, path, turn } = defineProps<{ conversation: string; path: string; turn?: number }>();
+const {
+  conversation,
+  isPlain = false,
+  path,
+  turn,
+} = defineProps<{ conversation: string; path: string; isPlain?: boolean; turn?: number }>();
 
 const comment = $comment();
 const toasts = $toasts();
@@ -144,12 +149,12 @@ onMounted(async () => {
   if (!host.value) return;
   const editor = monaco.editor.create(host.value, {
     ...Monaco.look(),
-    fontSize: 12,
-    glyphMargin: true,
+    ...Monaco.SIZES[isPlain ? "body" : "small"],
+    glyphMargin: !isPlain,
     wordWrap: "on",
   });
   pane.value = { api: monaco, editor };
-  notes.attach(pane.value);
+  if (!isPlain) notes.attach(pane.value);
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => void save());
   editor.onDidChangeModelContent(markDirty);
   await pull();
@@ -202,12 +207,15 @@ onBeforeUnmount(() => {
           Preview
         </Chip>
       </Tooltip>
-      <Tooltip :label="isPreviewing ? 'Note the whole file' : 'Note the whole file, ⌘⇧K notes the selected lines'">
+      <Tooltip
+        v-if="!isPlain"
+        :label="isPreviewing ? 'Note the whole file' : 'Note the whole file, ⌘⇧K notes the selected lines'"
+      >
         <Button size="sm" @click="noteFile">Note</Button>
       </Tooltip>
       <template v-if="!isPreviewing">
         <Button v-if="isDirty || isStale" size="sm" variant="ghost" @click="discard">Discard</Button>
-        <Button :disabled="!isDirty || isSaving" kbd="⌘S" size="sm" @click="save">
+        <Button v-if="!isPlain || isDirty" :disabled="!isDirty || isSaving" kbd="⌘S" size="sm" @click="save">
           {{ isSaving ? "Saving…" : "Save" }}
         </Button>
       </template>
@@ -215,7 +223,7 @@ onBeforeUnmount(() => {
     <ErrorLine v-if="failure && failure.path === path" class="failure" :text="failure.text" />
     <div class="body">
       <div v-show="content && 'text' in content && !isPreviewing" ref="host" class="host" data-region="files-viewer" />
-      <SideQuestionZones v-if="pane" :api="pane.api" :editor="pane.editor" :place="file" surface="files" />
+      <SideQuestionZones v-if="pane && !isPlain" :api="pane.api" :editor="pane.editor" :place="file" surface="files" />
       <CommentLayer
         v-if="isPreviewing && (kind === 'markdown' || kind === 'page')"
         v-slot="{ inset }"

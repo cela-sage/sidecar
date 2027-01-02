@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon, ListRow, Tooltip } from "@cela/design";
+import { FileIcon, ListRow, Tooltip } from "@cela/design";
 import type { TreeSource } from "~/composables/file/tree";
 import type { TreeEntry } from "~~/shared/types/file";
 
@@ -12,6 +12,7 @@ const {
   pinned,
   isOpenByDefault = false,
   hasGuides = false,
+  reveals = false,
   toneOf,
 } = defineProps<{
   source: TreeSource;
@@ -19,28 +20,29 @@ const {
   pinned?: string;
   hasGuides?: boolean;
   isOpenByDefault?: boolean;
+  reveals?: boolean;
   toneOf?: (entry: TreeEntry) => string | undefined;
 }>();
 
-defineEmits<{ select: [path: string] }>();
+defineEmits<{ keep: [path: string]; select: [path: string] }>();
 defineSlots<{
   leading?: (props: { entry: TreeEntry }) => unknown;
   trailing?: (props: { entry: TreeEntry }) => unknown;
   actions?: (props: { entry: TreeEntry }) => unknown;
 }>();
 
+const tree = useTemplateRef<HTMLElement>("tree");
 const flipped = ref(new Set<string>());
 
 const isOpen = (dir: string): boolean => {
   return isOpenByDefault !== flipped.value.has(dir);
 };
 
-const toggle = (dir: string): void => {
+const flip = (dirs: string[]): void => {
   const next = new Set(flipped.value);
-  if (next.has(dir)) next.delete(dir);
-  else next.add(dir);
+  for (const dir of dirs) if (!next.delete(dir)) next.add(dir);
   flipped.value = next;
-  if (isOpen(dir)) source.open(dir);
+  for (const dir of dirs) if (isOpen(dir)) source.open(dir);
 };
 
 const rows = computed<Row[]>(() => {
@@ -63,6 +65,24 @@ const rows = computed<Row[]>(() => {
   return out;
 });
 
+const reveal = (): void => {
+  const root = source.root.value;
+  if (!reveals || !root || !selected?.startsWith(`${root}/`)) return;
+  const parts = selected.slice(root.length + 1).split("/");
+  const parents = parts.slice(0, -1).map((_, at) => [root, ...parts.slice(0, at + 1)].join("/"));
+  flip(parents.filter((dir) => !isOpen(dir)));
+};
+
+watch(() => [selected, source.root.value], reveal, { immediate: true });
+watch(
+  () => [selected, rows.value.some((row) => row.kind === "entry" && row.entry.path === selected)],
+  ([, isDrawn]) => {
+    if (!reveals || !isDrawn) return;
+    void nextTick(() => tree.value?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: "nearest" }));
+  },
+  { immediate: true },
+);
+
 watchEffect(() => {
   const root = source.root.value;
   if (!root) return;
@@ -72,7 +92,14 @@ watchEffect(() => {
 </script>
 
 <template>
-  <ul class="tree" role="tree" data-region="file-tree" :data-guides="hasGuides" :data-actions="!!$slots.actions">
+  <ul
+    ref="tree"
+    class="tree"
+    role="tree"
+    data-region="file-tree"
+    :data-guides="hasGuides"
+    :data-actions="!!$slots.actions"
+  >
     <li
       v-for="row in rows"
       :key="row.kind === 'entry' ? row.entry.path : row.key"
@@ -90,11 +117,10 @@ watchEffect(() => {
           class="row focusable"
           :style="{ '--depth': row.depth }"
           :data-ignored="!!row.entry.ignored"
-          @click="toggle(row.entry.path)"
+          @click="flip([row.entry.path])"
         >
-          <Icon class="chevron" :name="row.isOpen ? 'chevronDown' : 'chevronRight'" :size="12" />
           <slot name="leading" :entry="row.entry" />
-          <Icon class="folder" :name="row.isOpen ? 'folderOpen' : 'folder'" :size="14" />
+          <FileIcon folder :open="row.isOpen" />
           <span class="name">{{ row.entry.name }}</span>
           <slot name="trailing" :entry="row.entry" />
         </ListRow>
@@ -107,10 +133,10 @@ watchEffect(() => {
           :data-selected="row.entry.path === selected"
           :data-tone="toneOf?.(row.entry) ?? 'plain'"
           @click="$emit('select', row.entry.path)"
+          @dblclick="$emit('keep', row.entry.path)"
         >
-          <span class="chevron" />
           <slot name="leading" :entry="row.entry" />
-          <Icon class="icon" name="file" :size="14" />
+          <FileIcon :name="row.entry.name" />
           <span class="name">{{ row.entry.name }}</span>
           <slot name="trailing" :entry="row.entry" />
         </ListRow>
@@ -132,12 +158,12 @@ watchEffect(() => {
 }
 
 .tree[data-guides="true"] .row::before {
-  @apply pointer-events-none absolute top-0 bottom-0 left-3.25 w-[calc((var(--depth)_-_1)_*_14px_+_1px)] content-[''];
-  background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 14px);
+  @apply pointer-events-none absolute top-0 bottom-0 left-4 w-[calc((var(--depth)_-_1)_*_16px_+_1px)] content-[''];
+  background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 16px);
 }
 
 .row {
-  @apply relative min-h-6.5 gap-1.25 rounded-md py-0 pr-2 pl-[calc(6px_+_var(--depth)_*_14px)] ink-text-small text-ink;
+  @apply relative min-h-7 gap-1.75 rounded-md py-0 pr-2 pl-[calc(8px_+_var(--depth)_*_16px)] ink-text-body text-ink;
 }
 
 .item {
@@ -194,23 +220,11 @@ watchEffect(() => {
 /* The sweep sits on the text, so the row's hover background can't erase it and the band spans only the words. */
 
 .loading {
-  @apply cursor-default pl-[calc(26px_+_var(--depth)_*_14px)] text-ink-tertiary settle-late;
-}
-
-.chevron {
-  @apply w-3.5 flex-none text-ink-tertiary;
-}
-
-.folder {
-  @apply flex-none text-ink;
-}
-
-.icon {
-  @apply flex-none text-ink-tertiary;
+  @apply cursor-default pl-[calc(31px_+_var(--depth)_*_16px)] text-ink-tertiary settle-late;
 }
 
 .name {
-  @apply min-w-0 flex-1 truncate font-mono;
+  @apply min-w-0 flex-1 truncate;
 }
 
 .row[data-tone="added"] .name {

@@ -17,6 +17,10 @@ const nameOf = ({ number, repo }: PullRef): string => `${repo}#${number}`;
 
 const urlOf = ({ number, repo }: PullRef): string => `https://github.com/${repo}/pull/${number}`;
 
+const REMOTE = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/;
+
+const repoOf = (remote: string): string | undefined => REMOTE.exec(remote.trim())?.[1];
+
 const Named = z.string().transform((given, context) => {
   const ref = refOf(given);
   if (ref) return nameOf(ref);
@@ -24,4 +28,4 @@ const Named = z.string().transform((given, context) => {
   return z.NEVER;
 });
 
-export const Pulls = { Named, nameOf, refOf, urlOf };
+export const Pulls = { Named, nameOf, refOf, repoOf, urlOf };

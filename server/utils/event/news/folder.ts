@@ -5,9 +5,11 @@ import { Env } from "../../../../lib/env.ts";
 import { Pace } from "../../../../lib/pace.ts";
 import { realOf, Sidecar } from "../../../../lib/sidecar/paths.ts";
 import type { FolderChanged } from "../../../../shared/types/events.ts";
+import { CodeKeys } from "../../../../shared/utils/code.ts";
 import * as Events from "../../../db/events.ts";
 import { LiveTurns } from "../../conversation/turn/live.ts";
-import { ignoredOf, shownFolderOf } from "../../file/tree.ts";
+import { FileRoots } from "../../file/root.ts";
+import { ignoredOf } from "../../file/tree.ts";
 import { Watched } from "../../file/watch.ts";
 import { GitPlace } from "../../git/place.ts";
 
@@ -28,6 +30,7 @@ interface Folder {
 }
 
 interface Held {
+  askedAt: number;
   key: string;
   cwd: string;
   folders: Map<string, Promise<Folder>>;
@@ -51,14 +54,17 @@ const seenIn = async ({ root, written }: Folder): Promise<Written[]> => {
   return rows.filter((one) => !ignored.has(one.path)).map((one) => ({ ...one, path: join(root, one.path) }));
 };
 
-// The page names a folder the way the conversation does, which can lead through a link where a watch says the real path.
-const dirsOf = ({ cwd }: Held, written: Written[]): Pick<FolderChanged, "dirs"> => {
-  const real = realOf(cwd);
-  const dirs = uniq(written.filter((one) => one.isListing).map((one) => dirname(one.path)))
-    .filter((dir) => isInside(real, dir))
-    .map((dir) => join(cwd, relative(real, dir)));
+// The page names a folder the way whoever asked does, which can lead through a link where a watch says the real path.
+const dirsOf = ({ key }: Held, written: Written[]): Pick<FolderChanged, "dirs"> => {
+  const listed = uniq(written.filter((one) => one.isListing).map((one) => dirname(one.path)));
+  const dirs = uniq(FileRoots.of(key)).flatMap((root) => {
+    const real = realOf(root);
+    return listed.filter((dir) => isInside(real, dir)).map((dir) => join(root, relative(real, dir)));
+  });
   return dirs.length > NAMES_MOST ? {} : { dirs };
 };
+
+const isAskedAgain = (key: string, since: number): boolean => (holds.get(key)?.askedAt ?? 0) > since;
 
 const tell = async (held: Held): Promise<void> => {
   const { isMoved, key } = held;
@@ -66,6 +72,13 @@ const tell = async (held: Held): Promise<void> => {
   const written = (await Promise.all((await Promise.all(held.folders.values())).map(seenIn))).flat();
   if (!isMoved && !written.length) return;
   Events.publish({ topic: "folder.changed", key, data: { key, ...dirsOf(held, written) } });
+  if (CodeKeys.projectOf(key)) quiet(key);
+};
+
+// A project's Code has no stream of its own, but one that is open asks again on each news.
+const quiet = (key: string): void => {
+  const since = Date.now();
+  setTimeout(() => isAskedAgain(key, since) || drop(key), Env.news.graceMs).unref();
 };
 
 const news = Pace.spaced({ apartMs: Env.news.folderMs, settleMs: Env.news.settleMs }, (key) => {
@@ -117,15 +130,18 @@ const left = (key: string): void => {
   setTimeout(() => LiveTurns.isWatched(key) || drop(key), Env.news.graceMs).unref();
 };
 
+const folderOf = (key: string): string => FileRoots.of(key)[0] ?? "";
+
 const hold = (key: string): Held => {
-  const held: Held = { cwd: shownFolderOf(key) ?? "", folders: new Map(), isMoved: false, key };
+  const held: Held = { askedAt: 0, cwd: folderOf(key), folders: new Map(), isMoved: false, key };
   holds.set(key, held);
-  left(key);
+  if (!CodeKeys.projectOf(key)) left(key);
   return held;
 };
 
 const watch = async ({ folders, key }: FolderWatch): Promise<void> => {
   const held = holds.get(key) ?? hold(key);
+  held.askedAt = Date.now();
   for (const folder of folders)
     if (!held.folders.has(folder) && isDir(folder)) held.folders.set(folder, follow(held, folder));
   await Promise.all(held.folders.values());
@@ -133,7 +149,7 @@ const watch = async ({ folders, key }: FolderWatch): Promise<void> => {
 
 const look = (): void => {
   for (const held of holds.values()) {
-    const cwd = shownFolderOf(held.key);
+    const cwd = folderOf(held.key);
     if (!cwd || cwd === held.cwd) continue;
     held.cwd = cwd;
     move(held);

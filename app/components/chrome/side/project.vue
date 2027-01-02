@@ -17,7 +17,7 @@ const others = computed(() => task.projects.filter((one) => one.key !== bar.proj
 const choose = (key: string): void => {
   emit("close");
   bar.pick(key);
-  if (ticket.project) nav.go({ kind: "board", project: key });
+  if (ticket.project) nav.go({ kind: ticket.page === "code" ? "code" : "board", project: key });
   else projectLead.open();
 };
 

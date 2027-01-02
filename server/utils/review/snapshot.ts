@@ -45,7 +45,7 @@ const fileOf = async ({ key, path }: ReviewAt): Promise<ReviewFile | undefined> 
     current,
     changes: Lines.changes(original, current),
     ...(blob ? { blob } : { isNew: true }),
-    ...(Contents.isGone(now) ? { isDeleted: true } : { hash: hashOf(now.text) }),
+    ...(Contents.isGone(now) ? { isDeleted: true } : { ending: Lines.endingOf(now.text), hash: hashOf(now.text) }),
   };
 };
 

@@ -1,0 +1,77 @@
+import type { GitChange } from "./git/change.ts";
+import type { GitLogRow } from "./git/log.ts";
+import type { GitMaker } from "./git/person.ts";
+import type { GitLanding } from "./git/plan.ts";
+
+export type CodeAgent = Pick<GitMaker, "face" | "key" | "role">;
+
+/** One checkout of the repo. `path` is the project's folder inside it, which is `root` unless the project is a part of the repo. */
+export interface CodeTree {
+  path: string;
+  root: string;
+  changes: GitChange[];
+  landing?: GitLanding;
+}
+
+export interface CodeBranch {
+  name: string;
+  sha: string;
+  at: number;
+  commits: number;
+  files: GitChange[];
+  agent?: CodeAgent;
+  behind?: number;
+  fork?: string;
+  isConflicted?: boolean;
+  isMain?: boolean;
+  state?: string;
+  tree?: CodeTree;
+}
+
+export interface CodeView {
+  folder: string;
+  branches: CodeBranch[];
+  hasRemote?: boolean;
+  root?: string;
+}
+
+/** `of` is the tip of the branch a commit belongs to, and none for one of main's. */
+export interface CodeLogRow extends GitLogRow {
+  of?: string;
+  pull?: number;
+}
+
+/** `maker` is an agent's key, and `author` the name of someone who is none. */
+export interface CodeLogFilter {
+  author?: string;
+  maker?: string;
+  path?: string;
+  text?: string;
+}
+
+/** `next` is how many of main's commits to skip for the page after this one, and none where it is the last. */
+export interface CodeLogPage {
+  rows: CodeLogRow[];
+  next?: number;
+}
+
+export interface CodeFile extends GitChange {
+  added?: number;
+  removed?: number;
+}
+
+/** With no `rev` and `to` it is what is not committed in a checkout. */
+export interface CodeChange {
+  files: CodeFile[];
+  body?: string;
+  rev?: string;
+  to?: string;
+}
+
+export interface CodePull {
+  branch: string;
+  isDraft: boolean;
+  number: number;
+  title: string;
+  url: string;
+}
