@@ -7,9 +7,11 @@ import type { ExampleLine } from "./source.ts";
 import type { ExampleChat } from "./types.ts";
 
 const AlikeRow = z.object({ label: z.string(), distance: z.number() });
-const ChatRow = z.object({ said: z.string(), reply: z.string(), reaction: z.string() });
+const ChatRow = AlikeRow.extend({ said: z.string(), reply: z.string(), reaction: z.string() });
 
 export type Alike = z.infer<typeof AlikeRow>;
+
+export type NearChat = Alike & ExampleChat;
 
 export interface ReadLine extends ExampleLine {
   vector: Float32Array;
@@ -21,7 +23,7 @@ interface NearAsk {
 }
 
 interface ChatsAsk extends NearAsk {
-  label: string;
+  label?: string;
 }
 
 interface RefillOptions {
@@ -51,16 +53,13 @@ const alike = ({ vector, k }: NearAsk): Alike[] =>
     schema: AlikeRow,
   });
 
-const chats = ({ vector, k, label }: ChatsAsk): ExampleChat[] =>
+const chats = ({ vector, k, label }: ChatsAsk): NearChat[] =>
   readRows({
     query: "chat",
-    sql: `SELECT said, reply, reaction FROM example_vectors
-       WHERE embedding MATCH ? AND k = ? AND label = ? AND is_chat = 1 ORDER BY distance`,
-    params: [Vectors.blobOf(vector), k, label],
+    sql: `SELECT label, said, reply, reaction, distance FROM example_vectors
+       WHERE embedding MATCH ? AND k = ? AND is_chat = 1 ${label ? "AND label = ?" : ""} ORDER BY distance`,
+    params: [Vectors.blobOf(vector), k, ...(label ? [label] : [])],
     schema: ChatRow,
-  }).map(({ said, reply, reaction }) => ({
-    said,
-    ...filled({ reply, reaction }),
-  }));
+  }).map(({ reply, reaction, ...one }) => ({ ...one, ...filled({ reply, reaction }) }));
 
 export const ExampleStore = { alike, chats, refill };

@@ -5,7 +5,7 @@ import { Plain } from "../../../shared/utils/plain.ts";
 import { Documents } from "../../db/documents.ts";
 import { Meaning } from "../search/meaning.ts";
 import { Vectors } from "../search/vectors.ts";
-import { labelOf } from "./label.ts";
+import { fitting, labelOf } from "./label.ts";
 import { noteOf } from "./note.ts";
 import { ExampleSource } from "./source.ts";
 import { ExampleStore, type ReadLine } from "./store.ts";
@@ -49,7 +49,7 @@ const isReadable = (said: string): boolean => said.length <= LONGEST && /\p{Scri
 const closest = async (said: string): Promise<ExampleChat[]> => {
   const vector = await Meaning.read(said);
   const label = labelOf(ExampleStore.alike({ vector, k: NEIGHBOURS }));
-  return label ? ExampleStore.chats({ vector, k: NEIGHBOURS, label }) : [];
+  return fitting({ label, chats: ExampleStore.chats({ vector, k: NEIGHBOURS, label }) });
 };
 
 const find = async ({ key, text }: Said): Promise<string | undefined> => {

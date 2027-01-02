@@ -1,10 +1,20 @@
 import { maxBy, sumBy } from "es-toolkit";
 import type { Alike } from "./store.ts";
 
-// A chat from the wrong moment costs more than none, so these leave out every text that isn't clear.
 const FAR = 0.36;
 const PULL = 10;
 const SURE = 0.5;
+const NEAR = 0.35;
+
+interface Near {
+  label: string;
+  distance: number;
+}
+
+interface Fitting<Chat> {
+  label?: string;
+  chats: Chat[];
+}
 
 const pullOf = ({ distance }: Alike): number => Math.exp(-distance * PULL);
 
@@ -19,3 +29,7 @@ export const labelOf = (near: Alike[]): string | undefined => {
   const won = maxBy(pulls, ({ pull }) => pull);
   return won && won.pull >= sumBy(near, pullOf) * SURE ? won.label : undefined;
 };
+
+/** Any chat of a moment that is clear, and only the closest ones while it isn't, never a joke that may land on bad news. */
+export const fitting = <Chat extends Near>({ label, chats }: Fitting<Chat>): Chat[] =>
+  label ? chats : chats.filter((one) => one.distance <= NEAR && one.label !== "joke");

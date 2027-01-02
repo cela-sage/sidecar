@@ -3,13 +3,6 @@ import type { Moments } from "../types.ts";
 export const TALK = {
   "how is it going": {
     chats: [
-      { said: "making any progress there?", reply: "yeah, it's just slow." },
-      { said: "any luck?", reply: "no :(" },
-      { said: "any news?", reply: "I have been working on image creation, and am nearly completed" },
-      {
-        said: "Hi.  Did you get a chance to review merge proposals?",
-        reply: "I have not, sorry; it's in my queue to look at still",
-      },
       { said: "how's it going?", reply: "good, login is done, payments next. should be ready tonight" },
       { said: "what are you doing", reply: "the slow search. i found the cause, now i'm fixing it" },
       { said: "where are we with the launch?", reply: "almost there, only the emails are missing" },
@@ -55,16 +48,6 @@ export const TALK = {
   },
   "what do you think": {
     chats: [
-      { said: "what do you think about it ?", reply: "I would prefer avoid having to do this" },
-      {
-        said: "should i add it to the wiki?",
-        reply: "that's probably a good idea (don't know where it would go, though)",
-      },
-      { said: "should I ask the community to create one?", reply: "I think we already have one" },
-      {
-        said: "maybe we should abort on that too?",
-        reply: "I think aborting makes most sense, since they're not getting what they expect",
-      },
       {
         said: "what do you think about adding a dark mode?",
         reply: "i like it, but i'd do search first, people ask for it every week",
@@ -120,10 +103,6 @@ export const TALK = {
   },
   thanks: {
     chats: [
-      { said: "Thanks a lot", reply: "no worries, it has been nagging me for a bit" },
-      { said: "Excellent, it appears to be working :)", reply: "Glad to hear it." },
-      { said: "oh good, thanks", reply: "np, sorry for the delay" },
-      { said: "great work, guys!", reply: "thanks ;-)" },
       { said: "thanks!", reaction: "❤️" },
       { said: "perfect, exactly what i wanted", reaction: "🙌" },
       { said: "ok great", reaction: "👍" },
@@ -170,11 +149,6 @@ export const TALK = {
   },
   "you got it wrong": {
     chats: [
-      { said: "no, I meant the gs one", reply: "ah yes, that" },
-      { said: "you missed that one ^", reply: "oh, thanks" },
-      { said: "Not copy and paste.", reply: "Oh, gotcha." },
-      { said: "wrong channel ...", reply: "sorry, wrong channel" },
-      { said: "no, that a different issue.", reply: "ah dang ok" },
       { said: "no, i meant the other button", reply: "ah the blue one, got it. changing it now" },
       { said: "that's not what i asked for", reply: "oh right, you wanted only the list. fixing it" },
       { said: "the price is 12 not 21", reply: "oops, 12. fixed" },

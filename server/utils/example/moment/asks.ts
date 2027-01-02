@@ -3,12 +3,6 @@ import type { Moments } from "../types.ts";
 export const ASKS = {
   "do this": {
     chats: [
-      { said: "can you do the removal?", reply: "I'm doing it now" },
-      { said: "make sure you add that in.", reply: "ok I'll add it :)" },
-      { said: "will you handle the email thread please? Or should I do it?", reply: "sure, I'll do it!" },
-      { said: "Can you upgrade it?", reply: "I'm gonna try that now" },
-      { said: "can you approve it now?", reply: "checking!" },
-      { said: "but please check if there is content to include", reply: "ok, I'll let you know in a minute" },
       { said: "fix the login please", reaction: "👀" },
       { said: "write the release notes", reply: "ok, give me 10 minutes" },
       {
@@ -65,12 +59,6 @@ export const ASKS = {
   },
   "quick question": {
     chats: [
-      { said: "did that issue start recently?", reply: "no, I think its older." },
-      { said: "did you redeploy?", reply: "not yet :)" },
-      { said: "did you check this with 4.9 too?", reply: "I haven't, yet" },
-      { said: "is the plan still to release next wednesday?", reply: "yes" },
-      { said: "can you easily replicate?", reply: "not at all" },
-      { said: "did you read the spec?", reply: "no, I couldn't find it" },
       {
         said: "do we still need the old server?",
         reply: "not sure, i'd check who still uses it before we turn it off",
@@ -124,16 +112,6 @@ export const ASKS = {
   },
   "which one": {
     chats: [
-      { said: "hold or reject?", reply: "leave it in the queue" },
-      { said: "as fixed or invalid?", reply: "fixed, if the patch is applied" },
-      { said: "start or resume ?", reply: "Start." },
-      { said: "should i continue, or perhaps we should take this to another channel?", reply: "keep going" },
-      { said: "up or bottom?", reply: "both" },
-      { said: "Or just list them?", reply: "i think we should just list them for now" },
-      {
-        said: "shall I propose it or do you just want to push it to the branch?",
-        reply: "we have both tested it, let's push it",
-      },
       { said: "which one is better", reply: "the small one, you only use two things from the big one" },
       { said: "what would you pick", reply: "b, easily. a needs a login and people leave there" },
       { said: "do we fix the bug first or ship the new page", reply: "the bug. people are hitting it right now" },
@@ -180,11 +158,6 @@ export const ASKS = {
   },
   "what does it mean": {
     chats: [
-      { said: 'what does "mp" mean?', reply: "merge proposal :-p" },
-      {
-        said: 'what do you mean by "seize up"? (still have to perfect my english :p)',
-        reply: "freeze, become immovable",
-      },
       {
         said: "what's a queue?",
         reply: "a waiting line for work. things go in and get done one by one, so nothing is dropped when it's busy",

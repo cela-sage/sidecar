@@ -1,6 +1,5 @@
 import type { Moments } from "../types.ts";
 
-/** Recognised so a mood isn't taken for an ask, and without a chat, which came at the wrong moment 6 times in 7. */
 export const MOODS = {
   "good news": {
     chats: [],
