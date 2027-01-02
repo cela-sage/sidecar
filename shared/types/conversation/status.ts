@@ -1,3 +1,4 @@
+import type { PersonalityOwn } from "../../utils/personality.ts";
 import type { AgentLook } from "../look.ts";
 import type { Role } from "../workstream/state.ts";
 
@@ -111,8 +112,8 @@ export interface Person {
   at: number;
   memory: Memory[];
   career: CareerStep[];
-  personality?: string;
-  vibe?: string;
+  lines?: PersonalityOwn;
+  was?: string;
 }
 
 export interface LatestMessage {
