@@ -2,6 +2,7 @@
 import type { PopoverPoint } from "@cela/design";
 import type * as MonacoApi from "monaco-editor";
 import type { CodeMistake, CodeName, CodeSpot, CodeWay } from "~~/shared/types/code";
+import { EditorFile } from "~/utils/monaco/file";
 import { Mistakes } from "~/utils/monaco/mistakes";
 import { PointedName, type NameSpan } from "~/utils/monaco/pointed-name";
 
@@ -44,13 +45,7 @@ const card = shallowRef<Card>();
 const used = shallowRef<Used>();
 const isListing = ref(false);
 
-/** The text of this file, and nothing while the editor still holds another one or none. */
-const textOf = (): string | undefined => {
-  const model = editor.getModel();
-  const { fsPath = "", scheme } = model?.uri ?? {};
-  const isIts = scheme === "file" ? fsPath === file : basename(fsPath) === basename(file);
-  return isIts ? model?.getValue() : undefined;
-};
+const textOf = (): string | undefined => EditorFile.textOf(editor, file);
 
 const { data: mistakes, isLoaded } = useApi(
   () => {
