@@ -19,6 +19,11 @@ interface Place extends NotePlace {
   command: string;
 }
 
+export interface PlanAsked {
+  missing?: string;
+  againAt?: number;
+}
+
 interface Spoke {
   at: number;
   key: string;
@@ -38,6 +43,8 @@ const ASKS_MAX = 3;
 const TEXTED = Buffer.from(`"name":"${MessageTool.ID}"`);
 const TEXTED_BYTES = 4 * 1024 * 1024;
 const STARTED_AT = Date.now();
+// A reaction says enough for a small change, and work past this asks for a line on what is going on.
+const REACTED_MS = 60_000;
 
 const isSince = (said: string, at: number): boolean => Date.parse(said) >= at;
 
@@ -84,7 +91,7 @@ const OPENING =
   "with the `message` tool, in one short line what you will look at or do, and leave out who takes the work, a cause or a result until you have looked";
 
 const askPlan = (): string =>
-  `This has not run yet. ${SidecarConfig.userAtStart()} wrote to you and has read nothing from you since. First tell them, ${OPENING}, then run this again.`;
+  `This has not run yet. ${SidecarConfig.userAtStart()} wrote to you and has read no words from you since. First tell them, ${OPENING}, then run this again.`;
 
 const askHandover = (): string =>
   `This has not run yet. You have words from another agent or from Sidecar, and ${SidecarConfig.user()} has read nothing from you on them. When they hand you work, first tell the user, ${OPENING}, then run this again. When they are an answer, a confirmation or news on work already under way, run this again and text nothing.`;
@@ -138,13 +145,15 @@ const ask = (key: string): string | undefined => {
   return [...all].join("\n\n");
 };
 
-const plan = (key: string): string | undefined => {
+const plan = (key: string): PlanAsked => {
   const waited = heldOf(key).words.filter(
     ({ isNote, isRaised, text }) => !isNote && !isRaised && !QuoteReactions.isAlone(text),
   );
   const asked = waited.find(({ isHandover }) => !isHandover) ?? waited[0];
-  if (!asked || hasTexted(key, asked.at)) return undefined;
-  return asked.isHandover ? askHandover() : askPlan();
+  if (!asked || hasTexted(key, asked.at)) return {};
+  if (asked.isHandover) return { missing: askHandover() };
+  const againAt = asked.at + REACTED_MS;
+  return hasReacted(key, asked.at) && Date.now() < againAt ? { againAt } : { missing: askPlan() };
 };
 
 export const Owed = { Words, ask, ended, owe, plan, settle };

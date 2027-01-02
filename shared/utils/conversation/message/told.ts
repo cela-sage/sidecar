@@ -7,12 +7,13 @@ const DESCRIPTION = `Sends the user a message in Sidecar. They read these messag
 
 When to send one:
 
-- In every turn their words start, at least one message or a reaction, also when there is nothing to do.
+- In every turn their words start, at least one message or a reaction.
+- A reaction, in \`react\`, wherever you would tap one with a colleague. On "thanks", "haha", "ok do it" or "btw i'm off friday" it is the whole reply. On a small job too: react, do it, and say when it is done. On good news it stands beside your words. Not on every message, nor when they are upset.
 - Before work that takes more than a quick look, one line on what you are about to do, such as "on it, checking why the map opens so slowly". When you took them to want more than they typed, it says so: "on it, every name on the map, not only these two". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
 - Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
 - When they write while you work, answer before your next step, then go on.
 
-One message is one thought, about 30 words, which is two or three lines in their chat, and the next thought is the next message. Past ${MessageRoom.MOST} words it comes back to you once, unsent. Before you send it, take out every sentence they can do without, such as how it went wrong before, the counts behind a cause and anything that what you attach or draw shows already. Never take out the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
+One message is one thought, mostly 10 to 20 words and 30 at most, and the next thought is the next message. Past ${MessageRoom.MOST} words it comes back to you once, unsent. Before you send it, take out every sentence they can do without, such as how it went wrong before, the counts behind a cause and anything that what you attach or draw shows already. Never take out the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
 
 - Finished work, with what shows it: "you can search your trips by place now, this is it on a phone. not merged yet, i'd merge it"
 - What you found, with the ticket that holds the numbers attached: "found it, the map loads every photo twice. i'd keep them after the first time, haven't tried that yet"
@@ -172,7 +173,7 @@ const INPUT = {
     react: {
       type: "array",
       items: { type: "string" },
-      description: `Emojis for their newest message, or beside the reaction they just gave, one or several, with words or without. A reaction can be the whole reply, but 👀 alone does not say what long work is about to do. One of theirs reaches you as your message quoted with the emoji alone under it. Where it answers what you asked, act on it. Otherwise text, react back or only write "${MessageTool.DONE}"`,
+      description: `Emojis for their newest message, or beside the reaction they just gave, mostly one, with words or without. Pick the one that fits what they wrote, such as 😂 on something funny, 🎉 on good news, ❤️ on a thanks or 👍 on an ok, and not the same one each time. 👀 alone does not say what long work is about to do. One of theirs reaches you as your message quoted with the emoji alone under it. Where it answers what you asked, act on it. Otherwise text, react back or only write "${MessageTool.DONE}"`,
     },
   },
 };
