@@ -9,6 +9,9 @@ const split = (text: string): string[] => {
   return (text.endsWith("\n") ? text.slice(0, -1) : text).split("\n");
 };
 
+// A CRLF file keeps its last `\r` in the split lines, which an editor reads as the line break.
+const endingOf = (text: string): string => (text.endsWith("\n") && !text.endsWith("\r\n") ? "\n" : "");
+
 // Myers' O(ND) diff over interned lines, after trimming the common head and tail.
 const changes = (a: readonly string[], b: readonly string[]): ReviewChange[] => {
   let start = 0;
@@ -98,4 +101,4 @@ const counts = (changed: readonly ReviewChange[]): { added: number; removed: num
   removed: sumBy(changed, ({ oldEnd, oldStart }) => oldEnd - oldStart),
 });
 
-export const Lines = { changes, counts, split };
+export const Lines = { changes, counts, endingOf, split };

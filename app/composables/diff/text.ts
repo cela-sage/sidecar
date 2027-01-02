@@ -2,6 +2,7 @@ import type * as MonacoApi from "monaco-editor";
 import type { ReviewFile } from "~~/shared/types/review";
 
 interface Base {
+  ending: string;
   hash?: string;
   text: string;
 }
@@ -38,6 +39,8 @@ let opened = 0;
 
 const textOf = (lines: readonly string[]): string => lines.join("\n");
 
+const baseOf = ({ current, ending = "", hash }: ReviewFile): Base => ({ ending, hash, text: textOf(current) });
+
 export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => {
   const sidecar = $sidecar();
   const review = $review();
@@ -46,7 +49,7 @@ export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => 
   const failure = ref<string>();
   const isDirty = ref(false);
   const isEditable = computed(() => !isReadonly() && !file().isDeleted);
-  let base: Base = { hash: file().hash, text: textOf(file().current) };
+  let base = baseOf(file());
   let models: Models | undefined;
 
   const markDirty = (): void => {
@@ -54,13 +57,13 @@ export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => 
   };
 
   const followDisk = ({ modified, original }: Models): void => {
-    const { current, hash, original: before } = file();
+    const { original: before } = file();
     if (original.getValue() !== textOf(before)) original.setValue(textOf(before));
-    const next = textOf(current);
+    const next = baseOf(file());
     const mine = modified.getValue();
-    if (mine === base.text || mine === next) {
-      base = { hash, text: next };
-      if (mine !== next) modified.setValue(next);
+    if (mine === base.text || mine === next.text) {
+      base = next;
+      if (mine !== next.text) modified.setValue(next.text);
     }
     markDirty();
   };
@@ -90,13 +93,13 @@ export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => 
     if (!models || !conversation || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
     const text = models.modified.getValue();
     failure.value = undefined;
-    const asked = saveFile(conversation, { base: base.hash, path, text });
+    const asked = saveFile(conversation, { base: base.hash, path, text: text + base.ending });
     const got = await FileSaves.outcomeOf(asked, "Undo your edit to load it.");
     if ("refusal" in got) {
       failure.value = got.refusal;
       return;
     }
-    base = { hash: got.hash, text };
+    base = { ...base, hash: got.hash, text };
     markDirty();
     toasts.show(`Saved ${basename(path)}`);
   };

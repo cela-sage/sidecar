@@ -7,6 +7,7 @@ export interface ReviewFile {
   current: string[];
   changes: ReviewChange[];
   hash?: string;
+  ending?: string;
   blob?: string;
   isNew?: true;
   isDeleted?: true;

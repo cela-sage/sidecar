@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { GitDiff, GitFilePick, GitScope } from "../../../../shared/types/git/change.ts";
 import { Lines } from "../../../../shared/utils/lines.ts";
+import { hashOf } from "../../file/touched.ts";
 import { Stage } from "./stage.ts";
 import { Texts, type GitContent } from "../texts.ts";
 
@@ -60,6 +61,7 @@ const of = async (options: GitDiffOptions): Promise<GitDiff> => {
         current,
         original,
         path: join(root, path),
+        ...(now && scope === "work" ? { ending: Lines.endingOf(now.text), hash: hashOf(now.text) } : {}),
         ...(was ? {} : { isNew: true as const }),
         ...(now ? {} : { isDeleted: true as const }),
       },
