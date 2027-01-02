@@ -11,6 +11,8 @@ import type {
   CodeOutcome,
   CodePull,
   CodeRef,
+  CodeSaid,
+  CodeSaidAsk,
   CodeSenseAsk,
   CodeSenseAt,
   CodeView,
@@ -104,6 +106,7 @@ export const code = {
   log: (at: CodeAt, query: CodeLogAsk): Promise<CodeLogPage> => ask({ at, path: "/log", query }),
   pulls: (at: CodeAt): Promise<CodePull[]> => ask({ at, path: "/pulls" }),
   ref: (at: CodeAt, query: CodeRef): Promise<CodeBranch | undefined> => ask({ at, path: "/ref", query }),
+  said: (at: CodeAt, body: CodeSaidAsk): Promise<CodeSaid[]> => ask({ at, body, method: "POST", path: "/said" }),
   sense,
   view: (at: CodeAt): Promise<CodeView> => ask({ at }),
 };

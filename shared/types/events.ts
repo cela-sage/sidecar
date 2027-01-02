@@ -42,6 +42,7 @@ export interface Topics {
   "question.changed": QuestionChanged;
   "login.changed": LoginChanged;
   "message.landed": { key: string; text: string; via?: "channel" };
+  "code.said": { key: string };
   "commands.changed": { key?: string };
   "usage.changed": { key: string };
   "plan.due": Record<string, never>;

@@ -87,5 +87,5 @@ export const $follow = defineStore(() => {
     onScopeDispose(close);
   };
 
-  return { landed, landing, listen, opening, show };
+  return { arrive, landed, landing, listen, opening, show };
 });
