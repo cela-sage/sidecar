@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.432.0
+
+### Added
+
+- A file of nearly any language or tool has its own icon, also in the middle of a sentence ([#288](../../pull/288))
+
 ## 0.431.0
 
 ### Added
