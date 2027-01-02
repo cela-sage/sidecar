@@ -8,7 +8,7 @@ const folder = computed(() => homePath(path.slice(0, Math.max(path.lastIndexOf("
 </script>
 
 <template>
-  <ConversationAttachedRow :detail="folder" :title="basename(path)" @open="links.open(path)">
+  <ConversationAttachedRow is-small :tip="folder" :title="basename(path)" @open="links.open(path)">
     <Icon name="fileText" />
   </ConversationAttachedRow>
 </template>

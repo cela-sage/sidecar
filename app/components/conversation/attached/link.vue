@@ -14,8 +14,8 @@ const address = computed(() => url.replace(/^https?:\/\//, "").replace(/\/$/, ""
 </script>
 
 <template>
-  <PullRow v-if="pull && !pulls.failureOf(pull)" :of="pull" />
-  <ConversationAttachedRow v-else :detail="title ? host : address" :title="title ?? host" @open="links.open(url)">
+  <PullRow v-if="pull && !pulls.failureOf(pull)" is-small :of="pull" />
+  <ConversationAttachedRow v-else is-small :tip="address" :title="title ?? host" @open="links.open(url)">
     <WebFavicon :address="url" />
   </ConversationAttachedRow>
 </template>

@@ -1,15 +1,36 @@
 <script lang="ts" setup>
+import { Attachment, Tooltip } from "@cela/design";
+
 const {
   canOpen = true,
   detail = "",
   hasFace = false,
+  isSmall = false,
+  tip = "",
   title,
-} = defineProps<{ canOpen?: boolean; detail?: string; hasFace?: boolean; title: string }>();
+  tone,
+} = defineProps<{
+  canOpen?: boolean;
+  detail?: string;
+  hasFace?: boolean;
+  isSmall?: boolean;
+  tip?: string;
+  title: string;
+  tone?: "danger" | "success";
+}>();
 const emit = defineEmits<{ open: [] }>();
 </script>
 
 <template>
-  <ConversationBubble class="bubble">
+  <Tooltip v-if="isSmall" :label="tip" :open="tip ? undefined : false">
+    <Attachment :disabled="!canOpen" :label="title" :tone="tone" @click="emit('open')">
+      <template #lead><slot /></template>
+      <template v-if="detail || $slots.detail" #default>
+        <slot name="detail">{{ detail }}</slot>
+      </template>
+    </Attachment>
+  </Tooltip>
+  <ConversationBubble v-else class="bubble">
     <div class="row">
       <span class="mark" :data-face="hasFace"><slot /></span>
       <div class="words">
@@ -25,6 +46,10 @@ const emit = defineEmits<{ open: [] }>();
 </template>
 
 <style scoped>
+.bubble[data-inside="true"] {
+  @apply -mx-2 max-w-none rounded-lg px-2 py-1;
+}
+
 .bubble:has(.open:enabled:hover) {
   background-image: linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 0 0);
 }
@@ -75,5 +100,9 @@ const emit = defineEmits<{ open: [] }>();
 
 .act {
   @apply relative z-1 -mt-0.5 flex flex-none items-center gap-1.5 self-start;
+}
+
+.bubble[data-inside="true"] .act {
+  @apply mt-0 self-center;
 }
 </style>

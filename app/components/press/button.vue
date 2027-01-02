@@ -8,7 +8,6 @@ const { press } = defineProps<{ press?: PressStamp }>();
 
 const NOT_YET = "Not yet";
 
-const frame = useChatFrame();
 const reply = inject(ProseKeys.reply, undefined);
 const parts = useMessageParts();
 const links = useLinks();
@@ -120,7 +119,6 @@ const says = (text: string): void => {
       <template v-if="outcome && isWork && pressed" #after>
         <PressRun
           :at="outcome.at"
-          :below="frame?.below"
           :can-retry="!lookOf(outcome).isBusy"
           class="run"
           :line="PressLines.of(pressed, { set: outcome.values })[0]"

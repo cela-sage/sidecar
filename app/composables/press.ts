@@ -37,7 +37,7 @@ const isKept = (outcome?: PressOutcome): boolean => !!outcome && outcome.state !
 
 export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>): PressCardState => {
   const reply = inject(ProseKeys.reply, undefined);
-  const frame = useChatFrame();
+  const after = useAfterBubble();
   const press = $press();
   const sidecar = $sidecar();
   const pressing = ref<PressPick>();
@@ -82,7 +82,7 @@ export const usePressCard = (stamped: MaybeRefOrGetter<PressStamp | undefined>):
   // The card stays as it is until the server took the press, so a refused one never leaves and comes back.
   const lookOf = (outcome?: PressOutcome): PressLook => ({
     isBusy: !!pressing.value || (!!spot.value && press.isHeld(spot.value)),
-    tick: frame?.value.tick ?? "read",
+    tick: after?.tick.value ?? "read",
     ...filled({
       at: outcome?.at,
       earlier: version.value.earlier && When.clock(version.value.earlier),

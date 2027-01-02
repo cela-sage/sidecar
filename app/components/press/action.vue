@@ -8,7 +8,6 @@ defineOptions({ inheritAttrs: false });
 
 const { press } = defineProps<{ press?: PressStamp }>();
 
-const frame = useChatFrame();
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
 const { kickerOf, lookOf, outcome, pressing, record, send, world } = usePressCard(() => press);
 const desk = $desk();
@@ -95,9 +94,6 @@ if (actions.value.some(({ act }) => act === "decide" || act === "hire")) void de
     <PressTicket
       v-for="(action, at) in actions"
       :key="at"
-      :above="!!at || frame?.above"
-      :at="frame?.bubble.at"
-      below
       :detail="DETAIL[action.act]?.(action) ?? (single ? undefined : action.sentence)"
       :given="action.ticket"
       :outcome="single ? made : record.rows[at]"

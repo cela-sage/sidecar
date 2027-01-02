@@ -47,17 +47,22 @@ export type ConversationBlock =
       turn: ConversationTurn;
       text: string;
       images: string[];
+      media: SentMedia;
       isBare?: true;
       told?: PressTold;
     }
   | { kind: "aside"; key: string; at: number; aside: Aside; isJoined?: true }
   | { kind: "worked"; key: string; worked?: WorkedTurn; work?: ConversationTurn[] }
-  | { kind: "pictures"; key: string; at: number; isQueued: boolean; paths: string[]; pages: string[] }
   | { kind: "ran"; key: string; line?: string; printed: string[] }
   | { kind: "asking"; key: string; ask: AskedQuestion }
   | { kind: "tools" | "group"; key: string; turns: ConversationTurn[] }
   | { kind: "helper"; key: string; at: number; helper: Helper }
   | { kind: "shell"; key: string; at: number; shown?: ShellShown; run?: ShellRun };
+
+export interface SentMedia {
+  pages: string[];
+  paths: string[];
+}
 
 export interface BlocksOf {
   key: string;
@@ -201,13 +206,22 @@ const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf
       );
       const told = PressTold.parse(attached.text);
       const text = told ? quoted(told) : QuoteReactions.without(attached.text).trim();
-      if (pasted.length && last?.kind === "you") last.images.push(...pasted);
       const isNod = !turn.joined && !turn.queued && QuoteReactions.isAlone(turn.text);
-      if (!pasted.length && (text || isNod))
-        out.push({ kind: "you", key: id, turn, text, images: [], ...filled({ told }) });
-      const [paths, pages] = pasted.length ? [pasted, []] : [attached.paths, attached.pages];
-      if (paths.length || pages.length)
-        out.push({ kind: "pictures", key: `${id}-pictures`, at: turn.at, isQueued: !!turn.queued, paths, pages });
+      const media = pasted.length ? { pages: [], paths: pasted } : { pages: attached.pages, paths: attached.paths };
+      const isHeld = !!media.paths.length || !!media.pages.length;
+      if (pasted.length && last?.kind === "you") {
+        last.images.push(...pasted);
+        last.media.paths.push(...pasted);
+      } else if (isHeld || text || isNod)
+        out.push({
+          kind: "you",
+          key: id,
+          turn,
+          text: pasted.length ? "" : text,
+          images: [],
+          media,
+          ...filled({ told }),
+        });
     } else if (turn.kind === "allowed") {
       out.push({ kind: "allowed", key: id, turn, ...filled({ aim: AllowedCalls.aimOf(turn, stream) }) });
     } else if (turn.kind === "lead") out.push({ kind: "lead", key: id, turn });
