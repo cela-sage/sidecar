@@ -5,8 +5,10 @@ import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { Renamed, Role } from "../../../shared/types/workstream/state.ts";
 import { lastWithin, mintId, plural } from "../../../shared/utils/text.ts";
 import { Documents } from "../../db/documents.ts";
+import * as Events from "../../db/events.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { type DomainCarry, Seating } from "../team/seating.ts";
+import { Hand } from "./hand.ts";
 
 const KIND = "choice";
 const ID_CHARS = 12;
@@ -18,6 +20,7 @@ const Stored = Place.extend({
   text: z.string(),
   by: z.string(),
   at: z.string(),
+  hand: Hand.Shape.optional(),
   gone: z.object({ at: z.string(), reason: z.string() }).optional(),
 });
 type Stored = z.infer<typeof Stored>;
@@ -30,6 +33,12 @@ export interface ChoicesAdded {
   key: string;
   seat: Seat;
   lines: string[];
+}
+
+export interface ChoicesAmended {
+  key: string;
+  seat: Seat;
+  changes: { id: string; text?: string }[];
 }
 
 export interface ChoiceDropped {
@@ -55,11 +64,16 @@ const all = (): Choice[] =>
 
 const isKeptBy = ({ role }: Pick<Seat, "role">): boolean => !!PLACES[role];
 
-const of = (seat: Seat): Choice[] => {
-  const fields = PLACES[seat.role];
-  return fields
-    ? all().filter((one) => one.role === seat.role && fields.every((field) => one[field] === seat[field]))
-    : [];
+const isIn = (seat: Seat, one: z.infer<typeof Place>): boolean =>
+  one.role === seat.role && !!PLACES[seat.role]?.every((field) => one[field] === seat[field]);
+
+const of = (seat: Seat): Choice[] => all().filter((one) => isIn(seat, one));
+
+const placeOf = (seat: Seat): z.infer<typeof Place> => pick(seat, ["role", "project", "domain", "team"]);
+
+const changed = (place: z.infer<typeof Place>): void => {
+  const keys = [...Seating.all()].flatMap(([key, seat]) => (isIn(seat, place) ? [key] : []));
+  Events.publish({ topic: "memory.changed", key: "", data: { keys } });
 };
 
 const wordsOf = (text: string): string => text.toLowerCase().replace(/\W+/g, " ").trim();
@@ -67,13 +81,14 @@ const wordsOf = (text: string): string => text.toLowerCase().replace(/\W+/g, " "
 const add = ({ key, seat, lines }: ChoicesAdded): void => {
   if (!isKeptBy(seat)) return;
   const held = new Set(of(seat).map(({ text }) => wordsOf(text)));
-  const place = pick(seat, ["role", "project", "domain", "team"]);
+  const place = placeOf(seat);
   const from = Date.now();
   for (const [at, text] of lines.entries()) {
     if (held.has(wordsOf(text))) continue;
     const value = { ...place, text, by: Moves.latest(key), at: new Date(from + at).toISOString() };
     Documents.put({ kind: KIND, key: mintId(ID_CHARS), value });
   }
+  changed(place);
 };
 
 const end = ({ id, ...choice }: Choice, reason: string): void =>
@@ -89,7 +104,20 @@ const drop = ({ seat, n, reason }: ChoiceDropped): string => {
       2,
     );
   end(choice, reason);
+  changed(seat);
   return choice.text;
+};
+
+const amend = ({ key, seat, changes }: ChoicesAmended): void => {
+  const at = new Date().toISOString();
+  for (const { id, text } of changes) {
+    const held = Documents.get({ kind: KIND, key: id, schema: Stored });
+    if (held && !isIn(seat, held)) continue;
+    const { gone, ...choice } = held ?? { ...placeOf(seat), text: "", by: Moves.latest(key), at, hand: { at } };
+    if (text) Documents.put({ kind: KIND, key: id, value: Hand.write(choice, text) });
+    else if (held && !gone) end({ id, ...choice }, Hand.REASON);
+  }
+  changed(seat);
 };
 
 const endProject = (project: string): void => {
@@ -106,9 +134,12 @@ const carryTeam = ({ from, to }: Renamed): void => restamp(({ team }) => team ==
 const carryDomain = ({ project, from, to }: DomainCarry): void =>
   restamp((one) => one.project === project && one.domain === from, { domain: to });
 
+const keptOf = ({ at, hand }: Choice): string =>
+  hand ? `written by the user by hand ${hand.at.slice(0, 10)}` : `kept ${at.slice(0, 10)}`;
+
 const textOf = (seat: Seat, chars = TOLD_CHARS): string | undefined => {
   if (!isKeptBy(seat)) return undefined;
-  const lines = of(seat).map(({ text, at }, index) => `${index + 1}. ${text} (kept ${at.slice(0, 10)})`);
+  const lines = of(seat).map((one, index) => `${index + 1}. ${one.text} (${keptOf(one)})`);
   const told = lastWithin(lines, chars - HEAD_CHARS);
   const left = lines.length - told.length;
   return [
@@ -120,4 +151,4 @@ const textOf = (seat: Seat, chars = TOLD_CHARS): string | undefined => {
   ].join("\n");
 };
 
-export const Choices = { KIND, add, all, carryDomain, carryTeam, drop, endProject, isKeptBy, of, textOf };
+export const Choices = { KIND, add, all, amend, carryDomain, carryTeam, drop, endProject, isKeptBy, of, textOf };

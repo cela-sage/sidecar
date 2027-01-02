@@ -84,10 +84,12 @@ export const MemoryKind = ["fact", "lesson", "commitment", "trust", "fix"] as co
 export type MemoryKind = (typeof MemoryKind)[number];
 
 export interface Memory {
+  id: string;
   text: string;
   as: MemoryKind;
   source: string;
   at: string;
+  hand?: { at: string; was?: string };
 }
 
 export interface Recalled {

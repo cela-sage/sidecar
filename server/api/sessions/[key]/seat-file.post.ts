@@ -1,4 +1,5 @@
 import z from "zod";
+import { Memories } from "~~/server/utils/person/memory";
 import { OthersNotes } from "~~/server/utils/press/other/note";
 import { HouseRule } from "~~/server/utils/rule/house";
 import { route, SessionKey } from "~~/server/utils/route";
@@ -29,7 +30,8 @@ export default route({ key: SessionKey, body: Body }, async ({ key, body: { seen
   const renewed = late.length
     ? []
     : [HouseRule.noteOf(key), ...(await StartRules.changed(key)), ...(await ToolRules.changed(key))];
-  const notes = [...late, SeatFiles.noteOf(key), ...renewed, OthersNotes.noteOf(key)].flatMap((one) => one ?? []);
+  const told = [Memories.noteOf(key), OthersNotes.noteOf(key)];
+  const notes = [...late, SeatFiles.noteOf(key), ...renewed, ...told].flatMap((one) => one ?? []);
   if (!notes.length) return {};
   return { texts: notes.map((one) => one.text), seen: notes.map(({ kind, hash }) => ({ kind, hash })) };
 });

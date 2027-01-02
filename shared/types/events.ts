@@ -58,6 +58,7 @@ export interface Topics {
   "wait.changed": { key: string };
   "routine.changed": { id: string };
   "reaction.changed": { key: string };
+  "memory.changed": { keys: string[] };
   "session.spawned": { key: string; by: string };
   "session.moved": Moved;
   "session.removed": { key: string };

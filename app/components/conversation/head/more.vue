@@ -10,6 +10,7 @@ type View = "details" | "rename" | "root";
 const LABEL = "More";
 
 const { turn } = $conversation();
+const { go, places } = useFacePlaces();
 const popover = useTemplateRef<{ close: () => void }>("popover");
 const isOpen = ref(false);
 const view = ref<View>("root");
@@ -26,6 +27,11 @@ watch(isOpen, (open) => {
 });
 
 const close = (): void => popover.value?.close();
+
+const openMemory = (): void => {
+  close();
+  go("memory");
+};
 
 const act = (action: ConversationAction): void => {
   if (action.id !== "rename") close();
@@ -69,6 +75,7 @@ const rename = (title: string): void => {
           <span class="running">{{ turn.running.length }} running</span>
         </template>
       </MenuItem>
+      <MenuItem v-if="places.includes('memory')" @click="openMemory">Memory</MenuItem>
       <ConversationHeadActions :groups="groups" @act="act" />
     </MenuList>
   </Popover>

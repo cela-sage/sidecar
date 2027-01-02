@@ -221,6 +221,7 @@ const PARSE: { [T in Topic]: (data: Fields) => Topics[T] | undefined } = {
     return project ? { project } : undefined;
   },
   "reaction.changed": keyOf,
+  "memory.changed": keysOf,
   "blocked.changed": () => ({}),
   "account.changed": (data) => {
     if (data.kind === "signed-in" || data.kind === "signed-out") return { kind: data.kind };
