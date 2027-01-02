@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.438.0
+
+### Added
+
+- Agents see two short examples of how people write to each other beside what you write ([#293](../../pull/293))
+
 ## 0.437.0
 
 ### Added
