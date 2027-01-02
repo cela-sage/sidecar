@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.442.0
+
+### Added
+
+- Read, fix and undo what an agent remembers, on a page beside its chat ([#307](../../pull/307))
+
 ## 0.441.0
 
 ### Added
