@@ -55,11 +55,10 @@ const said = computed((): LatestMessage | undefined => {
     return { at, by: "agent", text: `${sleepersNamed.value} ${sleepers.value.length > 1 ? "are" : "is"} asleep` };
   const { description } = one.meta;
   if (!post) return description ? { at, by: "agent", text: description } : undefined;
-  const text = Bubbles.saidIn(post);
-  if (post.by === "YOU") return { at, by: "you", text };
+  if (post.by === "YOU") return { at, by: "you", text: post.text };
   const writer = sidecar.sessionOf(post.by);
   const name = writer?.agent?.name;
-  return { at, by: "agent", text: name ? `${name}: ${text}` : text };
+  return { at, by: "agent", text: name ? `${name}: ${post.text}` : post.text };
 });
 </script>
 
