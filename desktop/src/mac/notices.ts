@@ -123,6 +123,7 @@ const showAlone = async (words: string): Promise<void> => {
 
 const ACTION = /^ACTION_(\d+)$/;
 const REPLY = "REPLY_ACTION";
+const PUT_AWAY = "com.apple.UNNotificationDismissActionIdentifier";
 
 const Opener = z.object({
   actionIdentifier: z.string().default(""),
@@ -146,6 +147,9 @@ const pressOf = (opener: unknown): OpeningPress | undefined => {
   const { data } = Opener.safeParse(opener);
   return data && { id: data.identifier, ...filled({ reply: replyOf(data) }) };
 };
+
+/** Electron asks macOS to tell of every notification with an answer that is cleared, so clearing one starts a Sidecar that was quit. */
+const isPutAway = (opener: unknown): boolean => Opener.safeParse(opener).data?.actionIdentifier === PUT_AWAY;
 
 /** Whether Sidecar is done once it took the press, because an answer that went through needs no window. */
 const take = async ({ id, reply }: OpeningPress): Promise<boolean> => {
@@ -174,4 +178,4 @@ const redrawIcon = async (): Promise<void> => {
   );
 };
 
-export const Notices = { listen, pressOf, redrawIcon, showAlone, take };
+export const Notices = { isPutAway, listen, pressOf, redrawIcon, showAlone, take };

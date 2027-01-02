@@ -84,6 +84,7 @@ const importOnly = async (): Promise<void> => {
 const launch = async (): Promise<void> => {
   void OwnServer.wake();
   const [, opener] = await once(app, "ready");
+  if (Notices.isPutAway(opener)) return app.exit();
   if (await MoveIn.givesWay()) return app.exit();
   const press = Notices.pressOf(opener);
   if (press?.reply) app.dock?.hide();
