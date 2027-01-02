@@ -100,7 +100,8 @@ const onPromptKey = (event: KeyboardEvent): void => {
   if (kOf(event) !== "prompt") return;
   event.preventDefault();
   event.stopPropagation();
-  if (!flow.covers && !leaving.isShown && !sidecar.failure) chief.toggle();
+  if (flow.covers || leaving.isShown || sidecar.failure) return;
+  if (!$code().edit.open()) chief.toggle();
 };
 
 watch(

@@ -13,7 +13,7 @@ export interface LineEnd {
 
 const GAP = 12;
 
-/** Keeps `host` in the room after the line the pointer is on, or else the caret's. Only what is in it takes a press. */
+/** Keeps `host` in the room after the line the pointer is on, or else the caret's, while nothing is selected. Only what is in it takes a press. */
 const attach = ({ api, editor, onLine }: LineEndOptions): LineEnd => {
   const { EditorOption, MouseTargetType } = api.editor;
   const host = document.createElement("div");
@@ -42,7 +42,9 @@ const attach = ({ api, editor, onLine }: LineEndOptions): LineEnd => {
   };
 
   const settle = (): void => {
-    line = pointed ?? (editor.hasTextFocus() ? editor.getPosition()?.lineNumber : undefined);
+    const isPicking = editor.getSelection()?.isEmpty() === false;
+    const own = pointed ?? (editor.hasTextFocus() ? editor.getPosition()?.lineNumber : undefined);
+    line = isPicking ? undefined : own;
     onLine(line);
     lay();
   };
@@ -67,9 +69,10 @@ const attach = ({ api, editor, onLine }: LineEndOptions): LineEnd => {
     editor.onMouseLeave(leave),
     editor.onDidFocusEditorText(settle),
     editor.onDidBlurEditorText(settle),
-    editor.onDidChangeCursorPosition(settle),
+    editor.onDidChangeCursorSelection(settle),
     editor.onDidChangeModel(settle),
     editor.onDidChangeModelContent(lay),
+    editor.onDidContentSizeChange(lay),
     editor.onDidLayoutChange(lay),
     editor.onDidScrollChange(lay),
   ];

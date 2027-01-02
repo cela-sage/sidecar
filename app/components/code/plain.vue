@@ -33,7 +33,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="host" class="host">
-    <CodeWriter v-if="pane && blame" :api="pane.api" :ask="blame" :editor="pane.editor" />
+    <template v-if="pane && blame">
+      <CodeWriter :api="pane.api" :ask="blame" :editor="pane.editor" />
+      <CodeEdit :api="pane.api" :ask="blame" :editor="pane.editor" :file="path" />
+    </template>
   </div>
 </template>
 
