@@ -91,10 +91,18 @@ const glide = (parts: Element[]): (() => void) => {
   };
 };
 
+const slideX = (el: Element, from: number): void => {
+  if (isReduced()) return;
+  el.animate([{ translate: `${from}px 0` }, { translate: "0 0" }], {
+    duration: duration("slow"),
+    easing: ease("out"),
+  });
+};
+
 // A drawing inside may move for ever, so only what turned from one look to another is waited for.
 const settled = async (el: Element): Promise<void> => {
   const turning = el.getAnimations({ subtree: true }).filter((one) => one instanceof CSSTransition);
   await Promise.allSettled(turning.map(({ finished }) => finished));
 };
 
-export const Motion = { duration, ease, glide, grow, isReduced, lookOf, resizeX, settled };
+export const Motion = { duration, ease, glide, grow, isReduced, lookOf, resizeX, settled, slideX };

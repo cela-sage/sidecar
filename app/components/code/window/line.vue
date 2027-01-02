@@ -168,13 +168,18 @@ const rest = computed(() => labels.slice(LABELS).map((one) => one.name));
   @apply opacity-50;
 }
 
+@container git (max-width: 62rem) {
+  .hash {
+    @apply hidden;
+  }
+}
+
 @container git (max-width: 52rem) {
   .who {
     @apply w-auto;
   }
 
-  .name,
-  .hash {
+  .name {
     @apply hidden;
   }
 }

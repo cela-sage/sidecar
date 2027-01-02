@@ -1,6 +1,12 @@
+import { until } from "@vueuse/core";
 import type { CodeBranch, CodePull, CodeRef, CodeTree } from "~~/shared/types/code";
 import type { CodeAt } from "~~/shared/api/code";
 import { $place } from "./place.ts";
+
+export interface BranchIn {
+  branch: CodeBranch;
+  folder: string;
+}
 
 interface Found {
   ref: CodeRef;
@@ -81,6 +87,19 @@ export const $branches = defineStore(() => {
             views.book.value[one]?.branches.some((other) => other.name === name && other.commits),
         );
 
+  /** The branch an agent works on, in whichever of the project's folders it is. */
+  const ofAgent = async (key: string): Promise<BranchIn | undefined> => {
+    const seek = (): BranchIn | undefined => {
+      for (const folder of [place.folder, ...place.folders]) {
+        const branch = views.book.value[folder]?.branches.find((one) => one.agent?.key === key);
+        if (branch) return { branch, folder };
+      }
+      return undefined;
+    };
+    await until(() => !!seek() || place.folders.every((one) => views.book.value[one])).toBe(true);
+    return seek();
+  };
+
   const readPulls = (): void => {
     if (place.isShown && place.folder) void asked.read(place.folder);
   };
@@ -107,6 +126,7 @@ export const $branches = defineStore(() => {
     isYours,
     main,
     named,
+    ofAgent,
     open,
     opened,
     pick,

@@ -5,6 +5,7 @@ import type { CodeTab } from "~/types/code";
 const actions = defineModel<HTMLElement>("actions");
 
 const { picked, tabs } = $code();
+const ticket = $ticket();
 const row = useTemplateRef<HTMLElement>("row");
 const place = useTemplateRef<HTMLElement>("place");
 watch(place, (el) => (actions.value = el ?? undefined));
@@ -66,6 +67,7 @@ watch(
       </Tooltip>
     </template>
     <div ref="place" class="actions" />
+    <CodeChatOpen v-if="!ticket.hasChat" />
   </header>
 </template>
 

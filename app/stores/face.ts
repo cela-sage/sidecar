@@ -3,6 +3,9 @@ import { clamp } from "es-toolkit";
 export const FACES = ["artifacts", "review", "files", "history"] as const;
 export type Face = (typeof FACES)[number];
 
+// The code stands beside the chat there already, so of what an agent did only what it made opens over the chat.
+const BESIDE_CODE: Face = "artifacts";
+
 export const $face = defineStore(() => {
   const { last: before, picked, width: kept } = toRefs($saved().face);
   const faces = ref<Face[]>([]);
@@ -10,7 +13,11 @@ export const $face = defineStore(() => {
   const isPulled = ref(false);
   const actions = shallowRef<HTMLElement>();
 
-  const current = computed(() => faces.value.find((face) => face === picked.value));
+  const ticket = $ticket();
+  const current = computed(() => {
+    const isShown = !ticket.hasChat || picked.value === BESIDE_CODE;
+    return isShown ? faces.value.find((face) => face === picked.value) : undefined;
+  });
   const last = computed(() => current.value ?? before.value);
 
   const isOpen = computed(() => !!current.value);
@@ -43,6 +50,7 @@ export const $face = defineStore(() => {
   );
 
   const set = (face: Face): void => {
+    if (ticket.hasChat && face !== BESIDE_CODE) ticket.close();
     picked.value = face;
   };
 
@@ -51,6 +59,7 @@ export const $face = defineStore(() => {
   };
 
   const open = (): void => {
+    if (ticket.hasChat) return set(BESIDE_CODE);
     picked.value = faces.value.find((face) => face === before.value) ?? faces.value[0] ?? "";
   };
 

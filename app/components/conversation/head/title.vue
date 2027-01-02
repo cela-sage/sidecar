@@ -6,6 +6,7 @@ const { session } = defineProps<{ session: LiveSession }>();
 
 const tree = useOrgTree();
 const chief = $chief();
+const ticket = $ticket();
 const claude = $claude();
 const restartFailure = ref<string>();
 
@@ -33,6 +34,7 @@ const face = computed(() => talker.value.face && { ...talker.value.face, state: 
       :is-asleep="talker.isAsleep"
       :name="talker.name"
       :seat="seat"
+      :size="ticket.hasChat ? 28 : undefined"
       :space="chief.crossing && chief.isInFront ? 'chief:face' : undefined"
     />
     <span v-if="line" class="restarts">

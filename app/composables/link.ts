@@ -28,6 +28,7 @@ export const useLinks = (): Links => {
   const ticket = $ticket();
   const channel = $channel();
   const picks = $picks();
+  const code = $code();
   const { run: openFile } = useAction(api.file.open);
 
   const owns = (href: string): boolean => {
@@ -62,8 +63,9 @@ export const useLinks = (): Links => {
       }
       const got = await openFile({ base: base ?? folder(), path: pathOf(raw), session: key });
       if (got.at === "artifacts" && (ticket.showBeside(got.slug) || channel.showPage(got.slug))) return;
+      if (got.at === "files" && ticket.hasChat && code.tabs.openAt(got.path, lines)) return;
       task.close();
-      ticket.close();
+      if (got.at === "files" || !ticket.hasChat) ticket.close();
       if (got.at === "files") {
         picks.lines = lines ? { path: got.path, lines } : undefined;
         picks.file = got.path;

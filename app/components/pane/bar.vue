@@ -9,13 +9,14 @@ const emit = defineEmits<{ close: [] }>();
 const actions = defineModel<HTMLElement>("actions");
 
 const artifact = $artifact();
+const ticket = $ticket();
 const place = useTemplateRef<HTMLElement>("place");
 
 watch(place, (el) => (actions.value = el ?? undefined));
 </script>
 
 <template>
-  <header class="bar window-head">
+  <header class="bar window-head" :data-beside="ticket.hasChat">
     <slot />
     <div ref="place" class="actions" />
     <span class="ends">
@@ -32,6 +33,10 @@ watch(place, (el) => (actions.value = el ?? undefined));
 <style scoped>
 .bar {
   @apply @container/face flex h-16 flex-none items-center gap-2 border-b border-b-line pr-3 pl-3.5;
+}
+
+.bar[data-beside="true"] {
+  @apply h-12 pr-2;
 }
 
 .actions {

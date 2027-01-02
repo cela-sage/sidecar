@@ -101,7 +101,7 @@ watch(
 
 const drawer = useTemplateRef<HTMLElement>("drawer");
 watch(
-  () => layout.room,
+  () => (ticket.hasChat ? layout.chatWidth : layout.room),
   (room) => (sidebar.room = room),
   { flush: "sync", immediate: true },
 );

@@ -1,3 +1,5 @@
+import { clamp } from "es-toolkit";
+
 const LINES = 2;
 
 export const $layout = defineStore(() => {
@@ -14,6 +16,9 @@ export const $layout = defineStore(() => {
   });
 
   const room = computed(() => width.value - side.value - LINES);
+  const isChatFitting = computed(() => width.value >= Pane.chat.beside + Pane.chat.min + Pane.strip);
+  const chatMost = computed(() => Math.max(Pane.chat.min, room.value - Pane.chat.beside));
+  const chatWidth = computed(() => clamp($saved().code.chatWidth, Pane.chat.min, chatMost.value));
 
-  return { height, isFullScreen, room, side, sideCap, stageTop, width };
+  return { chatMost, chatWidth, height, isChatFitting, isFullScreen, room, side, sideCap, stageTop, width };
 });

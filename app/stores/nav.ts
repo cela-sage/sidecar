@@ -44,14 +44,19 @@ export const $nav = defineStore(() => {
 
   const exists = (place: Place): boolean => existsAs(place.kind, place);
 
+  /** Puts a conversation in front without leaving the page that stands beside it. */
+  const bring = (key: string): void => {
+    if (key === router.currentRoute.value.params.key) return;
+    sidecar.sessionKey = key;
+    void navigateTo(`/c/${key}`, { replace: true });
+  };
+
   const GO: { [K in Kind]: (place: PlaceOf<K>) => void } = {
     conversation: ({ key }) => {
       task.close();
       ticket.close();
       $frontProject().follow(key);
-      if (key === router.currentRoute.value.params.key) return;
-      sidecar.sessionKey = key;
-      void navigateTo(`/c/${key}`, { replace: true });
+      bring(key);
     },
     channel: ({ slug, thread, post }) => channel.land({ slug, ...filled({ post, thread }) }),
     board: ({ project }) => ticket.openPage(project, "board"),
@@ -160,5 +165,5 @@ export const $nav = defineStore(() => {
     else go(place);
   };
 
-  return { arrive, back, go, hasLanded, here, isAt, isAtHome, labelOf, land, move, recent };
+  return { arrive, back, bring, go, hasLanded, here, isAt, isAtHome, labelOf, land, move, recent };
 });

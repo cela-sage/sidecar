@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useElementSize, useResizeObserver } from "@vueuse/core";
+import { useElementSize } from "@vueuse/core";
 import { clamp } from "es-toolkit";
 
 const sidecar = $sidecar();
@@ -16,27 +16,31 @@ const stage = $face();
 const { flow } = $project();
 const leaving = $leaving();
 
-const STRIP_W = 84;
 const NARROW = { alone: 820, split: 1700 };
 const saved = $saved();
 const side = computed(() => clamp(saved.org.width, Pane.tree.min, layout.sideCap ?? Number.POSITIVE_INFINITY));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
+const columnEl = useTemplateRef<HTMLElement>("columnEl");
+useChatSlide(columnEl);
 const projectEl = useTemplateRef<HTMLElement>("projectEl");
 const limitsEl = useTemplateRef<HTMLElement>("limitsEl");
 const { width: limitsWidth } = useElementSize(limitsEl, undefined, { box: "border-box" });
-// Unset until measured, so the first frame takes the CSS fallback rather than shifting the reading surface once the observer reports.
-const dockHeight = ref(0);
+const dockHeight = useShellSize({ dock: dockEl, shell: shellEl });
 const isDown = computed(() => !!sidecar.failure);
 const isCovered = computed(() => flow.covers || leaving.isShown || settings.isOpen);
 const isBehind = computed(() => isCovered.value || chief.isCalled);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 const isHalved = computed(
-  () => isSplit.value || (!!ticket.project && !!ticket.beside) || (!!task.slug && (!!channel.beside || !!channel.page)),
+  () =>
+    isSplit.value ||
+    ticket.hasChat ||
+    (!!ticket.project && !!ticket.beside) ||
+    (!!task.slug && (!!channel.beside || !!channel.page)),
 );
 const isNarrow = computed(() => !!layout.width && layout.width < (isHalved.value ? NARROW.split : NARROW.alone));
 watch(
-  () => (isNarrow.value ? STRIP_W : side.value),
+  () => (isNarrow.value ? Pane.strip : side.value),
   (width) => (layout.side = width),
   { flush: "sync", immediate: true },
 );
@@ -50,29 +54,6 @@ onMounted(() => {
 useFocusReturn(() => isDown.value);
 useFocusReturn(() => settings.isOpen);
 useFocusReturn(() => chief.isCalled);
-
-let queued = 0;
-
-const stageTop = (): number => {
-  const style = getComputedStyle(document.documentElement);
-  const px = (token: string): number => Number.parseFloat(style.getPropertyValue(token)) || 0;
-  return px("--gutter") * 2 + px("--island-row-h");
-};
-
-onScopeDispose(() => cancelAnimationFrame(queued));
-
-useResizeObserver(shellEl, ([entry]) => {
-  if (!entry?.contentRect.width) return;
-  layout.width = Math.round(entry.contentRect.width);
-  layout.height = Math.round(entry.contentRect.height);
-  layout.stageTop = stageTop();
-});
-
-// A frame later, since the board beside it is a flex sibling that a write at once would measure again.
-useResizeObserver(dockEl, ([entry]) => {
-  cancelAnimationFrame(queued);
-  queued = requestAnimationFrame(() => (dockHeight.value = Math.round(entry?.contentRect.height ?? 0)));
-});
 </script>
 
 <template>
@@ -110,14 +91,19 @@ useResizeObserver(dockEl, ([entry]) => {
 
       <div class="panes" data-region="panes" :inert="isBehind">
         <div
-          v-show="!ticket.project"
+          v-show="!ticket.project || ticket.hasChat"
+          ref="columnEl"
           class="column"
+          :data-beside="ticket.hasChat"
           :data-space="chief.crossing && chief.isInFront ? 'chief' : undefined"
-          :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
+          :style="{
+            '--sidebar-w': `${task.slug ? 0 : stage.width}px`,
+            ...(ticket.hasChat ? { width: `${layout.chatWidth}px` } : {}),
+          }"
         >
           <div class="body">
             <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
-            <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
+            <div v-show="!task.slug && (!ticket.project || ticket.hasChat)" class="page" :inert="isDown">
               <slot />
             </div>
             <ChannelFront v-if="task.slug" :inert="isDown" />
@@ -133,6 +119,17 @@ useResizeObserver(dockEl, ([entry]) => {
             </div>
           </div>
         </div>
+
+        <PaneResizer
+          v-if="ticket.hasChat"
+          v-model="saved.code.chatWidth"
+          class="chat-edge"
+          edge="end"
+          :initial="Pane.chat.initial"
+          label="Resize the chat"
+          :max="layout.chatMost"
+          :min="Pane.chat.min"
+        />
 
         <div v-if="ticket.project" class="desk">
           <RoutineFront v-if="ticket.page === 'coming'" :inert="isDown" :project="ticket.project" />
@@ -191,7 +188,7 @@ useResizeObserver(dockEl, ([entry]) => {
 }
 
 .panes {
-  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] rounded-bl-(--corner) border-b border-l border-line bg-surface;
+  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] grid-rows-[minmax(0,1fr)_auto] rounded-bl-(--corner) border-b border-l border-line bg-surface;
   --corner: var(--radius-lg);
 }
 
@@ -242,6 +239,19 @@ useResizeObserver(dockEl, ([entry]) => {
 .column {
   @apply relative col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-bl-(--corner) bg-surface;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
+}
+
+.column[data-beside="true"] {
+  @apply z-1 col-start-3 row-start-1 row-end-3 rounded-none border-l border-l-line;
+}
+
+/* What floats in the code stays under a page of the chat that fills the window. */
+.column[data-beside="true"] ~ .desk {
+  @apply isolate;
+}
+
+.chat-edge {
+  @apply col-start-2 row-start-1 row-end-3;
 }
 
 .body {

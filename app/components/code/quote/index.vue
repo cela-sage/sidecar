@@ -10,7 +10,7 @@ const FIRST = 4;
 const links = useLinks();
 const events = useEvents();
 const { busy } = $conversation();
-const { picked, place } = $code();
+const { chat, place } = $code();
 const isWhole = ref(false);
 const turn = ref(0);
 
@@ -72,7 +72,7 @@ const open = (): void => {
         class="foot plain-button focusable"
         :disabled="!change"
         type="button"
-        @click="change && picked.openChanged(change)"
+        @click="change && chat.showChanged(change)"
       >
         <Icon name="gitBranch" :size="14" />
         {{ since }}

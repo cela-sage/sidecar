@@ -76,6 +76,7 @@ export const $review = defineStore(() => {
   };
 
   const open = (path?: string): void => {
+    if (path && $ticket().hasChat && $code().tabs.openAt(path)) return;
     if (path) selected.value = path;
     view.tab = "ledger";
     stage.set("review");

@@ -70,6 +70,8 @@ export const $picked = defineStore(() => {
 
   const agent = computed(() => (commit.value ? commit.value.maker : (work.value ?? branches.picked)?.agent));
 
+  const maker = computed(() => commit.value?.maker ?? (work.value ?? branches.picked)?.agent);
+
   const at = computed(() => (pick.value && "at" in pick.value ? pick.value.at : undefined));
 
   const openFile = ({ from, path }: CodeFile, isLoose = true): void => {
@@ -150,6 +152,7 @@ export const $picked = defineStore(() => {
     commit,
     files,
     isWriting,
+    maker,
     openChanged,
     openCommit,
     openFile,
@@ -158,6 +161,7 @@ export const $picked = defineStore(() => {
     take,
     takeRef,
     takeIn,
+    takes,
     work,
   };
 });

@@ -6,7 +6,7 @@ const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditabl
 const task = $task();
 const ticket = $ticket();
 const stage = $face();
-const isCovered = computed(() => !!task.slug || !!ticket.project);
+const isCovered = computed(() => !!task.slug || (!!ticket.project && !ticket.hasChat));
 const shown = computed(() => !isCovered.value && (face ? stage.current === face : !stage.isFolded));
 const isUp = computed(() => (face ? stage.last === face : shown.value));
 const root = useTemplateRef<HTMLElement>("root");

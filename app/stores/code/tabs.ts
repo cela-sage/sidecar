@@ -1,3 +1,4 @@
+import { maxBy } from "es-toolkit";
 import type { CodeBlameAsk } from "~~/shared/api/code";
 import type { GitAt, GitDiffAsk } from "~~/shared/api/git";
 import type { CodeSpot } from "~~/shared/types/code";
@@ -98,6 +99,19 @@ export const $tabs = defineStore(() => {
     return name && tree !== branches.opened.path ? { kind: "branch", name } : { kind: "disk" };
   };
 
+  /** Opens a file by its full path, as it is in the checkout that holds it. */
+  const openAt = (at: string, lines?: [number, number]): boolean => {
+    const holders = branches.all.filter(({ tree }) => tree && at.startsWith(`${tree.root}/`));
+    const { agent, tree } = maxBy(holders, (one) => one.tree?.root.length ?? 0) ?? {};
+    if (!tree) return false;
+    const path = at.slice(tree.root.length + 1);
+    const tab = { isLoose: true, path, version: versionIn(tree.path, path), ...filled({ agent }) };
+    if (lines) land(tab, { column: 1, line: lines[0], path });
+    else open(tab);
+    if (lines && shown.value?.kind === "file") $picks().lines = { lines, path: shown.value.path };
+    return true;
+  };
+
   const land = (tab: CodeTab, { column, line, path }: CodeSpot): void => {
     open({ ...tab, line });
     landing.value = { column, line, path };
@@ -148,5 +162,5 @@ export const $tabs = defineStore(() => {
     set(rest, next);
   };
 
-  return { all, arrive, back, close, current, fix, goTo, landing, open, show, shown };
+  return { all, arrive, back, close, current, fix, goTo, landing, open, openAt, show, shown };
 });

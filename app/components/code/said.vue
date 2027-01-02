@@ -23,7 +23,7 @@ const {
 
 const SETTLE_MS = 100;
 
-const { place } = $code();
+const { chat, place } = $code();
 const events = useEvents();
 const turn = useCodeTurn();
 const changes = ref(0);
@@ -70,8 +70,7 @@ onBeforeUnmount(() => {
   for (const one of heard) one.dispose();
 });
 
-const open = ({ agent: { key }, turn: at }: CodeSaid): void =>
-  $follow().arrive({ key, kind: "conversation", ...filled({ at: at ? { turn: at } : undefined }) });
+const open = ({ agent: { key }, turn: at }: CodeSaid): void => chat.showAt({ key, ...filled({ turn: at }) });
 </script>
 
 <template>
