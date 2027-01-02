@@ -5,6 +5,7 @@ import { Handles } from "../../../../shared/utils/handles.ts";
 import { SidecarTool, type ToolName } from "../../../../shared/utils/tool/name.ts";
 import { Json } from "../../../../lib/json.ts";
 import { isObject, splitLines } from "../../../../lib/text.ts";
+import { Blocks } from "./blocks.ts";
 
 export interface ToolResult {
   ref: string;
@@ -49,12 +50,6 @@ const callOf = (tool: string, input: unknown): ToolCall | undefined => {
 // Head and tail, since a run's verdict sits at its end and a search's best hits at its start.
 const clip = (text: string): string =>
   text.length <= OUT_HEAD + OUT_TAIL ? text : `${text.slice(0, OUT_HEAD)}\n…\n${text.slice(-OUT_TAIL)}`;
-
-const textOf = (content: unknown): string => {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content.flatMap((part) => (isObject(part) && typeof part.text === "string" ? [part.text] : [])).join("\n");
-};
 
 const hunksOf = (raw: unknown): DiffHunk[] =>
   Array.isArray(raw)
@@ -106,7 +101,7 @@ const resultOf = (meta: unknown, content: unknown): ToolResult | undefined => {
   const shaped = Json.record(meta);
   const diff = shaped ? diffOf(shaped) : undefined;
   const isQuiet = !failed && (!!diff || isObject(shaped?.file));
-  const out = isQuiet ? "" : clip(textOf(first.content)).trim();
+  const out = isQuiet ? "" : clip(Blocks.textOf(first.content)).trim();
   return { ref: first.tool_use_id, ...filled({ out, diff, failed }) };
 };
 
