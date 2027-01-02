@@ -24,6 +24,8 @@ const {
   turn,
 } = defineProps<{ conversation: string; path: string; isPlain?: boolean; turn?: number }>();
 
+defineSlots<{ default?: (props: CodePane & { isDirty: boolean }) => unknown }>();
+
 const comment = $comment();
 const toasts = $toasts();
 const failure = ref<{ path: string; text: string }>();
@@ -223,6 +225,7 @@ onBeforeUnmount(() => {
     <ErrorLine v-if="failure && failure.path === path" class="failure" :text="failure.text" />
     <div class="body">
       <div v-show="content && 'text' in content && !isPreviewing" ref="host" class="host" data-region="files-viewer" />
+      <slot v-if="pane" :api="pane.api" :editor="pane.editor" :is-dirty="isDirty" />
       <SideQuestionZones v-if="pane && !isPlain" :api="pane.api" :editor="pane.editor" :place="file" surface="files" />
       <CommentLayer
         v-if="isPreviewing && (kind === 'markdown' || kind === 'page')"

@@ -68,6 +68,24 @@ export interface CodeChange {
   to?: string;
 }
 
+/** A line as the commit that wrote it had it. */
+export interface CodeLineAt {
+  line: number;
+  path: string;
+  sha: string;
+}
+
+/** The lines from `from` down to the next run's. With no `was` they are not committed. */
+export interface CodeBlameRun {
+  from: number;
+  was?: CodeLineAt;
+}
+
+export interface CodeBlame {
+  commits: GitLogRow[];
+  runs: CodeBlameRun[];
+}
+
 export interface CodePull {
   branch: string;
   isDraft: boolean;

@@ -13,7 +13,7 @@ useShortcuts({ "Mod+W": { run: () => tabs.current && tabs.close(tabs.current.pat
     <CodeFiles v-if="branches.view" :key="branches.mine.path" class="files" />
     <div class="open">
       <CodeTabs v-model:actions="actions" />
-      <CodeDisk v-if="tabs.shown?.kind === 'file'" :path="tabs.shown.path" />
+      <CodeDisk v-if="tabs.shown?.kind === 'file'" :blame="tabs.shown.blame" :path="tabs.shown.path" />
       <CodeDiff v-else-if="tabs.shown" :key="JSON.stringify(tabs.shown.ask)" :shown="tabs.shown" />
       <p v-else-if="branches.view" class="state-pane">Pick a file to open it here</p>
     </div>

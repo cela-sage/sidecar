@@ -1,10 +1,23 @@
+import type { CodeBlameAsk } from "~~/shared/api/code";
 import type { GitAt, GitDiffAsk } from "~~/shared/api/git";
 import type { CodeTab } from "~/types/code";
 import { $branches } from "./branches.ts";
 import { $place } from "./place.ts";
 
-export type CodeShown =
-  { kind: "file"; path: string } | { kind: "diff"; ask: GitDiffAsk; at: GitAt; isMine: boolean; path: string };
+interface Shown {
+  blame: CodeBlameAsk;
+  path: string;
+}
+
+export interface CodeShownDiff extends Shown {
+  kind: "diff";
+  ask: GitDiffAsk;
+  at: GitAt;
+  isMine: boolean;
+  line?: number;
+}
+
+export type CodeShown = CodeShownDiff | (Shown & { kind: "file" });
 
 export const $tabs = defineStore(() => {
   const place = $place();
@@ -14,20 +27,26 @@ export const $tabs = defineStore(() => {
   const current = computed(() => all.value.find((one) => one.path === place.left.tab) ?? all.value.at(-1));
 
   const diffOf = (
-    { from, path }: CodeTab,
+    { from, line, path }: CodeTab,
     { rev, to, tree }: { rev?: string; to?: string; tree?: string },
   ): CodeShown => {
     const root = branches.mine.root;
     return {
+      ...filled({ line }),
       ask: { path, ...filled({ from, rev, to }), scope: tree ? "work" : "against" },
       at: { key: place.key, tree: tree ?? place.folder },
+      blame: { path, tree: tree ?? place.folder, ...filled({ rev: to }) },
       isMine: !!tree && tree === branches.mine.path,
       kind: "diff",
       path: `${root}/${path}`,
     };
   };
 
-  const onDisk = ({ path }: CodeTab): CodeShown => ({ kind: "file", path: `${branches.mine.root}/${path}` });
+  const onDisk = ({ path }: CodeTab): CodeShown => ({
+    blame: { path, tree: branches.mine.path },
+    kind: "file",
+    path: `${branches.mine.root}/${path}`,
+  });
 
   const workOf = (tab: CodeTab, tree: string): CodeShown => {
     const held = branches.all.find((one) => one.tree?.path === tree)?.tree;

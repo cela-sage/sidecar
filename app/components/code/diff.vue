@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { Button } from "@cela/design";
-import type { CodeShown } from "~/stores/code/tabs";
+import type { CodeShownDiff } from "~/stores/code/tabs";
 
-const { shown } = defineProps<{ shown: Extract<CodeShown, { kind: "diff" }> }>();
+const { shown } = defineProps<{ shown: CodeShownDiff }>();
 
 const { place } = $code();
 const turn = useCodeTurn();
@@ -28,8 +28,14 @@ const said = computed(() => {
 </script>
 
 <template>
-  <CodeDisk v-if="isOnDisk" :path="shown.path" />
-  <CodePlain v-else-if="whole" :lines="whole" :path="shown.path" />
+  <CodeDisk v-if="isOnDisk" :blame="shown.blame" :path="shown.path" />
+  <CodePlain
+    v-else-if="whole"
+    :blame="file?.isNew ? shown.blame : undefined"
+    :line="shown.line"
+    :lines="whole"
+    :path="shown.path"
+  />
   <div v-else class="diff">
     <FaceActions>
       <Button v-if="isDirty" kbd="⌘S" size="sm" @click="viewer?.save()">Save</Button>
@@ -43,8 +49,13 @@ const said = computed(() => {
       is-fill
       is-plain
       :is-readonly="!shown.isMine"
+      :line="shown.line"
       @dirty="isDirty = $event"
-    />
+    >
+      <template #over="{ api, editor }">
+        <CodeWriter :api="api" :ask="shown.blame" :editor="editor" :is-dirty="isDirty" />
+      </template>
+    </DiffSideBySide>
     <p v-else-if="said" class="state-pane">{{ said }}</p>
   </div>
 </template>

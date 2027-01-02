@@ -1,10 +1,14 @@
 <script lang="ts" setup>
-const { path } = defineProps<{ path: string }>();
+import type { CodeBlameAsk } from "~~/shared/api/code";
+
+const { blame, path } = defineProps<{ blame: CodeBlameAsk; path: string }>();
 
 const { place } = $code();
 const turn = useCodeTurn();
 </script>
 
 <template>
-  <FileEditor :conversation="place.key" is-plain :path="path" :turn="turn" />
+  <FileEditor v-slot="{ api, editor, isDirty }" :conversation="place.key" is-plain :path="path" :turn="turn">
+    <CodeWriter :key="blame.path" :api="api" :ask="blame" :editor="editor" :is-dirty="isDirty" />
+  </FileEditor>
 </template>

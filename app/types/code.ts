@@ -1,4 +1,4 @@
-import type { CodeAgent } from "~~/shared/types/code";
+import type { CodeAgent, CodeLineAt } from "~~/shared/types/code";
 
 export type CodeVersion =
   | { kind: "disk" }
@@ -13,6 +13,7 @@ export interface CodeTab {
   agent?: CodeAgent;
   from?: string;
   isLoose?: boolean;
+  line?: number;
 }
 
 /** `tree` is the checkout the user is in. */
@@ -29,4 +30,5 @@ export interface CodeAuthor {
   maker?: CodeAgent;
 }
 
-export type CodePick = { kind: "branch" } | { kind: "commit"; sha: string } | { kind: "work"; tree: string };
+export type CodePick =
+  { kind: "branch" } | { kind: "commit"; sha: string; at?: CodeLineAt } | { kind: "work"; tree: string };

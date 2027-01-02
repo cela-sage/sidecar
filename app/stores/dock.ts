@@ -92,11 +92,15 @@ export const $dock = defineStore(() => {
     isOpen.value = true;
   };
 
-  const press = (which: DockTool): void => {
-    const isIn = isOpen.value && tool.value === which;
+  const turnTo = (which: DockTool): void => {
     isQuiet.value = false;
     savedTool.value = which;
-    isOpen.value = !isIn;
+    isOpen.value = true;
+  };
+
+  const press = (which: DockTool): void => {
+    if (isOpen.value && tool.value === which) isOpen.value = false;
+    else turnTo(which);
   };
 
   const place = (tab: DockTab): void => {
@@ -235,5 +239,6 @@ export const $dock = defineStore(() => {
     size,
     tabs,
     tool,
+    turnTo,
   };
 });

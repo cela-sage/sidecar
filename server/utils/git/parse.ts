@@ -151,7 +151,9 @@ const blame = (raw: string): GitBlameLine[] => {
     const [word = "", ...rest] = line.split(" ");
     const value = rest.join(" ");
     if (/^[0-9a-f]{40}$/.test(word)) {
-      now = known.get(word) ?? { author: "", authoredAt: 0, sha: word, short: shortSha(word), subject: "" };
+      const blank = { author: "", authoredAt: 0, line: 0, path: "", sha: word, short: shortSha(word), subject: "" };
+      now = known.get(word) ?? blank;
+      now.line = Number(rest[0]);
       if (/^0+$/.test(word)) now.isUncommitted = true;
       known.set(word, now);
       continue;
@@ -160,6 +162,7 @@ const blame = (raw: string): GitBlameLine[] => {
     if (word === "author") now.author = value;
     if (word === "author-time") now.authoredAt = Number(value) * 1000;
     if (word === "summary") now.subject = value;
+    if (word === "filename") now.path = value;
   }
   return out;
 };

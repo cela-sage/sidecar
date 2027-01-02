@@ -63,4 +63,9 @@ const modelOf = ({ api: monaco, path, text }: ModelOptions): MonacoApi.editor.IT
   return monaco.editor.createModel(text, InkMonaco.languageOf(path), uri);
 };
 
-export const Monaco = { SIZES, languageOf: InkMonaco.languageOf, load, look, modelOf, openLinksWith };
+const goTo = (editor: MonacoApi.editor.ICodeEditor, lineNumber: number): void => {
+  editor.setPosition({ column: 1, lineNumber });
+  editor.revealLineInCenterIfOutsideViewport(lineNumber);
+};
+
+export const Monaco = { SIZES, goTo, languageOf: InkMonaco.languageOf, load, look, modelOf, openLinksWith };
