@@ -182,6 +182,7 @@ watch(
 watch(() => picks.lines, revealAsked);
 
 onBeforeUnmount(() => {
+  ticket++;
   clearTimeout(slow);
   const model = pane.value?.editor.getModel();
   if (model && !unsaved.has(model.uri.fsPath)) model.dispose();
