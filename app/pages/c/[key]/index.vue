@@ -17,7 +17,7 @@ const { flow, lead: projectLead } = $project();
 
 // Read off disk at build: an unbuilt face is unreachable, with no list kept by hand.
 const parts = import.meta.glob<Component>(
-  "../../../components/{artifact/catalogue,file/view,version/view,review/view}.vue",
+  "../../../components/{artifact/catalogue,file/view,person/view,version/view,review/view}.vue",
   { import: "default" },
 );
 
@@ -30,6 +30,7 @@ const built: Record<Face, Component | undefined> = {
   artifacts: part("artifact/catalogue"),
   files: part("file/view"),
   history: part("version/view"),
+  memory: part("person/view"),
   review: part("review/view"),
 };
 

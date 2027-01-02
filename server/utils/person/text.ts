@@ -1,6 +1,6 @@
 import type { CareerStep, Memory, Person } from "../../../shared/types/conversation/status.ts";
 import { PersonalityForm } from "../../../shared/utils/personality.ts";
-import { People } from "./people.ts";
+import { PersonLines } from "./line.ts";
 import { Trust } from "./trust.ts";
 
 const calledOf = (name: string): string =>
@@ -35,7 +35,7 @@ const dayOf = (at: string): string => at.slice(0, 10);
 
 const memoryOf = (memory: Memory[]): string => {
   if (!memory.length) return "Your memory is empty.";
-  const held = `Your memory:\n${People.textOf(memory)}`;
+  const held = `Your memory:\n${PersonLines.textOf(memory)}`;
   return memory.some(({ as }) => as === "trust") ? `${held}\n\n${Trust.ALONE}` : held;
 };
 

@@ -20,10 +20,11 @@ export const RuleKind: RuleKind[] = [
 const Told = [MessageTool.NAME, ChannelTool.POST.NAME, ChannelTool.READ.NAME, ...ToolName] as const;
 export type ToldTool = (typeof Told)[number];
 
-export type CopyKind = RuleKind | "brought" | "seat-file" | "seat-file-read" | `tool-${ToldTool}`;
+export type CopyKind = RuleKind | "brought" | "by-hand" | "seat-file" | "seat-file-read" | `tool-${ToldTool}`;
 export const CopyKind: CopyKind[] = [
   ...RuleKind,
   "brought",
+  "by-hand",
   "seat-file",
   "seat-file-read",
   ...Told.map((name) => `tool-${name}` as const),

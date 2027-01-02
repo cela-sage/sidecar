@@ -1,6 +1,6 @@
 import { clamp } from "es-toolkit";
 
-export const FACES = ["artifacts", "review", "files", "history"] as const;
+export const FACES = ["artifacts", "review", "files", "history", "memory"] as const;
 export type Face = (typeof FACES)[number];
 
 export const $face = defineStore(() => {
