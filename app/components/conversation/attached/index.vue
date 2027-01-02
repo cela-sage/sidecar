@@ -56,7 +56,7 @@ const sorted = computed(() => Brought.sorted(attached));
 }
 
 .opened::after {
-  @apply w-(--stamp-width,0px) content-[""];
+  @apply h-(--stamp-line,0px) w-(--stamp-width,0px) content-[""];
 }
 
 .opened:not(:has(> *)) {

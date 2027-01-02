@@ -79,7 +79,7 @@ const menuFor = (event: MouseEvent): void => {
 <template>
   <Popover v-if="isFile" v-model:open="isPeeking" align="start" hover placement="top" :width="80">
     <template #trigger>
-      <Tag kind="file" @click="open" @contextmenu.prevent="menuFor">{{ name }}</Tag>
+      <Tag :file="path" kind="file" @click="open" @contextmenu.prevent="menuFor">{{ name }}</Tag>
     </template>
     <img v-if="kind === 'image'" alt="" class="shot" :src="src" />
     <pre v-else-if="excerpt" class="excerpt">{{ excerpt }}</pre>
