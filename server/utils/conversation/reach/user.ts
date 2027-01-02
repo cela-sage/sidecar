@@ -3,6 +3,7 @@ import { filled } from "../../../../shared/utils/filled.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
 import { OwnPage } from "../../artifact/own-page.ts";
 import { HelperWork } from "../../helper/work.ts";
+import { Examples } from "../../example/index.ts";
 import { ChatAsked } from "../../notice/asked.ts";
 import { Owner } from "../../owner.ts";
 import { Seating } from "../../team/seating.ts";
@@ -25,11 +26,12 @@ interface UserRan extends Pick<UserSaid, "key" | "text"> {
 
 interface Going extends UserSaid {
   owed: ReactionsOwed;
+  beside?: string;
 }
 
-const hand = async ({ key, owed: { notes, to }, text, slug }: Going): Promise<Delivery> => {
+const hand = async ({ key, owed: { notes, to }, text, slug, beside }: Going): Promise<Delivery> => {
   const said = { text: QuoteReactions.ahead(text, notes), ...filled({ slug }) };
-  const sent = await deliver({ key, ...said, fromPlugin: OwnPage.ORIGIN });
+  const sent = await deliver({ key, ...said, ...filled({ beside }), fromPlugin: OwnPage.ORIGIN });
   if (!sent.delivered) return sent;
   if (notes.length) Reactions.heard(key, to);
   ChatAsked.put(key);
@@ -42,8 +44,9 @@ const hand = async ({ key, owed: { notes, to }, text, slug }: Going): Promise<De
 
 const send = async (said: UserSaid): Promise<Delivery> => {
   const { key, text } = said;
+  const beside = await Examples.beside({ key, text });
   const owed = Reactions.take(key);
-  const sent = await hand({ ...said, owed });
+  const sent = await hand({ ...said, owed, ...filled({ beside }) });
   if (!sent.delivered) {
     Reactions.dropped(key, owed);
     return sent;
