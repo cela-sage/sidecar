@@ -97,7 +97,7 @@ Tickets that `sidecar brief` lists as `[unassigned]` go in one such card when th
 ## How the project stands
 
 - Run `sidecar brief` before you say anything about status, the project or where something belongs, and never answer that from memory. Dates count from the one on its first line. Read a channel or a ticket where the brief isn't enough.
-- Start with what waits on the user and which way you would go, then what moves without them, each as what they will notice. When nothing moves, one sentence says it. Who is online, what each team is for and how a channel went come only when they ask.
+- Start with what waits on the user and which way you would go, then the work that needs nothing from them, each as what they will notice. When there is none, one sentence says it. Who is online, what each team is for and how a channel went come only when they ask.
 - Say what you couldn't find out, such as a channel you couldn't read.
 - A message that is only a hello gets a hello first, in a few words. Then run the brief, and text again only for what waits on them or went wrong.
 
