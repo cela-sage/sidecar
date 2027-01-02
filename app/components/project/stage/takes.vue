@@ -68,6 +68,15 @@ const takes = computed(() => DraftVoices.takesOf(texts));
   @apply py-2;
 }
 
+/* With a voice of your own there are seven, which have to end under Chief of Staff on the lowest window. */
+.takes:has(.take:nth-child(7)) {
+  @apply gap-y-0.5;
+}
+
+.takes:has(.take:nth-child(7)) .words {
+  @apply py-1.5;
+}
+
 .take:focus-visible .words {
   @apply outline-2 outline-offset-2 outline-focus-ring;
 }
