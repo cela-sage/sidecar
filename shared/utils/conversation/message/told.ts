@@ -7,7 +7,7 @@ const DESCRIPTION = `Sends the user a message in Sidecar. They read these messag
 When to send one:
 
 - In every turn their words start, at least one message or a reaction, also when there is nothing to do.
-- Before work that takes more than a quick look, one line on what you are about to do, such as "On it, finding out why the map opens slowly". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
+- Before work that takes more than a quick look, one line on what you are about to do, such as "On it, finding out why the map opens slowly". When you took them to want more than they typed, it says so: "On it, every name on the map, not only these two". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
 - Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
 - When they write while you work, answer before your next step, then go on.
 
@@ -48,7 +48,7 @@ const attachment = ({ kind, fields = {}, lists = {}, optional = [] }: Attachment
   required: ["kind", ...Object.keys({ ...fields, ...lists }).filter((name) => !optional.includes(name))],
 });
 
-const TEXT = `What you tell them. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and tags. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code or one of the parts below. A message can be only that. Ids, addresses and paths stay out of the words, and files go in \`attach\`. The parts:
+const TEXT = `What you tell them, in bold, italic, ~~strikethrough~~, code, links, lists, quotes and tags. A table, a drawing, longer code and the parts below stand between empty lines. The whole message is one bubble: these words, then what you attach, then the question with its answers. So keep the words short and let the rest show it. A message can also be only a drawing or only what you attach. Ids, addresses and paths stay out of the words, and files go in \`attach\`. The parts:
 
 ${PartsTold.TEXT}
 
@@ -111,7 +111,7 @@ const INPUT = {
     attach: {
       type: "array",
       description:
-        'What they open, look at or press next, under the words and in this order: the picture that shows it works, the PR to merge, the page to read. Leave out what only repeats the words, such as the ticket of a thing they asked about. The words never say its name again: "The PR is ready, and the map now has contour lines"',
+        'What they look at, open or press next. A picture, a video or a page shows right under the words, and a file, a PR, a ticket or an agent is a small button that opens it. Attach what they would otherwise have to read or ask for: the picture that shows it works, the PR to merge, the list with every detail. Leave out what only repeats the words, such as the ticket of a thing they asked about. The words never say its name again: "The PR is ready, and the map now has contour lines"',
       items: {
         anyOf: [
           attachment({
