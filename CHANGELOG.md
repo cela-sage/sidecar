@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.440.0
+
+### Added
+
+- Code is coloured with VS Code's grammars in chats, files, diffs and documents ([#304](../../pull/304))
+
 ## 0.439.1
 
 ### Fixed
