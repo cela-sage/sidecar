@@ -1,6 +1,7 @@
 import { isLiveRoot } from "~~/lib/sidecar/paths.ts";
 import { StillSweep } from "~~/server/utils/ticket/card/still";
 import { TicketDispatch } from "~~/server/utils/ticket/dispatch";
+import { TicketOver } from "~~/server/utils/conversation/compact/ticket-over";
 import { ParentSweep } from "~~/server/utils/ticket/parents";
 import { TicketChat } from "~~/server/utils/ticket/chat";
 
@@ -12,7 +13,7 @@ export default defineNitroPlugin((nitro) => {
   } catch (error) {
     console.error("[ticket-chat] could not start the passes a restart cut short", error);
   }
-  const stops = [TicketDispatch, ParentSweep, StillSweep].map(({ sweep }) => sweep.start());
+  const stops = [TicketOver, TicketDispatch.sweep, ParentSweep.sweep, StillSweep.sweep].map(({ start }) => start());
   nitro.hooks.hook("close", () => {
     for (const stop of stops) stop();
   });

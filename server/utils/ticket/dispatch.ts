@@ -9,6 +9,7 @@ import { Seated } from "../../../shared/utils/seated.ts";
 import { failureText } from "../../../lib/text.ts";
 import { EventSweep } from "../event/index.ts";
 import { Projects } from "../project/index.ts";
+import { Compaction } from "../conversation/compact/compaction.ts";
 import { isIdle } from "../conversation/turn/idle.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { liveSessions } from "../conversation/list/index.ts";
@@ -60,7 +61,8 @@ const briefOf = ({ slug, title, path }: TaskFile): string =>
 const leadOf = (team: TaskFile, sessions: LiveSession[]): LiveSession | undefined =>
   Seated.latestFirst(sessions.filter(({ seat }) => seat.role === "AL" && Seated.worksOn(seat, team)))[0];
 
-const isFree = (lead: LiveSession): boolean => lead.presence !== "online" || isIdle(lead);
+const isFree = (lead: LiveSession): boolean =>
+  lead.presence !== "online" || (isIdle(lead) && !Compaction.isDue(lead.key));
 
 export interface HandOptions {
   team: TaskFile;

@@ -16,6 +16,7 @@ const POLL_MS = 250;
 const SHORT = 100_000;
 
 const endedAt = new Map<string, number>();
+const workOver = new Set<string>();
 
 const tokensOf = (key: string): number => UsageStore.held(key)?.context.tokens ?? 0;
 
@@ -47,10 +48,10 @@ const shorten = async ({ key, why, above = SHORT }: Shortening): Promise<void> =
 const holdLine = async (session: LiveSession, since: number): Promise<boolean> => {
   const { key } = session;
   if (!isResting(session)) return Date.now() - since > LINE_WINDOW_MS;
-  const softLine = Seats.softLineOf(key);
+  const line = workOver.delete(key) ? SHORT : Seats.softLineOf(key);
   const tokens = tokensOf(key);
-  if (!softLine || tokens <= softLine) return true;
-  console.info(`[context] compacting ${key} at ${tokens} past its soft line of ${softLine}`);
+  if (!line || tokens <= line) return true;
+  console.info(`[context] compacting ${key} at ${tokens} past its line of ${line}`);
   await compact(key);
   return true;
 };
@@ -84,7 +85,16 @@ const settled = Pace.spaced({ apartMs: 0, settleMs: Env.context.settleMs }, (key
 
 const turnEnded = (given: string): void => settled.soon(Moves.latest(given));
 
-export const Compaction = { shorten, start: sweep.start, turnEnded };
+/** Has a conversation compact sooner at its next rest, since what it holds is mostly of work that is over. */
+const workEnded = (given: string): void => {
+  const key = Moves.latest(given);
+  workOver.add(key);
+  turnEnded(key);
+};
+
+const isDue = (key: string): boolean => workOver.has(key) && tokensOf(key) > SHORT;
+
+export const Compaction = { isDue, shorten, start: sweep.start, turnEnded, workEnded };
 
 const Boundary = z.object({
   subtype: z.literal("compact_boundary"),
