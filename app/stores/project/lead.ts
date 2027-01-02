@@ -29,7 +29,9 @@ export const $lead = defineStore(() => {
     if (now && first && !first.key) begin(project.value, { ...first, key: now });
   });
 
-  const isHearing = computed(() => cover.isOpen || (!!ticket.project && !ticket.slug) || !sidecar.sessionKey);
+  const isHearing = computed(
+    () => cover.isOpen || (!!ticket.project && !ticket.slug && !ticket.hasChat) || !sidecar.sessionKey,
+  );
   watch(isHearing, () => (since.value = Date.now()));
 
   const open = (): void => {

@@ -36,6 +36,9 @@ export const $ticket = defineStore(() => {
   const page = ref<ProjectPage>("board");
   const filter = ref<BoardFilter>({});
   const beside = ref<string>();
+  const layout = $layout();
+  const { code } = $saved();
+  const hasChat = computed(() => !!project.value && page.value === "code" && code.hasChat && layout.isChatFitting);
   const leaving = ref<string>();
   const { run: sendFields } = useAction(api.ticket.set);
   const { run: sendMove } = useAction(api.ticket.move);
@@ -178,7 +181,7 @@ export const $ticket = defineStore(() => {
       if (opened) close();
     },
   );
-  watch(routed, close);
+  watch(routed, () => hasChat.value || close());
 
   return {
     beside,
@@ -186,6 +189,7 @@ export const $ticket = defineStore(() => {
     columns,
     file,
     filter,
+    hasChat,
     isTicket,
     judge,
     keep,

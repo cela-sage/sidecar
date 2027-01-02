@@ -30,7 +30,8 @@ export const $follow = defineStore(() => {
     const face = FACES.find((one) => one === (place.slug ? "artifacts" : place.face));
     if (face) stage.set(face);
     opening.value = place.slug;
-    if (place.key) $nav().go({ kind: "conversation", key: place.key });
+    const isBeside = $ticket().hasChat && !!place.key && isHere(place.key);
+    if (place.key && !isBeside) $nav().go({ kind: "conversation", key: place.key });
   };
 
   // A message that is nowhere in its chat is given up after a while, or it would pull the reader there later.
@@ -87,5 +88,5 @@ export const $follow = defineStore(() => {
     onScopeDispose(close);
   };
 
-  return { arrive, landed, landing, listen, opening, show };
+  return { arrive, landAt, landed, landing, listen, opening, show };
 });

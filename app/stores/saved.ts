@@ -30,7 +30,9 @@ export const $saved = defineStore(() => {
   });
 
   const code = reactive({
+    chatWidth: kept<number>("sc:code-chat-width", Pane.chat.initial),
     folder: kept<By<string>>("sc:code-folder", {}),
+    hasChat: kept("sc:code-chat", true),
     left: kept<By<CodeLeft>>("sc:code-left", {}),
   });
 

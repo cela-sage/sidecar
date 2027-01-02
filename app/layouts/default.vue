@@ -16,12 +16,13 @@ const stage = $face();
 const { flow } = $project();
 const leaving = $leaving();
 
-const STRIP_W = 84;
 const NARROW = { alone: 820, split: 1700 };
 const saved = $saved();
 const side = computed(() => clamp(saved.org.width, Pane.tree.min, layout.sideCap ?? Number.POSITIVE_INFINITY));
 const shellEl = useTemplateRef<HTMLElement>("shellEl");
 const dockEl = useTemplateRef<HTMLElement>("dockEl");
+const columnEl = useTemplateRef<HTMLElement>("columnEl");
+useChatSlide(columnEl);
 const projectEl = useTemplateRef<HTMLElement>("projectEl");
 const limitsEl = useTemplateRef<HTMLElement>("limitsEl");
 const { width: limitsWidth } = useElementSize(limitsEl, undefined, { box: "border-box" });
@@ -31,11 +32,15 @@ const isCovered = computed(() => flow.covers || leaving.isShown || settings.isOp
 const isBehind = computed(() => isCovered.value || chief.isCalled);
 const isSplit = computed(() => stage.isOpen && !!route.params.key && !task.slug && !ticket.project);
 const isHalved = computed(
-  () => isSplit.value || (!!ticket.project && !!ticket.beside) || (!!task.slug && (!!channel.beside || !!channel.page)),
+  () =>
+    isSplit.value ||
+    ticket.hasChat ||
+    (!!ticket.project && !!ticket.beside) ||
+    (!!task.slug && (!!channel.beside || !!channel.page)),
 );
 const isNarrow = computed(() => !!layout.width && layout.width < (isHalved.value ? NARROW.split : NARROW.alone));
 watch(
-  () => (isNarrow.value ? STRIP_W : side.value),
+  () => (isNarrow.value ? Pane.strip : side.value),
   (width) => (layout.side = width),
   { flush: "sync", immediate: true },
 );
@@ -86,14 +91,19 @@ useFocusReturn(() => chief.isCalled);
 
       <div class="panes" data-region="panes" :inert="isBehind">
         <div
-          v-show="!ticket.project"
+          v-show="!ticket.project || ticket.hasChat"
+          ref="columnEl"
           class="column"
+          :data-beside="ticket.hasChat"
           :data-space="chief.crossing && chief.isInFront ? 'chief' : undefined"
-          :style="{ '--sidebar-w': `${task.slug ? 0 : stage.width}px` }"
+          :style="{
+            '--sidebar-w': `${task.slug ? 0 : stage.width}px`,
+            ...(ticket.hasChat ? { width: `${layout.chatWidth}px` } : {}),
+          }"
         >
           <div class="body">
             <!-- Covered rather than unmounted, so a restart leaves the conversation, its draft and its place as they were. -->
-            <div v-show="!task.slug && !ticket.project" class="page" :inert="isDown">
+            <div v-show="!task.slug && (!ticket.project || ticket.hasChat)" class="page" :inert="isDown">
               <slot />
             </div>
             <ChannelFront v-if="task.slug" :inert="isDown" />
@@ -109,6 +119,17 @@ useFocusReturn(() => chief.isCalled);
             </div>
           </div>
         </div>
+
+        <PaneResizer
+          v-if="ticket.hasChat"
+          v-model="saved.code.chatWidth"
+          class="chat-edge"
+          edge="end"
+          :initial="Pane.chat.initial"
+          label="Resize the chat"
+          :max="layout.chatMost"
+          :min="Pane.chat.min"
+        />
 
         <div v-if="ticket.project" class="desk">
           <RoutineFront v-if="ticket.page === 'coming'" :inert="isDown" :project="ticket.project" />
@@ -167,7 +188,7 @@ useFocusReturn(() => chief.isCalled);
 }
 
 .panes {
-  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] rounded-bl-(--corner) border-b border-l border-line bg-surface;
+  @apply relative col-start-3 row-start-1 grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] grid-rows-[minmax(0,1fr)_auto] rounded-bl-(--corner) border-b border-l border-line bg-surface;
   --corner: var(--radius-lg);
 }
 
@@ -218,6 +239,19 @@ useFocusReturn(() => chief.isCalled);
 .column {
   @apply relative col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-bl-(--corner) bg-surface;
   --float-clear: calc(max(var(--dock-h, 0px), var(--island-row-h)) + var(--gutter));
+}
+
+.column[data-beside="true"] {
+  @apply z-1 col-start-3 row-start-1 row-end-3 rounded-none border-l border-l-line;
+}
+
+/* What floats in the code stays under a page of the chat that fills the window. */
+.column[data-beside="true"] ~ .desk {
+  @apply isolate;
+}
+
+.chat-edge {
+  @apply col-start-2 row-start-1 row-end-3;
 }
 
 .body {

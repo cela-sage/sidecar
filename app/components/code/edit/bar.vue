@@ -5,7 +5,7 @@ import type { CodeEdit } from "~/types/code";
 const { edit } = defineProps<{ edit: CodeEdit }>();
 const emit = defineEmits<{ close: []; keep: []; write: [words: string] }>();
 
-const { edit: edits } = $code();
+const { chat, edit: edits } = $code();
 const bar = useTemplateRef<HTMLElement>("bar");
 const words = computed({ get: () => edit.words, set: (next) => edits.type(next) });
 
@@ -50,10 +50,10 @@ const onKey = (event: KeyboardEvent): void => {
 
 const focus = (): void => bar.value?.querySelector("textarea")?.focus({ preventScroll: true });
 
-const openChat = (): void => {
-  const { hearer } = edit.at;
-  if (hearer) $nav().go({ key: hearer.key, kind: "conversation" });
-};
+const unseen = computed(() => {
+  const { key } = edit.at.hearer ?? {};
+  return key && edit.telling === "there" && !chat.isBeside(key) ? key : undefined;
+});
 
 defineExpose({ focus });
 onMounted(() => setTimeout(focus, 0));
@@ -67,7 +67,7 @@ watch(step, focus, { flush: "post" });
       <span class="who" :data-telling="edit.telling">
         {{ edit.telling === "going" ? `Telling ${name}` : `${name} has it` }}
       </span>
-      <Button v-if="edit.telling === 'there'" size="sm" variant="ghost" @click="openChat">Open chat</Button>
+      <Button v-if="unseen" size="sm" variant="ghost" @click="chat.showAt({ key: unseen })">Open chat</Button>
       <IconButton icon="x" label="Close" size="sm" @click="emit('close')" />
     </div>
     <Composer
