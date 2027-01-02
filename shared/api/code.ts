@@ -6,10 +6,15 @@ import type {
   CodeEditAsk,
   CodeLogFilter,
   CodeLogPage,
+  CodeMistake,
+  CodeName,
   CodeOutcome,
   CodePull,
   CodeRef,
+  CodeSenseAsk,
+  CodeSenseAt,
   CodeView,
+  CodeWay,
 } from "../types/code.ts";
 import type { GitLanding } from "../types/git/plan.ts";
 import { lines, request, route, type Lines, type RequestOptions, type Streaming } from "./request.ts";
@@ -79,6 +84,16 @@ const branch = {
   rename: (at: CodeAt, body: CodeRenameAsk): Promise<void> => ask({ at, body, method: "POST", path: "/branch/rename" }),
 };
 
+/** What the project's language server knows of a file, and nothing where no server reads its language. */
+const sense = {
+  mistakes: (at: CodeAt, body: CodeSenseAsk): Promise<CodeMistake[] | undefined> =>
+    ask({ at, body, method: "POST", path: "/sense/mistakes" }),
+  name: (at: CodeAt, body: CodeSenseAt): Promise<CodeName | undefined> =>
+    ask({ at, body, method: "POST", path: "/sense/name" }),
+  way: (at: CodeAt, body: CodeSenseAt): Promise<CodeWay | undefined> =>
+    ask({ at, body, method: "POST", path: "/sense/way" }),
+};
+
 export const code = {
   blame: (at: CodeAt, query: CodeBlameAsk): Promise<CodeBlame> => ask({ at, path: "/blame", query }),
   branch,
@@ -89,5 +104,6 @@ export const code = {
   log: (at: CodeAt, query: CodeLogAsk): Promise<CodeLogPage> => ask({ at, path: "/log", query }),
   pulls: (at: CodeAt): Promise<CodePull[]> => ask({ at, path: "/pulls" }),
   ref: (at: CodeAt, query: CodeRef): Promise<CodeBranch | undefined> => ask({ at, path: "/ref", query }),
+  sense,
   view: (at: CodeAt): Promise<CodeView> => ask({ at }),
 };

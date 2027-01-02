@@ -156,3 +156,43 @@ export const CodeEditLine = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("failed"), failure: z.string() }),
 ]);
 export type CodeEditLine = z.infer<typeof CodeEditLine>;
+
+/** A file in a checkout as the editor holds it, with `path` from its repo. */
+export const CodeSenseAsk = z.object({ path: z.string().min(1), text: z.string(), tree: z.string().min(1) });
+export type CodeSenseAsk = z.infer<typeof CodeSenseAsk>;
+
+export const CodeSenseAt = CodeSenseAsk.extend({
+  column: z.number().int().positive(),
+  line: z.number().int().positive(),
+});
+export type CodeSenseAt = z.infer<typeof CodeSenseAt>;
+
+/** What a name is, as code in a language, with what is written about it. */
+export interface CodeName {
+  code: string;
+  language: string;
+  words?: string;
+}
+
+export interface CodeSpot {
+  column: number;
+  line: number;
+  path: string;
+}
+
+/** `text` is the whole line, and the name stands in it from `start` on. */
+export interface CodeUse extends CodeSpot {
+  start: number;
+  text: string;
+}
+
+/** From a name to where it is written, and from there to where it is used. */
+export type CodeWay = { kind: "source"; at: CodeSpot } | { kind: "uses"; name: string; uses: CodeUse[] };
+
+export interface CodeMistake {
+  column: number;
+  line: number;
+  toColumn: number;
+  toLine: number;
+  words: string;
+}
