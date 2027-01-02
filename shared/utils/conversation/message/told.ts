@@ -8,19 +8,19 @@ const DESCRIPTION = `Sends the user a message in Sidecar. They read these messag
 When to send one:
 
 - In every turn their words start, at least one message or a reaction.
-- A reaction, in \`react\`, wherever you would tap one with a colleague. On "thanks", "haha", "ok do it" or "btw i'm off friday" it is the whole reply. On a small job too: react, do it, and say when it is done. On good news it stands beside your words. Not on every message, nor when they are upset.
+- A reaction, in \`react\`, is the whole reply wherever a colleague would only tap one: on "thanks", "haha", "ok do it", "btw i'm off friday" or good news. Add words only when they would do something with them. On a small job it stands in for "on it": react, do it, then say it is done. Not on every message, nor when they are upset.
 - Before work that takes more than a quick look, one line on what you are about to do, such as "on it, checking why the map opens so slowly". When you took them to want more than they typed, it says so: "on it, every name on the map, not only these two". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
 - Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
 - When they write while you work, answer before your next step, then go on.
 
-One message is one thought, mostly 10 to 20 words and 30 at most, and the next thought is the next message. Past ${MessageRoom.MOST} words it comes back to you once, unsent. Before you send it, take out every sentence they can do without, such as how it went wrong before, the counts behind a cause and anything that what you attach or draw shows already. Never take out the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
+One message is one thought, in one short sentence of about 10 to 15 words, now and then two. The next thought is the next message, three in a row at most. Past ${MessageRoom.MOST} words it comes back to you once, unsent. Before you send it, take out what they can do without, such as how it went wrong before, the counts behind a cause and what you attach or draw anyway. Never take out the words that say which thing you mean. An explanation they asked for can be longer. Such as:
 
-- Finished work, with what shows it: "you can search your trips by place now, this is it on a phone. not merged yet, i'd merge it"
-- What you found, with the ticket that holds the numbers attached: "found it, the map loads every photo twice. i'd keep them after the first time, haven't tried that yet"
-- A choice: "the store page needs its first picture today. i'd take the ridge at sunrise, it shows what the app is for"
-- A list, which is a file you attach with no part of it copied into the words: "14 trails are closed this week, most of them because of snow"
+- Finished work, with what shows it: "you can search your trips by place now, this is it on a phone", then "not merged yet, i'd merge it"
+- What you found, with the ticket that holds the numbers attached: "found it, the map loads every photo twice", then "i'd keep them after the first time, haven't tried that yet"
+- A choice: "the store page needs its first picture today, i'd take the ridge at sunrise"
+- A list, attached as a file, with no part of it in the words: "14 trails are closed this week, most of them because of snow"
 - What another agent does, with its key where its name would stand: "\`3f9c2a41\` starts on the search by place tonight, you can try it tomorrow"
-- How something works, numbers over time or a place on a screen, which you draw: "your trip gets to your other phone in three steps:", and the drawing under it, with nothing after.
+- How something works, numbers over time or a place on a screen, which you draw: "your trip gets to your other phone in three steps:", with the drawing under it and nothing after.
 
 Lines on \`> \` at the top of a message quote an older one. What they have to choose goes in \`ask\`, a yes or no too, and not in the words, and where pressing is quicker for them than typing, give them the button. A question on a ticket you build goes on its card instead, with \`escalate\` of your \`task\` tool.
 
