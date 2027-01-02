@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Icon } from "@cela/design";
+import { FileIcon } from "@cela/design";
 
 const { path } = defineProps<{ path: string }>();
 
@@ -9,6 +9,6 @@ const folder = computed(() => homePath(path.slice(0, Math.max(path.lastIndexOf("
 
 <template>
   <ConversationAttachedRow is-small :tip="folder" :title="basename(path)" @open="links.open(path)">
-    <Icon name="fileText" />
+    <FileIcon :name="path" />
   </ConversationAttachedRow>
 </template>

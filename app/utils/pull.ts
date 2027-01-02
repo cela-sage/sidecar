@@ -1,3 +1,4 @@
+import type { AttachmentTone, IconName } from "@cela/design";
 import type { PullChecks, PullSeen } from "~~/shared/types/pull";
 
 const checksOf = ({ failed, passed, waiting }: PullChecks): string => {
@@ -29,11 +30,23 @@ const lineOf = (pull: PullSeen): string => {
 
 const isMoving = ({ checks, state }: PullSeen): boolean => !!checks.waiting && (state === "open" || state === "draft");
 
-/** Only what the user acts on takes a colour: a pull request ready for them, or one that is stuck. */
-const toneOf = (pull: PullSeen): "danger" | "success" | undefined => {
-  if (ENDED[pull.state]) return undefined;
-  if (pull.isConflicted || pull.checks.failed) return "danger";
-  return openOf(pull) === READY ? "success" : undefined;
+const ICONS: Record<PullSeen["state"], IconName> = {
+  closed: "gitPullRequestClosed",
+  draft: "gitPullRequestDraft",
+  merged: "gitMerge",
+  open: "gitPullRequest",
 };
 
-export const PullLook = { isMoving, lineOf, toneOf };
+const iconOf = ({ state }: PullSeen): IconName => ICONS[state];
+
+const OVER: Partial<Record<PullSeen["state"], AttachmentTone>> = { closed: "danger", merged: "merged" };
+
+const toneOf = (pull: PullSeen): AttachmentTone => {
+  const over = OVER[pull.state];
+  if (over) return over;
+  if (pull.isConflicted || pull.checks.failed) return "danger";
+  if (pull.state === "draft" && !pull.checks.waiting) return "quiet";
+  return openOf(pull) === READY ? "success" : "pending";
+};
+
+export const PullLook = { iconOf, isMoving, lineOf, toneOf };

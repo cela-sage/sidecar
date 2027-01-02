@@ -34,7 +34,7 @@ watch(
     :tone="seen && PullLook.toneOf(seen)"
     @open="url && links.open(url)"
   >
-    <Icon name="gitBranch" />
+    <Icon :name="seen ? PullLook.iconOf(seen) : 'gitPullRequest'" />
     <template #detail>
       <span class="how" :data-moves="seen ? PullLook.isMoving(seen) : !pulls.failureOf(of)">{{ detail }}</span>
     </template>

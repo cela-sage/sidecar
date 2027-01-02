@@ -17,6 +17,7 @@ import { file } from "~~/shared/api/file";
 import { follow } from "~~/shared/api/follow";
 import { footprint } from "~~/shared/api/footprint";
 import { git } from "~~/shared/api/git";
+import { github } from "~~/shared/api/github";
 import { helper } from "~~/shared/api/helper";
 import { icon } from "~~/shared/api/icon";
 import { log } from "~~/shared/api/log";
@@ -71,6 +72,7 @@ export const api = {
   follow,
   footprint,
   git,
+  github,
   helper,
   icon,
   log,

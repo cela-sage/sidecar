@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Attachment, Tooltip } from "@cela/design";
+import { Attachment, type AttachmentTone, Tooltip } from "@cela/design";
 
 const {
   canOpen = true,
@@ -16,7 +16,7 @@ const {
   isSmall?: boolean;
   tip?: string;
   title: string;
-  tone?: "danger" | "success";
+  tone?: AttachmentTone;
 }>();
 const emit = defineEmits<{ open: [] }>();
 </script>
@@ -32,7 +32,7 @@ const emit = defineEmits<{ open: [] }>();
   </Tooltip>
   <ConversationBubble v-else class="bubble">
     <div class="row">
-      <span class="mark" :data-face="hasFace"><slot /></span>
+      <span class="mark" :data-face="hasFace" :data-tone="tone"><slot /></span>
       <div class="words">
         <button class="open plain-button" :disabled="!canOpen" type="button" @click="emit('open')">{{ title }}</button>
         <div v-if="detail || $slots.detail" class="detail">
@@ -68,6 +68,26 @@ const emit = defineEmits<{ open: [] }>();
 
 .mark[data-face="true"] {
   @apply bg-transparent;
+}
+
+.mark[data-tone="success"] {
+  @apply text-success;
+}
+
+.mark[data-tone="danger"] {
+  @apply text-danger;
+}
+
+.mark[data-tone="pending"] {
+  @apply text-pending;
+}
+
+.mark[data-tone="merged"] {
+  @apply text-merged;
+}
+
+.mark[data-tone="quiet"] {
+  @apply text-ink-secondary;
 }
 
 .words {
