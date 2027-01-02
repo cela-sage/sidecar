@@ -6,11 +6,7 @@ import { AskOptions } from "./options.ts";
 
 type Input = (run: Run & { text: string }) => Record<string, unknown>;
 
-const NO_TESTER = "none";
 const THOUSANDS = /^(\d+)k$/i;
-
-const testersOf = (given: string): string[] =>
-  given === NO_TESTER ? [] : given.split(",").map((one) => one.trim().toLowerCase());
 
 const tokensOf = (size = ""): number => {
   const [, thousands] = THOUSANDS.exec(size) ?? [];
@@ -56,11 +52,7 @@ const INPUTS: Record<string, Input> = {
   priority: set("priority"),
   raise: onAgent,
   rename: set("title"),
-  state: ({ words: [state], values: { on, reason, testing } }) => ({
-    state,
-    ...filled({ on, reason }),
-    ...(testing ? { testing: testersOf(testing) } : {}),
-  }),
+  state: ({ words: [state], values: { on, reason } }) => ({ state, ...filled({ on, reason }) }),
   team: set("team"),
   uninvite: onAgent,
 };

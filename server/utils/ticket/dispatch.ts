@@ -1,4 +1,5 @@
 import { sortBy } from "es-toolkit";
+import { SidecarConfig } from "../../../lib/config.ts";
 import { Pace } from "../../../lib/pace.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
@@ -21,7 +22,6 @@ import { TaskHistory } from "../workstream/history.ts";
 import { TaskLane } from "../workstream/lane.ts";
 import { WrapHold } from "../wrap/hold.ts";
 import { ParentSweep } from "./parents.ts";
-import { Reviews } from "./review.ts";
 import { TicketWorktrees } from "./worktree.ts";
 
 const RETRY_MS = 60_000;
@@ -40,22 +40,22 @@ const queueOf = (tickets: TaskFile[]): TaskFile[] =>
     ["rank", "since"],
   ).map(({ file }) => file);
 
-const sentBackOf = (slug: string): string | undefined => {
+const sentBackOf = (slug: string): string[] => {
   const last = TaskHistory.read(slug).findLast((entry) => entry.kind === "review");
-  if (last?.kind !== "review" || last.verdict !== "back") return undefined;
-  const reopen = TicketWorktrees.reopenOf(slug);
-  return `It came back from its ${Reviews.STEP_NAME[last.step]} step with this note: "${last.note ?? ""}". Read its \`comments\` first, and hand it over again with a fresh \`handoff\`.${reopen ? ` ${reopen}` : ""}`;
+  if (last?.kind !== "review" || last.verdict !== "back") return [];
+  return [
+    `${SidecarConfig.user()} sent it back with this note: "${last.note ?? ""}". Read its \`comments\` first, and hand it over again with a fresh \`handoff\`.`,
+    ...TicketWorktrees.builtIn(slug),
+  ];
 };
 
-const briefOf = ({ slug, title, path }: TaskFile): string => {
-  const back = sentBackOf(slug);
-  return [
+const briefOf = ({ slug, title, path }: TaskFile): string =>
+  [
     `Take the ticket ${slug} from todo: "${title}". Its description is ${path}.`,
-    ...(back ? [back] : []),
+    ...sentBackOf(slug),
     "Work on it now, the way your role says under When a ticket arrives and Handing it over.",
     BRIEF_CLOSING,
   ].join(" ");
-};
 
 const leadOf = (team: TaskFile, sessions: LiveSession[]): LiveSession | undefined =>
   Seated.latestFirst(sessions.filter(({ seat }) => seat.role === "AL" && Seated.worksOn(seat, team)))[0];

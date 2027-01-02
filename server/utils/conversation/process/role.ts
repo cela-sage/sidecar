@@ -71,7 +71,8 @@ const flagOf = (agent: string): string =>
   existsSync(join(configRoot(), "agents", `${agent}.md`)) ? agent : `${PLUGIN}${agent}`;
 
 const agentFor = (seat?: Seat): { agent: string; file?: string } | undefined => {
-  const agent = seat?.agent ?? (seat?.role && agentOf(seat.role));
+  const own = seat?.agent && pathOf(seat.agent) ? seat.agent : undefined;
+  const agent = own ?? (seat?.role && agentOf(seat.role));
   if (!agent) return undefined;
   const file = pathOf(agent);
   return { agent: flagOf(agent), ...filled({ file }) };
@@ -182,7 +183,6 @@ export const Roles = {
   agentOf,
   bareOf,
   fileOf,
-  flagOf,
   isGone,
   launch,
   relaunch,

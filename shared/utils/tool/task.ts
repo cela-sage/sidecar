@@ -1,7 +1,7 @@
 import z from "zod";
 import { AnswerList } from "../../types/question.ts";
 import { CommentKind, TicketTaskState } from "../../types/ticket.ts";
-import { Priority, TaskState, Tester, TicketLabel } from "../../types/workstream/state.ts";
+import { Priority, TaskState, TicketLabel } from "../../types/workstream/state.ts";
 import { Workstreams } from "../workstream/name.ts";
 import type { Tool } from "./act.ts";
 
@@ -20,10 +20,9 @@ const label = z.enum(TicketLabel);
 const priority = z.enum(Priority);
 const description = z.string().describe(`One line of at most ${Workstreams.DESCRIPTION_MAX} characters`);
 
-const ALL_BUT_SPROUT = ["EA", "PL", "DL", "AL", "IC", "QA"] as const;
 const BUILDERS = ["AL", "IC"] as const;
 const LEADS = ["PL", "DL"] as const;
-const FILERS = ["EA", "PL", "DL", "AL", "IC"] as const;
+const ALL_BUT_SPROUT = ["EA", "PL", "DL", "AL", "IC"] as const;
 const MOVERS = ["PL", "DL", "AL", "IC"] as const;
 
 const OneTask = z.strictObject({
@@ -40,7 +39,7 @@ export const TaskTool = {
   acts: {
     read: {
       words:
-        "where it stands: its state, who tests it, what waits on a decision, what the user decided and its last steps. Read it before you ask anything about it",
+        "where it stands: its state, what waits on a decision, what the user decided and its last steps. Read it before you ask anything about it",
       takes: { slug },
     },
     tasks: {
@@ -56,7 +55,7 @@ export const TaskTool = {
     comments: { words: "what was said on a ticket, with the files on it", takes: { slug } },
     comment: {
       words:
-        "adds a short comment, whose `kind` is `handoff` for how to check finished work, `qa` for what a test showed, `needs-you` for steps the user has to do, and `receipt` for other proof. Proof is a picture, a recording, a document or a file in `attach`, a log in a fenced block, or in a `receipt` a page's link, though never the link of a PR or its checks",
+        "adds a short comment, whose `kind` is `handoff` for how to check finished work, `needs-you` for steps the user has to do, and `receipt` for other proof. Proof is a picture, a recording, a document or a file in `attach`, a log in a fenced block, or in a `receipt` a page's link, though never the link of a PR or its checks",
       seats: ALL_BUT_SPROUT,
       takes: {
         slug,
@@ -68,7 +67,7 @@ export const TaskTool = {
     new: {
       words:
         "files a ticket and gives you its slug. It goes to the backlog of `domain`, of your own domain, or of the one Sidecar picks, as a `draft` until its `label` says more. `parent` makes it a part of that ticket, and a `bug` needs no refining. From inside a team it opens a side thread in the team's channel",
-      seats: FILERS,
+      seats: ALL_BUT_SPROUT,
       takes: {
         title,
         description: description.optional(),
@@ -97,33 +96,29 @@ export const TaskTool = {
     },
     state: {
       words:
-        "moves it: `running` as the work starts, `waiting` with a `reason` and `on` whom, and `todo` to hand it to its team, which needs `testing`. `review` with `testing` sends finished work to a tester after all",
+        "moves it: `running` as the work starts, `waiting` with a `reason` and `on` whom, and `todo` to hand it to its team",
       seats: MOVERS,
       takes: {
         slug,
         state: z.enum(TaskState),
         reason: Words.optional().describe("What it waits for"),
         on: Words.optional().describe("Whom it waits on, `user` for the user"),
-        testing: z
-          .array(z.enum(Tester))
-          .optional()
-          .describe("Who tests it, in order, and [] where its team's own check is enough, which is most of the time"),
       },
     },
     done: {
       words:
-        "says your work on it is over. A ticket needs a `handoff` comment with its proof first, and goes to its tester or waits on the user's look",
+        "says your work on it is over. A ticket needs a `handoff` comment with its proof first, and then waits on the user's look",
       seats: BUILDERS,
       takes: { slug },
     },
     pass: {
-      words: "lets it through the step it is at, after your `qa` comment with what you saw",
-      seats: ["QA"],
+      words: "signs it off",
+      seats: [],
       takes: { slug, text: text.optional() },
     },
     back: {
-      words: "sends it back to its team with what is wrong, after your `qa` comment",
-      seats: ["QA"],
+      words: "sends it back to its team with what is wrong",
+      seats: [],
       takes: { slug, text },
     },
     escalate: {
@@ -163,7 +158,7 @@ export const TaskTool = {
     },
     decide: {
       words: "settles its question with what the user told you",
-      seats: FILERS,
+      seats: ALL_BUT_SPROUT,
       takes: {
         slug,
         told: Words.describe("The user's own words, or the number of an option"),

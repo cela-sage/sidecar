@@ -1,7 +1,6 @@
 import { orderBy } from "es-toolkit";
 import type { LiveSession, Seat } from "../types/conversation/status.ts";
 import type { ArtifactTask, Role } from "../types/workstream/state.ts";
-import { QaSeat } from "./qa.ts";
 import { Workstreams } from "./workstream/name.ts";
 
 export interface NamedWork {
@@ -73,10 +72,6 @@ const VIEWS: Record<Role, (view: SeatView) => boolean> = {
 const hasInView = (view: SeatView): boolean =>
   (view.seat.role === "EA" || isSameHome(view.seat.project, view.other.project)) && VIEWS[view.seat.role](view);
 
-const isQa = (seat?: Seat): boolean => seat?.agent === QaSeat.AGENT;
-
-const testsOf = (seat?: Seat): string | undefined => (isQa(seat) ? seat?.ticket : undefined);
-
 const tagOf = (role?: Role): Role | undefined => (role && CALLED[role] ? undefined : role);
 
 const latestFirst = (sessions: readonly LiveSession[]): LiveSession[] =>
@@ -99,6 +94,5 @@ export const Seated = {
   leadDomainOf,
   nameOf,
   tagOf,
-  testsOf,
   worksOn,
 };

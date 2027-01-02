@@ -30,7 +30,6 @@ export const $acts = defineStore(() => {
   });
 
   const back: TicketAct = { label: "Send it back", run: () => (isReturning.value = true) };
-  const done = "It's done. Good to go?";
 
   const drafting = (meta: TaskMeta): TicketAsk | undefined => {
     if (talk.isWriting || talk.isSending || !talk.isRead) return undefined;
@@ -59,23 +58,17 @@ export const $acts = defineStore(() => {
       return text;
     });
 
-  const passing = (meta: TaskMeta, label: string): TicketAct =>
-    act(label, () => ticket.judge({ slug: meta.slug, verdict: "pass" }));
-
   const ask = computed((): TicketAsk | undefined => {
     const { meta } = ticket;
     if (!meta || isReturning.value) return undefined;
-    const { review, state } = meta.task;
+    const { state } = meta.task;
     if (state === "backlog") return drafting(meta);
     if (state === "blocked" || state === "waiting") return { acts: [carryOn(meta)], line: "Can I carry on?" };
-    if (state === "finished")
-      return {
-        acts: [act("Sign it off", () => ticket.move({ slug: meta.slug, state: "archived" })), back],
-        line: done,
-      };
-    if (state !== "review") return undefined;
-    if (review === "you") return { acts: [passing(meta, "Sign it off"), back], line: done };
-    return review === "pr" ? { acts: [passing(meta, "It's merged"), back], line: "Is it merged?" } : undefined;
+    if (state !== "finished") return undefined;
+    return {
+      acts: [act("Sign it off", () => ticket.judge({ slug: meta.slug, verdict: "pass" })), back],
+      line: "It's done. Good to go?",
+    };
   });
 
   const sendBack = async (note: string): Promise<boolean> => {

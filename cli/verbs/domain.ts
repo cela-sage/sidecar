@@ -23,8 +23,7 @@ const Listed = z.custom<DomainsListed>();
 const seatsOf = (seats: TeamSeats[]): string =>
   seats.map(({ seat, held, cap }) => `${held} of ${cap} ${seat}`).join(", ");
 
-const ledBy = (leads?: PlaceLead[]): string => {
-  if (!leads) return "";
+const ledBy = (leads: PlaceLead[]): string => {
   if (!leads.length) return "  no lead";
   return `  led by ${leads.map(({ name, key, presence }) => `${name} ${key} ${presence}`).join(", ")}`;
 };

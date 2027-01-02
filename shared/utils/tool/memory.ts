@@ -4,7 +4,7 @@ import type { Tool } from "./act.ts";
 
 const Words = z.string().trim().min(1);
 
-const KEEPERS = ["EA", "PL", "DL", "AL", "IC", "QA"] as const;
+const KEEPERS = ["EA", "PL", "DL", "AL", "IC"] as const;
 
 export const RememberTool = {
   name: "remember",

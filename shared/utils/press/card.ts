@@ -2,7 +2,6 @@ import type { ElementNode, Node } from "comark";
 import z from "zod";
 import { CardId, QuestionKind } from "../../types/conversation/turn/message.ts";
 import type { Answer } from "../../types/question.ts";
-import { Tester } from "../../types/workstream/state.ts";
 import { Answers } from "../answer.ts";
 import { filled } from "../filled.ts";
 import { PressButtons, type PressButtonsCard } from "./button.ts";
@@ -18,7 +17,6 @@ const Word = z.string().trim().min(1);
 const ActionFields = {
   in: Word.optional(),
   ticket: Word.optional(),
-  testing: Word.optional(),
   thread: Word.optional(),
 };
 
@@ -79,7 +77,6 @@ export interface PressAction {
   act: TicketAct;
   in?: string;
   ticket?: string;
-  testing?: Tester[];
   thread?: string;
   title?: string;
   sentence?: string;
@@ -157,19 +154,15 @@ const NEEDS: Record<TicketAct, (action: PressAction) => boolean> = {
   close: (one) => !!one.ticket,
 };
 
-const testersOf = (given?: string): Tester[] | undefined =>
-  given ? z.array(z.enum(Tester)).safeParse(given.split(",").map((one) => one.trim())).data : undefined;
-
 const actionOf = (props: ActionProps, children: Node[]): PressAction | undefined => {
-  const { action: act, testing: given, thread } = props;
-  const testing = testersOf(given);
-  if ((given && (!testing || act !== "start")) || (thread && act !== "decide" && act !== "hire")) return undefined;
+  const { action: act, thread } = props;
+  if (thread && act !== "decide" && act !== "hire") return undefined;
   const [first, ...rest] = paragraphsOf(children);
   const words =
     act === "create" ? { title: first, sentence: rest.join(" ") } : { sentence: [first, ...rest].join(" ") };
   const action: PressAction = {
     act,
-    ...filled({ in: props.in, ticket: props.ticket, testing, thread, title: words.title, sentence: words.sentence }),
+    ...filled({ in: props.in, ticket: props.ticket, thread, title: words.title, sentence: words.sentence }),
   };
   return NEEDS[act](action) ? action : undefined;
 };

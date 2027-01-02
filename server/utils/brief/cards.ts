@@ -53,7 +53,7 @@ const accountableOf = ({
   const accountable = sessions
     .filter((one) => isKept(one) && one.seat.project === project.key && ACCOUNTABLE.has(one.seat.role))
     .map((one) => ({ ...personOf(one, one.seat.role), ...filled({ leads: ledBy.get(one.key) }) }));
-  const empty = places.flatMap(({ file, leads }) => (leads.length || !Leads.isLed(file) ? [] : [file]));
+  const empty = places.flatMap(({ file, leads }) => (leads.length ? [] : [file]));
   const [domains, teams] = partition(empty, ({ task }) => Workstreams.isDomain(task));
   return {
     accountable: sortBy(accountable, [({ presence }) => presence === "offline", ({ seat }) => seat === "AL"]),
