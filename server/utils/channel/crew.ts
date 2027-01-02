@@ -24,19 +24,24 @@ const kill = async ({ given, by }: KillInput): Promise<Killed> => {
   const crew = TaskLane.leadsOf(sessions, file);
   const keys = crew.filter((one) => one.presence === "online" || one.napping).map((one) => one.key);
   if (!keys.length) throw new Refusal(`no Individual Contributor of ${file.slug} is awake`, 2);
+  const asleep = new Set<string>();
   const stopping = new Set<string>();
   const stop = async (key: string): Promise<void> => {
     Naps.over(key);
-    if (Presences.ofKey(key) === "offline") return TurnBus.republish(key);
+    if (Presences.ofKey(key) === "offline") {
+      asleep.add(key);
+      return TurnBus.republish(key);
+    }
     if ((await Lifecycle.kill(key)).stopping) stopping.add(key);
   };
   const record = (ended: string[]): void => {
-    const killed = ended.filter((key) => !stopping.has(key));
-    if (killed.length) ChannelStore.append(file.slug, { kind: "offline", keys: killed, by });
+    const offline = ended.filter((key) => !stopping.has(key));
+    if (offline.length) ChannelStore.append(file.slug, { kind: "offline", keys: offline, by });
   };
   const { done, refused } = await ChannelSync.settled({ keys, act: stop, record });
   ChannelSync.changed(file.slug);
-  return { killed: done.filter((key) => !stopping.has(key)), stopping: [...stopping], refused };
+  const killed = difference(done, [...stopping, ...asleep]);
+  return { killed, asleep: [...asleep], stopping: [...stopping], refused };
 };
 
 const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {

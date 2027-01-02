@@ -85,12 +85,19 @@ const untilBack = async (given: string): Promise<void> => {
 const hand = async ({ key, canWake = true, isHis = false, ...given }: DeliverOptions): Promise<Delivery> => {
   const isOwn = isHis || !!given.from || !!given.fromPlugin || given.isMarked === false || isControl(given.text);
   const sent = isOwn ? given : { ...given, text: bySidecar(given.text) };
-  if (!isControl(sent.text)) await untilBack(key);
-  const asked = Date.now();
-  const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
-  if (!found) return { delivered: false, reason: canWake && !Host.installed() ? "no-claude-code" : "no-live-session" };
-  if (!(await modHeard(found, asked))) return { delivered: false, reason: "mod-not-ready" };
-  return sendTo(entryOf(key) ?? found, sent);
+  const reach = async (): Promise<Delivery> => {
+    const asked = Date.now();
+    const found = entryOf(key) ?? (canWake ? await woken(key) : undefined);
+    if (!found)
+      return { delivered: false, reason: canWake && !Host.installed() ? "no-claude-code" : "no-live-session" };
+    if (!(await modHeard(found, asked))) return { delivered: false, reason: "mod-not-ready" };
+    return sendTo(entryOf(key) ?? found, sent);
+  };
+  if (isControl(sent.text)) return reach();
+  return Arrivals.during(Moves.latest(key), async () => {
+    await untilBack(key);
+    return reach();
+  });
 };
 
 const byOf = ({ from, fromPlugin, isHis }: DeliverOptions): DeliveredMessage["by"] => {

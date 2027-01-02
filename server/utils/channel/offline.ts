@@ -11,12 +11,14 @@ import { Seated } from "../../../shared/utils/seated.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Desk } from "../desk/index.ts";
 import { isAttached } from "../conversation/sleep/attached.ts";
+import { Naps } from "../conversation/sleep/naps.ts";
 import { Background } from "../conversation/process/background.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { Compaction } from "../conversation/turn/compaction.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import type { ConversationTurn } from "../conversation/turn/chat.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
+import { Arrivals } from "../conversation/reach/arrival.ts";
 import { deliver } from "../conversation/reach/inbox.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { OpenQuestions } from "../question/open.ts";
@@ -43,6 +45,7 @@ type Leave =
 
 const CAP_MS = 120_000;
 const STARTS_MS = 30_000;
+const LANDS_MS = 60_000;
 const POLL_MS = 250;
 
 const book = new Map<string, Leave>();
@@ -127,31 +130,35 @@ const refusedOpen = (key: string, open: OpenWork[]): Confirmed => ({
 const lastWords = (by: string): string =>
   `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with your \`remember\` tool, then close in one line here and start nothing new. Sidecar takes you offline when this turn ends, and an @ wakes you later with a summary of this conversation and what you kept.`;
 
-const stopped = async ({ given, author, key }: ConfirmInput): Promise<string | undefined> => {
+const signedOff = ({ given, author, key }: ConfirmInput): void => {
+  const { slug } = ChannelSync.open(given);
+  Naps.over(key);
+  ChannelStore.append(slug, { kind: "offline", keys: [key], by: author.by, confirmed: true });
+  TaskHistory.append(slug, {
+    at: new Date().toISOString(),
+    who: author.who,
+    ...(author.who === "YOU" ? {} : { from: Faces.nameOf(author.by) }),
+    kind: "offline",
+    name: nameOf(key),
+  });
+  Efforts.end(key);
+  const folded = ChannelSync.refold(slug);
+  const raised = RoomView.raisedOf(folded).flatMap((post) => {
+    const one = folded.posts.get(post);
+    return one?.by === key && one.finished ? [Notices.raiseId(post)] : [];
+  });
+  if (raised.length) NoticeFeeds.settle(raised, "read");
+};
+
+const stopped = async (input: ConfirmInput): Promise<string | undefined> => {
+  const { given, key } = input;
   const { file } = ChannelSync.sync(given);
   await Compaction.shorten({ key, why: "its work is over" });
   const { done } = await ChannelSync.settled({
     keys: [key],
     act: async (one) => void (await Lifecycle.kill(one)),
-    record: (ended) => {
-      ChannelStore.append(file.slug, { kind: "offline", keys: ended, by: author.by, confirmed: true });
-      TaskHistory.append(file.slug, {
-        at: new Date().toISOString(),
-        who: author.who,
-        ...(author.who === "YOU" ? {} : { from: Faces.nameOf(author.by) }),
-        kind: "offline",
-        name: nameOf(key),
-      });
-    },
+    record: () => signedOff(input),
   });
-  if (done.length) {
-    Efforts.end(key);
-    const raised = RoomView.raisedOf(ChannelSync.refold(file.slug)).flatMap((post) => {
-      const one = ChannelSync.refold(file.slug).posts.get(post);
-      return one?.by === key && one.finished ? [Notices.raiseId(post)] : [];
-    });
-    if (raised.length) NoticeFeeds.settle(raised, "read");
-  }
   ChannelSync.changed(file.slug);
   return done.length ? undefined : "Claude Code did not accept the stop, so it stays awake";
 };
@@ -211,15 +218,11 @@ const sweep = EventSweep.of({
   isAnyRoot: true,
 });
 
-const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
-  const { given, author, key } = input;
-  const synced = ChannelSync.sync(given);
-  const { file, folded, sessions } = synced;
+const demandConfirmer = ({ author, key }: ConfirmInput, { file, folded, sessions }: Synced): void => {
   const target = sessions.find((one) => one.key === key);
   const name = nameOf(key);
-  const role = target?.seat?.role;
   if (!target || !folded.joined.has(key)) throw new Refusal(`${name} is not a member of #${file.slug}`, 2);
-  if (role !== "IC")
+  if (target.seat?.role !== "IC")
     throw new Refusal(`${name} stays awake, because only an Individual Contributor goes to sleep this way`, 2);
   const lead = sessions.find((one) => one.key === author.by);
   const project = lead?.seat?.project;
@@ -233,13 +236,35 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
       `only ${name}'s own Accountable Lead or Domain Lead, ${SidecarConfig.user()} or a Project Lead confirms it, and you are none of them`,
       2,
     );
-  if (target.presence !== "online") throw new Refusal(`${name} is already asleep`, 2);
+};
+
+// Who is just falling asleep or has words on their way is about to be something else, and the confirm goes by what that is.
+const untilLanded = async (key: string): Promise<void> => {
+  if (Naps.has(key)) await waitFor(() => !Naps.isFalling(key) && !Arrivals.has(key), LANDS_MS);
+};
+
+const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
+  const { given, key } = input;
+  demandConfirmer(input, ChannelSync.sync(given));
+  await untilLanded(key);
+  const synced = ChannelSync.sync(given);
+  const { file, folded, sessions } = synced;
+  const name = nameOf(key);
+  const isAsleep = sessions.find((one) => one.key === key)?.presence !== "online";
+  if (isAsleep && !Naps.has(key)) throw new Refusal(`${name} is already asleep`, 2);
   const last = [...folded.posts.values()].findLast((one) => one.by === key);
   if (!last?.finished) throw new Refusal(`${name}'s last post in #${file.slug} is not a finished report`, 2);
   const open = openOf(key, synced);
   if (open.length) {
     put(key, { kind: "refused", open });
     return refusedOpen(key, open);
+  }
+  if (isAsleep) {
+    signedOff(input);
+    TurnBus.republish(key);
+    drop(key);
+    ChannelSync.changed(file.slug);
+    return { state: "asleep", key, name };
   }
   if (await isAttached(key)) {
     put(key, { kind: "held", input });

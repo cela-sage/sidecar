@@ -121,6 +121,8 @@ export const $desk = defineStore(() => {
         `${plural(done.stopping.length, "agent")} on ${titleOf(meta)} still stopping, and each goes to sleep when it ends.`,
         "warning",
       );
+    if (done.asleep.length && !done.killed.length && !done.stopping.length)
+      toasts.show(`${titleOf(meta)}'s agents were asleep already, and only a message to one of them wakes it now.`);
     if (!done.killed.length) return;
     offer(
       `${plural(done.killed.length, "agent")} on ${titleOf(meta)} asleep. The Domain Lead and your Project Lead stay.`,

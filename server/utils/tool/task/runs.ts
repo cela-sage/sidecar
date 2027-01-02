@@ -33,8 +33,10 @@ const confirmed = async ({ slug, agent }: OnSlug, session: string): Promise<stri
   if (state === "going")
     return `${name} has your confirmation as its last turn, and goes offline when that turn ends. An @ wakes it later with what it knew`;
   if (state === "held") return `${name} has a terminal attached, so it goes offline when the terminal closes`;
+  if (state === "asleep")
+    return `${name} was asleep already, so it is offline without a last turn. An @ wakes it later with what it knew`;
   const why = state === "kept" ? [answer.because] : answer.open.map(({ what }) => what);
-  throw new Refusal([`${name} stays online and nothing was stopped, because:`, ...why].join("\n  "), 2);
+  throw new Refusal([`${name}'s report still waits and nothing was stopped, because:`, ...why].join("\n  "), 2);
 };
 
 export const TaskRuns = ToolRuns.bind(TaskTool, {

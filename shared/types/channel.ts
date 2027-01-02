@@ -116,6 +116,7 @@ export interface Refused {
 
 export interface Killed {
   killed: string[];
+  asleep: string[];
   stopping: string[];
   refused: Refused[];
 }
@@ -146,6 +147,7 @@ export interface OfflineStates {
 export type Confirmed =
   | { state: "going"; key: string; name: string }
   | { state: "held"; key: string; name: string }
+  | { state: "asleep"; key: string; name: string }
   | { state: "kept"; key: string; name: string; because: string }
   | { state: "refused"; key: string; name: string; open: OpenWork[] };
 
