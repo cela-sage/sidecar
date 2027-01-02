@@ -127,8 +127,6 @@ const demandLanded = async ({ slug, team, caller }: WorktreeLanding): Promise<vo
 
 const treesOf = (slug: string): Held[] => Documents.get({ kind: KIND, key: slug, schema: Kept })?.trees ?? [];
 
-const baseOf = (slug: string): string | undefined => treesOf(slug)[0]?.base;
-
 const reopenOf = (slug: string): string | undefined => {
   const trees = treesOf(slug).filter((one) => !!one.branch);
   if (!trees.length) return undefined;
@@ -190,4 +188,4 @@ const sweep = EventSweep.of({
   failure: "[worktree] could not sweep the worktrees of tickets in review",
 });
 
-export const TicketWorktrees = { baseOf, demandLanded, reopenOf, sweep };
+export const TicketWorktrees = { demandLanded, reopenOf, sweep };

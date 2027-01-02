@@ -183,7 +183,6 @@ export const Roles = {
   agentOf,
   bareOf,
   fileOf,
-  flagOf,
   isGone,
   launch,
   relaunch,

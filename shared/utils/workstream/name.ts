@@ -12,7 +12,7 @@ import {
 const DESCRIPTION_MAX = 140;
 const SLUG_WORDS = 5;
 const SETTLER_NAME: Record<Settler, string> = { DL: "the Domain Lead", PL: "the Project Lead" };
-const TESTER_NAME: Record<Tester, string> = { qa: "QA", you: "you", pr: "the PR" };
+const TESTER_NAME: Record<Tester, string> = { you: "you", pr: "the PR" };
 
 const isArchived = (state: TaskState): boolean => state === "archived";
 
@@ -33,7 +33,7 @@ const neverCloses = (task: Pick<ArtifactTask, "kind">): boolean => isPermanent(t
 const isTicket = (task: Pick<ArtifactTask, "kind" | "project">): boolean => !!task.project && !neverCloses(task);
 
 const awaitsYou = (task: Pick<ArtifactTask, "kind" | "project" | "review" | "state">): boolean =>
-  isTicket(task) && (task.state === "finished" || (task.state === "review" && task.review === "you"));
+  isTicket(task) && (task.state === "finished" || (task.state === "review" && task.review !== "pr"));
 
 const labelOf = ({ label }: Pick<ArtifactTask, "label">): TicketLabel => label ?? "draft";
 
@@ -54,8 +54,6 @@ const slugOf = (title: string): string =>
 
 const handoffOf = (slug: string): string => `${slug}-handoff`;
 
-const qaOf = (slug: string): string => `${slug}-qa`;
-
 const settlerOf = (who?: Who): Settler => (who === "PL" ? "PL" : "DL");
 
 const judged = (
@@ -65,7 +63,7 @@ const judged = (
   if (verdict === "back") return { state: "todo" };
   const following = review ? testing[testing.indexOf(review) + 1] : undefined;
   if (following) return { state: "review", review: following };
-  return { state: review === "qa" ? "finished" : "archived" };
+  return { state: "archived" };
 };
 
 export const Workstreams = {
@@ -86,7 +84,6 @@ export const Workstreams = {
   judged,
   labelOf,
   neverCloses,
-  qaOf,
   rankOf,
   settlerOf,
   slugOf,

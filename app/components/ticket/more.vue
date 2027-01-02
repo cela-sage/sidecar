@@ -4,20 +4,19 @@ import type { TicketSet } from "~~/shared/api/ticket";
 import type { TaskMeta } from "~/utils/workstream/look";
 import { Priority, Tester } from "~~/shared/types/workstream/state";
 
-export type TicketPick = "priority" | "team" | "testers";
+export type TicketPick = "priority" | "team" | "reviewers";
 
 const { meta } = defineProps<{ meta: TaskMeta }>();
 const emit = defineEmits<{ close: [] }>();
 const picking = defineModel<TicketPick | undefined>("picking");
 
-const TESTER_NAME: Record<Tester, string> = { pr: "Whoever approves the PR", qa: "QA", you: "You" };
+const TESTER_NAME: Record<Tester, string> = { pr: "Whoever approves the PR", you: "You" };
 
 const sidecar = $sidecar();
 const ticket = $ticket();
 const saved = $saved();
 const toasts = $toasts();
 const nav = $nav();
-const task = $task();
 const query = ref("");
 
 const isNext = computed(() => meta.task.state === "backlog");
@@ -27,14 +26,10 @@ const team = computed(() =>
 const groups = computed(() =>
   Tasks.teamGroupsOf(sidecar.catalogue, { project: meta.task.project, query: query.value }),
 );
-const testers = computed(() => {
-  const { needsPr } = task.projects.find((one) => one.key === meta.task.project) ?? {};
-  return Tester.filter((one) => one !== "pr" || needsPr);
-});
-const tested = computed(() => {
-  const picked = testers.value.filter((one) => saved.ticket.testers.includes(one));
-  return andList(picked.map((one) => (one === "pr" ? "the PR" : TESTER_NAME[one]))) || "no one";
-});
+const reviewers = computed(() => ticket.reviewersOf(meta.task));
+const reviewed = computed(
+  () => andList(reviewers.value.map((one) => (one === "pr" ? "the PR" : TESTER_NAME[one]))) || "no one",
+);
 
 const pick = (to?: TicketPick): void => {
   query.value = "";
@@ -99,9 +94,9 @@ const act = (run: () => void): void => {
     </template>
     <p v-if="!groups.length" class="state-list">{{ query.trim() ? "No team by that name" : "No team yet" }}</p>
   </MenuList>
-  <MenuList v-else-if="picking === 'testers'" label="Tested by">
+  <MenuList v-else-if="picking === 'reviewers'" label="Reviewed by">
     <MenuBack @back="pick()" />
-    <MenuItem v-for="one in testers" :key="one" :checked="saved.ticket.testers.includes(one)" @click="turn(one)">
+    <MenuItem v-for="one in Tester" :key="one" :checked="reviewers.includes(one)" @click="turn(one)">
       {{ TESTER_NAME[one] }}
     </MenuItem>
   </MenuList>
@@ -122,10 +117,10 @@ const act = (run: () => void): void => {
         <span class="value">{{ meta.task.priority ?? "none" }}</span>
       </template>
     </MenuItem>
-    <MenuItem v-if="isNext" opens @click="pick('testers')">
-      Tested by
+    <MenuItem v-if="isNext && ticket.needsPr(meta.task)" opens @click="pick('reviewers')">
+      Reviewed by
       <template #end>
-        <span class="value">{{ tested }}</span>
+        <span class="value">{{ reviewed }}</span>
       </template>
     </MenuItem>
     <MenuItem :checked="!!meta.task.bug" @click="set({ bug: !meta.task.bug })">Bug</MenuItem>

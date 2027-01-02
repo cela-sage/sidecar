@@ -27,7 +27,7 @@ export interface LandingAsked {
   caller: Caller;
 }
 
-const STEP_NAME: Record<Tester, string> = { qa: "QA", you: "review", pr: "PR" };
+const STEP_NAME: Record<Tester, string> = { you: "review", pr: "PR" };
 
 const demandProof = ({ slug }: TaskFile, caller: Caller): void => {
   const isBuilder = caller.who === "AL" || caller.who === "IC";
@@ -64,32 +64,21 @@ const landing = async ({ file, state, caller }: LandingAsked): Promise<Pick<Arti
   return { state: "review", review: first };
 };
 
-const stepOf = ({ task, slug }: TaskFile, caller: Caller): Tester => {
-  const was = task.state;
-  const isSignOff = was === "finished" && Workstreams.isTicket(task);
-  if (isSignOff && caller.who !== "YOU")
-    throw new Refusal(`${slug} is finished, and only ${SidecarConfig.user()} signs it off or sends it back`, 2);
-  if (isSignOff) return "you";
-  if (was !== "review" || !task.review) throw new Refusal(`${slug} is ${was}, so it has no review step to judge`, 2);
-  return task.review;
+const stepOf = ({ task, slug }: TaskFile): Tester => {
+  const { review = "you", state } = task;
+  if (state === "review") return review;
+  if (state === "finished" && Workstreams.isTicket(task)) return "you";
+  throw new Refusal(`${slug} is ${state}, so it has no review step to judge`, 2);
 };
 
 const judge = ({ given, caller, verdict, note = "" }: ReviewInput): TaskFile => {
   const file = TaskFiles.open(given);
   const was = file.task.state;
-  const step = stepOf(file, caller);
-  if (step !== "qa" && caller.who !== "YOU")
-    throw new Refusal(`the ${STEP_NAME[step]} step of ${file.slug} is ${SidecarConfig.user()}'s`, 2);
+  const step = stepOf(file);
+  if (caller.who !== "YOU")
+    throw new Refusal(`only ${SidecarConfig.user()} signs ${file.slug} off or sends it back`, 2);
   const said = note.trim();
   if (verdict === "back" && !said) throw new Refusal("a ticket goes back with a note that says what is wrong", 2);
-  if (step === "qa" && caller.who !== "YOU") {
-    const report = join(dirname(file.path), `${Workstreams.qaOf(file.slug)}.md`);
-    if (!TicketComments.has(file.slug, "qa") && !existsSync(report))
-      throw new Refusal(
-        `${file.slug} closes QA with a receipt comment. Add a \`qa\` comment with your brief verdict and your user-side receipts, then \`${verdict}\` again`,
-        2,
-      );
-  }
   const { state: now, review } = Workstreams.judged(file.task, verdict);
   const next = TaskFiles.restamp(file, { ...file.task, state: now, review });
   TaskRecord.append(next, {

@@ -1,7 +1,7 @@
 import { TicketBoard } from "~/utils/ticket/board";
 import { TicketHeld } from "~/utils/ticket/held";
 import type { ReviewVerdict } from "~~/shared/types/workstream/history";
-import type { ArtifactTask } from "~~/shared/types/workstream/state";
+import { Tester, type ArtifactTask } from "~~/shared/types/workstream/state";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { TicketMoved, TicketSet } from "~~/shared/api/ticket";
 import type { BoardColumn, BoardFilter } from "~/utils/ticket/board";
@@ -131,10 +131,15 @@ export const $ticket = defineStore(() => {
       }),
     );
 
+  const needsPr = ({ project: key }: ArtifactTask): boolean => !!task.projects.find((one) => one.key === key)?.needsPr;
+
+  const reviewersOf = (one: ArtifactTask): Tester[] =>
+    needsPr(one) ? Tester.filter((who) => saved.ticket.testers.includes(who)) : ["you"];
+
   const start = async ({ slug: at, task: one }: TaskMeta): Promise<string | undefined> => {
     if (!one.team) return "Pick its team first";
     const failure = Workstreams.isReady(one) ? undefined : await set(at, { label: "refined" });
-    return failure ?? move({ slug: at, state: "todo", testing: saved.ticket.testers });
+    return failure ?? move({ slug: at, state: "todo", testing: reviewersOf(one) });
   };
 
   const file = async (title: string): Promise<string | undefined> => {
@@ -198,11 +203,13 @@ export const $ticket = defineStore(() => {
     leaving,
     meta,
     move,
+    needsPr,
     open,
     openBoard,
     openComing,
     project,
     remove,
+    reviewersOf,
     set,
     showBeside,
     slug,

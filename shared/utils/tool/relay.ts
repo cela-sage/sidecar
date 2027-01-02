@@ -6,7 +6,7 @@ const Words = z.string().trim().min(1);
 const text = Words.describe("All it needs to know, since it sees nothing of this conversation");
 const domain = Words.optional().describe("A domain as <project>-<domain>, whose Domain Lead gets it");
 
-const ALL_BUT_SPROUT = ["EA", "PL", "DL", "AL", "IC", "QA"] as const;
+const ALL_BUT_SPROUT = ["EA", "PL", "DL", "AL", "IC"] as const;
 
 export const RelayTool = {
   name: "relay",
@@ -48,7 +48,7 @@ export const RelayTool = {
         team: Words.optional().describe("The slug of its team"),
         ticket: Words.optional().describe("The slug of its ticket"),
         domain,
-        agent: Words.optional().describe("Its role file, such as domain-lead, accountable-lead or qa"),
+        agent: Words.optional().describe("Its role file, such as domain-lead or accountable-lead"),
         raised: z.boolean().optional(),
         cwd: Words.optional().describe("The full path of the folder it works in"),
         model: Words.optional().describe("Another model than its role has"),

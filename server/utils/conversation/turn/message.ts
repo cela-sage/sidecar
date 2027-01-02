@@ -18,7 +18,7 @@ import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { shorten } from "../../../../shared/utils/text.ts";
 import { TicketCards } from "../../../../shared/utils/ticket/card.ts";
-import { Acts, TaskTool } from "../../../../shared/utils/tool/index.ts";
+import { TaskTool } from "../../../../shared/utils/tool/index.ts";
 import { SameAsks } from "../../asks/same.ts";
 import { ChannelStore } from "../../channel/store.ts";
 import { HelperStore } from "../../helper/store.ts";
@@ -121,7 +121,7 @@ const wrongWaits = async (nodes: Node[]): Promise<string[]> => {
 /** The ticket an agent works on, whose card holds its question so that the chat holds only what was said. */
 const cardFor = (key: string): string | undefined => {
   const seat = Seating.of(key);
-  if (!seat || !TaskTool.acts.escalate.seats.some((one) => one === Acts.seatOf(seat))) return undefined;
+  if (!seat || !TaskTool.acts.escalate.seats.some((one) => one === seat.role)) return undefined;
   return TicketCards.of({ agent: { key, seat }, cards: TicketTasks.all(), files: TaskFiles.all() })?.slug;
 };
 

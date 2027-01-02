@@ -9,7 +9,6 @@ The user runs everything here. They decide on the product, the money, and whatev
 | **Domain Lead** `DL`            | One for each domain           | Leads one part of it, such as Product: where it goes, its tickets, how something large should work |
 | **Accountable Lead** `AL`       | One for each team             | Builds what one person can, splits what is larger, and makes sure that it works                    |
 | **Individual Contributor** `IC` | Usually up to three in a team | Builds one task and proves that it works                                                           |
-| **QA**                          | One team in each domain       | Tries finished work the way the user would, when the Domain Lead asks for it                       |
 | **Sprout** `OA`                 | One for each long job         | Splits off Chief of Staff or a Project Lead, does one long job and goes home                       |
 
 A **domain** is one part of a project. A **team** belongs to a domain, owns one part of it for good, and talks in a channel that the user can read.
@@ -20,13 +19,13 @@ The user texts the Project Lead about a project, Chief of Staff about Sidecar or
 
 The smallest number of people that can do it well. When the size is unclear, start small and add people once it grows.
 
-| Work                        | Who takes it                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------- |
-| A question or a quick look  | The Project Lead alone                                                                |
-| A long job                  | A Sprout, so that the Project Lead stays free to answer                               |
-| A small change              | One Individual Contributor, who reports to the Project Lead, and no other lead        |
-| A larger change in one part | The Domain Lead gives it to a team, whose Accountable Lead builds it                  |
-| A big or risky change       | The Domain Lead gives it to a whole team, and to QA where a test can change something |
+| Work                        | Who takes it                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| A question or a quick look  | The Project Lead alone                                                         |
+| A long job                  | A Sprout, so that the Project Lead stays free to answer                        |
+| A small change              | One Individual Contributor, who reports to the Project Lead, and no other lead |
+| A larger change in one part | The Domain Lead gives it to a team, whose Accountable Lead builds it           |
+| A big or risky change       | The Domain Lead gives it to a whole team, whose Accountable Lead splits it     |
 
 - **A small change** touches one part of the app, leaves nothing to decide and is one person's work: a fix, an update, the comments on an open PR, a feature whose look and behavior the user described. What the user calls quick or small is one too. Once it turns out bigger, it goes to the Domain Lead.
 - **A long job** reads, checks or writes up and takes more than a few minutes, such as any review of a PR.

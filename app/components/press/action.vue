@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { Button } from "@cela/design";
 import { PressSays, type PressAction, type PressStamp } from "~~/shared/utils/press/index.ts";
-import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { PressPick } from "~/utils/press";
 
 defineOptions({ inheritAttrs: false });
@@ -26,11 +25,9 @@ const homeOf = (action: PressAction): string => {
   return team ? `${backlog}, for ${team.title}` : backlog;
 };
 
-const startOf = ({ testing = [], ticket = "" }: PressAction): string => {
+const startOf = ({ ticket = "" }: PressAction): string => {
   const { team } = PressWorlds.ticketOf(world.value, ticket)?.task ?? {};
-  const testers = andList(testing.map((one) => Workstreams.TESTER_NAME[one]));
-  const goes = team ? `Goes to ${PressWorlds.spokenOf(world.value, team)}` : "Goes to todo";
-  return `${goes}, ${testers ? `tested by ${testers}` : "with no review"}`;
+  return team ? `Goes to ${PressWorlds.spokenOf(world.value, team)}` : "Goes to todo";
 };
 
 const DETAIL: Partial<Record<PressAction["act"], (action: PressAction) => string>> = { create: homeOf, start: startOf };

@@ -107,7 +107,6 @@ const tierOf = (caller: DismissSeat, { seat, label }: DismissableOf<"agent">): s
   if (!isLead(caller)) return `${TIERS}, and you are ${seatWord(caller.who)}`;
   const role = seat.seat?.role;
   if (role !== "IC") return `${EFFORTS}, and ${label} is ${seatWord(role)}`;
-  if (Seated.testsOf(seat.seat)) return `${EFFORTS}, and ${label} tests for QA`;
   const team = Teams.inside(seat.seat);
   const home = caller.who === "AL" ? Teams.inside(caller.seat)?.slug : homeOf(caller);
   const place = caller.who === "AL" ? team?.slug : team?.task.domain?.toLowerCase();

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { uniqBy } from "es-toolkit";
 import { RuleStore } from "../lib/rule/store.ts";
-import { QaSeat } from "../shared/utils/qa.ts";
 import { ChannelTold } from "../shared/utils/channel/told.ts";
 import { ChannelTool } from "../shared/utils/channel/tool.ts";
 import { MessageTold } from "../shared/utils/conversation/message/told.ts";
@@ -16,13 +15,11 @@ const files = ["sidecar.md", "roles.md"].map((name) => ({
   length: readFileSync(new URL(`../rules/${name}`, import.meta.url), "utf8").length,
 }));
 
-const SEATS = [...Role.map((role) => ({ role })), { role: "IC", agent: QaSeat.AGENT } as const];
-
 const told = [
   { name: MessageTool.NAME, description: MessageTold.DESCRIPTION },
   { name: ChannelTool.POST.NAME, description: ChannelTold.POST.DESCRIPTION },
   { name: ChannelTool.READ.NAME, description: ChannelTold.READ.DESCRIPTION },
-  ...SEATS.flatMap(Tools.offersFor),
+  ...Role.flatMap((role) => Tools.offersFor({ role })),
 ];
 
 const wrong = [

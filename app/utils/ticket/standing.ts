@@ -17,10 +17,8 @@ const held = (name: string, own: string): Standing => ({ own: capital(own), whol
 const is = (name: string, own: string): Standing => ({ own: capital(own), whole: `${name} is ${own}` });
 const same = (line: string): Standing => ({ own: line, whole: line });
 
-const inReview = (name: string, { review }: ArtifactTask): Standing => {
-  if (review === "you") return is(name, "done, your turn");
-  return same(review === "pr" ? "Its PR waits for a merge" : "QA is testing it");
-};
+const inReview = (name: string, { review }: ArtifactTask): Standing =>
+  review === "pr" ? same("Its PR waits for a merge") : is(name, "done, your turn");
 
 const of = ({ isWriting, name, task }: StandingOptions): Standing => {
   if (isWriting) return is(name, "writing it up");

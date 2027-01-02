@@ -39,7 +39,7 @@ const Entry = z.discriminatedUnion("kind", [
     move: Move,
     reason: z.string().optional(),
     on: z.string().optional(),
-    testing: z.array(z.enum(Tester)).optional(),
+    testing: z.array(z.enum(Tester)).optional().catch(undefined),
   }),
   z.object({
     ...Said,

@@ -13,7 +13,7 @@ import { Refusal } from "../../../lib/refusal.ts";
 import { RuleStore, type RuleAddress } from "../../../lib/rule/store.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { LookColor } from "../../../shared/types/look.ts";
-import type { TaskFile, TaskState, Tester } from "../../../shared/types/workstream/state.ts";
+import type { TaskFile, TaskState } from "../../../shared/types/workstream/state.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { oneLine } from "../../../shared/utils/text.ts";
@@ -44,7 +44,6 @@ export interface StateAsked extends OnTask {
   state: TaskState;
   reason?: string;
   on?: string;
-  testing?: Tester[];
 }
 
 export interface HeardAsked extends Asked {
@@ -147,14 +146,8 @@ const ownedBy = (address: RuleAddress): { owns?: string } => {
   return owns ? { owns } : {};
 };
 
-const leadsOf = (file: TaskFile, sessions: LiveSession[]): { leads?: PlaceLead[] } => {
-  const leads = Leads.of(file, sessions).map((one) => ({
-    key: one.key,
-    name: Seated.nameOf(one),
-    presence: one.presence,
-  }));
-  return leads.length || Leads.isLed(file) ? { leads } : {};
-};
+const leadsOf = (file: TaskFile, sessions: LiveSession[]): PlaceLead[] =>
+  Leads.of(file, sessions).map((one) => ({ key: one.key, name: Seated.nameOf(one), presence: one.presence }));
 
 const listDomains = async ({ project }: { project: string }): Promise<DomainsListed> => {
   const home = Domains.projectOf(project);
@@ -162,13 +155,13 @@ const listDomains = async ({ project }: { project: string }): Promise<DomainsLis
   const domains = Domains.all(home.key).map((domain) => ({
     slug: domain.slug,
     title: domain.title,
-    ...leadsOf(domain, sessions),
+    leads: leadsOf(domain, sessions),
     ...filled({ note: domain.description }),
     ...(domain.task.domain ? ownedBy({ project: home.key, domain: domain.task.domain }) : {}),
     teams: Domains.teamsOf(domain).map((team) => ({
       slug: team.slug,
       title: team.title,
-      ...leadsOf(team, sessions),
+      leads: leadsOf(team, sessions),
       ...ownedBy({ project: home.key, team: team.slug }),
       seats: Teams.countsOf(team, sessions),
     })),
@@ -176,11 +169,11 @@ const listDomains = async ({ project }: { project: string }): Promise<DomainsLis
   return { project: home.key, domains };
 };
 
-const state = async ({ state: asked, reason, on, testing, ...rest }: StateAsked): Promise<LaneFiled> => ({
+const state = async ({ state: asked, reason, on, ...rest }: StateAsked): Promise<LaneFiled> => ({
   file: await TaskLane.state({
     ...targetOf(rest),
     state: asked,
-    ...filled({ reason, on, testing }),
+    ...filled({ reason, on }),
   }),
 });
 

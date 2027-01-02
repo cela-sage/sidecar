@@ -74,8 +74,9 @@ export const $acts = defineStore(() => {
         line: done,
       };
     if (state !== "review") return undefined;
-    if (review === "you") return { acts: [passing(meta, "Sign it off"), back], line: done };
-    return review === "pr" ? { acts: [passing(meta, "It's merged"), back], line: "Is it merged?" } : undefined;
+    return review === "pr"
+      ? { acts: [passing(meta, "It's merged"), back], line: "Is it merged?" }
+      : { acts: [passing(meta, "Sign it off"), back], line: done };
   });
 
   const sendBack = async (note: string): Promise<boolean> => {

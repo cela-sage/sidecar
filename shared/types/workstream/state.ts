@@ -21,7 +21,7 @@ export type TicketLabel = (typeof TicketLabel)[number];
 export const Priority = ["urgent", "high", "normal", "low"] as const;
 export type Priority = (typeof Priority)[number];
 
-export const Tester = ["qa", "you", "pr"] as const;
+export const Tester = ["you", "pr"] as const;
 export type Tester = (typeof Tester)[number];
 
 export interface TicketFields {

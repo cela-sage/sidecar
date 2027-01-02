@@ -56,9 +56,8 @@ const reached = ({ was, asked, caller }: LaneReachedOptions): TaskState => {
 // Landing waits on git, so the stamp is read again before the write and a change made meanwhile survives.
 const state = async ({ given, caller, state: asked, reason, on, testing }: StateInput): Promise<TaskFile> => {
   const opened = TaskFiles.open(given);
-  if (asked === "todo") Tickets.demandTodo({ file: opened, caller, ...filled({ testing }) });
-  const tested = testing && ["review", "todo"].includes(asked) ? { testing } : {};
-  if (asked === "review" && testing) Tickets.demandTesters({ file: opened, caller });
+  if (asked === "todo") Tickets.demandTodo({ file: opened, caller });
+  const reviewed = asked === "todo" ? filled({ testing }) : {};
   if (Workstreams.isDomain(opened.task) && Workstreams.closes(asked))
     throw new Refusal(`${opened.slug} is a domain, so it never closes`, 2);
   if (Workstreams.isPermanent(opened.task) && Workstreams.closes(asked))
@@ -72,19 +71,19 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
       2,
     );
   const landed = await Reviews.landing({
-    file: { ...opened, task: { ...opened.task, ...tested } },
+    file: opened,
     state: reached({ was: opened.task.state, asked, caller }),
     caller,
   });
   const file = TaskFiles.open(given);
   const was = file.task.state;
   const now = landed.state;
-  if (was === now && !reason && !tested.testing) return file;
+  if (was === now && !reason && !reviewed.testing) return file;
   const task = {
     ...file.task,
     state: now,
     review: landed.review,
-    ...tested,
+    ...reviewed,
     ...(now === "unassigned" ? { project: undefined } : {}),
   };
   const next = TaskFiles.restamp(file, task);
@@ -93,7 +92,7 @@ const state = async ({ given, caller, state: asked, reason, on, testing }: State
     kind: "state",
     move: { was, now },
     ...filled({ reason, on }),
-    ...tested,
+    ...reviewed,
   });
   return next;
 };

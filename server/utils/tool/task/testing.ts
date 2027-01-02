@@ -12,9 +12,8 @@ const named = (steps: Tester[]): string => {
 const left = ({ review, testing = [] }: Tested): string => named(review ? testing.slice(testing.indexOf(review)) : []);
 
 const told = ({ review, testing }: Tested): string[] => {
-  if (!testing) return [];
-  if (!testing.length) return ["tested by its own team"];
-  return [`tested by ${named(testing)}`, ...(review ? [`waits on ${named([review])} now`] : [])];
+  if (!testing?.length) return [];
+  return [`reviewed by ${named(testing)}`, ...(review ? [`waits on ${named([review])} now`] : [])];
 };
 
 export const TaskTesting = { left, told };

@@ -56,7 +56,7 @@ const passes = ({ task }: TaskMeta, { team, domain }: BoardFilter): boolean =>
   (!team || task.team === team) && (!domain || task.domain === domain);
 
 const columnOf = ({ review, state }: Pick<ArtifactTask, "review" | "state">): BoardColumnKey | undefined => {
-  if (state === "review") return review === "you" ? "you" : "doing";
+  if (state === "review") return review === "pr" ? "doing" : "you";
   return COLUMN_OF[state];
 };
 

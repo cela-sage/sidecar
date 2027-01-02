@@ -5,7 +5,7 @@ import type { Answer } from "~~/shared/types/question";
 import type { TicketAttachment, TicketChatTurn, TicketComment } from "~~/shared/types/ticket";
 import type { HistoryEntry, HistoryKind } from "~~/shared/types/workstream/history";
 import type { TicketCost } from "~~/shared/types/workstream/cost";
-import type { TaskState, Tester } from "~~/shared/types/workstream/state";
+import type { TaskState } from "~~/shared/types/workstream/state";
 import { filled } from "../../../shared/utils/filled.ts";
 import { ConversationBlocks } from "../conversation/blocks.ts";
 import { TicketPrice } from "./price.ts";
@@ -44,7 +44,6 @@ export interface TicketThreadOf {
 
 type EntryOf<K extends HistoryKind> = Extract<HistoryEntry, { kind: K }>;
 
-const TESTED: Record<Tester, string> = { pr: "Merged", qa: "passed it", you: "signed it off" };
 const ROLE: Record<Speaker["kind"], ConversationTurn["role"]> = {
   agent: "assistant",
   you: "user",
@@ -78,7 +77,7 @@ const stateOf = ({ at, from, move, on, reason, who }: EntryOf<"state">, { speake
 const reviewOf = ({ at, from, note, step, verdict, who }: EntryOf<"review">, { speakerOf }: TicketTold): TicketLine => {
   const speaker = speakerOf({ from, who });
   if (verdict === "back") return { at, id: `back:${at}`, speaker, text: note ?? "" };
-  return noted({ at, text: step === "pr" ? TESTED.pr : `${speaker.name} ${TESTED[step]}`, tip: note });
+  return noted({ at, text: step === "pr" ? "Merged" : `${speaker.name} signed it off`, tip: note });
 };
 
 // An Individual Contributor can settle on what its lead already said, so a settled question is told and never drawn as its words.

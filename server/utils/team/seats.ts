@@ -37,7 +37,6 @@ const TERMS: Record<Role, SeatTerms> = {
 };
 
 const RAISED = { model: "opus", effort: "high" };
-const TESTER: Required<SeatTerms> = { line: 500_000, model: "sonnet", effort: "xhigh" };
 const MODELS = [/haiku/, /sonnet/, /opus/, /fable|mythos/];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 const CEILING = 600_000;
@@ -65,8 +64,6 @@ const teamOwn = (seat: Role, team?: string): Partial<SeatTerms> =>
   team && isTeamSeat(seat) ? overrideOf(SidecarConfig.read().teamSeats?.[team]?.[seat]) : {};
 
 const termsOf = (seat: Role, team?: string): SeatTerms => ({ ...TERMS[seat], ...own(seat), ...teamOwn(seat, team) });
-
-const testerTerms = (team?: string): Required<SeatTerms> => ({ ...TESTER, ...teamOwn("IC", team) });
 
 const ceiling = (): number => SidecarConfig.read().allocationCeiling ?? CEILING;
 
@@ -151,12 +148,6 @@ const allocate = ({ key, tokens, slug, isRaised }: Allocation): void => {
   changed(key);
 };
 
-const release = (given: string): void => {
-  const key = Moves.latest(given);
-  const held = heldFor(key);
-  if (held && Documents.drop(KIND, held.key)) changed(key);
-};
-
 export const Seats = {
   EFFORTS,
   allocate,
@@ -167,12 +158,10 @@ export const Seats = {
   lineOf,
   of,
   raised,
-  release,
   setTeam,
   softLineOf,
   teamOf,
   termsOf,
-  testerTerms,
   toldAtStart,
   toldRaised,
 };

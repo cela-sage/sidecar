@@ -25,7 +25,7 @@ const ROLE_NAME: Record<Role, string> = {
 
 const BY_NAME: Record<SaidBy, string> = { assistant: "The board assistant ", sidecar: "Sidecar " };
 const LABEL_NAME: Record<TicketLabel, string> = { draft: "draft", refine: "to refine", refined: "refined" };
-const REVIEWED: Record<Tester, string> = { qa: "QA passed it.", you: "Accepted it.", pr: "Merged it." };
+const REVIEWED: Record<Tester, string> = { you: "Accepted it.", pr: "Merged it." };
 
 const toldWhom = (to: string, role?: Role): string => (role ? ROLE_NAME[role] : to);
 
@@ -44,16 +44,16 @@ const deciderLead = (who: string): string => (who === "YOU" ? "You decided: " : 
 
 const isMark = ({ move, who }: EntryOf["state"]): boolean => who === "YOU" && Workstreams.isArchived(move.now);
 
-const testedBy = (testing: Tester[]): string =>
-  testing.length ? `Tested by ${andList(testing.map((one) => Workstreams.TESTER_NAME[one]))}.` : "With no review.";
+const reviewedBy = (testing: Tester[]): string =>
+  testing.length ? `Reviewed by ${andList(testing.map((one) => Workstreams.TESTER_NAME[one]))}.` : "With no review.";
 
 const movedTo = (entry: EntryOf["state"]): string => {
   const { move, testing } = entry;
   if (move.now === "running" && move.was === "waiting") return "Picked it back up.";
-  if (move.now === "review") return `Handed it off for review.${testing ? ` ${testedBy(testing)}` : ""}`;
+  if (move.now === "review") return `Handed it off for review.${testing ? ` ${reviewedBy(testing)}` : ""}`;
   if (move.now === "finished") return "Finished it, and it waits on your mark.";
   if (Workstreams.isArchived(move.now)) return isMark(entry) ? "You archived it." : "Archived it.";
-  return testing ? `Moved it to ${move.now}. ${testedBy(testing)}` : `Moved it to ${move.now}.`;
+  return testing ? `Moved it to ${move.now}. ${reviewedBy(testing)}` : `Moved it to ${move.now}.`;
 };
 
 const stated = (entry: EntryOf["state"]): string => {
