@@ -125,6 +125,10 @@ export const Env = {
     enoughBytes: wait("SIDECAR_SLEEPER_GB", 1) * 1024 ** 3,
     sweepMs: every("SIDECAR_SLEEPER_SWEEP_MS", 600_000),
   },
+  maker: {
+    apartMs: wait("SIDECAR_MAKER_APART_MS", 60_000),
+    delayMs: wait("SIDECAR_MAKER_DELAY_MS", 30_000),
+  },
   news: {
     folderMs: wait("SIDECAR_FOLDER_NEWS_MS", 3000),
     graceMs: wait("SIDECAR_NEWS_GRACE_MS", 60_000),

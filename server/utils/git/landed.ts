@@ -46,4 +46,4 @@ const isLanded = async (asked: BranchAt): Promise<boolean> => {
   return false;
 };
 
-export const Landed = { isLanded, tipsOf };
+export const Landed = { isLanded, mainsOf, tipsOf };

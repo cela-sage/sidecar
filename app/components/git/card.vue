@@ -8,7 +8,7 @@ const { tab } = $git();
 
 const facts = computed(() => [
   { k: "commit", v: card.short },
-  { k: "author", v: `${card.author} · ${When.age(card.at, tab.now)}` },
+  { k: "author", v: `${card.maker?.face.name ?? card.author} · ${When.age(card.at, tab.now)}` },
   ...(card.branches.length ? [{ k: "in", v: card.branches.slice(0, 3).join(", ") }] : []),
   { k: "origin", v: card.isLocal ? "not on origin yet" : "on origin" },
 ]);

@@ -60,7 +60,7 @@ const bundleScripts = async (repo: string, plugin: string): Promise<void> => {
     outdir: join(plugin, "cli"),
     splitting: true,
   });
-  for (const name of ["search-reader.ts", "spend-filler.ts", "version-writer.ts"]) {
+  for (const name of ["maker-filler.ts", "search-reader.ts", "spend-filler.ts", "version-writer.ts"]) {
     const script = join("server", "scripts", name);
     await build({ ...shared, entryPoints: [join(repo, script)], outfile: join(plugin, script) });
   }

@@ -131,14 +131,14 @@ const blame = (raw: string): GitBlameLine[] => {
     const [word = "", ...rest] = line.split(" ");
     const value = rest.join(" ");
     if (/^[0-9a-f]{40}$/.test(word)) {
-      now = known.get(word) ?? { at: 0, author: "", sha: word, short: shortSha(word), subject: "" };
+      now = known.get(word) ?? { author: "", authoredAt: 0, sha: word, short: shortSha(word), subject: "" };
       if (/^0+$/.test(word)) now.isUncommitted = true;
       known.set(word, now);
       continue;
     }
     if (!now) continue;
     if (word === "author") now.author = value;
-    if (word === "author-time") now.at = Number(value) * 1000;
+    if (word === "author-time") now.authoredAt = Number(value) * 1000;
     if (word === "summary") now.subject = value;
   }
   return out;

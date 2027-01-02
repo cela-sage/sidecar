@@ -15,7 +15,7 @@ import { Diffs, type GitDiffOptions } from "./change/diff.ts";
 import { Drafts, type GitDraft } from "./change/draft.ts";
 import { Landing, type GitLandOptions } from "./change/landing.ts";
 import { Logs } from "./log.ts";
-import { Makers } from "./makers.ts";
+import { Makers } from "./maker/who.ts";
 import { Repo } from "./repo.ts";
 import { Rollback, type GitRollbackOptions } from "./change/rollback.ts";
 import { Runs } from "./runs.ts";
@@ -164,25 +164,33 @@ export interface GitLogPageOptions {
 const log = async ({ cwd, filter, crew = NO_ONE }: GitLogPageOptions): Promise<GitLogPage> => {
   const { hasRemote, mainName, root } = await repoOf(cwd);
   const page = await Logs.page({ filter, hasRemote, mainName, root });
-  if (!crew.people.length) return page;
-  const rows = Makers.attach({
-    paths: (await Worktrees.list({ crew: NO_ONE, mainName, root })).map((one) => one.path),
-    people: crew.people,
-    rows: page.rows,
-    turnsOf: Receipts.turnsOf,
-  });
-  return { ...page, rows };
+  return { ...page, rows: await Makers.attach({ commits: page.rows, crew, root }) };
 };
 
-const commitCard = async (cwd: string, sha: string): Promise<GitCommitCard> => {
+export interface GitCommitCardOptions {
+  cwd: string;
+  sha: string;
+  crew?: GitCrew;
+}
+
+const commitCard = async ({ crew = NO_ONE, cwd, sha }: GitCommitCardOptions): Promise<GitCommitCard> => {
   const { hasRemote, root } = await repoOf(cwd);
-  return Logs.card({ hasRemote, root, sha });
+  const card = await Logs.card({ hasRemote, root, sha });
+  const [made = card] = await Makers.attach({ commits: [card], crew, root });
+  return made;
 };
 
-const blame = async ({ cwd, path, rev }: { cwd: string; path: string; rev?: string }): Promise<GitBlameLine[]> => {
+export interface GitBlameFileOptions {
+  cwd: string;
+  path: string;
+  rev?: string;
+  crew?: GitCrew;
+}
+
+const blame = async ({ crew = NO_ONE, cwd, path, rev }: GitBlameFileOptions): Promise<GitBlameLine[]> => {
   const root = await rootOf(cwd);
   guardPaths(root, [path]);
-  return Logs.blame({ path, rev, root });
+  return Makers.attach({ commits: await Logs.blame({ path, rev, root }), crew, root });
 };
 
 const branches = async (cwd: string, crew: GitCrew = NO_ONE): Promise<GitBranchList> =>

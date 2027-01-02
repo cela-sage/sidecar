@@ -38,6 +38,7 @@ export interface GitLogRow {
   short: string;
   parents: string[];
   author: string;
+  authoredAt: number;
   at: number;
   subject: string;
   refs: GitLogRef[];
@@ -56,7 +57,9 @@ export interface GitCommitCard {
   subject: string;
   body: string;
   author: string;
+  authoredAt: number;
   at: number;
+  maker?: GitMaker;
   branches: string[];
   isLocal: boolean;
   parent: string;
@@ -67,7 +70,8 @@ export interface GitBlameLine {
   sha: string;
   short: string;
   author: string;
-  at: number;
+  authoredAt: number;
   subject: string;
+  maker?: GitMaker;
   isUncommitted?: boolean;
 }

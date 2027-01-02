@@ -7,6 +7,7 @@ const { graph, row } = defineProps<{ graph?: GitGraphRow; row: GitLogRow }>();
 
 const { log, tab } = $git();
 const sidecar = $sidecar();
+const isThere = computed(() => !!sidecar.sessionOf(row.maker?.key));
 </script>
 
 <template>
@@ -33,19 +34,12 @@ const sidecar = $sidecar();
       <CutText class="subject" :text="row.subject" />
       <span v-for="one in row.refs" :key="one.name" class="ref" :data-head="!!one.isHead">{{ one.name }}</span>
     </span>
-    <Tooltip v-if="row.maker" :label="`${row.maker.name ?? 'A conversation'} made this · opens that turn in History`">
+    <Tooltip v-if="row.maker && isThere" :label="`${row.maker.face.name} made this · opens that turn in History`">
       <button class="maker plain-button focusable" type="button" @click.stop="log.openMaker(row.maker)">
-        <OrgAgentIcon
-          v-if="row.maker.isAgent"
-          :face="row.maker.face"
-          :name="row.maker.name"
-          :presence="sidecar.sessionOf(row.maker.key)?.presence"
-          :role="row.maker.role"
-          :size="16"
-        />
-        <span class="maker-name">{{ row.maker.name ?? row.author }}</span>
+        <GitMaker :maker="row.maker" />
       </button>
     </Tooltip>
+    <GitMaker v-else-if="row.maker" class="maker" :maker="row.maker" />
     <span v-else class="who">{{ row.author }}</span>
     <span class="when ink-text-caption">{{ When.age(row.at, tab.now) }}</span>
   </div>
@@ -116,11 +110,11 @@ const sidecar = $sidecar();
 }
 
 .maker {
-  @apply inline-flex w-24 flex-none cursor-pointer items-center gap-1.5;
+  @apply inline-flex w-24 flex-none;
 }
 
-.maker-name {
-  @apply min-w-0 truncate ink-text-caption text-ink;
+button.maker {
+  @apply cursor-pointer;
 }
 
 .when {

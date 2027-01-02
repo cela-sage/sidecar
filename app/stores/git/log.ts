@@ -34,6 +34,7 @@ export const $log = defineStore(() => {
   );
   const { run: readPage } = useAction(api.git.log);
   const { run: readBlame } = useAction(api.git.blame);
+  const { run: readReceipts } = useAction(api.conversation.receipts);
   const isBlame = ref(false);
   const blameLines = shallowRef<GitBlameLine[]>([]);
   let stamp = "";
@@ -103,9 +104,11 @@ export const $log = defineStore(() => {
     }
   };
 
-  const openMaker = ({ key, turn }: GitMaker): void => {
+  const openMaker = async ({ at, key }: GitMaker): Promise<void> => {
+    const read = await readReceipts(key).catch(() => undefined);
+    const turn = read?.turns.findLast((one) => one.at <= at)?.turn;
     $nav().go({ key, kind: "conversation" });
-    picks.turn = String(turn);
+    picks.turn = turn ? String(turn) : undefined;
     stage.set("history");
   };
 
@@ -116,15 +119,16 @@ export const $log = defineStore(() => {
 
   const blameShown = computed<GitBlameShown[]>(() =>
     blameLines.value.map((line, index) => {
-      const age = When.age(line.at, tab.now);
-      const words = line.isUncommitted ? "Not committed" : `${line.short} ${line.author} ${age}`;
+      const age = When.age(line.authoredAt, tab.now);
+      const who = line.maker?.face.name ?? line.author;
+      const words = line.isUncommitted ? "Not committed" : `${line.short} ${who} ${age}`;
       return {
         isUncommitted: !!line.isUncommitted,
         sha: line.sha,
         text: line.sha === blameLines.value[index - 1]?.sha ? "" : words,
         tip: line.isUncommitted
           ? "Not committed"
-          : `${line.short} · ${line.author} · ${age} · ${line.subject} · opens it in the log`,
+          : `${line.short} · ${who} · ${age} · ${line.subject} · opens it in the log`,
       };
     }),
   );

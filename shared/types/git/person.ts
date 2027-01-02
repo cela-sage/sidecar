@@ -28,9 +28,7 @@ export interface GitStanding {
 
 export interface GitMaker {
   key: string;
-  turn: number;
-  name?: string;
-  face?: AgentFace;
-  isAgent: boolean;
+  at: number;
+  face: AgentFace;
   role?: Role;
 }
