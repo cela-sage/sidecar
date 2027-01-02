@@ -19,8 +19,8 @@ const SAFE_SLUG = /^[a-zA-Z0-9._-]+$/;
 // A pre-build source, never an artifact. One constant, so listing and direct access cannot diverge.
 const SRC_SUFFIX = ".src.html";
 // Precedence on a slug clash: a page beside a same-named .md is the artifact, and the .md its brief.
-const FORMATS: ArtifactFormat[] = ["html", "ipynb", "md"];
-const FORMAT_OF: Partial<Record<FileKind, ArtifactFormat>> = { markdown: "md", notebook: "ipynb", page: "html" };
+const FORMATS: ArtifactFormat[] = ["html", "md"];
+const FORMAT_OF: Partial<Record<FileKind, ArtifactFormat>> = { markdown: "md", page: "html" };
 
 const formatOf = (path: string): ArtifactFormat => {
   const kind = FileKind.of(path);

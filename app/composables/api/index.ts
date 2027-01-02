@@ -24,7 +24,6 @@ import { log } from "~~/shared/api/log";
 import { look } from "~~/shared/api/look";
 import { menuBar } from "~~/shared/api/menu-bar";
 import { model } from "~~/shared/api/model";
-import { notebook } from "~~/shared/api/notebook";
 import { notice } from "~~/shared/api/notice";
 import { permission } from "~~/shared/api/permission";
 import { person } from "~~/shared/api/person";
@@ -79,7 +78,6 @@ export const api = {
   look,
   menuBar,
   model,
-  notebook,
   notice,
   permission,
   person,

@@ -94,7 +94,7 @@ In what the user writes, `About your answer at <time>:` or `About my message at 
 
 ## Pages and files
 
-- Save what you make for the user, and nothing that belongs to a repository, in `~/.claude/sidecar/artifacts/`: `<slug>.md` for text, `<slug>.html` where layout or interaction carries it, `<slug>.ipynb` for an analysis they can run.
+- Save what you make for the user, and nothing that belongs to a repository, in `~/.claude/sidecar/artifacts/`: `<slug>.md` for text and `<slug>.html` where layout or interaction carries it.
 - Before you send a page, fix what `sidecar check <path>` prints. It says that the page runs, not how it looks.
 - A page you attach runs right in the chat. It has no Sidecar API and no storage there, and names only media inside its own folder.
 - Before you change a page or file that Sidecar lists, read its open threads with your `comments` tool, then answer or close each.

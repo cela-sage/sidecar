@@ -60,12 +60,6 @@ const follow = (event: MouseEvent, doc: Document): void => {
 const onClick = (event: MouseEvent, doc: Document): void => {
   if (event.defaultPrevented) return;
   if (Pick.isArmed()) return Pick.pickOn(event, doc);
-  const run = hasClosest(event.target) ? event.target.closest("[data-run-cell]")?.getAttribute("data-run-cell") : "";
-  if (run) {
-    event.preventDefault();
-    say({ type: "run", cell: run });
-    return;
-  }
   follow(event, doc);
 };
 
@@ -156,19 +150,6 @@ const find = ({ forward, fresh, query }: Told<"find">): void => {
   Pick.reveal(active?.startContainer.parentElement ?? undefined);
 };
 
-const paintCell = ({ count, html, key, run }: Told<"cell">): void => {
-  for (const doc of framesIn(document)) {
-    const cell = doc.querySelector<HTMLElement>(`[data-cell="${CSS.escape(key)}"]`);
-    if (!cell) continue;
-    cell.dataset.state = run;
-    const counter = cell.querySelector(".nb-count");
-    if (counter && (run === "queued" || run === "running")) counter.textContent = "[*]";
-    else if (counter && count) counter.textContent = `[${count}]`;
-    const outputs = cell.querySelector(".nb-outputs");
-    if (outputs && typeof html === "string") outputs.innerHTML = html;
-  }
-};
-
 const scrollTo = ({ x, y }: Told<"scroll">): void => {
   const el = document.scrollingElement;
   if (!el) return;
@@ -195,7 +176,6 @@ const greet = ({ fit }: Told<"hello">): void => {
 
 const TOLD: { [K in FramedTold["type"]]: (told: Told<K>) => void } = {
   arm: ({ armed }) => Pick.arm(armed),
-  cell: paintCell,
   find,
   "find-stop": ({ clear }) => {
     if (clear) hits = [];

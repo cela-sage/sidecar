@@ -48,7 +48,6 @@ const LEFT_OUT = new Set([
   "log",
   "models",
   "probes",
-  "python",
   "server.held",
   "server.lock",
   "server.log",

@@ -10,8 +10,8 @@ import { Stamp } from "../../../lib/artifact/stamp.ts";
 import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
 import { Tracked } from "../tracked.ts";
 
-// The server's own precedence on a slug clash: a page, then a notebook, then a .md.
-const ORDER = [".html", ".ipynb", ".md"];
+// The server's own precedence on a slug clash: a page, then a .md.
+const ORDER = [".html", ".md"];
 
 const ranked = (dir: string, names: readonly string[]): string[] => {
   const best = new Map<string, string>();
@@ -59,7 +59,7 @@ const formerOf = (token: string): string | undefined => stampedIds().find((one) 
 
 const path = (given: string, sid?: string): string => {
   if (given.includes("/") && isFile(expandHome(given))) return resolvePath(expandHome(given));
-  const token = given.replace(/\.(html|ipynb|md)$/, "");
+  const token = given.replace(/\.(html|md)$/, "");
   const ticket = ticketOf(token);
   if (ticket) return ticket;
   const document = recordedDocuments().get(token) ?? Tracked.paths().get(token);
