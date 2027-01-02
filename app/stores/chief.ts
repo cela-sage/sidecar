@@ -22,14 +22,7 @@ export const $chief = defineStore(() => {
 
   const face = faceOf({ name: ROLE_NAME.EA, role: "EA" });
 
-  const front = computed(() => [
-    sidecar.sessionKey,
-    task.slug,
-    ticket.project,
-    ticket.isComing,
-    ticket.slug,
-    cover.isOpen,
-  ]);
+  const front = computed(() => [sidecar.sessionKey, task.slug, ticket.project, ticket.page, ticket.slug, cover.isOpen]);
   const isInFront = computed(
     () => !!key.value && sidecar.sessionKey === key.value && !task.slug && !ticket.project && !cover.isOpen,
   );
