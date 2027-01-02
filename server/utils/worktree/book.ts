@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 import { uniq } from "es-toolkit";
 import z from "zod";
@@ -39,6 +39,11 @@ export interface WorktreeNote {
   root: string;
 }
 
+export interface WorktreeTaken extends WorktreeNote {
+  base: string;
+  branch: string;
+}
+
 const KIND = "worktree";
 const HOME = join(sep, ".claude", "worktrees", sep);
 const FRESH_MS = 60_000;
@@ -52,12 +57,24 @@ const put = (tree: AgentWorktree): void => Documents.put({ kind: KIND, key: tree
 
 const drop = (path: string): boolean => Documents.drop(KIND, path);
 
+/** Where the worktrees of a checkout are made. */
+const homeIn = (base: string): string => join(base, HOME);
+
 const baseOf = (path: string): string | undefined => (path.includes(HOME) ? path.split(HOME)[0] : undefined);
+
+/** One in a checkout's own place for them was made through Sidecar. Any other is the user's, so Sidecar never removes it. */
+const isOurs = (path: string): boolean => !!baseOf(path);
+
+/** An agent answers for it, so it shows in Code until its folder is gone. */
+const isHeld = (path: string): boolean => {
+  const phase = of(path)?.phase;
+  return !!phase && phase !== "gone";
+};
 
 const repair = async (path: string): Promise<void> => {
   const base = baseOf(path);
   if (!base) return;
-  const trees = listDir(join(base, HOME)).map((name) => join(base, HOME, name));
+  const trees = listDir(homeIn(base)).map((name) => join(homeIn(base), name));
   const { isOk, stderr } = await Git.answer({ args: ["-C", base, "worktree", "repair", ...trees] });
   if (!isOk) console.error(`[worktree] could not repair the worktrees of ${base}: ${stderr.trim()}`);
 };
@@ -84,7 +101,7 @@ const ticketOf = (key: string, seat: Seat): string | undefined => {
 
 const note = async ({ key, root }: WorktreeNote): Promise<void> => {
   const seat = Seating.of(key);
-  if (!seat || seat.probe || !baseOf(root)) return;
+  if (!seat || seat.probe || !statSync(join(root, ".git"), { throwIfNoEntry: false })?.isFile()) return;
   const was = of(root);
   const keys = was?.phase === "held" ? was.keys : [];
   if (was && keys.includes(key) && Date.now() - Date.parse(was.at) < FRESH_MS) return;
@@ -92,7 +109,8 @@ const note = async ({ key, root }: WorktreeNote): Promise<void> => {
   if (!place?.isWorktree) return;
   const { base, branch } = place;
   const ticket = ticketOf(key, seat) ?? was?.ticket;
-  const isOwnBranch = !!branch && ((was?.branch === branch && was.isOwnBranch) || (await isMadeIn(root, branch)));
+  const isOwnBranch =
+    isOurs(root) && !!branch && ((was?.branch === branch && was.isOwnBranch) || (await isMadeIn(root, branch)));
   put({
     path: root,
     base,
@@ -104,6 +122,20 @@ const note = async ({ key, root }: WorktreeNote): Promise<void> => {
     at: new Date().toISOString(),
   });
 };
+
+/** One the user opens is put in an agent's name, so none is left without somebody who answers for it. */
+const take = ({ base, branch, key, root }: WorktreeTaken): void =>
+  put({
+    at: new Date().toISOString(),
+    base,
+    branch,
+    by: Faces.nameOf(key),
+    isOwnBranch: false,
+    keys: [key],
+    path: root,
+    phase: "held",
+    ...filled({ project: Seating.of(key)?.project }),
+  });
 
 const heldBy = (key: string, since: string): string[] => {
   const keys = Moves.before(Moves.latest(key));
@@ -120,4 +152,18 @@ const leave = (key: string): void => {
   }
 };
 
-export const WorktreeBook = { all, baseOf, drop, heldBy, leave, note, put, repair };
+export const WorktreeBook = {
+  all,
+  baseOf,
+  drop,
+  heldBy,
+  homeIn,
+  isHeld,
+  isOurs,
+  leave,
+  note,
+  of,
+  put,
+  repair,
+  take,
+};

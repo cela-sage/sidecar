@@ -1,4 +1,4 @@
-import type { CodeAgent, CodeLineAt } from "~~/shared/types/code";
+import type { CodeAgent, CodeLineAt, CodeRef } from "~~/shared/types/code";
 
 export type CodeVersion =
   | { kind: "disk" }
@@ -16,10 +16,12 @@ export interface CodeTab {
   line?: number;
 }
 
-/** `tree` is the checkout the user is in. */
+/** `tree` is the checkout that is open, and `folds` the branch list's folders that are turned. */
 export interface CodeLeft {
   tabs: CodeTab[];
-  branch?: string;
+  folds?: string[];
+  isAll?: boolean;
+  ref?: CodeRef;
   tab?: string;
   tree?: string;
 }

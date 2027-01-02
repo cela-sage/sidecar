@@ -25,7 +25,8 @@ const sub = computed(() => {
   const one = branch.value;
   if (!one) return "";
   if (one.isMain) return one.commits ? `${plural(one.commits, "commit")} to push` : "Nothing to push";
-  const by = one.agent ? ` by ${one.agent.face.name}` : "";
+  const by = one.maker ? ` by ${one.maker.face.name}` : "";
+  if (!one.commits) return `Everything on it is on ${branches.main?.name ?? "main"}`;
   return pull.value ? `PR ${pull.value.number}${by}` : `${plural(one.commits, "commit")}${by}, no PR yet`;
 });
 </script>
@@ -39,7 +40,7 @@ const sub = computed(() => {
       aria-label="What changed"
       placeholder="What changed. Left empty, Sidecar writes it"
       rows="2"
-      @keydown.meta.enter.prevent="act.commit(false)"
+      @keydown.meta.enter.prevent="act.commit()"
     />
     <header v-else-if="title" class="head">
       <h2 class="title"><CodeSubject :text="title" /></h2>

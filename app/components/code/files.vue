@@ -2,7 +2,7 @@
 const { branches, place, tabs } = $code();
 const { marksAt, source } = useCodeTree();
 
-const root = computed(() => branches.mine.root);
+const root = computed(() => branches.opened.root);
 const selected = computed(() => tabs.current && `${root.value}/${tabs.current.path}`);
 
 const open = (path: string, isLoose = true): void => {
@@ -15,7 +15,7 @@ const open = (path: string, isLoose = true): void => {
 <template>
   <aside class="files" aria-label="Files">
     <header class="head window-head">
-      <CodeFolder v-if="place.folders.length > 1" />
+      <CodeFolder v-if="place.folders.length > 1 || branches.opened.path !== place.folder" />
       <h1 v-else class="title">Files</h1>
       <CodeFind @pick="open" />
     </header>

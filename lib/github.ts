@@ -242,7 +242,14 @@ const link = async (ref: GithubRef): Promise<GithubSeen> => {
 };
 
 const Opened = z.array(
-  z.object({ headRefName: z.string(), isDraft: z.boolean(), number: z.number(), title: z.string(), url: z.url() }),
+  z.object({
+    baseRefName: z.string(),
+    headRefName: z.string(),
+    isDraft: z.boolean(),
+    number: z.number(),
+    title: z.string(),
+    url: z.url(),
+  }),
 );
 
 const opened = async (of: string): Promise<CodePull[]> => {
@@ -254,9 +261,13 @@ const opened = async (of: string): Promise<CodePull[]> => {
     "--limit",
     "100",
     "--json",
-    "headRefName,isDraft,number,title,url",
+    "baseRefName,headRefName,isDraft,number,title,url",
   ]);
-  return Opened.parse(JSON.parse(said)).map(({ headRefName: branch, ...one }) => ({ branch, ...one }));
+  return Opened.parse(JSON.parse(said)).map(({ baseRefName: into, headRefName: branch, ...one }) => ({
+    branch,
+    into,
+    ...one,
+  }));
 };
 
 const Merges = z.object({

@@ -3,8 +3,7 @@ import { GitLanes, type GitLaneLine } from "../git/lanes.ts";
 
 export type CodeLine =
   | { kind: "commit"; id: string; row: CodeLogRow; branch?: CodeBranch; isDim?: boolean }
-  | { kind: "work"; id: string; branch: CodeBranch }
-  | { kind: "label"; id: string; text: string };
+  | { kind: "work"; id: string; branch: CodeBranch };
 
 export interface CodeStroke {
   d: string;
@@ -20,7 +19,7 @@ export interface CodeGraphRow {
 
 const LANE = 16;
 const LEFT = 20;
-const HEIGHT = 34;
+const HEIGHT = 32;
 const MID = HEIGHT / 2;
 const BEND = 9;
 const WIDEST = 10;
@@ -43,19 +42,20 @@ const pathOf = ({ from, part, to }: Pick<GitLaneLine, "from" | "part" | "to">): 
     : `M${x} ${MID}H${end - side * BEND}Q${end} ${MID} ${end} ${MID + BEND}V${HEIGHT}`;
 };
 
-const branchOf = (line?: CodeLine): CodeBranch | undefined =>
-  line?.kind === "label" || (line?.kind === "work" && line.branch.isMain) ? undefined : line?.branch;
+const branchOf = (line?: CodeLine): CodeBranch | undefined => (line?.branch?.isMain ? undefined : line?.branch);
 
-const parentsOf = (line: CodeLine): string[] => {
-  if (line.kind === "commit") return line.row.parents;
-  return line.kind === "work" ? [line.branch.sha] : [];
-};
+const parentsOf = (line: CodeLine): string[] => (line.kind === "commit" ? line.row.parents : [line.branch.sha]);
 
-const everyBranch = (lines: CodeLine[], trunk?: string): CodeGraphRow[] => {
+/** With `isTrunkOnly` main reads as one line, where a PR is one commit, so only its first parent is followed. */
+const drawn = (lines: CodeLine[], { isTrunkOnly, trunk }: { isTrunkOnly: boolean; trunk?: string }): CodeGraphRow[] => {
   const byId = new Map(lines.map((one) => [one.id, one]));
-  const rows = lines.map((one) => ({ parents: parentsOf(one), sha: one.id }));
-  return GitLanes.of(rows, trunk).map(({ at, lanes, lines: drawn }) => ({
-    strokes: drawn.map((one) => {
+  const rows = lines.map((one) => {
+    const parents = parentsOf(one);
+    const isTrunk = one.kind === "commit" && !one.row.of;
+    return { parents: isTrunkOnly && isTrunk ? parents.slice(0, 1) : parents, sha: one.id };
+  });
+  return GitLanes.of(rows, trunk).map(({ at, lanes, lines: strokes }) => ({
+    strokes: strokes.map((one) => {
       const from = byId.get(one.by);
       return { d: pathOf(one), isDashed: from?.kind === "work", of: branchOf(from) };
     }),
@@ -64,22 +64,7 @@ const everyBranch = (lines: CodeLine[], trunk?: string): CodeGraphRow[] => {
   }));
 };
 
-const oneLine = (lines: CodeLine[], goesOn: boolean): CodeGraphRow[] =>
-  lines.map((_, at) => {
-    const strokeOf = (from: number, part: "bottom" | "top"): CodeStroke => ({
-      d: pathOf({ from: 0, part, to: 0 }),
-      isDashed: lines[from]?.kind === "work",
-      of: branchOf(lines[from]),
-    });
-    const isLast = at === lines.length - 1;
-    return {
-      strokes: [...(at ? [strokeOf(at - 1, "top")] : []), ...(isLast && !goesOn ? [] : [strokeOf(at, "bottom")])],
-      width: xOf(1),
-      x: xOf(0),
-    };
-  });
-
 /** Dots with no line, because what a filter leaves are not each other's parents. */
 const apart = (lines: CodeLine[]): CodeGraphRow[] => lines.map(() => ({ strokes: [], width: xOf(1), x: xOf(0) }));
 
-export const CodeGraph = { HEIGHT, apart, everyBranch, oneLine };
+export const CodeGraph = { HEIGHT, apart, drawn };

@@ -1,30 +1,26 @@
 <script lang="ts" setup>
-import { Badge, FileIcon, Icon, Tooltip } from "@cela/design";
+import { Badge, FileIcon, Tooltip } from "@cela/design";
 import type { CodeAgent } from "~~/shared/types/code";
 
-const { graph, isFirst, isLast, isPicked, line } = defineProps<{
+const { graph, isPicked, labels, line } = defineProps<{
   graph?: CodeGraphRow;
-  isFirst: boolean;
-  isLast: boolean;
   isPicked: boolean;
+  labels: CodeLabel[];
   line: CodeLine;
 }>();
 
 const emit = defineEmits<{ press: [] }>();
 
-const { branches } = $code();
+const LABELS = 2;
 
 const maker = computed((): CodeAgent | undefined => {
   if (line.kind === "commit") return line.row.maker;
-  return line.kind === "work" ? line.branch.agent : undefined;
+  return line.branch.isMain ? undefined : line.branch.agent;
 });
 const who = computed(() => maker.value?.face.name ?? (line.kind === "commit" ? line.row.author : "You"));
 const changes = computed(() => (line.kind === "work" ? (line.branch.tree?.changes ?? []) : []));
-const branchName = computed(() => {
-  if (!branches.isAll || line.kind === "label") return undefined;
-  const isTip = line.kind === "work" || line.branch?.sha === line.id;
-  return isTip && !line.branch?.isMain ? line.branch?.name : undefined;
-});
+const shown = computed(() => labels.slice(0, LABELS));
+const rest = computed(() => labels.slice(LABELS).map((one) => one.name));
 </script>
 
 <template>
@@ -32,8 +28,6 @@ const branchName = computed(() => {
     class="line"
     role="listitem"
     :data-dim="line.kind === 'commit' && !!line.isDim && !isPicked"
-    :data-first="isFirst"
-    :data-last="isLast"
     :data-picked="isPicked"
   >
     <svg class="graph" :height="CodeGraph.HEIGHT" :width="graph?.width" aria-hidden="true">
@@ -46,7 +40,6 @@ const branchName = computed(() => {
         :style="{ '--hue': CodeLook.hueOf(stroke.of?.agent) }"
       />
       <circle
-        v-if="line.kind !== 'label'"
         class="dot"
         :cx="graph?.x"
         :cy="CodeGraph.HEIGHT / 2"
@@ -55,8 +48,7 @@ const branchName = computed(() => {
         :style="{ '--hue': CodeLook.hueOf(maker) }"
       />
     </svg>
-    <span v-if="line.kind === 'label'" class="label">{{ line.text }}</span>
-    <button v-else class="press plain-button focusable" type="button" :aria-pressed="isPicked" @click="emit('press')">
+    <button class="press plain-button focusable" type="button" :aria-pressed="isPicked" @click="emit('press')">
       <template v-if="line.kind === 'work'">
         <FileIcon v-if="changes.length === 1" :name="changes[0]?.path" />
         <span class="subject">
@@ -65,20 +57,22 @@ const branchName = computed(() => {
         </span>
       </template>
       <CodeSubject v-else class="subject" :text="line.row.subject" />
-      <Badge v-if="branchName">{{ branchName }}</Badge>
+      <Tooltip v-for="label in shown" :key="label.name" :label="label.name">
+        <Badge class="badge" :hue="label.hue">
+          <span class="short">{{ label.short }}</span>
+        </Badge>
+      </Tooltip>
+      <Tooltip v-if="rest.length" :label="rest.join(', ')">
+        <Badge>+{{ rest.length }}</Badge>
+      </Tooltip>
       <span class="space" />
-      <template v-if="line.kind === 'commit'">
-        <span v-for="tag in line.row.tags" :key="tag" class="tag">
-          <Icon name="flag" :size="14" />
-          {{ tag }}
-        </span>
-      </template>
       <span class="who">
         <CodeFace v-if="maker" :agent="maker" />
         <span class="name">{{ who }}</span>
       </span>
+      <code class="hash">{{ line.kind === "commit" ? line.row.short : "" }}</code>
       <span class="when">
-        <Tooltip v-if="line.kind === 'commit'" :label="`${When.stamp(line.row.at)} · ${line.row.short}`">
+        <Tooltip v-if="line.kind === 'commit'" :label="When.stamp(line.row.at)">
           <time>{{ When.brief(line.row.at) }}</time>
         </Tooltip>
         <template v-else>now</template>
@@ -89,25 +83,17 @@ const branchName = computed(() => {
 
 <style scoped>
 .line {
-  @apply flex h-8.5 flex-none items-center gap-2 text-ink;
+  @apply flex h-8 flex-none items-center gap-2 rounded-lg text-ink;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .line[data-picked="false"]:has(.press):hover {
-    @apply rounded-lg bg-ink/4;
+    @apply bg-ink/4;
   }
 }
 
 .line[data-picked="true"] {
-  @apply rounded-none bg-surface-raised [--ink-fill:var(--surface)];
-}
-
-.line[data-picked="true"][data-first="true"] {
-  @apply rounded-t-lg;
-}
-
-.line[data-picked="true"][data-last="true"] {
-  @apply rounded-b-lg;
+  @apply bg-surface-raised [--ink-fill:var(--surface)];
 }
 
 .graph {
@@ -134,10 +120,6 @@ const branchName = computed(() => {
   stroke-width: 2;
 }
 
-.label {
-  @apply ink-text-small-strong text-ink-secondary;
-}
-
 .press {
   @apply flex h-full min-w-0 flex-1 items-center gap-3 pr-3 text-left ink-text-body text-inherit;
 }
@@ -154,12 +136,20 @@ const branchName = computed(() => {
   @apply text-ink-tertiary;
 }
 
-.tag {
-  @apply inline-flex flex-none items-center gap-1 ink-text-small text-ink-secondary;
+.badge {
+  @apply max-w-32;
+}
+
+.short {
+  @apply truncate;
+}
+
+.hash {
+  @apply w-14 flex-none ink-text-meta font-mono text-ink-tertiary;
 }
 
 .who {
-  @apply inline-flex w-22 flex-none items-center gap-2.5 ink-text-small text-ink-tertiary;
+  @apply inline-flex w-20 flex-none items-center gap-2.5 ink-text-small text-ink-tertiary;
 }
 
 .name {
@@ -174,7 +164,7 @@ const branchName = computed(() => {
   @apply text-ink-tertiary;
 }
 
-.line[data-dim="true"] :is(.who, .dot, .tag) {
+.line[data-dim="true"] :is(.who, .dot, .badge) {
   @apply opacity-50;
 }
 
@@ -183,7 +173,8 @@ const branchName = computed(() => {
     @apply w-auto;
   }
 
-  .name {
+  .name,
+  .hash {
     @apply hidden;
   }
 }

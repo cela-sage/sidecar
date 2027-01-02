@@ -43,24 +43,7 @@ const open = (path: string, isLoose = true): void => {
       />
     </template>
     <template #trailing="{ entry }">
-      <span v-if="fileOf(entry)" class="churn">
-        <span v-if="fileOf(entry)?.added" class="added">+{{ fileOf(entry)?.added }}</span>
-        <span v-if="fileOf(entry)?.removed" class="removed">−{{ fileOf(entry)?.removed }}</span>
-      </span>
+      <CodeChurn v-if="fileOf(entry)" :file="fileOf(entry)" />
     </template>
   </FileTree>
 </template>
-
-<style scoped>
-.churn {
-  @apply inline-flex flex-none gap-1.5 ink-text-small tabular-nums;
-}
-
-.added {
-  @apply text-success;
-}
-
-.removed {
-  @apply text-danger;
-}
-</style>

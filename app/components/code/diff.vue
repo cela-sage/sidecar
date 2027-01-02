@@ -20,7 +20,7 @@ const whole = computed(() => {
   if (isNew) return current;
   return isDeleted ? original : undefined;
 });
-const isOnDisk = computed(() => shown.isMine && (!!said.value || !!file.value?.isNew));
+const isOnDisk = computed(() => shown.isOpened && (!!said.value || !!file.value?.isNew));
 const said = computed(() => {
   if (data.value && "reason" in data.value) return FileSaves.UNSHOWN[data.value.reason];
   return error.value ? failLine(error.value, "This file didn't open.") : undefined;
@@ -48,7 +48,7 @@ const said = computed(() => {
       :is-compact="false"
       is-fill
       is-plain
-      :is-readonly="!shown.isMine"
+      :is-readonly="!shown.isOpened"
       :line="shown.line"
       @dirty="isDirty = $event"
     >

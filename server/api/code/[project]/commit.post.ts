@@ -5,7 +5,6 @@ import { codeRoute } from "~~/server/utils/code/route";
 import type { GitLanding } from "~~/shared/types/git/plan";
 
 const Body = z.object({
-  isPush: z.boolean(),
   paths: z.array(z.string().min(1)).min(1),
   tree: z.string().min(1),
   words: z.string(),

@@ -13,6 +13,7 @@ export interface CodeTree {
   landing?: GitLanding;
 }
 
+/** `ahead` and `behind` are against its branch on the remote, `lag` is what main has that it lacks, and `base` the branch it builds on. */
 export interface CodeBranch {
   name: string;
   sha: string;
@@ -20,19 +21,48 @@ export interface CodeBranch {
   commits: number;
   files: GitChange[];
   agent?: CodeAgent;
+  ahead?: number;
+  base?: string;
   behind?: number;
   fork?: string;
   isConflicted?: boolean;
   isMain?: boolean;
+  lag?: number;
+  maker?: CodeAgent;
   state?: string;
   tree?: CodeTree;
+}
+
+export const CodeRefKind = ["local", "remote", "tag"] as const;
+export type CodeRefKind = (typeof CodeRefKind)[number];
+
+export interface CodeRef {
+  kind: CodeRefKind;
+  name: string;
 }
 
 export interface CodeView {
   folder: string;
   branches: CodeBranch[];
+  refs: CodeRef[];
   hasRemote?: boolean;
   root?: string;
+}
+
+export const CodeAsk = ["delete", "merge", "push"] as const;
+export type CodeAsk = (typeof CodeAsk)[number];
+
+/** What a push sends, a merge brings or a delete takes. `lost` is only on the remote, and `unsent` only here. */
+export interface CodeOutcome {
+  commits: CodeLogRow[];
+  from: string;
+  sha: string;
+  to?: string;
+  isNew?: boolean;
+  isRewritten?: boolean;
+  lost?: number;
+  pull?: number;
+  unsent?: number;
 }
 
 /** `of` is the tip of the branch a commit belongs to, and none for one of main's. */
@@ -88,6 +118,7 @@ export interface CodeBlame {
 
 export interface CodePull {
   branch: string;
+  into: string;
   isDraft: boolean;
   number: number;
   title: string;

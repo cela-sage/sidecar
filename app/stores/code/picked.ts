@@ -1,4 +1,4 @@
-import type { CodeBranch, CodeChange, CodeFile, CodeLineAt, CodeLogRow } from "~~/shared/types/code";
+import type { CodeBranch, CodeChange, CodeFile, CodeLineAt, CodeLogRow, CodeRef } from "~~/shared/types/code";
 import type { CodePick, CodeVersion } from "~/types/code";
 import { $branches } from "./branches.ts";
 import { $log } from "./log.ts";
@@ -18,9 +18,10 @@ export const $picked = defineStore(() => {
   const isThere = (one: CodePick): boolean => one.kind !== "work" || !!treeOf(one.tree)?.tree?.changes.length;
 
   const first = computed((): CodePick | undefined => {
-    const one = branches.isAll ? branches.all.find(branches.isMine) : branches.picked;
+    if (!branches.isAll && !branches.picked) return undefined;
+    const one = branches.isAll ? branches.all.find(branches.isOpened) : branches.picked;
     const work: CodePick | undefined = one?.tree?.changes.length ? { kind: "work", tree: one.tree.path } : undefined;
-    const isWhole = !!one?.commits || (!!one && !branches.isMine(one));
+    const isWhole = !!one?.commits || (!!one && !branches.isOpened(one));
     const whole: CodePick | undefined = isWhole && !branches.isAll ? { kind: "branch" } : undefined;
     const [top] = log.rows;
     return (one?.isMain ? (work ?? whole) : (whole ?? work)) ?? (top && { kind: "commit", sha: top.sha });
@@ -49,7 +50,9 @@ export const $picked = defineStore(() => {
     if (one?.kind === "work") return { kind: "work", tree: one.tree };
     const { rev, to } = change.value ?? {};
     if (one?.kind === "commit" && rev && to) return { kind: "commit", rev, to };
-    return branches.picked ? { kind: "branch", name: branches.picked.name } : { kind: "disk" };
+    const { fork, name, sha } = branches.picked ?? {};
+    if (!name || !sha) return { kind: "disk" };
+    return fork && !branches.named(name) ? { kind: "commit", rev: fork, to: sha } : { kind: "branch", name };
   };
 
   const agent = computed(() => (commit.value ? commit.value.maker : (work.value ?? branches.picked)?.agent));
@@ -86,13 +89,13 @@ export const $picked = defineStore(() => {
     take({ at, kind: "commit", sha: row.sha });
   };
 
-  const takeBranch = (branch?: CodeBranch): void => {
-    branches.pick(branch);
+  const takeRef = (ref?: CodeRef): void => {
+    branches.pick(ref);
     take();
   };
 
-  const takeIn = (folder: string, branch: CodeBranch): void => {
-    place.pick(folder, branch.name);
+  const takeIn = (folder: string, { name }: CodeBranch): void => {
+    place.pick(folder, { kind: "local", name });
     take();
   };
 
@@ -118,5 +121,5 @@ export const $picked = defineStore(() => {
     () => (asked.value = undefined),
   );
 
-  return { change, commit, files, openCommit, openFile, pick, step, take, takeBranch, takeIn, work };
+  return { change, commit, files, openCommit, openFile, pick, step, take, takeRef, takeIn, work };
 });

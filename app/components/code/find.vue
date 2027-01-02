@@ -9,7 +9,7 @@ const isOpen = ref(false);
 
 const pick = (path: string): void => {
   isOpen.value = false;
-  emit("pick", `${branches.mine.path}/${path}`);
+  emit("pick", `${branches.opened.path}/${path}`);
 };
 
 useShortcuts({ "Mod+P": () => (isOpen.value = true) });

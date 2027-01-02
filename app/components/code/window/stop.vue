@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { ErrorLine, IconButton } from "@cela/design";
 
-const { act } = $code();
+const { act, ask } = $code();
 
 const said = computed(() => act.stopped?.steps.find((one) => one.mark === "bad")?.refusal?.trim());
-const words = computed(() => act.failure ?? act.stopped?.intro ?? act.stopped?.title);
+const words = computed(() => (ask.isOpen ? undefined : (act.failure ?? act.stopped?.intro ?? act.stopped?.title)));
 </script>
 
 <template>

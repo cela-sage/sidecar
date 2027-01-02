@@ -8,7 +8,7 @@ const pathName = computed(() => filter.path && basename(filter.path.replace(/\/$
 
 // What is open and each folder it is in, which is what a person most often asks the history of.
 const near = computed(() => {
-  const { path: folder, root } = branches.mine;
+  const { path: folder, root } = branches.opened;
   const open = tabs.current && `${root}/${tabs.current.path}`;
   if (!open?.startsWith(`${folder}/`)) return [];
   const path = open.slice(folder.length + 1);
@@ -37,8 +37,8 @@ const pickPath = (close: () => void, path?: string): void => {
       placeholder="Text or hash"
       type="search"
     />
-    <GitLogFilter v-slot="{ close }" :model-value="filter.author?.name" name="Author">
-      <MenuList class="people" label="Author">
+    <GitLogFilter v-slot="{ close }" :model-value="filter.author?.name" name="User">
+      <MenuList class="people" label="User">
         <MenuItem :checked="!filter.author" radio @click="pickAuthor(close)">Anyone</MenuItem>
         <MenuItem
           v-for="one in log.people"

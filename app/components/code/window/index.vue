@@ -8,6 +8,7 @@ const { branches, place } = $code();
       <CodeWindowBranches class="branches" />
       <CodeWindowLog class="log" />
       <CodeWindowPicked class="picked" />
+      <CodeWindowAsk />
     </template>
     <p v-else-if="branches.view" class="none">{{ basename(place.folder) }} isn't in git yet</p>
   </div>
