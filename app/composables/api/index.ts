@@ -6,6 +6,7 @@ import { background } from "~~/shared/api/background";
 import { build } from "~~/shared/api/build";
 import { channel } from "~~/shared/api/channel";
 import { claude } from "~~/shared/api/claude";
+import { code } from "~~/shared/api/code";
 import { command } from "~~/shared/api/command";
 import { config } from "~~/shared/api/config";
 import { conversation } from "~~/shared/api/conversation";
@@ -60,6 +61,7 @@ export const api = {
   build,
   channel,
   claude,
+  code,
   command,
   config,
   conversation,

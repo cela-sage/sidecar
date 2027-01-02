@@ -19,6 +19,7 @@ export const Place = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("board"), project: z.string().min(1) }),
   z.object({ kind: z.literal("coming"), project: z.string().min(1) }),
+  z.object({ kind: z.literal("code"), project: z.string().min(1) }),
   z.object({ kind: z.literal("ticket"), slug: z.string().min(1) }),
 ]);
 export type Place = z.infer<typeof Place>;

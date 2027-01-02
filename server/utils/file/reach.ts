@@ -6,14 +6,12 @@ import { Originals } from "../attachment/original.ts";
 import { reviewEdited } from "../review/edited.ts";
 import { ReviewKeep } from "../review/keep/index.ts";
 import { ReviewShown } from "../review/snapshot.ts";
-import { shownFolderOf } from "./tree.ts";
+import { FileRoots } from "./root.ts";
 import { filesOf, hashOf, readDisk, refusalOf } from "./touched.ts";
 import { Mentioned } from "./mention.ts";
 
-const isInWorkspace = ({ key, path }: FileReach.At): boolean => {
-  const root = shownFolderOf(key);
-  return (!!root && isInside(root, path)) || filesOf({ key }).files.some((file) => file.path === path);
-};
+const isInWorkspace = ({ key, path }: FileReach.At): boolean =>
+  FileRoots.of(key).some((root) => isInside(root, path)) || filesOf({ key }).files.some((file) => file.path === path);
 
 // What the conversation touched or what sits under its working directory, never an arbitrary file nor Sidecar's own.
 const isReachable = (at: FileReach.At): boolean => {
