@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Syntax } from "@cela/design/syntax";
 import { useEventListener } from "@vueuse/core";
 import type { CommentOffer } from "~/composables/comment/spot";
 import { selectionIn } from "~~/lib/web/page/selection";

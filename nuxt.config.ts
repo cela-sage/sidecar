@@ -66,6 +66,8 @@ export default defineNuxtConfig({
     experimental: { websocket: true },
     // Ink's avatar puts itself on globalThis and exports nothing, which the bundler reads as unused.
     moduleSideEffects: ["@cela/design/utils/ink-avatar"],
+    // Ink ships TypeScript, which the server's bundler leaves alone in a package unless it is told.
+    esbuild: { options: { exclude: /node_modules\/(?!.*@cela\/design\/syntax\/)/ } },
     hooks: {
       // The CLI calls these with its own client, and TypeScript gives up on the app's typed $fetch past about 230 routes.
       "types:extend": ({ routes }) => {

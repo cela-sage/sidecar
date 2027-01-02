@@ -4,9 +4,13 @@ import { chmodSync, existsSync, mkdirSync, symlinkSync, writeFileSync } from "no
 import { dirname, join } from "node:path";
 import { before, describe, mock, test } from "node:test";
 
-// The first reads what only a Nuxt build writes, and the second loads a program built for one kind of machine.
+// The first reads what a Nuxt build writes, the second is built for one machine, and the third imports a package's
+// TypeScript, which Node won't run.
 mock.module(new URL("../server/utils/log/setup.ts", import.meta.url).href, { namedExports: { SetupLog: {} } });
 mock.module("node-pty", { namedExports: { spawn: undefined } });
+mock.module(new URL("../server/utils/markdown/render.ts", import.meta.url).href, {
+  namedExports: { bodyOf: undefined },
+});
 
 const { readTextSafe } = await import("../lib/file.ts");
 const { Git } = await import("../lib/git.ts");

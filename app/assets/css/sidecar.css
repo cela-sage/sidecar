@@ -272,41 +272,6 @@ body {
   @apply settle delay-(--duration-quick);
 }
 
-/* Global, not scoped: speed-highlight's spans arrive via v-html, which scoped CSS never reaches. */
-.shj-syn-kwd,
-.shj-syn-section {
-  @apply text-code-keyword;
-}
-
-.shj-syn-str,
-.shj-syn-insert {
-  @apply text-code-string;
-}
-
-.shj-syn-num,
-.shj-syn-esc {
-  @apply text-code-number;
-}
-
-.shj-syn-func {
-  @apply text-code-function;
-}
-
-.shj-syn-class,
-.shj-syn-type,
-.shj-syn-bool {
-  @apply text-code-type;
-}
-
-.shj-syn-cmnt {
-  @apply text-code-comment;
-}
-
-.shj-syn-err,
-.shj-syn-deleted {
-  @apply text-code-error;
-}
-
 /* Monaco draws its gutter outside any component's scope, so its marks are styled from here. */
 .monaco-editor .view-line .monaco-pick-out {
   @apply text-ink-secondary;

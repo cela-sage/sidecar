@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { Tag, IconButton, Tooltip } from "@cela/design";
+import { Syntax } from "@cela/design/syntax";
 import { escape } from "es-toolkit";
 import type { DrawnDiagram } from "~~/shared/types/diagram";
 
@@ -27,6 +28,7 @@ const text = ref(written());
 onBeforeUpdate(() => {
   text.value = written();
 });
+const reader = computed(() => Syntax.reader(language));
 const colored = ref<string>();
 const html = computed(() => colored.value || escape(text.value));
 const diagram = shallowRef<DrawnDiagram>();
@@ -50,9 +52,9 @@ const open = (): void => {
 };
 
 watch(
-  text,
-  async (value) => {
-    colored.value = await Syntax.code(value, language);
+  [text, reader],
+  async ([value, read]) => {
+    colored.value = await read(value);
   },
   { immediate: true },
 );
