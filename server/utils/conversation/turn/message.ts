@@ -13,6 +13,7 @@ import {
 } from "../../../../shared/types/conversation/turn/message.ts";
 import { ChannelTool } from "../../../../shared/utils/channel/tool.ts";
 import { AgentMessages } from "../../../../shared/utils/conversation/message/call.ts";
+import { MessageRoom } from "../../../../shared/utils/conversation/message/room.ts";
 import { Emoji } from "../../../../shared/utils/emoji.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
 import { shorten } from "../../../../shared/utils/text.ts";
@@ -198,6 +199,16 @@ const toldOf = async ({ gone, id, isSaying: hasWords, key, settled }: AskedNow):
   ].join(" ");
 };
 
+const sentBack = new Set<string>();
+
+// Once for each message, so that what really needs the room still gets through.
+const tooLong = ({ key, text }: Pick<Landing, "key" | "text">): string[] => {
+  const refusal = sentBack.has(key) ? undefined : MessageRoom.refusalOf(text);
+  if (!refusal) return [];
+  sentBack.add(key);
+  return [refusal];
+};
+
 /** Takes what an agent sends the user, whole or not at all, since half a message says something else. */
 const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const read = Sent.safeParse(raw);
@@ -206,10 +217,11 @@ const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   const text = AgentMessages.textOf(read.data, ref);
   const nodes = await Replies.checkedOf(text, PressAuthors.of(key));
   const sent: Landing = { ...read.data, key, nodes, text };
-  const wrong = await wrongIn(sent);
+  const wrong = [...tooLong(sent), ...(await wrongIn(sent))];
   if (wrong.length) return { refused: wrong.join(" ") };
   try {
     await land(sent);
+    sentBack.delete(key);
     if (isSaying(sent)) MessageLog.answered(key);
   } catch (error) {
     if (error instanceof Refusal) return { refused: error.message };

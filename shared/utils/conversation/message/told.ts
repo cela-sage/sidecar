@@ -1,5 +1,6 @@
 import { Answers } from "../../answer.ts";
 import { PartsTold } from "../../markdown/told.ts";
+import { MessageRoom } from "./room.ts";
 import { MessageTool } from "./tool.ts";
 
 const DESCRIPTION = `Sends the user a message in Sidecar. They read these messages and nothing else of yours, since what you write outside this tool stays folded away behind one line. So your answer, a question, a result and what stops you go through here, and wherever a rule says to tell, text or answer the user, it means this tool. Write it straight in here, once, cards too. How to write it is in Sidecar's rules, under Talking to the user.
@@ -7,16 +8,18 @@ const DESCRIPTION = `Sends the user a message in Sidecar. They read these messag
 When to send one:
 
 - In every turn their words start, at least one message or a reaction, also when there is nothing to do.
-- Before work that takes more than a quick look, one line on what you are about to do, such as "On it, finding out why the map opens slowly". When you took them to want more than they typed, it says so: "On it, every name on the map, not only these two". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
+- Before work that takes more than a quick look, one line on what you are about to do, such as "on it, checking why the map opens so slowly". When you took them to want more than they typed, it says so: "on it, every name on the map, not only these two". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
 - Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
 - When they write while you work, answer before your next step, then go on.
 
-One message is one thought, about 30 words, which is two or three lines in their chat, and the next thought is the next message. Before you send it, take out every sentence they can do without, such as the counts behind a cause and anything that what you attach or draw shows already. Never take out the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
+One message is one thought, about 30 words, which is two or three lines in their chat, and the next thought is the next message. Past ${MessageRoom.MOST} words it comes back to you once, unsent. Before you send it, take out every sentence they can do without, such as how it went wrong before, the counts behind a cause and anything that what you attach or draw shows already. Never take out the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
 
-- Finished work, with what shows it: "You can now search your trips by place. This is how it looks on a phone. It isn't merged yet, and I think we should merge it."
-- A choice: "The store page needs its first picture today. I would use the ridge at sunrise, because it shows what the app is for."
-- A list, which is a file you attach with no part of it copied into the words: "14 trails are closed this week, most of them because of snow."
-- How something works, numbers over time or a place on a screen, which you draw: "Your trip gets to your other phone in three steps:", and the drawing under it, with nothing after.
+- Finished work, with what shows it: "you can search your trips by place now, this is it on a phone. not merged yet, i'd merge it"
+- What you found, with the ticket that holds the numbers attached: "found it, the map loads every photo twice. i'd keep them after the first time, haven't tried that yet"
+- A choice: "the store page needs its first picture today. i'd take the ridge at sunrise, it shows what the app is for"
+- A list, which is a file you attach with no part of it copied into the words: "14 trails are closed this week, most of them because of snow"
+- What another agent does, with its key where its name would stand: "\`3f9c2a41\` starts on the search by place tonight, you can try it tomorrow"
+- How something works, numbers over time or a place on a screen, which you draw: "your trip gets to your other phone in three steps:", and the drawing under it, with nothing after.
 
 Lines on \`> \` at the top of a message quote an older one. What they have to choose goes in \`ask\`, a yes or no too, and not in the words, and where pressing is quicker for them than typing, give them the button. A question on a ticket you build goes on its card instead, with \`escalate\` of your \`task\` tool.
 
@@ -112,7 +115,7 @@ const INPUT = {
     attach: {
       type: "array",
       description:
-        'What they look at, open or press next. A picture, a video or a page shows right under the words, and a file, a PR, a ticket or an agent is a small button that opens it. Attach what they would otherwise have to read or ask for: the picture that shows it works, the PR to merge, the list with every detail. Leave out what only repeats the words, such as the ticket of a thing they asked about. The words never say its name again: "The PR is ready, and the map now has contour lines"',
+        'What they look at, open or press next. A picture, a video or a page shows right under the words, and a file, a PR, a ticket or an agent is a small button that opens it. Attach what they would otherwise have to read or ask for: the picture that shows it works, the PR to merge, the list with every detail. The numbers behind a cause or an answer go on the ticket or in a file, and that comes along. Leave out what holds no more than the words. The words never say its name again: "The PR is ready, and the map now has contour lines"',
       items: {
         anyOf: [
           attachment({

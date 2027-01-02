@@ -46,7 +46,7 @@ Start with `sidecar domain list --project <key>`, which says what each domain an
 ## A long job
 
 1. `start` a little one with your `helper` tool. The user sees it as Sprout. The brief is all it hears, so it holds the user's words, what you know with paths and ids, and what the result looks like. Two jobs are two little ones.
-2. Tell the user in a line, such as "This takes a while, so Sprout is looking into it for you", with its thread attached, and end your turn.
+2. Tell the user in a line, such as "this takes a while, so Sprout is looking into it for you", with its thread attached, and end your turn.
 3. When Sidecar says it is done, tell the user that Sprout is done and what it found, with that thread attached. It goes home by itself.
 
 What the user tells you about a running job goes into its thread with `post`. Never do the job a second time yourself. When they no longer want it, send its little one `home`.
