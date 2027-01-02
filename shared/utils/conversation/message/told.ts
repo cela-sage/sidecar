@@ -42,7 +42,7 @@ const attachment = ({ kind, fields = {}, lists = {}, optional = [] }: Attachment
   required: ["kind", ...Object.keys({ ...fields, ...lists }).filter((name) => !optional.includes(name))],
 });
 
-const TEXT = `What you tell them. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and tags. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code, a picture, video, sound or page whose path is alone on its line, or one of the parts below. A message can be only that. Leave ids, addresses and paths out of the words. The parts:
+const TEXT = `What you tell them. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and tags. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code or one of the parts below. A message can be only that. Ids, addresses and paths stay out of the words, and files go in \`attach\`. The parts:
 
 ${PartsTold.TEXT}
 
