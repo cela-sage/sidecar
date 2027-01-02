@@ -2,6 +2,7 @@ import { until } from "@vueuse/core";
 import type { ComputedRef, Ref, ShallowRef } from "vue";
 import { Json } from "~~/lib/json";
 import { TurnState } from "~~/shared/types/conversation/turn/state";
+import type { PagePlace } from "~~/server/utils/conversation/turn/page";
 import type { MascotState } from "~/utils/conversation/turn/phase";
 import type { Maybe } from "~/composables/conversation/list";
 import { createReader, type ConversationReader } from "~/composables/conversation/reader";
@@ -38,7 +39,7 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   const reader = createReader();
   const isBehind = ref(false);
   const isReplayed = ref(false);
-  const before = ref<number>();
+  const before = ref<PagePlace>();
   const { run: readNewest } = useAction(api.conversation.newest);
   const { run: readOlder } = useAction(api.conversation.older);
   let isLoadingOlder = false;
@@ -97,12 +98,11 @@ export const useConversation = (keyOf: () => string | undefined): Conversation =
   };
 
   const older = async (): Promise<boolean> => {
-    const key = keyOf();
     const cursor = before.value;
-    if (!key || !cursor || isLoadingOlder) return false;
+    if (!keyOf() || !cursor || isLoadingOlder) return false;
     const mine = ticket;
     isLoadingOlder = true;
-    const page = await readOlder(key, cursor).catch(() => undefined);
+    const page = await readOlder(cursor).catch(() => undefined);
     if (mine !== ticket) return false;
     isLoadingOlder = false;
     if (!page) return false;

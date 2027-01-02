@@ -40,7 +40,7 @@ export type ConversationBlock =
   | SaidBlock
   | { kind: "note"; key: string; turn: ConversationTurn; tip?: string }
   | { kind: "allowed"; key: string; turn: ConversationTurn; aim?: string }
-  | { kind: "lead" | "summary" | "fault"; key: string; turn: ConversationTurn }
+  | { kind: "assigned" | "lead" | "summary" | "fault"; key: string; turn: ConversationTurn }
   | {
       kind: "you";
       key: string;
@@ -224,8 +224,8 @@ const of = ({ key, stream, detail, open, runs, worked = [], hasOlder }: BlocksOf
         });
     } else if (turn.kind === "allowed") {
       out.push({ kind: "allowed", key: id, turn, ...filled({ aim: AllowedCalls.aimOf(turn, stream) }) });
-    } else if (turn.kind === "lead") out.push({ kind: "lead", key: id, turn });
-    else if (turn.kind === "summary") out.push({ kind: "summary", key: id, turn });
+    } else if (turn.kind === "assigned" || turn.kind === "lead" || turn.kind === "summary")
+      out.push({ kind: turn.kind, key: id, turn });
     else if (turn.kind === "fault" && turn.fault) out.push({ kind: "fault", key: id, turn });
     else if (turn.role === "system") out.push({ kind: "note", key: id, turn });
     else out.push({ kind: "said", key: id, turn });

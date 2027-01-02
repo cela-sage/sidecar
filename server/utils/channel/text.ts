@@ -103,6 +103,8 @@ const LINES: { [K in ChannelLine["kind"]]: (line: Line<K>, who: Who) => string }
     `·  ${who(key)}'s context cleared${by ? ` by ${who(by)}` : ""}, so it remembers nothing from before`,
   respawn: ({ key, by = "YOU" }, who) =>
     `·  ${who(by)} respawned ${who(key)}${by === "YOU" ? "" : `, approved by ${SidecarConfig.user()} with Touch ID`}, so it remembers nothing from before`,
+  assign: ({ key, by = "YOU" }, who) =>
+    `·  ${who(by)} gave ${who(key)} a new job, which it starts in an empty chat with what its memory holds`,
   branch: ({ key }, who) => `·  ${who(key)} branched, and it keeps what it knew`,
   move: ({ key }, who) => `·  ${who(key)} moved to another conversation, and it keeps its name`,
   archive: ({ by }, who) => `·  archived${by ? ` by ${who(by)}` : ""}, so the channel is read only`,

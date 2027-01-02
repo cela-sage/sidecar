@@ -156,6 +156,13 @@ const allocate = ({ key, tokens, slug, isRaised }: Allocation): void => {
   changed(key);
 };
 
+const release = (given: string): void => {
+  const held = heldFor(given);
+  if (!held) return;
+  Documents.drop(KIND, held.key);
+  changed(Moves.latest(given));
+};
+
 export const Seats = {
   EFFORTS,
   allocate,
@@ -167,6 +174,7 @@ export const Seats = {
   of,
   quietLineOf,
   raised,
+  release,
   setTeam,
   softLineOf,
   teamOf,

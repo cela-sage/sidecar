@@ -1,14 +1,13 @@
 import * as Events from "../../db/events.ts";
-import { Pace } from "../../../lib/pace.ts";
 import { SidecarConfig } from "../../../lib/config.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { Confirmed, OfflineStates, OpenWork } from "../../../shared/types/channel.ts";
 import { EventSweep } from "../event/sweep.ts";
-import { ChannelNote } from "../../../shared/utils/channel/note.ts";
 import { Notices } from "../../../shared/utils/notice.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Report } from "../../../shared/utils/channel/report.ts";
 import { Desk } from "../desk/index.ts";
 import { isAttached } from "../conversation/sleep/attached.ts";
 import { Naps } from "../conversation/sleep/naps.ts";
@@ -16,10 +15,8 @@ import { Background } from "../conversation/process/background.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
 import { Compaction } from "../conversation/compact/compaction.ts";
 import { Faces } from "../conversation/list/avatar.ts";
-import type { ConversationTurn } from "../conversation/turn/chat.ts";
-import { LiveTurns } from "../conversation/turn/live.ts";
 import { Arrivals } from "../conversation/reach/arrival.ts";
-import { deliver } from "../conversation/reach/inbox.ts";
+import { LastTurn, type LastTurnTaken } from "../conversation/assignment/last-turn.ts";
 import { Lifecycle } from "../conversation/process/lifecycle.ts";
 import { OpenQuestions } from "../question/open.ts";
 import { ShellRuns } from "../shell/runs.ts";
@@ -43,10 +40,7 @@ type Leave =
   | { kind: "kept"; why: string }
   | { kind: "refused"; open: OpenWork[] };
 
-const CAP_MS = 120_000;
-const STARTS_MS = 30_000;
 const LANDS_MS = 60_000;
-const POLL_MS = 250;
 
 const book = new Map<string, Leave>();
 
@@ -79,9 +73,6 @@ const states = (): OfflineStates => {
 };
 
 const nameOf = (key: string): string => (key === "YOU" ? SidecarConfig.user() : Faces.nameOf(key));
-
-const waitFor = async (done: () => boolean, within: number): Promise<boolean> =>
-  (await Pace.until(done, { every: POLL_MS, within })) || done();
 
 const openOf = (key: string, { file, folded, sessions }: Synced): OpenWork[] => {
   const title = sessions.find((one) => one.key === key)?.name;
@@ -128,7 +119,7 @@ const refusedOpen = (key: string, open: OpenWork[]): Confirmed => ({
 });
 
 const lastWords = (by: string): string =>
-  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with your \`remember\` tool, then close in one line here and start nothing new. Sidecar takes you offline when this turn ends, and an @ wakes you later with a summary of this conversation and what you kept.`;
+  `${nameOf(by)} confirmed your report, so this is your last turn. ${LastTurn.KEEP} Then close in one line here and start nothing new. Sidecar takes you offline when this turn ends. If this work comes back you wake with a summary of this conversation, and any other job starts in an empty one, with only what you kept.`;
 
 const signedOff = ({ given, author, key }: ConfirmInput): void => {
   const { slug } = ChannelSync.open(given);
@@ -163,46 +154,30 @@ const stopped = async (input: ConfirmInput): Promise<string | undefined> => {
   return done.length ? undefined : "Claude Code did not accept the stop, so it stays awake";
 };
 
-const letGo = async (input: ConfirmInput, from: string): Promise<string | undefined> => {
-  const { key } = input;
-  const heard = (): ConversationTurn[] => LiveTurns.after(key, from) ?? LiveTurns.recent(key);
-  if (!(await waitFor(() => heard().some((turn) => turn.role === "assistant"), STARTS_MS)))
-    return "It did not answer, so it wasn't stopped";
-  if (!(await waitFor(() => heard().some((turn) => turn.kind === "end"), CAP_MS)))
-    return "It is still answering after 2 minutes, so it wasn't stopped";
-  await waitFor(() => !TurnBus.snapshot()[key]?.doing, STARTS_MS);
-  const [open] = openOf(key, ChannelSync.sync(input.given));
+const letGo = async (input: ConfirmInput, taken: LastTurnTaken): Promise<string | undefined> => {
+  const why = await LastTurn.over(taken);
+  if (why) return `${why}, so it wasn't stopped`;
+  const [open] = openOf(input.key, ChannelSync.sync(input.given));
   return open ? `${open.what}, so it wasn't stopped` : stopped(input);
 };
 
-const goes = async (input: ConfirmInput, from: string): Promise<void> => {
+const goes = async (input: ConfirmInput, taken: LastTurnTaken): Promise<void> => {
   const { key } = input;
   put(key, { kind: "going" });
-  const why = await letGo(input, from).catch((error: unknown) => `${errorText(error)}, so it wasn't stopped`);
+  const why = await letGo(input, taken).catch((error: unknown) => `${errorText(error)}, so it wasn't stopped`);
   if (why) put(key, { kind: "kept", why });
   else drop(key);
 };
 
-const send = async (input: ConfirmInput): Promise<string | undefined> => {
-  const { given, author, key } = input;
-  const from = LiveTurns.cursor();
-  const sent = await deliver({
-    key,
-    text: lastWords(author.by),
-    slug: given,
-    ...(author.by === "YOU" ? {} : { from: author.by }),
-    fromPlugin: ChannelNote.ORIGIN,
-    canWake: false,
-  });
-  return sent.delivered ? from : undefined;
-};
+const send = ({ given, author: { by }, key }: ConfirmInput): Promise<LastTurnTaken | undefined> =>
+  LastTurn.ask({ key, text: lastWords(by), by, slug: given });
 
 const release = async (): Promise<void> => {
   for (const [key, input] of held()) {
     if ((await isAttached(key)) || !isHeld(key)) continue;
     const [open] = openOf(key, ChannelSync.sync(input.given));
-    const from = open ? undefined : await send(input);
-    if (from) void goes(input, from);
+    const taken = open ? undefined : await send(input);
+    if (taken) void goes(input, taken);
     else
       put(key, {
         kind: "kept",
@@ -240,7 +215,7 @@ const demandConfirmer = ({ author, key }: ConfirmInput, { file, folded, sessions
 
 // Who is just falling asleep or has words on their way is about to be something else, and the confirm goes by what that is.
 const untilLanded = async (key: string): Promise<void> => {
-  if (Naps.has(key)) await waitFor(() => !Naps.isFalling(key) && !Arrivals.has(key), LANDS_MS);
+  if (Naps.has(key)) await LastTurn.waitFor(() => !Naps.isFalling(key) && !Arrivals.has(key), LANDS_MS);
 };
 
 const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
@@ -252,8 +227,8 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   const name = nameOf(key);
   const isAsleep = sessions.find((one) => one.key === key)?.presence !== "online";
   if (isAsleep && !Naps.has(key)) throw new Refusal(`${name} is already asleep`, 2);
-  const last = [...folded.posts.values()].findLast((one) => one.by === key);
-  if (!last?.finished) throw new Refusal(`${name}'s last post in #${file.slug} is not a finished report`, 2);
+  if (!Report.standing({ posts: [...folded.posts.values()], lines: folded.lines, by: key }))
+    throw new Refusal(`${name} has posted no finished report in #${file.slug} on the job it has now`, 2);
   const open = openOf(key, synced);
   if (open.length) {
     put(key, { kind: "refused", open });
@@ -271,14 +246,18 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
     return { state: "held", key, name };
   }
   drop(key);
-  const from = await send(input);
-  if (!from) throw new Refusal(`${name}'s inbox refused the confirmation, so nothing changed`, 2);
-  void goes(input, from);
+  const taken = await send(input);
+  if (!taken) throw new Refusal(`${name}'s inbox refused the confirmation, so nothing changed`, 2);
+  void goes(input, taken);
   return { state: "going", key, name };
 };
+
+const openIn = (given: string, key: string): OpenWork[] => openOf(key, ChannelSync.sync(given));
+
+const isGoing = (key: string): boolean => book.get(key)?.kind === "going";
 
 const keep = (key: string): boolean => isHeld(key) && drop(key);
 
 const refuse = (key: string, why: string): void => put(key, { kind: "kept", why });
 
-export const ChannelOffline = { confirm, keep, refuse, states, sweep };
+export const ChannelOffline = { confirm, isGoing, keep, openIn, refuse, states, sweep };

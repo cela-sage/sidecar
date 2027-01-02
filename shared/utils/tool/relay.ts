@@ -16,7 +16,7 @@ export const RelayTool = {
   acts: {
     send: {
       words:
-        "sends `text` to one of them: `to` an agent by its key or name, to the lead of a `project`, or to the lead of a `domain`",
+        "sends `text` to one of them, who goes on in the chat it has: `to` an agent by its key or name, to the lead of a `project`, or to the lead of a `domain`",
       seats: ALL_BUT_SPROUT,
       takes: {
         text,
@@ -24,7 +24,7 @@ export const RelayTool = {
         project: Words.optional().describe("The key of a project, whose Project Lead gets it"),
         domain,
         ticket: Words.optional().describe(
-          "The slug of the ticket you hand to `to` with this, whose card then shows that they build it",
+          "The slug of the ticket it is about, which `to` builds in the chat it has. Another ticket is its next job, and that one you `start`",
         ),
       },
     },
@@ -41,10 +41,11 @@ export const RelayTool = {
     },
     start: {
       words:
-        "starts a new agent with `text` as its first message, in a `team`, on a `ticket` or on a `domain`, and a `ticket` beside its `team` is the one you hand to it. In a team it is an Individual Contributor unless `agent` says otherwise, and `raised` puts it on the stronger model for research. Where the project has more than one folder, `cwd` says which",
+        "starts an agent on a job in an empty chat, with `text` as its first message. Name an Individual Contributor you already have in `to`, and it stays who it is, with its memory. Or start a new agent in a `team`, on a `ticket` or on a `domain`: in a team it is an Individual Contributor unless `agent` says otherwise. A `ticket` beside `to` or `team` is the one you hand to it, and when a ticket comes back to who built it, `send` it there. `raised` puts it on the stronger model for research. Where the project has more than one folder, `cwd` says which",
       seats: ["EA", "PL", "DL", "AL"],
       takes: {
         text,
+        to: Words.optional().describe("The key or the name of an Individual Contributor whose next job this is"),
         team: Words.optional().describe("The slug of its team"),
         ticket: Words.optional().describe("The slug of its ticket"),
         domain,

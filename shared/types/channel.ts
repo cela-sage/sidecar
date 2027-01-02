@@ -78,6 +78,7 @@ export type SystemLine =
   | (Said & { kind: "leave"; keys: string[] })
   | (Said & { kind: "clear"; key: string })
   | (Said & { kind: "respawn"; key: string })
+  | (Said & { kind: "assign"; key: string })
   | (Said & { kind: "branch"; key: string })
   | (Said & { kind: "move"; key: string })
   | (Said & { kind: "archive" })

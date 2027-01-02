@@ -3,6 +3,7 @@ import type { ReactionItem } from "@cela/design";
 import type { Channel, ChannelPost } from "~~/shared/types/channel";
 import type { MessageAttachment } from "~~/shared/types/conversation/turn/message";
 import { AttachedFiles } from "../../../shared/utils/attachment/attached.ts";
+import { Report } from "../../../shared/utils/channel/report.ts";
 import { Handles } from "../../../shared/utils/handles.ts";
 import { Plain } from "../../../shared/utils/plain.ts";
 import { andList, shorten } from "../../../shared/utils/text.ts";
@@ -99,14 +100,12 @@ const reactionsOf = (post: ChannelPost, cast: Cast): ReactionItem[] =>
     return { emoji, ...filled({ code }), count: by.length, own, names, gone };
   });
 
-const lastPostOf = (channel: Channel, by: string): string | undefined => {
-  const posts = [...channel.lines, ...Object.values(channel.threads).flat()].filter(
-    (one): one is ChannelPost => one.kind === "post" && one.by === by,
-  );
-  let last: ChannelPost | undefined;
-  for (const one of posts) if (!last || one.at >= last.at) last = one;
-  return last?.id;
-};
+const reportOf = (channel: Channel, by: string): ChannelPost | undefined =>
+  Report.standing({
+    posts: [...channel.lines, ...Object.values(channel.threads).flat()].filter((one) => one.kind === "post"),
+    lines: channel.lines,
+    by,
+  });
 
 const of = (post: ChannelPost, context: ChannelContext): PostItem => {
   const { channel, cast, raised } = context;
@@ -128,7 +127,7 @@ const of = (post: ChannelPost, context: ChannelContext): PostItem => {
     reactions: reactionsOf(post, cast),
     thread: summaryOf(post, context),
     isFinished: !!post.finished,
-    isLastReport: !!post.finished && lastPostOf(channel, post.by) === post.id,
+    isLastReport: !!post.finished && reportOf(channel, post.by)?.id === post.id,
     isFollowing: false,
     ...filled({ missed }),
   };

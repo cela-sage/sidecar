@@ -64,7 +64,7 @@ const resume = async ({ given, by, keys }: ResumeInput): Promise<Resumed> => {
 };
 
 export interface MoveInput extends Moved {
-  kind: "clear" | "unclear" | "respawn" | "branch" | "move";
+  kind: "assign" | "clear" | "unclear" | "respawn" | "branch" | "move";
   by?: string;
 }
 

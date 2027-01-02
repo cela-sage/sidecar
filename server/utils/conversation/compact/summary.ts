@@ -4,7 +4,7 @@ import z from "zod";
 import { Json } from "../../../../lib/json.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { CompactionRules } from "../../team/compaction-rule.ts";
-import { transcriptOf } from "../list/transcripts.ts";
+import { readBack, transcriptOf } from "../list/transcripts.ts";
 import { ReadOn } from "../row/read-on.ts";
 
 const Row = z.object({
@@ -18,6 +18,13 @@ type Row = z.infer<typeof Row>;
 
 const textOf = ({ message: { content } }: Row): string =>
   Reminder.strip(typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
+
+// Claude Code opens it on why the conversation goes on and closes it on what follows, which is true only in that conversation.
+const bodyOf = (summary: string): string => {
+  const text = summary.replace(/^This session is being continued[\s\S]*?\nSummary:\n/, "");
+  const end = text.search(/\n+If you need specific details from before compaction/);
+  return (end < 0 ? text : text.slice(0, end)).trim();
+};
 
 export interface SummaryShown {
   key: string;
@@ -53,4 +60,18 @@ const firstAfter = (place: SummaryPlace): string | undefined => {
   return undefined;
 };
 
-export const CompactSummary = { firstAfter, shown };
+const latest = (key: string): string | undefined => {
+  const ref = transcriptOf(key);
+  let found: Row | undefined;
+  if (ref)
+    readBack({
+      path: ref.path,
+      from: 0,
+      to: ref.size,
+      mark: Buffer.from('"isCompactSummary":true'),
+      visit: (line) => !!(found = Json.parse(Row, line.toString("utf8"))),
+    });
+  return found && bodyOf(CompactionRules.unmarked(textOf(found)));
+};
+
+export const CompactSummary = { firstAfter, latest, shown };

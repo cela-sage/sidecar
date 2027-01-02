@@ -10,6 +10,7 @@ export interface OlderPagesOptions {
   top: TemplateRef<HTMLElement>;
 }
 
+/** Reads earlier pages as the top comes near, which a chat shorter than its window is before it knows that there are any. */
 export const useOlderPages = ({ live, scroller, top }: OlderPagesOptions): void => {
   const isNearTop = useElementVisibility(top, { scrollTarget: scroller, rootMargin: `${NEAR_TOP_PX}px 0px 0px 0px` });
   let isFilling = false;
@@ -27,7 +28,7 @@ export const useOlderPages = ({ live, scroller, top }: OlderPagesOptions): void 
     isFilling = false;
   };
 
-  watch(isNearTop, (near) => {
-    if (near) void fill();
+  watch([isNearTop, live.hasOlder], ([isNear, hasMore]) => {
+    if (isNear && hasMore) void fill();
   });
 };

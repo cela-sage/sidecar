@@ -1,5 +1,7 @@
 import { uniqBy } from "es-toolkit";
 import { Refusal } from "../../../../lib/refusal.ts";
+import { Seating } from "../../team/seating.ts";
+import { liveSessions } from "../list/index.ts";
 import { Moves } from "../list/move.ts";
 import { isKey } from "../list/paths.ts";
 
@@ -8,6 +10,12 @@ export interface Named {
   name?: string;
   project?: string;
 }
+
+const around = (me: string): [near: Named[], everyone: Named[]] => {
+  const everyone = liveSessions().map(({ agent, key, seat }) => ({ key, name: agent?.name, project: seat.project }));
+  const mine = Seating.of(me)?.project;
+  return [everyone.filter(({ project }) => project === mine), everyone];
+};
 
 /** Whom a typed word means: the agent with that key, or else those who share that name in the first list that has it. */
 const find = (typed: string, ...lists: Named[][]): Named[] => {
@@ -28,4 +36,4 @@ const keyOf = (typed: string, ...lists: Named[][]): string | undefined => {
   return one?.key;
 };
 
-export const AgentNames = { find, keyOf };
+export const AgentNames = { around, find, keyOf };
