@@ -1,6 +1,6 @@
 import z from "zod";
 import { keyOf } from "~~/server/utils/conversation/list/paths";
-import { RelayCli } from "~~/server/utils/conversation/reach/relay";
+import { NewAgent } from "~~/server/utils/conversation/assignment/new-agent";
 import { route } from "~~/server/utils/route";
 import { RelaySaid } from "~~/server/utils/tool/relay";
 import { LaneCli } from "~~/server/utils/workstream/cli";
@@ -19,5 +19,5 @@ const Body = LaneCli.Asked.extend({
 });
 
 export default route({ body: Body }, async ({ body: { session, ...asked } }): Promise<{ said: string }> => ({
-  said: RelaySaid.started(await RelayCli.start({ me: keyOf(session), ...asked })),
+  said: RelaySaid.started(await NewAgent.start({ me: keyOf(session), ...asked })),
 }));

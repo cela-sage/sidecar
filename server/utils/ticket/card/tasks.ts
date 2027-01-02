@@ -55,6 +55,9 @@ const openTicket = (given: string): TaskFile => {
   return file;
 };
 
+const toHand = (given?: string): TaskFile | undefined =>
+  given ? TaskFiles.openTicket(given, ", so nobody builds it") : undefined;
+
 const keep = (slug: string, card: TicketCard): TicketCard => {
   Documents.put({ kind: KIND, key: slug, value: card });
   Events.publish({ topic: "ticket.tasks", key: slug, data: { slug } });
@@ -78,4 +81,4 @@ const write = ({ file: { slug }, caller: { key }, tasks: given, isWhole = false 
 
 const hand = ({ slug }: TaskFile, builder: string): TicketCard => keep(slug, { ...of(slug), builder });
 
-export const TicketTasks = { all, hand, of, openTicket, write, writtenAt };
+export const TicketTasks = { all, hand, of, openTicket, toHand, write, writtenAt };
