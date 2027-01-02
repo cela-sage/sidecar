@@ -155,7 +155,7 @@ const build = async (): Promise<void> => {
   if (!isPlain) return;
   const first = diff.onDidUpdateDiff(() => {
     first.dispose();
-    if (line) Monaco.goTo(newer, line);
+    if (line) Monaco.goTo(newer, { column: 1, lineNumber: line });
     else reveal(0);
   });
 };

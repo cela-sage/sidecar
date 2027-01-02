@@ -10,6 +10,7 @@ const settings = $settings();
 const leaving = $leaving();
 const chief = $chief();
 const task = $task();
+const { place, tabs } = $code();
 const { needs } = $notice();
 const { config, isRunning, run, stop } = useFrontRun();
 const bar = useTemplateRef<HTMLElement>("bar");
@@ -25,7 +26,7 @@ const isOwnedElsewhere = (): boolean =>
 
 useShortcuts(
   {
-    "Mod+BracketLeft": () => nav.move(-1),
+    "Mod+BracketLeft": () => (place.isOpen && tabs.back()) || nav.move(-1),
     "Mod+BracketRight": () => nav.move(1),
   },
   { when: () => !isOwnedElsewhere() && !sidecar.failure },

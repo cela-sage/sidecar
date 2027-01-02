@@ -6,6 +6,7 @@ import { $place } from "./place.ts";
 export const $edit = defineStore(() => {
   const place = $place();
   const offered = shallowRef<CodePicked>();
+  const pointed = shallowRef<CodePicked>();
   const current = ref<CodeEdit>();
   const { run: write } = useAction(api.code.edit);
   const { delivery, draft } = $composer();
@@ -15,6 +16,10 @@ export const $edit = defineStore(() => {
 
   const offer = (next?: CodePicked): void => {
     offered.value = next;
+  };
+
+  const point = (next?: CodePicked): void => {
+    pointed.value = next;
   };
 
   const halt = (): AbortSignal => {
@@ -28,13 +33,15 @@ export const $edit = defineStore(() => {
     current.value = undefined;
   };
 
-  /** True where lines were picked in the code on screen, which is what ⌘K is for then. */
+  /** True where lines were picked in the code on screen or a mistake is pointed at, which is what ⌘K is for then. */
   const open = (): boolean => {
-    const at = offered.value;
+    const at = pointed.value ?? offered.value;
     if (!at || !place.isOpen) return false;
     halt();
     offered.value = undefined;
-    current.value = { asked: "", at, isLost: false, isWriting: false, said: [], tried: [], words: "" };
+    pointed.value = undefined;
+    const words = at.words ?? "";
+    current.value = { asked: "", at, isLost: false, isWriting: false, said: [], tried: [], words };
     return true;
   };
 
@@ -107,5 +114,5 @@ export const $edit = defineStore(() => {
     draft.retry(hearer.key);
   };
 
-  return { ask, close, current, move, offer, offered, open, send, step, stop, type, undo };
+  return { ask, close, current, move, offer, offered, open, point, send, step, stop, type, undo };
 });

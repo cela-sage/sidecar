@@ -92,6 +92,10 @@ const keep = async (): Promise<void> => {
   if (isAlone) await save?.();
 };
 
+watch(own, (now, was) => {
+  const { canWrite, words } = now?.at ?? {};
+  if (!was && canWrite && words) write(words);
+});
 watch(
   () => own.value?.at.from,
   (from, was) => {

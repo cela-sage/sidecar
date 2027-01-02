@@ -2,11 +2,12 @@
 import type { CodeBlameAsk } from "~~/shared/api/code";
 import type { CodePane } from "~/utils/editor/code/monaco";
 
-const { blame, line, lines, path } = defineProps<{
+const { blame, line, lines, path, tree } = defineProps<{
   lines: string[];
   path: string;
   blame?: CodeBlameAsk;
   line?: number;
+  tree?: string;
 }>();
 
 const host = useTemplateRef<HTMLElement>("host");
@@ -20,7 +21,7 @@ onMounted(async () => {
   const look = { ...Monaco.look(), ...Monaco.SIZES.body };
   const editor = monaco.editor.create(host.value, { ...look, model, readOnly: true, wordWrap: "on" });
   pane.value = { api: monaco, editor };
-  if (line) Monaco.goTo(editor, line);
+  if (line) Monaco.goTo(editor, { column: 1, lineNumber: line });
 });
 
 watch(text, (next) => pane.value?.editor.getModel()?.setValue(next));
@@ -36,6 +37,7 @@ onBeforeUnmount(() => {
     <template v-if="pane && blame">
       <CodeWriter :api="pane.api" :ask="blame" :editor="pane.editor" />
       <CodeEdit :api="pane.api" :ask="blame" :editor="pane.editor" :file="path" />
+      <CodeSense v-if="tree" :api="pane.api" :editor="pane.editor" :file="path" :path="blame.path" :tree="tree" />
     </template>
   </div>
 </template>

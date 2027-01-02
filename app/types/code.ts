@@ -16,6 +16,14 @@ export interface CodeTab {
   line?: number;
 }
 
+/** Where a tab was left for another place in the code. */
+export interface CodeStep {
+  column: number;
+  line: number;
+  tab: CodeTab;
+  to: string;
+}
+
 /** `tree` is the checkout that is open, and `folds` the branch list's folders that are turned. */
 export interface CodeLeft {
   tabs: CodeTab[];
@@ -35,7 +43,7 @@ export interface CodeAuthor {
 export type CodePick =
   { kind: "branch" } | { kind: "commit"; sha: string; at?: CodeLineAt } | { kind: "work"; tree: string };
 
-/** Whole lines picked in the file that is open, the first at `from`. Only the `hearer` can change a file that is not `canWrite`. */
+/** Whole lines of the open file, the first at `from`. Only the `hearer` changes one that is not `canWrite`. `words` say what to change where that is known. */
 export interface CodePicked {
   canWrite: boolean;
   file: string;
@@ -44,6 +52,7 @@ export interface CodePicked {
   rows: string[];
   tree: string;
   hearer?: CodeAgent;
+  words?: string;
 }
 
 /** `tried` is what Claude wrote for them so far, `coming` what it writes now, and `telling` how far a message to the agent is. */

@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,23 @@ const require = createRequire(import.meta.url);
 const sqliteVecPlatform = dirname(
   createRequire(require.resolve("sqlite-vec")).resolve(`sqlite-vec-${process.platform}-${process.arch}/vec0.dylib`),
 );
+// What Node would load of the two hides its imports from the bundler, and what they ship for a bundler doesn't.
+const styleReaders = Object.fromEntries(
+  ["css", "html"].map((name) => {
+    const entry = require.resolve(`vscode-${name}-languageservice`);
+    return [`vscode-${name}-languageservice`, entry.replace("/umd/", "/esm/")];
+  }),
+);
+const filesIn = (folder: string, named: RegExp): string[] =>
+  readdirSync(folder).flatMap((file) => (named.test(file) ? join(folder, file) : []));
+const vuePlugin = require.resolve("@vue/typescript-plugin");
+// The types that code is checked against are read as files, so following what the servers load doesn't find them.
+const languageFiles = [
+  ...filesIn(dirname(require.resolve("typescript")), /^(?:lib\..*\.ts|tsserver\.js|typesMap\.json|watchGuard\.js)$/),
+  ...filesIn(join(dirname(createRequire(vuePlugin).resolve("@vue/language-core")), "types"), /\.d\.ts$/),
+  join(dirname(require.resolve("typescript-language-server/package.json")), "lib", "cli.mjs"),
+  vuePlugin,
+];
 const design = DesignCheckout.pick(fileURLToPath(new URL(".", import.meta.url)));
 if (design.note) console.info(design.note);
 
@@ -49,6 +66,7 @@ export default defineNuxtConfig({
   },
   pinia: { storesDirs: ["./stores/*.ts", "./stores/*/index.ts"] },
   nitro: {
+    alias: styleReaders,
     // The server imports its own code by name, or a name two files export reaches whichever one Nitro scanned last.
     modules: [
       ({ options }) => {
@@ -84,8 +102,9 @@ export default defineNuxtConfig({
         execFileSync("swiftc", ["-O", "-o", join(folder, "Sidecar"), source], { stdio: "inherit" });
       },
     },
-    // node-pty and sqlite-vec find their native binaries by a computed path, and the search reader runs beside the server.
+    // node-pty and sqlite-vec find their native binaries by a computed path, and the search reader and the language servers run beside the server.
     externals: {
+      inline: Object.keys(styleReaders),
       traceInclude: [
         ...["pty.node", "spawn-helper"].map((file) =>
           fileURLToPath(
@@ -94,6 +113,7 @@ export default defineNuxtConfig({
         ),
         ...["package.json", "vec0.dylib"].map((file) => join(sqliteVecPlatform, file)),
         fileURLToPath(import.meta.resolve("@huggingface/transformers")),
+        ...languageFiles,
       ],
     },
   },

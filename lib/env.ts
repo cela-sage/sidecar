@@ -106,6 +106,7 @@ export const Env = {
     delayMs: wait("SIDECAR_SEARCH_DELAY_MS", 30_000),
     restMs: every("SIDECAR_SEARCH_REST_MS", 60_000),
   },
+  sense: { idleMs: every("SIDECAR_SENSE_IDLE_MS", 5 * 60_000) },
   server: {
     aloneMs: every("SIDECAR_ALONE_MS", 5 * 60_000),
     devPeerSecret: read("SIDECAR_DEV_PEER_SECRET"),
