@@ -190,6 +190,7 @@ const toolsIn = (content: unknown[]): AgentTool[] =>
     return data ? [{ name: Sealed.toolOf(data.name), input: data.input }] : [];
   });
 
+/** Hands over each line as Claude wrote it, its blanks and its indent too. */
 const stream = async ({ onLine, onTool, ...input }: AgentStream & { model: string }): Promise<void> => {
   const { prompt, sealed, cwd = sealed?.room ?? tmpdir(), signal, timeoutMs = TIMEOUT_MS } = input;
   const flags = [...flagsOf(input), "--output-format", "stream-json", "--verbose", "--include-partial-messages"];
@@ -202,10 +203,10 @@ const stream = async ({ onLine, onTool, ...input }: AgentStream & { model: strin
     held += delta;
     const lines = held.split("\n");
     held = lines.pop() ?? "";
-    for (const line of lines) if (line.trim()) onLine(line.trim());
+    for (const line of lines) onLine(line);
   };
   const finish = (): void => {
-    if (held.trim()) onLine(held.trim());
+    if (held) onLine(held);
     held = "";
   };
   const closed = new Promise<number | undefined>((settle) => {
@@ -232,6 +233,12 @@ const stream = async ({ onLine, onTool, ...input }: AgentStream & { model: strin
   if (code) throw new Error(errors.trim().split("\n").at(-1) || `Claude Code stopped with ${code}`);
 };
 
+const told =
+  (onLine: AgentStream["onLine"]): AgentStream["onLine"] =>
+  (line) => {
+    if (line.trim()) onLine(line.trim());
+  };
+
 export const Agent = {
   haiku: (input: AgentRun): Promise<string> => run({ effort: "medium", ...input, model: "haiku" }),
   haikuShaped: <T>(input: AgentShaped<T>): Promise<T> => shaped({ effort: "medium", ...input, model: "haiku" }),
@@ -240,5 +247,7 @@ export const Agent = {
   talk: (input: AgentTalk & { model: string }): Promise<AgentReply> => talk(input),
   opus: (input: AgentRun): Promise<string> => run({ ...input, model: "opus" }),
   opusShaped: <T>(input: AgentShaped<T>): Promise<T> => shaped({ ...input, model: "opus" }),
-  opusLines: (input: AgentStream): Promise<void> => stream({ ...input, model: "opus" }),
+  opusLines: ({ onLine, ...input }: AgentStream): Promise<void> =>
+    stream({ ...input, model: "opus", onLine: told(onLine) }),
+  sonnetRows: (input: AgentStream): Promise<void> => stream({ ...input, model: "sonnet" }),
 };

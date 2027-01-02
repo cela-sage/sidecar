@@ -61,8 +61,9 @@ const said = computed(() => {
       @dirty="isDirty = $event"
       @point="point"
     >
-      <template #over="{ api, editor }">
+      <template #over="{ api, editor, save }">
         <CodeWriter :api="api" :ask="shown.blame" :editor="editor" :is-dirty="isDirty" />
+        <CodeEdit :api="api" :ask="shown.blame" :editor="editor" :file="shown.path" :is-dirty="isDirty" :save="save" />
       </template>
     </DiffSideBySide>
     <p v-else-if="said" class="state-pane">{{ said }}</p>

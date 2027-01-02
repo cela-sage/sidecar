@@ -1,4 +1,4 @@
-import type { CodeAgent, CodeLineAt, CodeRef } from "~~/shared/types/code";
+import type { CodeAgent, CodeEditTry, CodeLineAt, CodeRef } from "~~/shared/types/code";
 
 export type CodeVersion =
   | { kind: "disk" }
@@ -34,3 +34,30 @@ export interface CodeAuthor {
 
 export type CodePick =
   { kind: "branch" } | { kind: "commit"; sha: string; at?: CodeLineAt } | { kind: "work"; tree: string };
+
+/** Whole lines picked in the file that is open, the first at `from`. Only the `hearer` can change a file that is not `canWrite`. */
+export interface CodePicked {
+  canWrite: boolean;
+  file: string;
+  from: number;
+  path: string;
+  rows: string[];
+  tree: string;
+  hearer?: CodeAgent;
+}
+
+/** `tried` is what Claude wrote for them so far, `coming` what it writes now, and `telling` how far a message to the agent is. */
+export interface CodeEdit {
+  asked: string;
+  at: CodePicked;
+  isLost: boolean;
+  isWriting: boolean;
+  said: string[];
+  tried: CodeEditTry[];
+  words: string;
+  coming?: string[];
+  failure?: string;
+  telling?: "going" | "there";
+}
+
+export type CodeEditStep = "asking" | "writing" | "written" | "sent";

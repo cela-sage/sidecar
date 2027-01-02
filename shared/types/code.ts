@@ -132,3 +132,27 @@ export interface CodePull {
   title: string;
   url: string;
 }
+
+export const CodeEditTry = z.object({ rows: z.array(z.string()), words: z.string().min(1) });
+export type CodeEditTry = z.infer<typeof CodeEditTry>;
+
+/** Lines `from` to `to` of `text`, the file as the editor holds it, and what to change in them. `tried` is what came back before. */
+export const CodeEditAsk = z.object({
+  from: z.number().int().positive(),
+  path: z.string().min(1),
+  text: z.string(),
+  to: z.number().int().positive(),
+  tree: z.string().min(1),
+  tried: z.array(CodeEditTry),
+  words: z.string().trim().min(1),
+});
+export type CodeEditAsk = z.infer<typeof CodeEditAsk>;
+
+/** A `row` is one of the lines that take the place of the picked ones, and `said` is for the user to read. */
+export const CodeEditLine = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("row"), text: z.string() }),
+  z.object({ kind: z.literal("said"), text: z.string() }),
+  z.object({ kind: z.literal("done"), isChanged: z.boolean() }),
+  z.object({ kind: z.literal("failed"), failure: z.string() }),
+]);
+export type CodeEditLine = z.infer<typeof CodeEditLine>;

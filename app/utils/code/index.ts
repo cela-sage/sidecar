@@ -1,3 +1,4 @@
+export { CodeEdits } from "./edits.ts";
 export { CodeFiles } from "./files.ts";
 export { CodeGraph, type CodeGraphRow, type CodeLine, type CodeStroke } from "./graph.ts";
 export { CodeLabels, type CodeLabel } from "./labels.ts";

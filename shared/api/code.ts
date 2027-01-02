@@ -3,6 +3,7 @@ import type {
   CodeBlame,
   CodeBranch,
   CodeCommitFile,
+  CodeEditAsk,
   CodeLogFilter,
   CodeLogPage,
   CodeOutcome,
@@ -11,7 +12,7 @@ import type {
   CodeView,
 } from "../types/code.ts";
 import type { GitLanding } from "../types/git/plan.ts";
-import { request, route, type RequestOptions } from "./request.ts";
+import { lines, request, route, type Lines, type RequestOptions, type Streaming } from "./request.ts";
 
 export interface CodeAt {
   folder: string;
@@ -82,6 +83,8 @@ export const code = {
   blame: (at: CodeAt, query: CodeBlameAsk): Promise<CodeBlame> => ask({ at, path: "/blame", query }),
   branch,
   commit: (at: CodeAt, body: CodeCommitAsk): Promise<GitLanding> => ask({ at, body, method: "POST", path: "/commit" }),
+  edit: ({ project }: CodeAt, options: Streaming<CodeEditAsk>): Promise<Lines> =>
+    lines(route`/api/code/${project}/edit`, options),
   find: (at: CodeAt, query: CodeFindAsk): Promise<string[]> => ask({ at, path: "/find", query }),
   log: (at: CodeAt, query: CodeLogAsk): Promise<CodeLogPage> => ask({ at, path: "/log", query }),
   pulls: (at: CodeAt): Promise<CodePull[]> => ask({ at, path: "/pulls" }),

@@ -139,4 +139,4 @@ const parse = (span: string): LineSpan | undefined => {
   return first ? [Number(first), Number(last ?? first)] : undefined;
 };
 
-export const EditorNotes = { attach, parse, spanOf };
+export const EditorNotes = { attach, linesOf, parse, spanOf };

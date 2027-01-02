@@ -377,6 +377,23 @@ body {
   @apply max-w-115;
 }
 
+.monaco-edit-gone {
+  background: linear-gradient(var(--diff-remove-bg) 0 0), var(--surface-raised);
+}
+
+.monaco-edit-zone,
+.monaco-edit-numbers {
+  @apply bg-diff-add-bg;
+}
+
+.monaco-edit-row {
+  @apply break-words whitespace-pre-wrap;
+}
+
+.monaco-edit-number {
+  @apply text-right text-ink-tertiary;
+}
+
 .monaco-tune-dim {
   @apply opacity-55;
 }

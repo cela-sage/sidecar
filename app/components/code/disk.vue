@@ -8,7 +8,8 @@ const turn = useCodeTurn();
 </script>
 
 <template>
-  <FileEditor v-slot="{ api, editor, isDirty }" :conversation="place.key" is-plain :path="path" :turn="turn">
+  <FileEditor v-slot="{ api, editor, isDirty, save }" :conversation="place.key" is-plain :path="path" :turn="turn">
     <CodeWriter :key="blame.path" :api="api" :ask="blame" :editor="editor" :is-dirty="isDirty" />
+    <CodeEdit :key="path" :api="api" :ask="blame" :editor="editor" :file="path" :is-dirty="isDirty" :save="save" />
   </FileEditor>
 </template>

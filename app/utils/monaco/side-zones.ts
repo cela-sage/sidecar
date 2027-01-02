@@ -15,13 +15,13 @@ export interface SideZones {
   dispose: () => void;
   fit: (id: string, height: number) => void;
   light: (spans: SideLight[]) => void;
+  move: (id: string, afterLine: number) => void;
   place: (options: SideZonesPlaceOptions) => void;
   remove: (id: string) => void;
   reveal: (lines: LineSpan) => void;
 }
 
 interface Placed {
-  after: number;
   delegate: MonacoApi.editor.IViewZone;
   host: HTMLElement;
   widget: MonacoApi.editor.IOverlayWidget;
@@ -60,7 +60,6 @@ const attach = ({ api, editor }: SideZonesOptions): SideZones => {
     host.style.top = "-100000px";
     frame(host);
     const one: Placed = {
-      after: afterLine,
       delegate: {
         afterLineNumber: afterLine,
         domNode: document.createElement("div"),
@@ -78,14 +77,25 @@ const attach = ({ api, editor }: SideZonesOptions): SideZones => {
     addZone(one);
   };
 
+  const layout = ({ zone }: Placed): void =>
+    editor.changeViewZones((accessor) => {
+      if (zone) accessor.layoutZone(zone);
+    });
+
+  /** Keeps `host` in the page, so the field in it keeps its focus. */
+  const move = (id: string, afterLine: number): void => {
+    const one = placed.get(id);
+    if (!one) return;
+    one.delegate.afterLineNumber = afterLine;
+    layout(one);
+  };
+
   // A zone scrolled out of view reports no height, so a zero would collapse the room for good.
   const fit = (id: string, height: number): void => {
     const one = placed.get(id);
     if (!one || height <= 0 || one.delegate.heightInPx === height) return;
     one.delegate.heightInPx = height;
-    editor.changeViewZones((accessor) => {
-      if (one.zone) accessor.layoutZone(one.zone);
-    });
+    layout(one);
   };
 
   const remove = (id: string): void => {
@@ -134,7 +144,7 @@ const attach = ({ api, editor }: SideZonesOptions): SideZones => {
     lit.clear();
   };
 
-  return { dispose, fit, light, place, remove, reveal };
+  return { dispose, fit, light, move, place, remove, reveal };
 };
 
 export const SideZones = { attach };

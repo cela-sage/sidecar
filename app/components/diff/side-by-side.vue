@@ -47,7 +47,9 @@ const emit = defineEmits<{
 
 defineSlots<{
   hunk?: (props: { change: number }) => unknown;
-  over?: (props: Pick<DiffPane, "api"> & { editor: MonacoApi.editor.ICodeEditor }) => unknown;
+  over?: (
+    props: Pick<DiffPane, "api"> & { editor: MonacoApi.editor.ICodeEditor; save?: () => Promise<void> },
+  ) => unknown;
 }>();
 
 const hasHunkSlot = !!useSlots().hunk;
@@ -202,7 +204,12 @@ onBeforeUnmount(() => {
     <div ref="host" class="host" />
     <ErrorLine v-if="failure" class="save-failure" :text="failure" />
     <template v-if="pane">
-      <slot name="over" :api="pane.api" :editor="pane.diff.getModifiedEditor()" />
+      <slot
+        name="over"
+        :api="pane.api"
+        :editor="pane.diff.getModifiedEditor()"
+        :save="isEditable ? text.save : undefined"
+      />
       <SideQuestionZones
         v-if="!isReadonly && !isPlain"
         :api="pane.api"

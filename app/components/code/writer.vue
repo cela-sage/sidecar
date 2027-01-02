@@ -15,7 +15,7 @@ const {
   isDirty?: boolean;
 }>();
 
-const { branches, picked, place } = $code();
+const { branches, edit, picked, place } = $code();
 const turn = useCodeTurn();
 const line = ref<number>();
 const end = LineEnd.attach({ api: monaco, editor, onLine: (next) => (line.value = next) });
@@ -28,7 +28,7 @@ const commits = computed(() => new Map(data.value?.commits.map((one) => [one.sha
 // What is typed moves the lines, so nothing is said of them until the file is saved and read again.
 const run = computed(() => {
   const at = line.value;
-  return at && !isDirty ? data.value?.runs.findLast(({ from }) => from <= at) : undefined;
+  return at && !isDirty && !edit.current ? data.value?.runs.findLast(({ from }) => from <= at) : undefined;
 });
 const commit = computed(() => run.value?.was && commits.value.get(run.value.was.sha));
 const agent = computed(() =>
