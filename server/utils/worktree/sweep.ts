@@ -51,6 +51,7 @@ const overOf = ({ by, ticket }: AgentWorktree): string => {
 const left = async (tree: AgentWorktree): Promise<void> => {
   const { path } = tree;
   if (!existsSync(path)) return vanished(tree);
+  if (!WorktreeBook.isOurs(path)) return void WorktreeBook.drop(path);
   if (!(await Git.isClean(path))) return WorktreeAsk.about({ ...tree, over: overOf(tree) });
   if (!tries.take(path)) return;
   const landing = await removeWorktree(tree);

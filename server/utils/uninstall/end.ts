@@ -45,7 +45,7 @@ const unlock = async ({ base, path }: WorktreeAt): Promise<void> => {
 };
 
 const removeWorktrees = async (): Promise<string[]> => {
-  const trees = WorktreeBook.all().filter(({ path }) => existsSync(path));
+  const trees = WorktreeBook.all().filter(({ path }) => WorktreeBook.isOurs(path) && existsSync(path));
   for (const { base, path } of trees) {
     await unlock({ base, path });
     await removeWorktree({ base, path }).catch((error: unknown) => console.error(`[uninstall] ${path} stays`, error));
