@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { GitChange } from "~~/shared/types/git/change";
 import type { ReviewFile } from "~~/shared/types/review";
-import type { PickMarks } from "~/utils/editor/code/picks";
+import type { PickMarks, PickPress } from "~/utils/editor/code/picks";
 import type { GitPick } from "~/stores/git/list";
 
 const { current, file } = defineProps<{ current: GitChange & GitPick; file: ReviewFile }>();
@@ -31,8 +31,9 @@ const marks = computed(() => {
       if (!isOn && row.old >= 0) out.old.faint.push(row.old + 1);
       if (!isOn && row.new >= 0) out.new.faint.push(row.new + 1);
       if (diff.linesOf !== change) continue;
-      if (row.new >= 0) out.new.boxes.push({ isOn, line: row.new + 1 });
-      else out.old.boxes.push({ isOn, line: row.old + 1 });
+      const state = isOn ? "on" : "off";
+      if (row.new >= 0) out.new.boxes.push({ line: row.new + 1, state });
+      else out.old.boxes.push({ line: row.old + 1, state });
     }
   }
   return out;
@@ -40,7 +41,7 @@ const marks = computed(() => {
 
 const blame = computed(() => (log.isBlame ? log.blameShown.map(({ text, tip }) => ({ text, tip })) : []));
 
-const onBox = (side: "old" | "new", line: number): void => {
+const onBox = (side: "old" | "new", { lines: [line = 0] }: PickPress): void => {
   const change = diff.linesOf ?? -1;
   const hunk = file.changes[change];
   if (!hunk) return;

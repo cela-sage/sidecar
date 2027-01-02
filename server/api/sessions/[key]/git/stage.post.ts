@@ -1,15 +1,15 @@
 import z from "zod";
 import { GitTab } from "~~/server/utils/git";
 import { gitRoute } from "~~/server/utils/git/route";
+import { GitRows } from "~~/shared/types/git/change";
 
-const Lines = z.array(z.number().int().min(0));
 const Body = z.union([
   z.object({ isOn: z.boolean(), paths: z.array(z.string().min(1)).min(1) }),
   z.object({
     from: z.string().min(1).optional(),
     isOn: z.boolean(),
     path: z.string().min(1),
-    rows: z.object({ new: Lines, old: Lines }),
+    rows: GitRows,
     stamp: z.string().min(1),
   }),
   z.object({ isOn: z.boolean(), path: z.string().min(1).optional(), turn: z.number().int().min(0) }),

@@ -3,7 +3,7 @@ import { ErrorLine, IconButton, Tooltip, type IconName } from "@cela/design";
 import { useIntersectionObserver } from "@vueuse/core";
 import type * as MonacoApi from "monaco-editor";
 import type { DiffPane } from "~/composables/diff";
-import { EditorPicks, type PickMarks, type Picks } from "~/utils/editor/code/picks";
+import { EditorPicks, type PickMarks, type PickPress, type Picks } from "~/utils/editor/code/picks";
 import { EditorBlame, type BlameMark, type Blames } from "~/utils/monaco/blame";
 import type { ReviewFile } from "~~/shared/types/review";
 
@@ -18,6 +18,7 @@ const {
   isReadonly = false,
   isBusy = false,
   isFill = false,
+  hasBoxes = false,
   line,
   marks = { new: { boxes: [], faint: [] }, old: { boxes: [], faint: [] } },
   blame = [],
@@ -30,6 +31,7 @@ const {
   isReadonly?: boolean;
   isBusy?: boolean;
   isFill?: boolean;
+  hasBoxes?: boolean;
   line?: number;
   marks?: { old: PickMarks; new: PickMarks };
   blame?: BlameMark[];
@@ -37,9 +39,10 @@ const {
 
 const emit = defineEmits<{
   blame: [line: number];
-  box: [side: Side, line: number];
+  box: [side: Side, press: PickPress];
   dirty: [isDirty: boolean];
   hunk: [change: number, isAccept: boolean, event: MouseEvent];
+  point: [side: Side, line?: number];
 }>();
 
 defineSlots<{
@@ -53,6 +56,7 @@ const READABLE_CHARS = 36;
 const GUTTER_CHARS = 8;
 const CHAR_EM = 0.6;
 const ESTIMATE_MAX = 480;
+const BOX_WIDTH = 24;
 const DECISIONS: { icon: IconName; isAccept: boolean; label: string }[] = [
   { icon: "undo", isAccept: false, label: "Undo these lines" },
   { icon: "check", isAccept: true, label: "Keep these lines" },
@@ -64,6 +68,7 @@ const host = useTemplateRef<HTMLElement>("host");
 const isNear = ref(isFill);
 const height = ref(Math.min(Math.max(file.original.length, file.current.length) * size.lineHeight + 8, ESTIMATE_MAX));
 const pane = shallowRef<DiffPane>();
+const isOneColumn = ref(false);
 const text = useDiffText({
   conversation: () => conversation ?? sidecar.sessionKey,
   file: () => file,
@@ -97,9 +102,10 @@ const build = async (): Promise<void> => {
     ...Monaco.look(),
     ...size,
     diffWordWrap: wrapOf(),
-    glyphMargin: !isPlain,
+    glyphMargin: !isPlain || hasBoxes,
     hideUnchangedRegions: { contextLineCount: 3, enabled: isCompact, minimumLineCount: 4, revealLineCount: 20 },
     ignoreTrimWhitespace: false,
+    lineDecorationsWidth: hasBoxes ? BOX_WIDTH : undefined,
     originalEditable: false,
     readOnly: !isEditable.value,
     renderGutterMenu: false,
@@ -121,7 +127,8 @@ const build = async (): Promise<void> => {
     EditorPicks.attach({
       api: monaco,
       editor: side === "old" ? older : newer,
-      onBox: (line) => emit("box", side, line),
+      onBox: (press) => emit("box", side, { ...press, isPaired: isOneColumn.value }),
+      onPoint: (line) => emit("point", side, line),
     });
   picks = { new: picksOf("new"), old: picksOf("old") };
   if (!isPlain) {
@@ -131,6 +138,11 @@ const build = async (): Promise<void> => {
   const measure = (): void => {
     height.value = Math.max(older.getContentHeight(), newer.getContentHeight());
   };
+  const column = (): void => {
+    isOneColumn.value = hasBoxes && !older.getLayoutInfo().glyphMarginWidth;
+  };
+  older.onDidLayoutChange(column);
+  column();
   older.onDidContentSizeChange(measure);
   newer.onDidContentSizeChange(measure);
   diff.onDidUpdateDiff(measure);
@@ -217,6 +229,13 @@ onBeforeUnmount(() => {
           </Tooltip>
         </slot>
       </DiffSeam>
+      <DiffGone
+        v-if="isOneColumn"
+        :boxes="marks.old.boxes"
+        :changes="file.changes"
+        :diff="pane.diff"
+        @box="emit('box', 'old', $event)"
+      />
     </template>
   </div>
 </template>

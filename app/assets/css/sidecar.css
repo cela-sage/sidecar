@@ -313,15 +313,31 @@ body {
 }
 
 .monaco-pick-box {
-  @apply cursor-pointer;
+  @apply flex cursor-pointer items-center justify-center;
 }
 
 .monaco-pick-box::before {
-  @apply mt-0.75 ml-0.75 block size-3 rounded-xs border border-ink-tertiary content-[''];
+  @apply box-border block size-4 rounded-xs border border-ink-tertiary content-[''];
 }
 
-.monaco-pick-on::before {
-  @apply border-invert bg-invert;
+.monaco-pick-on::before,
+.monaco-pick-mix::before {
+  @apply border-ink bg-ink;
+}
+
+.monaco-pick-on::after,
+.monaco-pick-mix::after {
+  @apply absolute size-3 bg-canvas content-[''];
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.monaco-pick-mix::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+}
+
+.monaco-diff-editor .lightbulb-glyph {
+  @apply hidden;
 }
 
 .monaco-note-add,

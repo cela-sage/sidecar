@@ -4,6 +4,7 @@ import type { GitLanding } from "~~/shared/types/git/plan";
 import { $branches } from "./branches.ts";
 import { $picked } from "./picked.ts";
 import { $place } from "./place.ts";
+import { $ticks } from "./ticks.ts";
 
 export type CodeAct = CodeAsk | "close" | "commit" | "look" | "open" | "pull" | "rebase" | "rename";
 
@@ -11,6 +12,7 @@ export const $act = defineStore(() => {
   const place = $place();
   const branches = $branches();
   const picked = $picked();
+  const ticks = $ticks();
   const { run: commitFiles } = useAction(api.code.commit);
   const { run: openBranch } = useAction(api.code.branch.open);
   const { run: rebaseBranch } = useAction(api.code.branch.rebase);
@@ -21,7 +23,6 @@ export const $act = defineStore(() => {
   const isAsking = ref(false);
   const failure = ref<string>();
   const words = ref<Record<string, string>>({});
-  const left = ref<Record<string, string[]>>({});
 
   const branch = computed(() => picked.work ?? (picked.pick?.kind === "branch" ? branches.picked : undefined));
   const landing = computed((): GitLanding | undefined => branch.value?.tree?.landing);
@@ -34,13 +35,6 @@ export const $act = defineStore(() => {
     get: () => words.value[draftKey.value] ?? "",
     set: (next) => (words.value = { ...words.value, [draftKey.value]: next }),
   });
-  const without = computed(() => new Set(left.value[draftKey.value]));
-  const paths = computed(() => picked.files.map((one) => one.path).filter((one) => !without.value.has(one)));
-  const toggle = (path: string): void => {
-    const next = new Set(without.value);
-    if (!next.delete(path)) next.add(path);
-    left.value = { ...left.value, [draftKey.value]: [...next] };
-  };
 
   const atTree = ({ path: tree }: CodeTree): GitAt => ({ key: place.key, tree });
 
@@ -62,9 +56,11 @@ export const $act = defineStore(() => {
 
   const commit = async (): Promise<boolean> => {
     const { at } = place;
-    const tree = picked.work?.tree?.path;
-    if (!at || !tree || !paths.value.length) return false;
-    const isDone = await act("commit", () => commitFiles(at, { paths: paths.value, tree, words: message.value }));
+    const { work } = picked;
+    const tree = work?.tree?.path;
+    const { files } = ticks;
+    if (!at || !work || !tree || !files.length) return false;
+    const isDone = await act("commit", () => commitFiles(at, { files, sha: work.sha, tree, words: message.value }));
     return isDone && !stopped.value;
   };
 
@@ -117,12 +113,9 @@ export const $act = defineStore(() => {
     isRunning,
     message,
     open,
-    paths,
     pull,
     rebase,
     rename,
     stopped,
-    toggle,
-    without,
   };
 });

@@ -10,6 +10,7 @@ export const $picked = defineStore(() => {
   const branches = $branches();
   const log = $log();
   const tabs = $tabs();
+  const { busy } = $conversation();
   const asked = ref<CodePick>();
   const takes = ref(0);
 
@@ -29,6 +30,10 @@ export const $picked = defineStore(() => {
 
   const pick = computed(() => (asked.value && isThere(asked.value) ? asked.value : first.value));
   const work = computed(() => (pick.value?.kind === "work" ? treeOf(pick.value.tree) : undefined));
+  const isWriting = computed(() => {
+    const { agent } = work.value ?? {};
+    return !!work.value && !(agent && busy.keys[agent.key]?.doing);
+  });
   const commit = computed(() => (pick.value?.kind === "commit" ? log.rowOf(pick.value.sha) : undefined));
 
   const { data: change, refresh } = useApi(
@@ -121,5 +126,5 @@ export const $picked = defineStore(() => {
     () => (asked.value = undefined),
   );
 
-  return { change, commit, files, openCommit, openFile, pick, step, take, takeRef, takeIn, work };
+  return { change, commit, files, isWriting, openCommit, openFile, pick, step, take, takeRef, takeIn, work };
 });

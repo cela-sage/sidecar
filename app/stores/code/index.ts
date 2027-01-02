@@ -6,6 +6,7 @@ import { $log } from "./log.ts";
 import { $picked } from "./picked.ts";
 import { $place } from "./place.ts";
 import { $tabs } from "./tabs.ts";
+import { $ticks } from "./ticks.ts";
 
 export const $code = defineStores({
   act: $act,
@@ -16,4 +17,5 @@ export const $code = defineStores({
   picked: $picked,
   place: $place,
   tabs: $tabs,
+  ticks: $ticks,
 });

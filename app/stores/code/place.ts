@@ -22,7 +22,8 @@ export const $place = defineStore(() => {
   const left = computed(() => code.left[folder.value] ?? NEW);
 
   const isOpen = computed(() => ticket.page === "code" && ticket.project === project.value);
-  const isShown = computed(() => isOpen.value || ($dock().isOpen && $dock().tool === "git"));
+  const isGitOpen = computed(() => $dock().isOpen && $dock().tool === "git");
+  const isShown = computed(() => isOpen.value || isGitOpen.value);
 
   const keep = (next: Partial<CodeLeft>): void => {
     code.left = { ...code.left, [folder.value]: { ...left.value, ...next } };
@@ -35,5 +36,5 @@ export const $place = defineStore(() => {
 
   const open = (): void => $nav().go({ kind: "code", project: project.value });
 
-  return { at, folder, folders, isOpen, isShown, keep, key, left, open, pick, project };
+  return { at, folder, folders, isGitOpen, isOpen, isShown, keep, key, left, open, pick, project };
 });

@@ -26,7 +26,7 @@ const focus = (): void => {
 
 <template>
   <span class="pill" :data-armed="isArmed" :data-focused="isFocused" @click="focus">
-    <GitBox :state="state" :tip="tip" tone="editor" @toggle="stage.toggleHunk(change)" />
+    <GitBox :state="state" :tip="tip" @toggle="stage.toggleHunk(change)" />
     <Tooltip label="Pick single lines · L">
       <IconButton
         class="more"
