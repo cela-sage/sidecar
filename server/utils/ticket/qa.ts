@@ -45,9 +45,9 @@ const isQaTeam = (file: TaskFile): boolean => QaSeat.isTeam(file) && !Workstream
 
 const ruleAsk = (project: Project, domain: string): string =>
   [
-    `Write the team rule of QA, the team of the ${domain} domain of the project ${project.name}. Each of its agents verifies one ticket from the user side at its QA step, against the ticket's description and handover comments, collects actual receipts (screenshots, videos, API/CLI responses, and the project's logs or traces), attaches them as brief ticket comments, and then passes the ticket or sends it back.`,
+    `Write the team rule of QA, the team of the ${domain} domain of the project ${project.name}. Each of its agents tests one ticket the way its user would use it, leaves short comments on the ticket that show what it saw, and then passes the ticket or sends it back.`,
     "Read the project's folders first: its CLAUDE.md files, its package.json scripts or Makefile, and its README.",
-    "The rule names how to reach and act in the live app, API, simulator, or throwaway server from the user side, which of the project's logs or observability platforms prove non-visual behavior, how to confirm the running build carries the ticket's commit, and how to attach brief receipt comments with `qa` as their kind and the files attached, through the `task` tool. It says explicitly that running builds, typechecks, lint, or automated tests does not count as QA verification (Individual Contributors run those before handoff), and that QA never edits the project.",
+    "The rule says what somebody needs to know to test in this project: how to reach and use the running app, the API, the simulator or a throwaway server, which logs or traces show what nobody can see on a screen, and how to tell that what runs there is the ticket's commit. It also says that the build, the typecheck, the lint and the automated tests ran before and don't count as a test, and that QA never changes the project.",
     `Answer with the rule's Markdown only, under ${RuleStore.MAX_CHARS - 1000} characters, in this shape: a first line "# QA", then a line "**Owns:** " and what the team owns, then "## Rules" and one bullet per rule. Call the user "the user", never by a name.`,
   ].join("\n\n");
 
@@ -78,10 +78,8 @@ const makeTeam = async (ticket: TaskFile): Promise<void> => {
 
 const briefOf = (ticket: TaskFile): string =>
   [
-    `Verify the ticket ${ticket.slug} from the user side at its QA step: "${ticket.title}". Its description is ${ticket.path}, with its Done when; read its handover and prior \`comments\` with your \`task\` tool.`,
-    `Act as a user against the running app, API, CLI, or simulator: do visual validations with screenshots/videos, and for non-visual behavior capture verbatim receipts from the project's logs, its traces or API responses.`,
-    "Running builds, typechecks, lint, or tests does not count as QA verification (ICs own those before handoff).",
-    `Add brief \`qa\` comments to the ticket with your receipts, links or fenced logs (or \`needs-you\` if blocked on manual user config), then \`pass\` it, or send it \`back\` with what failed.`,
+    `Test the ticket ${ticket.slug}: "${ticket.title}". Its description is ${ticket.path}, and its \`comments\` say how to see it.`,
+    "Work the way your role says, and end on `pass` or `back`.",
     BRIEF_CLOSING,
   ].join(" ");
 
@@ -111,7 +109,7 @@ const send = async (agent: LiveSession, text: string): Promise<void> => {
 };
 
 const returned = (ticket: TaskFile): string =>
-  `${ticket.slug} is back at its QA step. Read its latest \`comments\` with your \`task\` tool, re-verify what you sent back first from the user side with fresh receipts in a \`qa\` comment, then \`pass\` it or send it \`back\`. ${BRIEF_CLOSING}`;
+  `${ticket.slug} is back for another test. Read its new \`comments\`, test what you sent back first, then the rest, and end on \`pass\` or \`back\`. ${BRIEF_CLOSING}`;
 
 const once = async (key: string, act: () => Promise<unknown>): Promise<void> => {
   if (busy.has(key)) return;

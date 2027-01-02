@@ -1,5 +1,4 @@
 import { sortBy } from "es-toolkit";
-import { SidecarConfig } from "../../../lib/config.ts";
 import { Pace } from "../../../lib/pace.ts";
 import type { LiveSession } from "../../../shared/types/conversation/status.ts";
 import type { Project, TaskFile } from "../../../shared/types/workstream/state.ts";
@@ -45,7 +44,7 @@ const sentBackOf = (slug: string): string | undefined => {
   const last = TaskHistory.read(slug).findLast((entry) => entry.kind === "review");
   if (last?.kind !== "review" || last.verdict !== "back") return undefined;
   const reopen = TicketWorktrees.reopenOf(slug);
-  return `It came back from its ${Reviews.STEP_NAME[last.step]} step with this note: "${last.note ?? ""}". Read its \`comments\` with your \`task\` tool, fix what is wrong, and add a fresh \`handoff\` comment before \`done\`.${reopen ? ` ${reopen}` : ""}`;
+  return `It came back from its ${Reviews.STEP_NAME[last.step]} step with this note: "${last.note ?? ""}". Read its \`comments\` first, and hand it over again with a fresh \`handoff\`.${reopen ? ` ${reopen}` : ""}`;
 };
 
 const briefOf = ({ slug, title, path }: TaskFile): string => {
@@ -53,10 +52,7 @@ const briefOf = ({ slug, title, path }: TaskFile): string => {
   return [
     `Take the ticket ${slug} from todo: "${title}". Its description is ${path}.`,
     ...(back ? [back] : []),
-    "When one person can build it, build it yourself now. Otherwise split it into parts and send each Individual Contributor its own as a message.",
-    `Before you build, write its tasks on its card with \`tasks\` of your \`task\` tool, and keep them true as you go, because ${SidecarConfig.user()} follows the work there. A question for them goes on the card too, with \`escalate\`.`,
-    `If manual user setup (database scripts, API keys, dashboard/auth configs) is needed before QA can test live, add a brief \`needs-you\` comment with the exact steps and set the \`state\` to \`waiting\` on \`user\`, with your \`task\` tool, instead of \`done\`.`,
-    `When ready for review, builds, typechecks, lint, and tests have passed on the final code, in one full run by whoever built it. Add a brief \`handoff\` comment: the commit, the passed IC gates, how QA verifies live and any manual steps. Its receipt goes in \`attach\`, a picture or a recording of it working, the log in a fenced block where nothing shows, or for work that doesn't run the design, document or file itself. Then \`done\`.`,
+    "Work on it now, the way your role says under When a ticket arrives and Handing it over.",
     BRIEF_CLOSING,
   ].join(" ");
 };
@@ -73,7 +69,7 @@ export interface HandOptions {
 }
 
 const leadAsk = (team: TaskFile, project: Project): string =>
-  `Sidecar started you as the Accountable Lead of the team ${team.slug} of ${project.name}, because a ticket of the team reached todo. Its document is ${team.path}. Sidecar sends you the ticket next.`;
+  `Sidecar started you as the Accountable Lead of the team ${team.slug} of ${project.name}, because one of its tickets is ready to be built. The team's document is ${team.path}, and the ticket comes next.`;
 
 // A lead that registers late is not started twice, because the retry window outlasts it.
 const startLead = (team: TaskFile): Promise<void> =>
