@@ -1,6 +1,6 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import type { Project, ProjectLead } from "../../../shared/types/workstream/state.ts";
-import { Voices } from "../../../shared/utils/project/index.ts";
+import type { VoicePick } from "../../../shared/utils/project/index.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { ProjectLeadLooks } from "../look/project-lead.ts";
 import { Voice } from "../personality/voice.ts";
@@ -16,7 +16,7 @@ export interface LeadNaming {
 
 export interface LeadVoicing {
   project: Project;
-  words: string;
+  voice: VoicePick;
 }
 
 const leadOf = ({ key, name }: Project): ProjectLead => {
@@ -41,8 +41,7 @@ const rename = ({ project, name: given }: LeadNaming): void => {
   Projects.setLead(project.key, { ...lead, name });
 };
 
-const revoice = async ({ project, words }: LeadVoicing): Promise<void> => {
-  const voice = Voices.given(words);
+const revoice = async ({ project, voice }: LeadVoicing): Promise<void> => {
   Projects.setLead(project.key, { ...leadOf(project), voice });
   const session = ProjectLeads.lasting(project.key);
   if (!session) return;

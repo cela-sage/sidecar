@@ -42,13 +42,15 @@ export interface VoicesPlaces extends CastPlaces {
 const TEXTS = { lane: 250, size: FACE, y: 78 };
 const OPEN = { lane: 196, size: 72, y: 148 };
 
+const openedChief = (room: Size): Seat => ({ at: from(room, [0, -243]), size: 48 });
+
 export const voicesOf = (room: Size, { count, open = -1 }: { count: number; open?: number }): VoicesPlaces => {
   const isOpen = open >= 0;
   const { lane: most, size, y } = isOpen ? OPEN : TEXTS;
   const lane = laneOf(room, { count, most });
   const row = rowOf(room, { apart: lane, count, size: Math.min(size, lane - 20), y });
   return {
-    chief: isOpen ? { at: from(room, [0, -243]), size: 48 } : { at: from(room, [0, -200]), size: 72 },
+    chief: isOpen ? openedChief(room) : { at: from(room, [0, -200]), size: 72 },
     lane,
     leads: row.map((seat, at) => (at === open ? { ...seat, size: FACE } : seat)),
   };
@@ -67,15 +69,29 @@ export const nameOf = (room: Size, count: number): NamePlaces => {
   };
 };
 
-const LED = { chief: { size: 72, y: -152 }, leads: 180, own: { size: 104, y: -10 } };
+const LED = { chief: { size: 56, y: -226 }, leads: { size: 52, under: 86, y: 200 }, own: { size: FACE, y: -36 } };
 
-export const runningOf = (room: Size, { count, isLed = false }: { count: number; isLed?: boolean }): CastPlaces => {
+export interface RunningLook {
+  count: number;
+  isLed?: boolean;
+  isOpen?: boolean;
+}
+
+/** An open Project Lead stands where an open lead does on the step before, so both show their texts the same way. */
+export const runningOf = (room: Room, { count, isLed, isOpen }: RunningLook): CastPlaces => {
   const apart = laneOf(room, { count, most: 150 });
-  const leads = { apart, count, size: Math.min(64, apart - 16) };
-  if (!isLed) return { chief: { at: from(room, [0, -130]), size: 112 }, leads: rowOf(room, { ...leads, y: 60 }) };
+  const sizeOf = (most: number): number => Math.min(most, apart - 16);
+  if (!isLed)
+    return {
+      chief: { at: from(room, [0, -130]), size: 112 },
+      leads: rowOf(room, { apart, count, size: sizeOf(64), y: 60 }),
+    };
+  const { chief, leads, own } = LED;
+  const [, rest] = from(room, [0, leads.y]);
+  const y = leads.y - Math.max(0, rest + leads.under - room.floor);
   return {
-    chief: { at: from(room, [0, LED.chief.y]), size: LED.chief.size },
-    leads: rowOf(room, { ...leads, y: LED.leads }),
-    own: { at: from(room, [0, LED.own.y]), size: LED.own.size },
+    chief: isOpen ? openedChief(room) : { at: from(room, [0, chief.y]), size: chief.size },
+    leads: rowOf(room, { apart, count, size: sizeOf(leads.size), y }),
+    own: { at: from(room, [0, isOpen ? OPEN.y : own.y]), size: own.size },
   };
 };

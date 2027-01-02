@@ -2,6 +2,7 @@ import { delay, lowerFirst } from "es-toolkit";
 import { $acts } from "./acts.ts";
 import { $chart } from "../chart.ts";
 import { $chiefTalk, type ChiefAnswer } from "./chief.ts";
+import { $creation } from "../creation.ts";
 import { $editor } from "../editor.ts";
 import { $flow } from "../flow.ts";
 import { $folders } from "../folders.ts";
@@ -24,6 +25,7 @@ export const $ask = defineStore(() => {
   const editor = $editor();
   const flow = $flow();
   const chart = $chart();
+  const creation = $creation();
   const folders = $folders();
   const acts = $acts();
   const rules = $rules();
@@ -200,6 +202,13 @@ export const $ask = defineStore(() => {
     });
   };
 
+  const tellOwn = async (told: string): Promise<void> => {
+    const voice = DraftVoices.named(told);
+    if (!voice) return tellVoice(ProjectDrafts.PROJECT, told);
+    hush();
+    voices.pick(ProjectDrafts.PROJECT, voice);
+  };
+
   const tellSetup = async (told: string): Promise<void> => {
     const signal = hear(told, true);
     const asked = status.scene;
@@ -230,6 +239,7 @@ export const $ask = defineStore(() => {
     const heard = replies.heard(told);
     if (heard) return act({ ...heard, say: told });
     if (flow.step === "setup") return tellSetup(told);
+    if (creation.isMet) return tellOwn(told);
     const on = FaceAsks.isFace(told) ? (rules.open ?? voices.open) : undefined;
     if (rules.open && !on) return tellLead(rules.open, told);
     const run = plain(told);

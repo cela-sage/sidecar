@@ -1,5 +1,13 @@
 import { Voices, type VoiceName, type VoicePick } from "~~/shared/utils/project";
-import type { DraftDomain, DraftTexts } from "./draft";
+import { ProjectDrafts, type DraftTexts, type ProjectDraft } from "./draft";
+
+export interface DraftTexter {
+  id: string;
+  lead: string;
+  name: string;
+  note: string;
+  texts?: DraftTexts;
+}
 
 export interface VoiceTake {
   isOn: boolean;
@@ -50,7 +58,17 @@ const told = (texts: DraftTexts, { said, ...written }: { label: string; line: st
   return { ...texts, own: { ...written, told: words }, voice: "own" };
 };
 
-const pickOf = ({ texts }: DraftDomain): VoicePick | undefined => {
+const PROJECT = {
+  id: ProjectDrafts.PROJECT,
+  lead: "the Project Lead",
+  name: "the whole project",
+  note: "hears from the user first and says what comes next",
+};
+
+const textersOf = ({ domains, leadTexts }: Pick<ProjectDraft, "domains" | "leadTexts">): DraftTexter[] =>
+  domains.length ? [...domains, { ...PROJECT, ...filled({ texts: leadTexts }) }] : [];
+
+const pickOf = (texts?: DraftTexts): VoicePick | undefined => {
   if (!texts) return undefined;
   const { own, voice } = texts;
   return { line: lineOf(texts), name: voice, ...(voice === "own" && own ? { label: own.label, told: own.told } : {}) };
@@ -70,4 +88,16 @@ const named = (said: string): VoiceName | undefined => {
 
 const isForAll = (said: string): boolean => EVERYONE.test(said);
 
-export const DraftVoices = { anyway, isForAll, labelOf, landed, lineOf, named, pickOf, picked, takesOf, told };
+export const DraftVoices = {
+  anyway,
+  isForAll,
+  labelOf,
+  landed,
+  lineOf,
+  named,
+  pickOf,
+  picked,
+  takesOf,
+  textersOf,
+  told,
+};

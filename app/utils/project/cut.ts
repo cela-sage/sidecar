@@ -1,4 +1,4 @@
-import { ProjectDrafts, type DraftDomain, type DraftTeam, type ProjectDraft } from "./draft";
+import { ProjectDrafts, type DraftDomain, type DraftTeam, type DraftTexts, type ProjectDraft } from "./draft";
 
 export interface ChartCut {
   domains: DraftDomain[];
@@ -26,18 +26,19 @@ const withoutNames = <T extends DraftTeam>(one: T, { isHome, names }: { isHome: 
   return { ...(isDue ? ProjectDrafts.unwritten(one) : one), note: noteWithout(one.note, names) };
 };
 
-const textsWithout = ({ id, texts }: DraftDomain, { homeId, names }: ChartCut): Pick<DraftDomain, "texts"> => {
-  if (!texts) return {};
-  const isDue = id === homeId || isNamedIn(Object.values(texts.takes).join("\n"), names);
-  return { texts: isDue ? { ...texts, isDue } : texts };
-};
+const textsWithout = (texts: DraftTexts, names: string[]): DraftTexts =>
+  isNamedIn(Object.values(texts.takes).join("\n"), names) ? { ...texts, isDue: true } : texts;
 
-const made = (cut: ChartCut): DraftDomain[] =>
-  cut.domains.map((one) => ({
-    ...withoutNames(one, { isHome: one.id === cut.homeId, names: cut.names }),
-    ...textsWithout(one, cut),
-    teams: one.teams.map((team) => withoutNames(team, { isHome: false, names: cut.names })),
-  }));
+const made = ({ domains, homeId, names }: ChartCut): DraftDomain[] =>
+  domains.map((one) => {
+    const { id, teams, texts } = one;
+    const isHome = id === homeId;
+    return {
+      ...withoutNames(one, { isHome, names }),
+      ...(texts ? { texts: isHome ? { ...texts, isDue: true } : textsWithout(texts, names) } : {}),
+      teams: teams.map((team) => withoutNames(team, { isHome: false, names })),
+    };
+  });
 
 const piecesOf = (domains: DraftDomain[]): DraftTeam[] => domains.flatMap((one) => [one, ...one.teams]);
 
@@ -52,4 +53,4 @@ const without = (domains: DraftDomain[], names: string[]): DraftDomain[] => {
   });
 };
 
-export const ChartCuts = { goneFrom, isNamedIn, made, piecesOf, without };
+export const ChartCuts = { goneFrom, isNamedIn, made, piecesOf, textsWithout, without };

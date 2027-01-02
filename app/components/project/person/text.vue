@@ -9,7 +9,7 @@ const { voices } = $project();
 
 <template>
   <Transition appear name="line">
-    <span v-if="!voices.open" v-hug class="line">
+    <span v-if="!voices.open" v-hug class="line" data-leaves>
       <ProjectDots v-if="isWriting" />
       <template v-else-if="texts">{{ DraftVoices.lineOf(texts) }}</template>
     </span>

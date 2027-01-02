@@ -17,5 +17,5 @@ export { StagePlaces } from "./stage";
 export type { CastPlaces, ChartPlaces, FoldersPlaces, Room, Seat, Size } from "./stage";
 export { ChartSuggestions } from "./suggest";
 export { DraftTalk, type DraftText } from "./talk";
-export { DraftVoices, type VoiceTake } from "./voice";
+export { DraftVoices, type DraftTexter, type VoiceTake } from "./voice";
 export { LeadWelcome, type HelloOptions } from "./welcome";
