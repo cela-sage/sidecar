@@ -88,7 +88,7 @@ watch(
   <figure v-else-if="isFramed || diagram || visual" class="code">
     <figcaption class="bar">
       <Tooltip v-if="caption" class="fill" label="Open in Files">
-        <Tag kind="file" :title="caption.path" @click="open">
+        <Tag :file="caption.path" kind="file" :title="caption.path" @click="open">
           {{ caption.path }}
           <span class="file-range">{{ caption.range }}</span>
         </Tag>
