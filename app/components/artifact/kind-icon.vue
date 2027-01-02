@@ -17,7 +17,6 @@ const MEDIA: Partial<Record<FileKind, { icon: IconName; tip: string }>> = {
 };
 
 const FORMATS = {
-  ipynb: { icon: "bookText", tip: "Notebook" },
   md: { icon: "scroll", tip: "Markdown" },
   html: { icon: "appWindow", tip: "HTML page" },
 } as const satisfies Record<string, { icon: IconName; tip: string }>;
@@ -26,7 +25,7 @@ const shown = computed((): { icon: IconName; tip: string } => {
   const kind = FileKind.of(meta.path);
   const media = meta.format === "media" && kind ? MEDIA[kind] : undefined;
   if (media) return media;
-  return meta.format === "ipynb" || meta.format === "md" ? FORMATS[meta.format] : FORMATS.html;
+  return meta.format === "md" ? FORMATS.md : FORMATS.html;
 });
 </script>
 

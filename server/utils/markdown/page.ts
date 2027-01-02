@@ -1,4 +1,4 @@
-import { escape as escapeHtml } from "es-toolkit";
+import { escape } from "es-toolkit";
 import type { ArtifactTask } from "../../../shared/types/workstream/state.ts";
 import { pageCss } from "./css.ts";
 import { Diagram } from "./diagram.ts";
@@ -10,10 +10,7 @@ export const Markdown = {
   diagram: Diagram.whole,
 
   async page({ markdown, task, title }: Markdown.Page): Promise<string> {
-    return Markdown.document({ body: await bodyOf(markdown, task), task, title });
-  },
-
-  document({ body, css = "", task, title }: Markdown.Document): string {
+    const body = await bodyOf(markdown, task);
     const marked = task ? ` data-task="${task.state}"` : "";
     return [
       "<!doctype html>",
@@ -21,27 +18,18 @@ export const Markdown = {
       "<head>",
       '<meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
-      `<title>${escapeHtml(title)}</title>`,
-      `<style>${pageCss()}\n${css}</style>`,
+      `<title>${escape(title)}</title>`,
+      `<style>${pageCss()}</style>`,
       "</head>",
       `<body><main class="page"${marked}>${body}</main></body>`,
       "</html>",
     ].join("\n");
   },
-
-  escape: escapeHtml,
 };
 
 export namespace Markdown {
   export interface Page {
     markdown: string;
-    task?: ArtifactTask;
-    title: string;
-  }
-
-  export interface Document {
-    body: string;
-    css?: string;
     task?: ArtifactTask;
     title: string;
   }

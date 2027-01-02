@@ -45,12 +45,9 @@ const put = (session: string, left: Record<string, Left>): void => {
   Books.change(session, { left: Object.fromEntries(newest.slice(0, MOST_FILES)) });
 };
 
-// Running a notebook rewrites it, with nobody's hand on the agent's cells.
-const isNotebook = (path: string): boolean => path.endsWith(".ipynb");
-
 const opened = ({ session, path, was, root }: HandOpened): void => {
   const { left } = Books.of(session);
-  if (left[path] || isNotebook(path)) return;
+  if (left[path]) return;
   const side = Books.sideOf(session, was);
   put(session, { ...left, [path]: { was: side, now: side, at: Date.now(), ...filled({ root }) } });
 };

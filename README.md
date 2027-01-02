@@ -103,7 +103,7 @@ Every ask is a ticket. It moves to Doing when a lead takes it, to Needs you when
 
 ### Artifacts you comment on
 
-Pages, documents and notebooks the agents write open beside the chat or fill the window. Comment on any block and the note goes back to the agent that wrote it.
+Pages and documents the agents write open beside the chat or fill the window. Comment on any block and the note goes back to the agent that wrote it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/artifacts-dark.png" />

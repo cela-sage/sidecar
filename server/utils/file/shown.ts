@@ -8,7 +8,7 @@ export interface ShownAt extends FileReach.At {
   pass: string;
 }
 
-const PAGES = new Set<FileKind | undefined>(["markdown", "notebook", "page"]);
+const PAGES = new Set<FileKind | undefined>(["markdown", "page"]);
 
 const isPage = (event: H3Event, path: string): boolean => FramedPage.isAsked(event) && PAGES.has(FileKind.of(path));
 
