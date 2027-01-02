@@ -5,6 +5,6 @@ export interface SpotTurn {
 }
 
 // Claude Code gives a conversation's first message no id a rewind can name, so the transcript row it stands in names it.
-const of = ({ at, id, row }: SpotTurn, bubble = 0): string => `${id ?? row ?? at}:${bubble}`;
+const of = ({ at, id, row }: SpotTurn): string => `${id ?? row ?? at}:0`;
 
 export const ChatSpot = { of };

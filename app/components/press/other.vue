@@ -23,32 +23,34 @@ const pick = (label: string, from?: Element): void => {
 </script>
 
 <template>
-  <ConversationBubble :at="other.at" class="asked" side="mine" tick="read">
-    <p class="words">{{ HelperSays.ASK }}</p>
-  </ConversationBubble>
-  <p v-if="other.state === 'looking'" class="looking" data-slides role="status">
-    <HelperFace :size="22" state="working" />
-    <span class="line">Looking for what {{ asker }} missed</span>
-  </p>
-  <ErrorLine v-else-if="other.state === 'failed'" class="failed" data-slides :text="other.line" />
-  <ConversationBubble v-else :at="other.cameAt" class="brought" :is-full="isAnswerable">
-    <span class="by">
-      <HelperFace :size="22" />
-      <span>
-        <b>{{ HelperSays.NAME }}</b>
-        hasn't seen {{ asker }}'s pick
+  <ConversationBubbleAfter>
+    <ConversationBubble :at="other.at" class="asked" side="mine" tick="read">
+      <p class="words">{{ HelperSays.ASK }}</p>
+    </ConversationBubble>
+    <p v-if="other.state === 'looking'" class="looking" data-slides role="status">
+      <HelperFace :size="22" state="working" />
+      <span class="line">Looking for what {{ asker }} missed</span>
+    </p>
+    <ErrorLine v-else-if="other.state === 'failed'" class="failed" data-slides :text="other.line" />
+    <ConversationBubble v-else :at="other.cameAt" class="brought" :is-full="isAnswerable">
+      <span class="by">
+        <HelperFace :size="22" />
+        <span>
+          <b>{{ HelperSays.NAME }}</b>
+          hasn't seen {{ asker }}'s pick
+        </span>
       </span>
-    </span>
-    <p class="words">{{ names.named(other.line) }}</p>
-    <QuestionAnswers
-      v-if="isAnswerable"
-      class="answers"
-      :is-answering="isBusy"
-      :options="picks"
-      :question="other.line"
-      @pick="pick"
-    />
-  </ConversationBubble>
+      <p class="words">{{ names.named(other.line) }}</p>
+      <QuestionAnswers
+        v-if="isAnswerable"
+        class="answers"
+        :is-answering="isBusy"
+        :options="picks"
+        :question="other.line"
+        @pick="pick"
+      />
+    </ConversationBubble>
+  </ConversationBubbleAfter>
 </template>
 
 <style scoped>

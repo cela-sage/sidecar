@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { AgentAvatar, Bubble, Icon, Tooltip, type Agent } from "@cela/design";
+import { AgentAvatar, Icon, Tooltip, type Agent } from "@cela/design";
 import type { ComponentPublicInstance } from "vue";
 
 const {
@@ -9,6 +9,7 @@ const {
   isArriving = false,
   isLive = true,
   line,
+  since = 0,
   tip = "",
 } = defineProps<{
   agent?: Agent;
@@ -17,11 +18,15 @@ const {
   isArriving?: boolean;
   isLive?: boolean;
   line: string;
+  since?: number;
   tip?: string;
 }>();
 
 const isOpen = defineModel<boolean>("open", { default: false });
 const isShown = computed(() => isOpen.value && canOpen);
+
+const now = useClock(() => !!since);
+const elapsed = computed(() => since && When.elapsed(now.value - since));
 
 const bubble = useTemplateRef<ComponentPublicInstance>("bubble");
 const button = useTemplateRef<HTMLElement>("button");
@@ -35,7 +40,7 @@ const { foldUp, side, unfold } = useUnfold({
 </script>
 
 <template>
-  <Bubble
+  <ConversationBubble
     ref="bubble"
     class="bubble"
     :arriving="isArriving"
@@ -45,7 +50,7 @@ const { foldUp, side, unfold } = useUnfold({
     :wide="isShown"
   >
     <Transition :css="false" @enter="unfold" @leave="foldUp">
-      <div v-if="isShown" ref="part" class="part"><slot /></div>
+      <div v-if="isShown" ref="part" class="part" data-region="doing"><slot /></div>
     </Transition>
     <Tooltip :label="tip" :open="tip ? undefined : false">
       <button
@@ -58,10 +63,11 @@ const { foldUp, side, unfold } = useUnfold({
       >
         <AgentAvatar v-if="agent" :size="24" v-bind="agent" />
         <span class="words" :class="{ 'ink-breathe': isLive }" role="status">{{ line }}</span>
+        <span v-if="elapsed" class="time">{{ elapsed }}</span>
         <Icon v-if="canOpen" class="chevron" name="chevronDown" />
       </button>
     </Tooltip>
-  </Bubble>
+  </ConversationBubble>
 </template>
 
 <style scoped>
@@ -85,8 +91,21 @@ const { foldUp, side, unfold } = useUnfold({
   @apply flex h-10.5 max-w-full min-w-0 items-center gap-2.5 border-0 bg-transparent px-1.5 text-left text-inherit;
 }
 
+.bubble[data-inside="true"] .line {
+  @apply h-7 w-full px-0;
+}
+
+.bubble[data-inside="true"] .part {
+  @apply px-0 pt-0 pb-2;
+}
+
 .words {
-  @apply min-w-0 truncate text-ink-secondary;
+  @apply min-w-0 flex-1 truncate text-ink-secondary;
+}
+
+.time {
+  @apply flex-none ink-text-caption tabular-nums;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
 }
 
 .chevron {

@@ -48,18 +48,15 @@ const bubble = computed(() => ({
       :is-arriving="isArriving"
       :is-marked="spots?.isMarked(bubble.spot)"
       :is-read="!block.turn.queued"
+      :media="block.media"
       :reactions="spots?.reactionsOf(bubble.spot)"
       :spot="bubble.spot"
       :text="block.text"
     >
-      <template v-if="!block.isBare" #aside="{ words }">
-        <ConversationTools
-          v-if="spots && !block.turn.queued"
-          can-reply
-          @reply="spots.reply({ ...bubble, text: words })"
-        />
+      <template v-if="!block.isBare" #aside>
+        <ConversationTools v-if="spots && !block.turn.queued" can-reply @reply="spots.reply(bubble)" />
         <ConversationYouRewind :ids="ids" :images="block.images" :text="block.text" :turn="block.turn" />
-        <ConversationBlockCopy :text="block.text" />
+        <ConversationBlockCopy v-if="block.text" :text="block.text" />
       </template>
     </ConversationYouSent>
   </div>

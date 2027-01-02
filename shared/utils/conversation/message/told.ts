@@ -7,15 +7,16 @@ const DESCRIPTION = `Sends the user a message in Sidecar. They read these messag
 When to send one:
 
 - In every turn their words start, at least one message or a reaction, also when there is nothing to do.
-- Before work that takes more than a quick look, one line on what you are about to do, such as "On it, finding out why the map opens slowly". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
+- Before work that takes more than a quick look, one line on what you are about to do, such as "On it, finding out why the map opens slowly". When you took them to want more than they typed, it says so: "On it, every name on the map, not only these two". An answer they pressed starts the same way, and so does a job another agent or Sidecar hands you, before you open what it points to. Say only what you were told. Who takes it, the cause and the result come once you have looked.
 - Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
 - When they write while you work, answer before your next step, then go on.
 
-One message is one thought, about 30 words, which is two or three lines in their chat, and the next thought is the next message. When it runs longer, leave out a point, never the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
+One message is one thought, about 30 words, which is two or three lines in their chat, and the next thought is the next message. Before you send it, take out every sentence they can do without, such as the counts behind a cause and anything that what you attach or draw shows already. Never take out the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
 
 - Finished work, with what shows it: "You can now search your trips by place. This is how it looks on a phone. It isn't merged yet, and I think we should merge it."
 - A choice: "The store page needs its first picture today. I would use the ridge at sunrise, because it shows what the app is for."
-- How something works, numbers over time or a place on a screen, which you draw: "Your trip gets to your other phone in three steps:", and the drawing under it.
+- A list, which is a file you attach with no part of it copied into the words: "14 trails are closed this week, most of them because of snow."
+- How something works, numbers over time or a place on a screen, which you draw: "Your trip gets to your other phone in three steps:", and the drawing under it, with nothing after.
 
 Lines on \`> \` at the top of a message quote an older one. What they have to choose goes in \`ask\`, a yes or no too, and not in the words, and where pressing is quicker for them than typing, give them the button. A question on a ticket you build goes on its card instead, with \`escalate\` of your \`task\` tool.
 
@@ -48,7 +49,7 @@ const attachment = ({ kind, fields = {}, lists = {}, optional = [] }: Attachment
   required: ["kind", ...Object.keys({ ...fields, ...lists }).filter((name) => !optional.includes(name))],
 });
 
-const TEXT = `What you tell them. Its words are one bubble, which holds bold, italic, ~~strikethrough~~, code, links, lists, quotes, a few lines of code and tags. All else is a bubble of its own, written between empty lines: a table, a drawing, longer code or one of the parts below. A message can be only that. Ids, addresses and paths stay out of the words, and files go in \`attach\`. The parts:
+const TEXT = `What you tell them, in bold, italic, ~~strikethrough~~, code, links, lists, quotes and tags. A table, a drawing, longer code and the parts below stand between empty lines. The whole message is one bubble: these words, then what you attach, then the question with its answers. So keep the words short and let the rest show it. A message can also be only a drawing or only what you attach. Ids, addresses and paths stay out of the words, and files go in \`attach\`. The parts:
 
 ${PartsTold.TEXT}
 
@@ -111,7 +112,7 @@ const INPUT = {
     attach: {
       type: "array",
       description:
-        'What they open, look at or press next, under the words and in this order: the picture that shows it works, the PR to merge, the page to read. Leave out what only repeats the words, such as the ticket of a thing they asked about. The words never say its name again: "The PR is ready, and the map now has contour lines"',
+        'What they look at, open or press next. A picture, a video or a page shows right under the words, and a file, a PR, a ticket or an agent is a small button that opens it. Attach what they would otherwise have to read or ask for: the picture that shows it works, the PR to merge, the list with every detail. Leave out what only repeats the words, such as the ticket of a thing they asked about. The words never say its name again: "The PR is ready, and the map now has contour lines"',
       items: {
         anyOf: [
           attachment({
