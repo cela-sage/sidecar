@@ -31,4 +31,7 @@ const refusalOf = ({ text, isReacting }: RoomAsked): string | undefined => {
   return `Not sent yet. That is ${words} words in one text, and ${isReacting ? WHY.beside : WHY.long}`;
 };
 
-export const MessageRoom = { BESIDE, MOST, mayComeBack, refusalOf, wordsOf };
+const WAITS =
+  "Not sent yet, since the text you wrote before it came back. Send that one first, then this one if it still fits.";
+
+export const MessageRoom = { BESIDE, MOST, WAITS, mayComeBack, refusalOf, wordsOf };

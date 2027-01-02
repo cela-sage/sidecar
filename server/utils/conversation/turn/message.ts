@@ -56,6 +56,7 @@ const Sent = z.object({
   react: z.array(z.string()).default([]),
   withdraw: z.array(CardId).default([]),
   ref: z.string().optional(),
+  step: z.number().optional(),
 });
 type Sent = z.infer<typeof Sent>;
 
@@ -199,13 +200,18 @@ const toldOf = async ({ gone, id, isSaying: hasWords, key, settled }: AskedNow):
   ].join(" ");
 };
 
-const sentBack = new Set<string>();
+const sentBack = new Map<string, number | undefined>();
 
-// Once for each message, so that what really needs the room still gets through.
-const tooLong = ({ key, react, text }: Pick<Landing, "key" | "react" | "text">): string[] => {
+const isBesideSentBack = ({ key, step }: Pick<Landing, "key" | "step">): boolean =>
+  !!step && sentBack.get(key) === step;
+
+// Once for each text, so what really needs the room gets through, and a text written with it never lands first.
+const tooLong = ({ key, react, step, text }: Pick<Landing, "key" | "react" | "step" | "text">): string[] => {
+  if (!text) return [];
+  if (isBesideSentBack({ key, step })) return [MessageRoom.WAITS];
   const refusal = sentBack.has(key) ? undefined : MessageRoom.refusalOf({ text, isReacting: !!react.length });
   if (!refusal) return [];
-  sentBack.add(key);
+  sentBack.set(key, step);
   return [refusal];
 };
 
@@ -221,7 +227,7 @@ const take = async (key: string, raw: unknown): Promise<MessageTaken> => {
   if (wrong.length) return { refused: wrong.join(" ") };
   try {
     await land(sent);
-    sentBack.delete(key);
+    if (!isBesideSentBack(sent)) sentBack.delete(key);
     if (isSaying(sent)) MessageLog.answered(key);
   } catch (error) {
     if (error instanceof Refusal) return { refused: error.message };
