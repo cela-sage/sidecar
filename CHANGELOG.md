@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.427.0
+
+### Added
+
+- A Mac notification asks the question, takes your answer and opens Sidecar at the message ([#258](../../pull/258))
+
 ## 0.426.0
 
 ### Added
