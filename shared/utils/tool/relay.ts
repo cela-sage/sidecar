@@ -12,7 +12,7 @@ export const RelayTool = {
   name: "relay",
   title: "Write to an agent",
   words:
-    "Writes to one other agent, which reads it at its next step and is woken when it sleeps. Use it for work that has no ticket and no channel you share, because those keep what was said. Write the way you text a colleague, and answer here what one asks you, since it never sees your plain reply, while thanks and news get no answer. `do` says what:",
+    "Writes to one other agent, which reads it at its next step and is woken when it sleeps. Use it for work that has no ticket and no channel you share, because those keep what was said. Write the way you text a colleague, never as an order to somebody above you, and answer here what one asks you, since it never sees your plain reply, while thanks and news get no answer. `do` says what:",
   acts: {
     send: {
       words:

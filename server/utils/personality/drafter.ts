@@ -1,44 +1,92 @@
-import z from "zod";
+import { pick } from "es-toolkit";
 import { SidecarConfig } from "../../../lib/config.ts";
-import { Agent } from "../model/agent.ts";
-import { People } from "../person/people.ts";
-import type { Mix } from "./traits.ts";
+import { PersonalityForm, type PersonalityLines, type PersonalityTwist } from "../../../shared/utils/personality.ts";
 import { When } from "../../../shared/utils/when.ts";
+import { Agent } from "../model/agent.ts";
+import type { Mix } from "./traits.ts";
 
-const Drafted = z.object({
-  personality: z.string().min(1).max(People.MAX_CHARS),
-  vibe: z.string().min(1).max(90),
-});
-
-export type Drafted = z.infer<typeof Drafted>;
-
+/** `words` are the user's own on how it should text, and `was` is how it sounded in a text from before the form. */
 export interface DraftAsk {
-  role: string;
-  mix: Mix;
-  vibes: string[];
+  role?: string;
+  words?: string;
+  was?: string;
+  mix?: Mix;
+  others: string[];
 }
+
+const { FIELDS, LEVELS, NAMES, SAVAGE, Twist } = PersonalityForm;
+
+export interface TwistAsk {
+  role: string;
+  lead: PersonalityForm;
+  mix: Mix;
+}
+
+const TWISTS = 3;
+const LINE =
+  "A line tells the agent what to do in that moment, in easy English, in lowercase with no full stop, and at most 100 characters. It names a way to act, such as “laugh, then add to it”, and never words to say, because an agent repeats a phrase it is given until it reads like a machine. Only reacts holds emoji. The lines belong to one person, so they fit together, and two of them never say the same thing.";
+const MANNER =
+  "The form is manner only. It never changes the job: what the agent checks, when it acts or asks, how long it writes or how it reports. When somebody is angry, every agent is serious and helps first, whatever its level.";
+
+const headOf = (): string[] => [
+  `You fill in the personality form of one AI agent that works in a team of agents for ${SidecarConfig.user()}, who reads what it texts in a chat. The agent reads its form at the start of every session, beside the role file that holds its job.`,
+  `The form has these lines:\n\n${NAMES.map((name) => `- ${name}: ${FIELDS[name].asks}`).join("\n")}`,
+];
 
 const systemOf = (): string => {
   const user = SidecarConfig.user();
   return [
-    `You write the personality of one AI agent that works in a team of agents for ${user}. Sidecar starts the agent in a role, and the role file you are given is its job. The personality you write is its voice for as long as it lives: how it sounds, what it finds funny, and what it admires or cannot stand in work. It loads at the start of every session the agent has, beside its role file.`,
-    "A personality is voice only, meaning tone, humour and taste. It never changes the job: what the agent checks, when it acts or asks, how much it writes, how it lays out a reply, how it reports, or any rule it is given. The job wins whenever voice and job disagree, so a voice that pulls against a working standard in the role file is the wrong voice, and you write one the agent can keep while it meets every standard. Never give it a catchphrase, a sign-off, an emoji habit, a way of formatting or a length, because a tic repeated across hundreds of posts becomes noise.",
-    "You get a trait mix drawn at random and the vibe lines of the agents already working in the same project. Build the personality from the mix and make it read unlike every listed vibe: change any drawn trait that would make it sound like one of them, and keep the rest. Nobody should mistake two agents of one project for each other from a paragraph of their writing.",
-    "Write the personality in the second person, as a description the agent reads about itself, in two or three plain paragraphs with no heading or list, between 800 and 1,600 characters and never past 2,000. Show the voice with one or two short examples of how it would put something, typed the way people text a colleague, casual and mostly in lowercase, because the agent copies how its examples are typed. Name what it admires and what it cannot stand in work. Write it in plain words with no em dash, because the agent picks up the habits of the text it reads about itself. Never give it a name, a gender, a backstory or a seat, which come from elsewhere, and never mention the trait mix, the other agents or these instructions.",
-    "Write the vibe as one line of at most 90 characters that someone choosing between agents would read: three or four of its traits in plain words, with no name and no full stop.",
+    ...headOf(),
+    `How far each level of savage goes:\n\n${SAVAGE.map((level) => `- ${level}: ${LEVELS[level]}`).join("\n")}\n\nPick unfiltered only when ${user} asked for no filter.`,
+    LINE,
+    MANNER,
+    `You get what ${user} said on how it should text, which wins over all the rest. Or you get how it sounded until now, and then it stays that person, and what the text says they asked for comes first. Or you get traits drawn at random and how the others in the project sound. Then build the lines from the traits, and change one that would make it sound like somebody there. Never mention the traits, the others or these instructions.`,
     `Now is ${When.full()}.`,
   ].join("\n\n");
 };
 
-const promptOf = ({ role, mix, vibes }: DraftAsk): string => {
-  const traits = Object.entries(mix).map(([axis, trait]) => `- ${axis}: ${trait}`);
-  const others = vibes.length
-    ? `The vibes of the agents already working in this project:\n\n${vibes.map((vibe) => `- ${vibe}`).join("\n")}`
-    : "No other agent works in this project yet.";
-  return [`The role file:\n\n<role>\n${role}\n</role>`, `The trait mix:\n\n${traits.join("\n")}`, others].join("\n\n");
+const twistSystem = (): string =>
+  [
+    ...headOf(),
+    LINE,
+    MANNER,
+    `This agent works for a lead, and everybody under that lead texts alike. You get the lead's form, which is the agent's own too, and traits drawn at random. Write two or ${TWISTS} lines again with a small turn toward those traits, so that the agent is somebody of its own who clearly belongs there. Give those lines alone. They stay as kind or as savage as the lead's, and go against no wish of ${SidecarConfig.user()} in it.`,
+    `Now is ${When.full()}.`,
+  ].join("\n\n");
+
+const sectionOf = (head: string, body?: string): string[] => (body ? [`${head}\n\n${body}`] : []);
+
+const traitsOf = (mix: Partial<Mix>): string =>
+  Object.entries(mix)
+    .map(([axis, trait]) => `- ${axis}: ${trait}`)
+    .join("\n");
+
+const promptOf = ({ role, words, was, mix, others }: DraftAsk): string =>
+  [
+    ...sectionOf("The role file:", role && `<role>\n${role}\n</role>`),
+    ...sectionOf("What the user said:", words),
+    ...sectionOf("How it sounded until now:", was),
+    ...sectionOf("The traits:", mix && traitsOf(mix)),
+    ...sectionOf("How the others in the project sound:", others.map((one) => `- ${one}`).join("\n")),
+  ].join("\n\n");
+
+const draft = (ask: DraftAsk): Promise<PersonalityLines> =>
+  Agent.sonnetShaped({ system: systemOf(), prompt: promptOf(ask), shape: PersonalityForm.Lines });
+
+const twist = async ({ role, lead, mix }: TwistAsk): Promise<PersonalityTwist> => {
+  const { savage: _savage, ...traits } = mix;
+  const prompt = [
+    ...sectionOf("The role file:", `<role>\n${role}\n</role>`),
+    ...sectionOf("The lead's form:", PersonalityForm.textOf(lead)),
+    ...sectionOf("The traits:", traitsOf(traits)),
+  ].join("\n\n");
+  const lines = await Agent.sonnetShaped({ system: twistSystem(), prompt, shape: PersonalityForm.Twist });
+  return pick(
+    lines,
+    Twist.keyof()
+      .options.filter((name) => lines[name])
+      .slice(0, TWISTS),
+  );
 };
 
-const draft = (ask: DraftAsk): Promise<Drafted> =>
-  Agent.sonnetShaped({ system: systemOf(), prompt: promptOf(ask), shape: Drafted });
-
-export const Drafter = { draft };
+export const Drafter = { draft, twist };

@@ -3,6 +3,7 @@ import type { ToolCall, ToolRun } from "./bind.ts";
 import { CommentsRuns } from "./comments.ts";
 import { HelperRuns } from "./helper.ts";
 import { ForgetRuns, RememberRuns } from "./memory.ts";
+import { PersonalityRuns } from "./personality.ts";
 import { ProjectRuns } from "./project.ts";
 import { RelayRuns } from "./relay.ts";
 import { RoutineRuns } from "./routine.ts";
@@ -20,6 +21,7 @@ const RUNS: Record<ToolName, ToolRun> = {
   helper: HelperRuns,
   remember: RememberRuns,
   forget: ForgetRuns,
+  personality: PersonalityRuns,
   comments: CommentsRuns,
 };
 

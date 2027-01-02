@@ -20,7 +20,7 @@ const roomOf = (isReacting: boolean): number => (isReacting ? BESIDE : MOST);
 const mayComeBack = (text?: string): boolean => wordsOf(text) > BESIDE;
 
 const WHY = {
-  long: `people write about 10. Keep one thought: the answer, or what you think. The next thought is a text of its own. The numbers, the cause and how it was before go on the ticket or in a file, and you attach that. Keep the words that say which thing you mean. An explanation they asked for, or news on several things, can take ${EXPLAINED}: then send it again.`,
+  long: `people write about 10. Keep one thought: the answer, or what you think. The next thought is a text of its own. The numbers, the cause and how it was before go on the ticket or in a file, and you attach that. Keep the words that say which thing you mean, and what makes it sound like you. An explanation they asked for, or news on several things, can take ${EXPLAINED}: then send it again.`,
   beside:
     "your reaction, not sent either, may already say it. Send the reaction alone, unless your words tell them something they asked for or will act on: then send it again, as short as you can.",
 };
