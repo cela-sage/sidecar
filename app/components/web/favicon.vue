@@ -4,7 +4,12 @@ import type { WebPage } from "~~/lib/web/page/protocol";
 import { isLocalPath, parseTarget } from "~~/lib/web/target";
 
 type Shown =
-  { kind: "file" } | { kind: "globe" } | { kind: "loading" } | { kind: "search" } | { kind: "site"; src: string };
+  | { kind: "file" }
+  | { kind: "globe" }
+  | { kind: "loading" }
+  | { kind: "search" }
+  | { kind: "plain"; src: string }
+  | { kind: "site"; src: string };
 
 const { address, page } = defineProps<{
   address: string;
@@ -18,11 +23,11 @@ const shown = ref<Shown>({ kind: "globe" });
 let asked = 0;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
-const loads = (src: string): Promise<boolean> => {
+const load = (src: string): Promise<HTMLImageElement | undefined> => {
   return new Promise((done) => {
     const image = new Image();
-    image.onload = () => done(image.naturalWidth > 0);
-    image.onerror = () => done(false);
+    image.onload = () => done(image.naturalWidth > 0 ? image : undefined);
+    image.onerror = () => done(undefined);
     image.src = src;
   });
 };
@@ -48,9 +53,9 @@ const settle = async (): Promise<void> => {
   const slow = setTimeout(() => ask === asked && (shown.value = { kind: "loading" }), GRACE);
   try {
     for (const src of [...own, `/api/web/icon?origin=${encodeURIComponent(target.origin)}`]) {
-      const isLoaded = await loads(src);
+      const image = await load(src);
       if (ask !== asked) return;
-      if (isLoaded) return void (shown.value = { kind: "site", src });
+      if (image) return void (shown.value = { kind: Logo.isPlain(image) ? "plain" : "site", src });
     }
     shown.value = { kind: "globe" };
   } finally {
@@ -71,6 +76,12 @@ onBeforeUnmount(() => clearTimeout(typing));
 
 <template>
   <img v-if="shown.kind === 'site'" alt="" class="favicon" data-favicon="site" :src="shown.src" />
+  <span
+    v-else-if="shown.kind === 'plain'"
+    class="favicon plain"
+    data-favicon="site"
+    :style="{ '--logo': `url('${shown.src}')` }"
+  />
   <Icon v-else-if="shown.kind === 'file'" class="favicon" data-favicon="file" name="file" :size="14" />
   <Icon v-else-if="shown.kind === 'search'" class="favicon" data-favicon="search" name="search" :size="14" />
   <span v-else-if="shown.kind === 'loading'" class="dot ink-breathe" data-favicon="loading" />
@@ -80,6 +91,10 @@ onBeforeUnmount(() => clearTimeout(typing));
 <style scoped>
 .favicon {
   @apply size-3.5 flex-none rounded-sm object-contain;
+}
+
+.plain {
+  @apply rounded-none bg-ink mask-(--logo) mask-contain mask-center mask-no-repeat;
 }
 
 .dot {
