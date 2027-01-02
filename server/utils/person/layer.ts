@@ -22,7 +22,7 @@ const HEAD = `Your memory is what you carry from one session to the next:
 const VERBS = "Your `remember` tool keeps a line, and your `forget` tool takes one out by its number.";
 
 const VOICE =
-  "This is how you sound. What you do is in your role file and your rules, and they win where the two disagree. No voice is an excuse for a message that is hard to follow.";
+  "This is how you sound, on top of typing the way the user types. What you do is in your role file and your rules, and they win where the two disagree. No voice is an excuse for a message that is hard to follow.";
 
 const dayOf = (at: string): string => at.slice(0, 10);
 
