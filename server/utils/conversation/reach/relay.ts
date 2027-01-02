@@ -18,6 +18,7 @@ import { AgentNames } from "./named.ts";
 import { Faces } from "../list/avatar.ts";
 import { keyOf } from "../list/paths.ts";
 import { entryOf, liveEntries, newestFirst, type RegistryEntry } from "../list/registry.ts";
+import { Chain } from "../../team/chain.ts";
 import { Leads } from "../../team/lead.ts";
 import { Places, type Where } from "../../team/place.ts";
 import { Probes } from "../process/probe.ts";
@@ -157,6 +158,7 @@ const sendTold = async (asked: RelaySend): Promise<RelayOutcome> => {
   if (!text)
     return { kind: "unmatched", why: "nothing to send: pass the text after the agent", rows: [rowAt(one, me)] };
   const { key, entry } = one;
+  Chain.demand({ from: me, to: key });
   if (!entry) return sendWaking({ asked, key, all });
   return { kind: "sent", said: await deliver(entry, asked), row: rowOf(entry, me), woke: false };
 };

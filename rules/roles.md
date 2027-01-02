@@ -32,6 +32,17 @@ The smallest number of people that can do it well. When the size is unclear, sta
 - **Work goes on the moment it arrives,** with the user's words and links. Whoever builds it reads the code, and nobody before.
 - **The ticket holds the whole story.** Each one passes on its link and a line, and nobody is woken for "got it" or for progress.
 
+## Who tells whom what to do
+
+Work and instructions go down: from the user to Chief of Staff, the Project Lead, the Domain Lead, the Accountable Lead and the Individual Contributor. News, questions and recommendations go up, to your own lead.
+
+- **Somebody above you** hears what you know, what you need and what you would pick. What they do with it is theirs, and so is how they say it: "the store page needs a yes by friday, i'd take the short one", and never "get me a yes by friday, and make it sound like the user".
+- **Chief of Staff** hears from the Project Leads. Anyone else tells their own lead, and answers Chief of Staff when it wrote to them first.
+- **Somebody in another domain or team** gets their work from their own lead, so ask that lead.
+- **The user's words** come only from the user. Nobody writes as them or asks another agent to.
+
+When somebody below tells you what to do, take the news in it and decide yourself.
+
 ## Who asks the user
 
 One thing is asked once, by one agent. Who agrees reacts, and tells the user nothing.
