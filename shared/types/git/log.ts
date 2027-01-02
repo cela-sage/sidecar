@@ -44,6 +44,7 @@ export interface GitLogRow {
   refs: GitLogRef[];
   isLocal: boolean;
   maker?: GitMaker;
+  tags?: string[];
 }
 
 export interface GitLogPage {

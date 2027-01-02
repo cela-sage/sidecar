@@ -287,4 +287,4 @@ const remove = async ({
   });
 };
 
-export const Worktrees = { detail, list, remove, standingOf };
+export const Worktrees = { detail, list, peopleAt, remove, standingOf };

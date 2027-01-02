@@ -6,6 +6,7 @@ import type {
   GitLogPage,
   GitLogRow,
 } from "../../../shared/types/git/log.ts";
+import { filled } from "../../../shared/utils/filled.ts";
 import { shortSha } from "../../../shared/utils/text.ts";
 import { Parse } from "./parse.ts";
 import { Git } from "../../../lib/git.ts";
@@ -27,6 +28,14 @@ export interface GitBlameOptions {
   root: string;
   path: string;
   rev?: string;
+}
+
+export interface GitRowsOptions {
+  args: string[];
+  hasRemote: boolean;
+  revs: string[];
+  root: string;
+  paths?: string[];
 }
 
 interface GitRange {
@@ -64,8 +73,29 @@ const rowsOf = (raw: string, local: Set<string>): GitLogRow[] =>
         sha,
         short: shortSha(sha),
         subject,
+        ...filled({ tags: Parse.tagsOf(refs) }),
       };
     });
+
+const readRows = async ({ args, hasRemote, paths = [], revs, root }: GitRowsOptions): Promise<GitLogRow[]> => {
+  const [raw, onlyHere] = await Promise.all([
+    Git.read(
+      root,
+      "log",
+      "-z",
+      "--topo-order",
+      "--decorate=short",
+      "--format=%H%x1f%P%x1f%an%x1f%at%x1f%ct%x1f%s%x1f%D",
+      ...args,
+      "--end-of-options",
+      ...revs,
+      "--",
+      ...paths,
+    ),
+    hasRemote ? Git.read(root, "rev-list", "--max-count=1000", ...revs, ...NOT_ON_ORIGIN) : Promise.resolve(""),
+  ]);
+  return rowsOf(raw, new Set(onlyHere.split("\n").filter(Boolean)));
+};
 
 const commitsIn = async (root: string, { most = 100, range }: GitRange): Promise<GitCommit[]> =>
   Parse.commits(
@@ -81,25 +111,13 @@ const page = async (options: GitLogOptions): Promise<GitLogPage> => {
     ...(filter.author ? [`--author=${filter.author}`] : []),
     ...(filter.text && !hash ? ["-i", "--fixed-strings", `--grep=${filter.text}`] : []),
   ];
-  const [raw, onlyHere] = await Promise.all([
-    Git.read(
-      root,
-      "log",
-      "-z",
-      "--topo-order",
-      "--decorate=short",
-      `--max-count=${hash ? 1 : PAGE + 1}`,
-      `--skip=${skip}`,
-      "--format=%H%x1f%P%x1f%an%x1f%at%x1f%ct%x1f%s%x1f%D",
-      ...words,
-      "--end-of-options",
-      ...branches,
-      "--",
-      ...(filter.path ? [filter.path] : []),
-    ),
-    hasRemote ? Git.read(root, "rev-list", "--max-count=1000", ...branches, ...NOT_ON_ORIGIN) : Promise.resolve(""),
-  ]);
-  const rows = rowsOf(raw, new Set(onlyHere.split("\n").filter(Boolean)));
+  const rows = await readRows({
+    args: [`--max-count=${hash ? 1 : PAGE + 1}`, `--skip=${skip}`, ...words],
+    hasRemote,
+    paths: filter.path ? [filter.path] : [],
+    revs: branches,
+    root,
+  });
   return { hasMore: rows.length > PAGE, rows: rows.slice(0, PAGE) };
 };
 
@@ -137,4 +155,4 @@ const blame = async ({ path, rev, root }: GitBlameOptions): Promise<GitBlameLine
   return answer.isOk ? Parse.blame(answer.stdout) : [];
 };
 
-export const Logs = { blame, card, commitsIn, page };
+export const Logs = { blame, card, commitsIn, EMPTY_TREE, hashOf, page, rows: readRows };

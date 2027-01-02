@@ -18,6 +18,11 @@ export interface GitStatus {
   work: GitWorkChange[];
 }
 
+export interface GitLines {
+  added: number;
+  removed: number;
+}
+
 const KIND_OF: Partial<Record<string, GitKind>> = { A: "A", C: "A", D: "D", M: "M", R: "R", T: "M" };
 
 const pathAfter = (line: string, count: number): string => line.split(" ").slice(count).join(" ");
@@ -76,6 +81,18 @@ const nameStatus = (raw: string): GitChange[] => {
   return out;
 };
 
+// A rename names its two paths after an empty one, and a binary file counts as dashes.
+const numStat = (raw: string): Map<string, GitLines> => {
+  const tokens = raw.split("\0");
+  const out = new Map<string, GitLines>();
+  for (let at = 0; at < tokens.length; at++) {
+    const [added = "", removed = "", path] = tokens[at]?.split("\t") ?? [];
+    const named = path === "" ? tokens[(at += 2)] : path;
+    if (named && added !== "-") out.set(named, { added: Number(added), removed: Number(removed) });
+  }
+  return out;
+};
+
 const commits = (raw: string): GitCommit[] =>
   raw
     .split("\0")
@@ -119,6 +136,9 @@ const refsOf = (raw: string): GitLogRef[] =>
       return one.startsWith("HEAD -> ") ? { isHead: true, name: one.slice("HEAD -> ".length) } : { name: one };
     });
 
+const tagsOf = (raw: string): string[] =>
+  raw.split(", ").flatMap((one) => (one.startsWith("tag: ") ? one.slice("tag: ".length) : []));
+
 const blame = (raw: string): GitBlameLine[] => {
   const known = new Map<string, GitBlameLine>();
   const out: GitBlameLine[] = [];
@@ -144,4 +164,4 @@ const blame = (raw: string): GitBlameLine[] => {
   return out;
 };
 
-export const Parse = { baseOf, blame, commits, nameStatus, refsOf, status, worktrees };
+export const Parse = { baseOf, blame, commits, nameStatus, numStat, refsOf, status, tagsOf, worktrees };
