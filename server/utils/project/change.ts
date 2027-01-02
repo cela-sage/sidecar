@@ -85,7 +85,7 @@ const change = async (body: Body): Promise<Project> => {
   const move = moveOf({ now, added, removed });
   const face = icon ? { icon, image: undefined } : {};
   if (lead) LeadPerson.rename({ project: now, name: lead });
-  if (voice) await LeadPerson.revoice({ project: now, words: voice });
+  if (voice) await LeadPerson.revoice({ project: now, voice: Voices.given(voice) });
   const folders = foldersOf({ now, added, removed });
   const project = ProjectEdit.replace(key, {
     ...row,

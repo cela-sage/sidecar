@@ -89,9 +89,10 @@ export const $replies = defineStore(() => {
     return [on, ...[...turning.value, ...suggested.value].slice(0, ASKS_MOST)];
   };
 
+  const ofOpened = (id: string): Reply[] =>
+    voices.isWriting(id) ? [] : [{ pace: "now", run: voices.close, say: "Sounds good" }];
   const ofVoices = (): Reply[] => {
-    if (voices.open)
-      return voices.isWriting(voices.open) ? [] : [{ pace: "now", run: voices.close, say: "Sounds good" }];
+    if (voices.open) return ofOpened(voices.open);
     return voices.isBusy ? [] : [{ pace: "typed", run: () => void flow.goTo("name"), say: "They're perfect" }];
   };
 
@@ -105,6 +106,9 @@ export const $replies = defineStore(() => {
         { pace: "now", run: () => void creation.create(), say: "Try again" },
         { pace: "now", run: () => void flow.goTo("name"), say: "Go back" },
       ];
+    if (flow.isDone) return [];
+    if (creation.isMet)
+      return voices.open ? ofOpened(voices.open) : [{ pace: "now", run: flow.finish, say: "Let's go" }];
     if (!creation.late.length) return [];
     return [
       { pace: "now", run: () => void creation.retry(), say: "Try again" },

@@ -114,13 +114,10 @@ export const $lines = defineStore(() => {
     if (refusal) return [line("hmm, that didn't work"), line(refusal, 0.4)];
     const [first] = late;
     if (first) return [line(`${first.lead} didn't wake up`), line(first.failure ?? "want me to try again?", 0.4)];
+    if (voices.opened) return [line(`How should ${face.name} text?`)];
     const at = Motion.isReduced() ? 0 : FILMED;
     if (isSettled && !isUp) return [line(`one sec, ${face.name} is getting dressed`, at)];
-    if (isUp)
-      return [
-        talk("and we're live 🎉", at),
-        ...(place === "away" ? [] : [talk(`${face.name} leads it from here`, at)]),
-      ];
+    if (isUp) return [place === "away" ? talk("and we're live 🎉", at) : talk(`${face.name} leads it from here`)];
     const [woken, ...more] = waking;
     if (woken) return [line(more.length ? "waking everyone up" : `waking up ${woken.lead}`, 1.2)];
     const [writing] = rules.coming;

@@ -2,7 +2,7 @@ import { keyBy, uniq } from "es-toolkit";
 import type { ChartWay, FolderScan, ProposedFace } from "~~/shared/types/project";
 import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { Project } from "~~/shared/types/workstream/state";
-import type { ChartCut, DraftChart, DraftDomain, ProjectDraft } from "~/utils/project";
+import type { ChartCut, DraftChart, DraftDomain, DraftTexts, ProjectDraft } from "~/utils/project";
 
 interface Face {
   icon?: string;
@@ -143,7 +143,9 @@ export const $editor = defineStore(() => {
 
   const cut = (change: ChartCut): void => {
     edit(ChartCuts.made(change));
-    draft.value.cut = uniq([...draft.value.cut, ...change.names]);
+    const { cut: before, leadTexts } = draft.value;
+    draft.value.cut = uniq([...before, ...change.names]);
+    if (leadTexts) draft.value.leadTexts = ChartCuts.textsWithout(leadTexts, change.names);
     forgetRuleOf(change.names);
   };
 
@@ -181,6 +183,10 @@ export const $editor = defineStore(() => {
 
   const amend = (id: string, change: Partial<DraftDomain>): void => {
     draft.value.domains = ProjectDrafts.amended(draft.value.domains, { change, id });
+  };
+  const setTexts = (id: string, texts: DraftTexts): void => {
+    if (id === ProjectDrafts.PROJECT) draft.value.leadTexts = texts;
+    else amend(id, { texts });
   };
 
   const undo = (): boolean => {
@@ -229,6 +235,7 @@ export const $editor = defineStore(() => {
     setFace,
     setName,
     setRule,
+    setTexts,
     setToken,
     toFix,
     tokenClash,

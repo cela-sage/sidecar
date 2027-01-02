@@ -7,6 +7,7 @@ import type { VoiceWriter } from "../../server/utils/project/voices.ts";
 import type z from "zod";
 import type { FolderScan } from "../types/project.ts";
 import type { Project } from "../types/workstream/state.ts";
+import type { VoicePick } from "../utils/project/index.ts";
 import { lines, request, route, type Lines, type Streaming } from "./request.ts";
 
 export const project = {
@@ -19,6 +20,8 @@ export const project = {
     (await request<{ path?: string }>("/api/projects/logo", { body: { folders }, method: "POST", signal })).path,
   keepTalk: (key: string, talk: z.input<typeof SetUpTalk.Said>[]): Promise<void> =>
     request(route`/api/projects/${key}/talk`, { body: { talk }, method: "POST" }),
+  keepVoice: (key: string, voice: VoicePick): Promise<void> =>
+    request(route`/api/projects/${key}/voice`, { body: { voice }, method: "PUT" }),
   list: (): Promise<Project[]> => request("/api/projects"),
   outfits: (options: Streaming<z.input<typeof OutfitWriter.Asked>>): Promise<Lines> =>
     lines("/api/projects/outfits", options),

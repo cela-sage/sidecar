@@ -41,7 +41,7 @@ export const useStageCast = ({ drawn, hung, room }: StageCastOptions): StageCast
   const folders = computed(() => StagePlaces.foldersOf(room(), editor.scanned.length));
   const voices = computed(() => StagePlaces.voicesOf(room(), { count: count.value }));
   const running = computed(() =>
-    StagePlaces.runningOf(room(), { count: count.value, isLed: creation.place !== "away" }),
+    StagePlaces.runningOf(room(), { count: count.value, isLed: creation.place !== "away", isOpen: !!voice.open }),
   );
   const opened = computed(() => StagePlaces.voicesOf(room(), { count: count.value, open: indexOf(voice.open) }));
 

@@ -65,6 +65,7 @@ export interface ProjectDraft {
   proposalId?: string;
   counted: string[];
   domains: DraftDomain[];
+  leadTexts?: DraftTexts;
   way?: ChartWay;
   other?: DraftChart;
   cut: string[];

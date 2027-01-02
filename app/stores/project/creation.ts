@@ -46,6 +46,7 @@ export const $creation = defineStore(() => {
   const { run: spawn } = useAction(api.conversation.spawn);
   const { run: createProject } = useAction(api.project.create);
   const { run: keepTalk } = useAction(api.project.keepTalk);
+  const { run: keepVoice } = useAction(api.project.keepVoice);
 
   const isSettled = computed(() => !!made.value?.leads.every(({ state }) => state === "failed" || state === "started"));
 
@@ -63,6 +64,8 @@ export const $creation = defineStore(() => {
   });
   const face = computed((): Agent => projectLeadFace(own.value));
   const isUp = computed(() => isSettled.value && isDressed.value && !late.value.length);
+
+  const isMet = computed(() => isUp.value && place.value === "here");
 
   const dress = async (): Promise<void> => {
     await until(() => !!own.value && !!Palette.wornBy(own.value)).toBe(true, { timeout: DRESS_MS });
@@ -115,7 +118,7 @@ export const $creation = defineStore(() => {
       const from = drafted.find((one) => one.name === title);
       if (!from) return [];
       const { id, lead } = from;
-      const voice = DraftVoices.pickOf(from);
+      const voice = DraftVoices.pickOf(from.texts);
       const look = DraftLeads.lookOf(from, drafted);
       return [{ id, lead, look, slug, state: "starting" as const, title, ...filled({ voice }) }];
     });
@@ -149,6 +152,11 @@ export const $creation = defineStore(() => {
     void keepTalk(project.key, talk).catch((error: unknown) =>
       console.error(`[project] Chief of Staff was not handed the talk that set up ${project.key}`, error),
     );
+    const voice = DraftVoices.pickOf(editor.draft.leadTexts);
+    if (voice)
+      void keepVoice(project.key, voice).catch((error: unknown) =>
+        console.error(`[project] the lead of ${project.key} was not told how to text`, error),
+      );
     projectLead.open();
   };
 
@@ -162,5 +170,21 @@ export const $creation = defineStore(() => {
 
   const retry = (): Promise<void> => startAll(late.value);
 
-  return { awake, clear, create, face, isMaking, isSettled, isUp, land, late, made, place, refusal, retry, waking };
+  return {
+    awake,
+    clear,
+    create,
+    face,
+    isMaking,
+    isMet,
+    isSettled,
+    isUp,
+    land,
+    late,
+    made,
+    place,
+    refusal,
+    retry,
+    waking,
+  };
 });

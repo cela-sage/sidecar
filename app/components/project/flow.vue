@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { IconButton, Tooltip } from "@cela/design";
 import { useElementSize } from "@vueuse/core";
-import type { LeadPlace } from "~/stores/project/creation";
 
 const emit = defineEmits<{ open: [stage: HTMLElement] }>();
 
@@ -43,14 +42,10 @@ watch(
 );
 
 const isLive = computed(() => flow.step === "running" && creation.isUp && !flow.filming);
-const HAND_OVER: Partial<Record<LeadPlace, { ms: number; run: () => void }>> = {
-  away: { ms: 900, run: () => (creation.place = "named") },
-  here: { ms: Motion.isReduced() ? 1800 : 600, run: flow.finish },
-};
+const LIVE_MS = 1600;
 watch([isLive, () => creation.place], ([now, place], _, onCleanup) => {
-  const next = now && HAND_OVER[place];
-  if (!next) return;
-  const timer = setTimeout(next.run, next.ms);
+  if (!now || place !== "away") return;
+  const timer = setTimeout(() => (creation.place = "named"), LIVE_MS);
   onCleanup(() => clearTimeout(timer));
 });
 watch(

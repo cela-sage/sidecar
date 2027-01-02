@@ -44,7 +44,7 @@ const WRITE = `${PLACE}
 
 Write one line per lead, in the order they are listed:
 
-{"name":"<its domain, exactly as listed>","voice":"<the voice that suits this lead best>","takes":{${TAKES}}}
+{"name":"<what it leads, exactly as listed>","voice":"<the voice that suits this lead best>","takes":{${TAKES}}}
 
 The takes say the same thing, each as the person it is named after would text it, in lowercase:
 
@@ -56,7 +56,7 @@ const CHANGE = `${PLACE}
 
 The user has told these leads how to text. Write one line per lead, in the order they are listed:
 
-{"name":"<its domain, exactly as listed>","label":"<what this voice is called>","text":"<what it texts now, the way the user asked for>"}
+{"name":"<what it leads, exactly as listed>","label":"<what this voice is called>","text":"<what it texts now, the way the user asked for>"}
 
 Keep what the lead's text says and change how it sounds. When the user gives words of their own to use, use them.
 
