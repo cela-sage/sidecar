@@ -35,13 +35,14 @@ export const ForgetTool = {
   title: "Forget",
   hint: "take one line out of your own memory",
   words:
-    "Takes one line out of your memory, such as one that the user says is wrong. `remember` with nothing given shows the numbers.",
+    "Takes one line out of your memory, or one choice out of `<seat-choices>`, such as one that the user says is wrong. `remember` with nothing given shows the numbers of both.",
   acts: {
     forget: {
       words: "",
       seats: KEEPERS,
       takes: {
         n: z.number().int().min(1).describe("The number of the line"),
+        isChoice: z.boolean().optional().describe("Whether it is the number of a choice, which only a lead has"),
         reason: Words.describe("Why it goes, which your history keeps"),
       },
     },

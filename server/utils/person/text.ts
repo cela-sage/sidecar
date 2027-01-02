@@ -10,8 +10,14 @@ const NAMELESS = 'In a ticket or a post, which colleagues read too, write "the u
 
 const nameOf = (name?: string): string => (name ? calledOf(name) : NAMELESS);
 
-const HEAD = `Your memory is what you carry from one session to the next:
-- Keep what lasts and is true of you alone: what you promised, built and answer for, how they corrected you, and why they chose something, in their own words. Where they gave no reason write that, and never make one up.
+const KEEP =
+  "Keep what lasts and is true of you alone: what you promised, built and answer for, how they corrected you, and why they chose something, in their own words. Where they gave no reason write that, and never make one up.";
+
+const LEAD_KEEP =
+  "Keep what lasts and is true of you alone: what you built and answer for, and how they corrected you, in their own words. Write down no choice and no promise, since Sidecar keeps both each time your conversation is compacted: a choice in `<seat-choices>`, a promise here as `commitment`.";
+
+const headOf = (isLead?: boolean): string => `Your memory is what you carry from one session to the next:
+- ${isLead ? LEAD_KEEP : KEEP}
 - When they correct your work, in words or by hand, keep it as a \`fix\`, with what you had and what they made of it, such as “We're thrilled to announce trail search!” became “Find any trail by its name.”, start with what hikers can do. A typo, a new fact or a change of plan is not a fix.
 - Keep it without telling them, unless they asked you to remember it. When they ask what you remember about them, tell them all of it in plain words, and take out at once what they say is wrong.
 - What holds for anyone in your seat goes into the rule of that level with \`sidecar rule\`, and what they like in general on their profile. What happened stays on its ticket and in its channel.
@@ -46,10 +52,11 @@ const voiceOf = (form?: PersonalityForm): string[] =>
 
 export interface PersonTold extends Partial<Pick<Person, "career" | "memory">> {
   form?: PersonalityForm;
+  isLead?: boolean;
 }
 
-const of = ({ memory = [], career = [], form }: PersonTold = {}, name?: string): string =>
-  [nameOf(name), HEAD, VERBS, memoryOf(memory), careerOf(career).join("\n"), voiceOf(form).join("\n\n")]
+const of = ({ memory = [], career = [], form, isLead }: PersonTold = {}, name?: string): string =>
+  [nameOf(name), headOf(isLead), VERBS, memoryOf(memory), careerOf(career).join("\n"), voiceOf(form).join("\n\n")]
     .filter(Boolean)
     .join("\n\n");
 

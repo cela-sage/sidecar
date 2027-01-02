@@ -1,3 +1,5 @@
+import type { Place } from "./place.ts";
+
 export interface SearchSegment {
   text: string;
   hit?: true;
@@ -26,7 +28,7 @@ export interface ChannelResult {
 export interface DecisionResult {
   kind: "decision";
   id: string;
-  slug: string;
+  place: Extract<Place, { kind: "channel" | "conversation" }>;
   who: string;
   at: string;
   question: SearchSegment[];

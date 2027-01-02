@@ -1,9 +1,9 @@
 import z from "zod";
 import { ClaudeHook } from "~~/server/utils/claude/hook";
-import { Compacted } from "~~/server/utils/usage/compacted";
 import { route } from "~~/server/utils/route";
 import { Copies } from "~~/server/utils/rule/copy";
 import { StartRules } from "~~/server/utils/rule/start";
+import { SummaryFiling } from "~~/server/utils/conversation/compact/filing";
 import type { HookReply } from "~~/shared/types/claude";
 
 const Page = z.number().int().positive();
@@ -19,7 +19,7 @@ export default route({ body: Body }, async ({ body: { input, page, pages }, even
   if (!key) return {};
   const { source } = input;
   if (source === "compact" && page === 1)
-    void Compacted.land(key).catch((error: unknown) => console.error(`[context] ${key} compacted unread`, error));
+    void SummaryFiling.land(key).catch((error: unknown) => console.error(`[context] ${key} compacted unread`, error));
   if (page === 1) await StartRules.begin({ key, source });
   const told = await StartRules.page({ key, source, page, pages });
   if (!told || event.node.res.closed) return {};

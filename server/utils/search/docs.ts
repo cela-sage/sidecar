@@ -10,6 +10,7 @@ const Slugs = z.string().transform(Json.of).pipe(z.array(z.string()));
 const Doc = z.discriminatedUnion("kind", [
   z.object({ ...Base, kind: z.literal("agent"), by: z.string(), who: z.string() }),
   z.object({ ...Base, kind: z.literal("channel"), slug: z.string() }),
+  z.object({ ...Base, ...Said, kind: z.literal("choice") }),
   z.object({ ...Base, kind: z.literal("decision"), slug: z.string(), who: z.string(), at: z.string() }),
   z.object({ ...Base, ...Said, kind: z.literal("post"), slug: z.string(), root: z.string().nullish() }),
   z.object({ ...Base, ...Said, kind: z.literal("dm"), slugs: Slugs, to: z.string(), whom: z.string() }),

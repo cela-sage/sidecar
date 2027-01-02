@@ -6,6 +6,7 @@ import { andList, does, plural } from "../../../../shared/utils/text.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import * as Events from "../../../db/events.ts";
 import { removeSession } from "../../conversation/process/removal.ts";
+import { Choices } from "../../person/choices.ts";
 import { Projects } from "../../project/index.ts";
 import type { Caller } from "../../workstream/caller.ts";
 import { TaskFiles } from "../../workstream/file.ts";
@@ -40,6 +41,7 @@ const endProject = async (key: string): Promise<void> => {
     await TaskLane.dismissDomain({ given: file.slug, caller: OWNER });
   for (const file of TaskFiles.all().filter((one) => one.task.project === key)) TaskTrash.trash(file);
   TaskTrash.trashRules(key, RuleStore.folderOf(key));
+  Choices.endProject(key);
   Projects.remove(key);
   Events.publish({ topic: "projects.changed", key: "", data: {} });
 };

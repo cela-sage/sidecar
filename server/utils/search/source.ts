@@ -11,6 +11,8 @@ import { ChannelSync } from "../channel/sync.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { Projects } from "../project/index.ts";
 import { liveSessions } from "../conversation/list/index.ts";
+import { Choices, type Choice } from "../person/choices.ts";
+import { Moves } from "../conversation/list/move.ts";
 import { Decisions, type Decision } from "../workstream/decisions.ts";
 import { TaskFiles } from "../workstream/file.ts";
 import type { SearchDoc } from "./store.ts";
@@ -124,4 +126,24 @@ const workstreams = (): SearchDoc[] =>
     body: file.description ?? "",
   }));
 
-export const SearchSource = { agents, of, slugs, workstreams };
+const placeNameOf = ({ domain, project, team }: Choice): string =>
+  team ?? domain ?? Projects.find(project)?.name ?? "Every project";
+
+const choices = (): SearchDoc[] => {
+  const nameOf = namesOf();
+  return Choices.all().map((one): SearchDoc => {
+    const by = Moves.latest(one.by);
+    return {
+      id: `choice:${one.id}`,
+      kind: "choice",
+      by,
+      who: nameOf(by),
+      at: one.at,
+      title: placeNameOf(one),
+      names: Projects.find(one.project)?.token ?? "",
+      body: wordsOf(one.text),
+    };
+  });
+};
+
+export const SearchSource = { agents, choices, of, slugs, workstreams };

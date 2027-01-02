@@ -1,14 +1,9 @@
-import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
 import z from "zod";
-import { Json } from "../../../../lib/json.ts";
 import { Pace } from "../../../../lib/pace.ts";
 import type { LiveSession } from "../../../../shared/types/conversation/status.ts";
-import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
 import { ClaudeBook } from "../../claude/book.ts";
 import { EventSweep } from "../../event/sweep.ts";
-import { transcriptOf } from "../list/transcripts.ts";
-import { isResting } from "./idle.ts";
+import { isResting } from "../turn/idle.ts";
 import { deliver } from "../reach/inbox.ts";
 import { liveSessions } from "../list/index.ts";
 import { Moves } from "../list/move.ts";
@@ -21,6 +16,7 @@ const POLL_MS = 250;
 const SHORT = 100_000;
 
 const endedAt = new Map<string, number>();
+const workOver = new Set<string>();
 
 const tokensOf = (key: string): number => UsageStore.held(key)?.context.tokens ?? 0;
 
@@ -52,10 +48,10 @@ const shorten = async ({ key, why, above = SHORT }: Shortening): Promise<void> =
 const holdLine = async (session: LiveSession, since: number): Promise<boolean> => {
   const { key } = session;
   if (!isResting(session)) return Date.now() - since > LINE_WINDOW_MS;
-  const softLine = Seats.softLineOf(key);
+  const line = workOver.delete(key) ? SHORT : Seats.softLineOf(key);
   const tokens = tokensOf(key);
-  if (!softLine || tokens <= softLine) return true;
-  console.info(`[context] compacting ${key} at ${tokens} past its soft line of ${softLine}`);
+  if (!line || tokens <= line) return true;
+  console.info(`[context] compacting ${key} at ${tokens} past its line of ${line}`);
   await compact(key);
   return true;
 };
@@ -89,15 +85,16 @@ const settled = Pace.spaced({ apartMs: 0, settleMs: Env.context.settleMs }, (key
 
 const turnEnded = (given: string): void => settled.soon(Moves.latest(given));
 
-export const Compaction = { shorten, start: sweep.start, turnEnded };
+/** Has a conversation compact sooner at its next rest, since what it holds is mostly of work that is over. */
+const workEnded = (given: string): void => {
+  const key = Moves.latest(given);
+  workOver.add(key);
+  turnEnded(key);
+};
 
-const Row = z.object({
-  isCompactSummary: z.literal(true),
-  uuid: z.string(),
-  message: z.object({
-    content: z.union([z.string(), z.array(z.object({ text: z.string().optional() }))]),
-  }),
-});
+const isDue = (key: string): boolean => workOver.has(key) && tokensOf(key) > SHORT;
+
+export const Compaction = { isDue, shorten, start: sweep.start, turnEnded, workEnded };
 
 const Boundary = z.object({
   subtype: z.literal("compact_boundary"),
@@ -113,22 +110,4 @@ export const sizesOf = (entry: Record<string, unknown>): CompactSizes | undefine
   if (entry.subtype !== "compact_boundary") return undefined;
   const { data } = Boundary.safeParse(entry);
   return data && { before: data.compactMetadata.preTokens, after: data.compactMetadata.postTokens };
-};
-
-export const summaryOf = async ({ key, row }: { key: string; row: string }): Promise<string | undefined> => {
-  const path = transcriptOf(key)?.path;
-  if (!path) return undefined;
-  const input = createReadStream(path);
-  try {
-    for await (const line of createInterface({ input, crlfDelay: Infinity })) {
-      if (!line.includes('"isCompactSummary":true') || !line.includes(row)) continue;
-      const summary = Json.parse(Row, line);
-      if (summary?.uuid !== row) continue;
-      const { content } = summary.message;
-      return Reminder.strip(typeof content === "string" ? content : content.map((part) => part.text ?? "").join(""));
-    }
-    return undefined;
-  } finally {
-    input.destroy();
-  }
 };

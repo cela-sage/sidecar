@@ -5,8 +5,11 @@ import { Pace } from "../../../lib/pace.ts";
 import { type Layer, type LayerLevel, Layers } from "../../../lib/rule/layers.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { Seat } from "../../../shared/types/conversation/status.ts";
+import type { Role } from "../../../shared/types/workstream/state.ts";
 import { Moves } from "../conversation/list/move.ts";
 import { Scripted } from "../conversation/row/scripted.ts";
+import { LastTexts } from "../conversation/compact/last-texts.ts";
+import { Choices } from "../person/choices.ts";
 import { PersonLayer } from "../person/layer.ts";
 import { Profile } from "../person/profile.ts";
 import { Personality } from "../personality/index.ts";
@@ -31,6 +34,7 @@ export interface StartPageAsk extends StartAsk {
 
 // The CLI gives up at 25 s, so a spawn's first session waits at most 20 s of it for the draft.
 const DRAFT_MS = 20_000;
+const TEXTED: readonly Role[] = ["EA", "PL"];
 const REPLAYS = new Set(["resume", "fork"]);
 const CHANGING: Partial<Record<LayerLevel, string>> = {
   domain: "The rule of your domain",
@@ -48,25 +52,27 @@ const layers = async ({ key, source, seat }: StartAsk & { seat: Seat }): Promise
 
 const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex");
 
-const ruleOf = (layer: Layer): RuleText => {
-  const text = Layers.blockOf(layer);
-  return { kind: `layer-${layer.level}`, hash: hashOf(text), text };
-};
+const told = (kind: RuleKind, text: string): RuleText => ({ kind, hash: hashOf(text), text });
 
-const roles = (): RuleText => {
-  const text = readFileSync(join(Sidecar.root(), "rules", "roles.md"), "utf8");
-  return { kind: "roles", hash: hashOf(text), text };
-};
+const toldIf = (kind: RuleKind, text?: string): RuleText[] => (text ? [told(kind, text)] : []);
 
-const commands = (seat: Seat): RuleText => {
-  const text = CommandRules.pageFor(seat);
-  return { kind: "command-page", hash: hashOf(text), text };
-};
+const toldWithin = (kind: RuleKind, textIn: (chars?: number) => string | undefined): RuleText[] =>
+  toldIf(kind, textIn()).map((one) => ({ ...one, within: textIn }));
 
-const saidBefore = ({ key, source }: StartAsk): RuleText[] => {
-  const text = source === "startup" ? Scripted.before(key) : undefined;
-  return text ? [{ kind: "said-before", hash: hashOf(text), text }] : [];
-};
+const ruleOf = (layer: Layer): RuleText => told(`layer-${layer.level}`, Layers.blockOf(layer));
+
+const roles = (): RuleText => told("roles", readFileSync(join(Sidecar.root(), "rules", "roles.md"), "utf8"));
+
+const commands = (seat: Seat): RuleText => told("command-page", CommandRules.pageFor(seat));
+
+const choices = (seat: Seat): RuleText[] => toldWithin("choices", (chars) => Choices.textOf(seat, chars));
+
+const saidBefore = ({ key, source }: StartAsk): RuleText[] =>
+  source === "startup" ? toldIf("said-before", Scripted.before(key)) : [];
+
+// A summary tells what was said in other words, and the user goes on from their own.
+const lastTexts = ({ key, source }: StartAsk, { role }: Seat): RuleText[] =>
+  source === "compact" && TEXTED.includes(role) ? toldWithin("last-texts", (chars) => LastTexts.of(key, chars)) : [];
 
 // A resume and a fork replay the copies the conversation holds, so they take only what it lacks or what changed since.
 const isHeld = (key: string, { kind, hash }: CopySeen): boolean =>
@@ -74,7 +80,9 @@ const isHeld = (key: string, { kind, hash }: CopySeen): boolean =>
 
 const of = async (ask: StartAsk): Promise<RuleText[]> => {
   const seat = await OwnAgents.seatOf(ask.key);
-  const own = seat ? [commands(seat), ...(await layers({ ...ask, seat })).map(ruleOf)] : [];
+  const own = seat
+    ? [commands(seat), ...(await layers({ ...ask, seat })).map(ruleOf), ...choices(seat), ...lastTexts(ask, seat)]
+    : [];
   const rules = [HouseRule.current(), roles(), ...own, ...saidBefore(ask)];
   return REPLAYS.has(ask.source) ? rules.filter((one) => !isHeld(ask.key, one)) : rules;
 };
@@ -103,6 +111,12 @@ const changed = async (key: string): Promise<RuleText[]> => {
   ];
 };
 
+/** Counts what a summary just filed as told, because the summary says it beside the copy from before. */
+const summed = (key: string, seat: Seat): void => {
+  for (const { hash, kind } of [ruleOf(PersonLayer.of({ key, seat })), ...choices(seat)])
+    Copies.keep({ hash, key, kind });
+};
+
 const begin = async (ask: StartAsk): Promise<void> => {
   if (!REPLAYS.has(ask.source)) await ToolRules.keep(ask.key);
   SeatFiles.begin(ask);
@@ -118,4 +132,4 @@ const late = async (key: string): Promise<RuleText[]> => {
   return of({ key, source: HouseRule.isHeld(key) ? "resume" : "clear" });
 };
 
-export const StartRules = { begin, changed, late, page };
+export const StartRules = { begin, changed, late, page, summed };

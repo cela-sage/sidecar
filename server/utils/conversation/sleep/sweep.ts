@@ -9,6 +9,7 @@ import { EventSweep } from "../../event/sweep.ts";
 import { AgentLog } from "../../log/index.ts";
 import { OpenQuestions } from "../../question/open.ts";
 import { ShellRuns } from "../../shell/runs.ts";
+import { Seats } from "../../team/seats.ts";
 import { liveSessions, onlineKeys, sessionOf } from "../list/index.ts";
 import { heldJobOf } from "../list/jobs.ts";
 import { Moves } from "../list/move.ts";
@@ -19,7 +20,7 @@ import { Lifecycle } from "../process/lifecycle.ts";
 import { Naps } from "./naps.ts";
 import { Wakeups } from "./wakeups.ts";
 import { Arrivals } from "../reach/arrival.ts";
-import { Compaction } from "../turn/compaction.ts";
+import { Compaction } from "../compact/compaction.ts";
 import { Drafts } from "./draft.ts";
 import { isResting } from "../turn/idle.ts";
 import { LiveTurns } from "../turn/live.ts";
@@ -96,7 +97,7 @@ const look = async (key: string, quiet: Quiet): Promise<void> => {
   if (!canSleep(key)) return;
   if (!quiet.isCompacted && !isCold(quiet)) {
     quiet.isCompacted = true;
-    await Compaction.shorten({ key, above: Env.context.longTokens, why: "before its cache goes cold" });
+    await Compaction.shorten({ key, above: Seats.quietLineOf(key), why: "before its cache goes cold" });
   }
   const why = await staysFor(key);
   if (why) return stay(key, { quiet, why });

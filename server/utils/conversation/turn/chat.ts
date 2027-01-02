@@ -4,7 +4,7 @@ import type { PickedElement, ToolAim, ToolCall, ToolDiff } from "../../../../sha
 import type { Question } from "../../../../shared/types/question.ts";
 import type { Fault } from "../../../../shared/types/conversation/stopped.ts";
 import { createClosing, type Closing } from "../../../../shared/utils/conversation/closing.ts";
-import { sizesOf, type CompactSizes } from "./compaction.ts";
+import { sizesOf, type CompactSizes } from "../compact/compaction.ts";
 import { entryTurns } from "../row/entry.ts";
 import { OwnReloads } from "../row/reload.ts";
 import { ReadOn } from "../row/read-on.ts";

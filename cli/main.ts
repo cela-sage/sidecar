@@ -82,7 +82,7 @@ These do what an agent's tool of the same name does, for a terminal:
   wait [<event> <what> [--about "<what to do then>"] | stop <id>]
   project new | project onboard|remove|rename|tag|icon|draw|image|color|lead|voice|folder <key> ...
   helper [start "<title>" "<brief>" | done ["<result>"] | home <post>]
-  remember ["<line>" --as fact|lesson|commitment|trust|fix --source "<where>"] | forget <n> --reason "<why>"
+  remember ["<line>" --as fact|lesson|commitment|trust|fix --source "<where>"] | forget <n> [--choice] --reason "<why>"
   comments <slug|path> [--reply <n> "text" | --resolve <n> ["what changed"]]
 
 It asks Sidecar at ${ServerCall.address}, which SIDECAR_URL overrides.`;

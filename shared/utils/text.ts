@@ -35,3 +35,9 @@ export const fenced = (code: string, language: string): string => {
 };
 
 export const shorten = (text: string, max: number): string => clip(oneLine(text), max);
+
+export const lastWithin = (lines: string[], chars: number): string[] => {
+  let room = chars;
+  const first = lines.findLastIndex((line) => (room -= line.length + 1) < 0);
+  return lines.slice(first + 1);
+};

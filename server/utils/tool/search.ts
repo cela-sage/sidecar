@@ -20,9 +20,9 @@ const tagOf = (one: ThreadResult | DmResult): string => {
   return one.inReply ? " · in a reply" : "";
 };
 
-const decisionOf = ({ at, line, question, slug, who }: DecisionResult, tag: string): string =>
+const decisionOf = ({ at, line, place, question, who }: DecisionResult, tag: string): string =>
   [
-    `decision #${slug}  ${at.slice(0, 10)}  ${plain(question)}${tag}`,
+    `decision ${place.kind === "channel" ? `#${place.slug}` : place.key}  ${at.slice(0, 10)}  ${plain(question)}${tag}`,
     ...`${who}: ${plain(line)}`.split("\n").map((one) => `         ${one}`),
   ].join("\n");
 

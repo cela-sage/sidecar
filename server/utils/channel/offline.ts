@@ -14,7 +14,7 @@ import { isAttached } from "../conversation/sleep/attached.ts";
 import { Naps } from "../conversation/sleep/naps.ts";
 import { Background } from "../conversation/process/background.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
-import { Compaction } from "../conversation/turn/compaction.ts";
+import { Compaction } from "../conversation/compact/compaction.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import type { ConversationTurn } from "../conversation/turn/chat.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";

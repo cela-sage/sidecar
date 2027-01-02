@@ -6,6 +6,7 @@ import { Asks } from "../asks/store.ts";
 import { ChannelStore } from "../channel/store.ts";
 import { ChannelSync } from "../channel/sync.ts";
 import { LookStore } from "../look/store.ts";
+import { Choices } from "../person/choices.ts";
 import { UneditedRules } from "../rule/unedited.ts";
 import { Seating } from "../team/seating.ts";
 import { Seats } from "../team/seats.ts";
@@ -29,6 +30,7 @@ const carryTeam = ({ project, slug }: Carrying): void => {
   TaskFiles.repoint({ field: "team", ...slug });
   Seating.carryTeam(slug);
   Seats.carryTeam(slug);
+  Choices.carryTeam(slug);
   carryRule({ from: { project, team: slug.from }, to: { project, team: slug.to } });
 };
 
@@ -36,6 +38,7 @@ const carryDomain = ({ project, title, file }: Carrying): void => {
   const word = { from: file.task.domain ?? "", to: Workstreams.slugOf(title) };
   TaskFiles.repoint({ field: "domain", project, ...word });
   Seating.carryDomain({ project, ...word });
+  Choices.carryDomain({ project, ...word });
   LookStore.carry({ from: { project, domain: word.from }, to: { project, domain: word.to } });
   HeldChanges.carry(word);
   carryRule({ from: { project, domain: word.from }, to: { project, domain: word.to } });

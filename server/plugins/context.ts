@@ -1,4 +1,4 @@
-import { Compaction } from "~~/server/utils/conversation/turn/compaction";
+import { Compaction } from "~~/server/utils/conversation/compact/compaction";
 import { QuietSleep } from "~~/server/utils/conversation/sleep/sweep";
 import { Efforts } from "~~/server/utils/team/efforts";
 

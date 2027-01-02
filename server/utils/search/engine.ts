@@ -2,11 +2,13 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import z from "zod";
+import { Pace } from "../../../lib/pace.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { SearchAnswer, SearchAsk, SearchState } from "../../../shared/types/search.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
+import { Choices } from "../person/choices.ts";
 import type { Model } from "./embedder.ts";
 import { closestOf, groupsOf } from "./groups.ts";
 import { Meaning } from "./meaning.ts";
@@ -103,10 +105,13 @@ const syncAgents = (): number => SearchStore.reconcile({ kind: "agent" }, Search
 
 const syncWorkstreams = (): number => SearchStore.reconcile({ kind: "channel" }, SearchSource.workstreams());
 
+const syncChoices = (): number => SearchStore.reconcile({ kind: "choice" }, SearchSource.choices());
+
 const syncAll = (): void => {
   for (const slug of SearchSource.slugs()) syncSlug(slug);
   syncAgents();
   syncWorkstreams();
+  syncChoices();
 };
 
 const follow = (): void => {
@@ -130,6 +135,11 @@ const follow = (): void => {
       if (syncAgents()) pumpMany();
     }, AGENTS_MS);
   };
+
+  const choicesLater = Pace.spaced({ apartMs: 0, settleMs: FLUSH_MS }, () => {
+    if (syncChoices()) pumpMany();
+  });
+  Documents.follow([Choices.KIND], () => choicesLater.soon(Choices.KIND));
 
   Events.follow(FOLLOWED, (landed) => {
     for (const one of landed) {

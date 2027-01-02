@@ -6,7 +6,8 @@ import { Pace } from "../../../lib/pace.ts";
 import { UsageStore } from "./store.ts";
 import { readBack, transcriptOf } from "../conversation/list/transcripts.ts";
 import { TurnBus } from "../conversation/turn/bus.ts";
-import { sizesOf, type CompactSizes } from "../conversation/turn/compaction.ts";
+import { sizesOf, type CompactSizes } from "../conversation/compact/compaction.ts";
+import { CompactSummary } from "../conversation/compact/summary.ts";
 import { LiveTurns } from "../conversation/turn/live.ts";
 import type { LiveEntry } from "../../../shared/types/conversation/turn/live.ts";
 
@@ -23,20 +24,25 @@ interface Landing {
   since: number;
 }
 
+interface Landed {
+  at: number;
+  sizes?: CompactSizes;
+}
+
 const shown = new Map<string, NodeJS.Timeout>();
 
 const sizeOf = (path: string): number => statSync(path, { throwIfNoEntry: false })?.size ?? 0;
 
-const landedIn = ({ path, from, since }: Landing): CompactSizes | undefined => {
-  let sizes: CompactSizes | undefined;
-  const visit = (line: Buffer): boolean => {
+const landedIn = ({ path, from, since }: Landing): Landed | undefined => {
+  let landed: Landed | undefined;
+  const visit = (line: Buffer, at: number): boolean => {
     const entry = Json.recordOf(line.toString("utf8"));
     if (entry?.subtype !== "compact_boundary") return false;
-    if ((Json.at(entry.timestamp) ?? 0) >= since) sizes = sizesOf(entry);
+    if ((Json.at(entry.timestamp) ?? 0) >= since) landed = { at, sizes: sizesOf(entry) };
     return true;
   };
   readBack({ path, from, to: sizeOf(path), mark: BOUNDARY, visit });
-  return sizes;
+  return landed;
 };
 
 const hide = (key: string): void => {
@@ -53,20 +59,32 @@ const show = (key: string): void => {
   TurnBus.edge(key, { compact: true, at: Date.now() });
 };
 
+export interface SizesTold {
+  key: string;
+  path: string;
+  sizes: CompactSizes;
+}
+
 /** Some logins keep the mod from hearing a compaction, and then the transcript has the messages' size and a breakdown the rest. */
-const land = async (key: string): Promise<void> => {
-  const path = transcriptOf(key)?.path;
-  if (!path) return;
-  const landing = { path, from: Math.max(0, sizeOf(path) - TAIL_BYTES), since: Date.now() - SAVED_MS };
-  let sizes: CompactSizes | undefined;
-  await Pace.until(() => !!(sizes = landedIn(landing)), { every: LOOK_MS, within: SAVED_MS });
-  hide(key);
-  await sleep(MOD_MS);
-  if (!sizes || UsageStore.hasCompacted(key, landing.since)) return;
+const tellSizes = async ({ key, path, sizes }: SizesTold): Promise<void> => {
   UsageStore.askBreakdown(key);
   await Pace.until(() => !!UsageStore.held(key)?.breakdown, { every: LOOK_MS, within: MOD_MS });
   UsageStore.compacted(key, sizes);
   LiveTurns.miss(key, path);
+};
+
+const land = async (key: string): Promise<string | undefined> => {
+  const path = transcriptOf(key)?.path;
+  if (!path) return undefined;
+  const landing = { path, from: Math.max(0, sizeOf(path) - TAIL_BYTES), since: Date.now() - SAVED_MS };
+  let landed: Landed | undefined;
+  await Pace.until(() => !!(landed = landedIn(landing)), { every: LOOK_MS, within: SAVED_MS });
+  hide(key);
+  await sleep(MOD_MS);
+  if (!landed) return undefined;
+  const { at, sizes } = landed;
+  if (sizes && !UsageStore.hasCompacted(key, landing.since)) await tellSizes({ key, path, sizes });
+  return CompactSummary.firstAfter({ path, from: at });
 };
 
 /** No hook hears of a compaction that fails, but no row is kept while one runs, so the next one says it is over. */

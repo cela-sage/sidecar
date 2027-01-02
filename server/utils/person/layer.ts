@@ -4,6 +4,7 @@ import { SidecarConfig } from "../../../lib/config.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { Forms } from "../personality/forms.ts";
+import { Choices } from "./choices.ts";
 import { People } from "./people.ts";
 import { PersonText } from "./text.ts";
 
@@ -20,7 +21,7 @@ const of = ({ key, seat }: PersonLayerAsk): Layer => {
     level: "agent",
     of: Faces.nameOf(key),
     edit: "your `remember` tool",
-    text: PersonText.of({ ...person, ...filled({ form: Forms.of(key) }) }, name),
+    text: PersonText.of({ ...person, ...filled({ form: Forms.of(key) }), isLead: Choices.isKeptBy(seat) }, name),
     ...(person ? { at: person.at } : {}),
   };
 };

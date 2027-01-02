@@ -1,5 +1,6 @@
 import z from "zod";
 import { SidecarConfig, type TeamSeat } from "../../../lib/config.ts";
+import { Env } from "../../../lib/env.ts";
 import type { Renamed, Role } from "../../../shared/types/workstream/state.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Documents, type Kept } from "../../db/documents.ts";
@@ -41,6 +42,7 @@ const MODELS = [/haiku/, /sonnet/, /opus/, /fable|mythos/];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 const CEILING = 600_000;
 const SOFT_SHARE = 0.75;
+const LEADS: readonly Role[] = ["EA", "PL", "DL", "AL"];
 const KIND = "allocation";
 
 const Override = z.object({
@@ -121,6 +123,12 @@ const softLineOf = (given: string): number | undefined => {
   return line && line * SOFT_SHARE;
 };
 
+// A lead is written to again after hours, and then reads its whole conversation anew, so it gets short sooner.
+const quietLineOf = (given: string): number => {
+  const seat = of(given);
+  return seat && LEADS.includes(seat) ? Env.context.leadTokens : Env.context.longTokens;
+};
+
 const describe = ({ model, effort, line }: Partial<SeatTerms>): string =>
   [model && `on ${model}`, effort && `at ${effort} effort`, line && `with a ${Count.whole(line)} line`]
     .filter(Boolean)
@@ -157,6 +165,7 @@ export const Seats = {
   isRaised,
   lineOf,
   of,
+  quietLineOf,
   raised,
   setTeam,
   softLineOf,
