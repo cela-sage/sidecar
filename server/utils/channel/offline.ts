@@ -7,6 +7,7 @@ import { EventSweep } from "../event/sweep.ts";
 import { Notices } from "../../../shared/utils/notice.ts";
 import { Seated } from "../../../shared/utils/seated.ts";
 import { filled } from "../../../shared/utils/filled.ts";
+import { Report } from "../../../shared/utils/channel/report.ts";
 import { Desk } from "../desk/index.ts";
 import { isAttached } from "../conversation/sleep/attached.ts";
 import { Naps } from "../conversation/sleep/naps.ts";
@@ -118,7 +119,7 @@ const refusedOpen = (key: string, open: OpenWork[]): Confirmed => ({
 });
 
 const lastWords = (by: string): string =>
-  `${nameOf(by)} confirmed your report, so this is your last turn. First keep what lasts with your \`remember\` tool, then close in one line here and start nothing new. Sidecar takes you offline when this turn ends, and an @ wakes you later with a summary of this conversation and what you kept.`;
+  `${nameOf(by)} confirmed your report, so this is your last turn. ${LastTurn.KEEP} Then close in one line here and start nothing new. Sidecar takes you offline when this turn ends. If this work comes back you wake with a summary of this conversation, and any other job starts in an empty one, with only what you kept.`;
 
 const signedOff = ({ given, author, key }: ConfirmInput): void => {
   const { slug } = ChannelSync.open(given);
@@ -226,8 +227,8 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   const name = nameOf(key);
   const isAsleep = sessions.find((one) => one.key === key)?.presence !== "online";
   if (isAsleep && !Naps.has(key)) throw new Refusal(`${name} is already asleep`, 2);
-  const last = [...folded.posts.values()].findLast((one) => one.by === key);
-  if (!last?.finished) throw new Refusal(`${name}'s last post in #${file.slug} is not a finished report`, 2);
+  if (!Report.standing({ posts: [...folded.posts.values()], lines: folded.lines, by: key }))
+    throw new Refusal(`${name} has posted no finished report in #${file.slug} on the job it has now`, 2);
   const open = openOf(key, synced);
   if (open.length) {
     put(key, { kind: "refused", open });
@@ -251,8 +252,12 @@ const confirm = async (input: ConfirmInput): Promise<Confirmed> => {
   return { state: "going", key, name };
 };
 
+const openIn = (given: string, key: string): OpenWork[] => openOf(key, ChannelSync.sync(given));
+
+const isGoing = (key: string): boolean => book.get(key)?.kind === "going";
+
 const keep = (key: string): boolean => isHeld(key) && drop(key);
 
 const refuse = (key: string, why: string): void => put(key, { kind: "kept", why });
 
-export const ChannelOffline = { confirm, keep, refuse, states, sweep };
+export const ChannelOffline = { confirm, isGoing, keep, openIn, refuse, states, sweep };

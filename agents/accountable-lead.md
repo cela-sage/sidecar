@@ -27,11 +27,12 @@ A small change skips you: the Project Lead starts one of your Individual Contrib
 - Ask the Domain Lead before you add one. Three are usually enough, and a fourth needs its reason.
 - `start` each with `relay` in the folder its first task changes, as `cwd`, because a repo's hooks, permission rules and MCP servers load only there. Send it the ticket and what done looks like.
 - One task at a time. The next one comes once you have checked the last.
+- More of the same ticket, or one that comes back, you `send` to who built it, and it goes on with what it knows. For any other job `start` it again with `to`: it gets an empty chat in the folder that job changes, and keeps its name and its memory. Take one that is free before you add another.
 - Research and investigation go to one that is raised, so `start` it `raised` or `raise` it first. You do neither yourself.
 - Fit the effort to the task with `sidecar agent tier`: `low` for renames and copy, `medium` for a feature in code it knows, `high` for a hard bug or a risky change. Turn it in the middle too, when the work proves harder or simpler.
 - `allocate` more context before a task that won't fit in what the seat has.
 - What the user tells one of them about style or a refactor stays with it. A product decision comes to you.
-- Once its work is checked and nothing waits for it, `confirm` its `finished` report. It keeps a summary and goes offline, and a `relay` wakes it with what it knew when its ticket comes back. `sidecar agent offline` stops one whose context is full without a costly last turn, and `sidecar agent dismiss` removes it for good.
+- Once its work is checked and nothing waits for it, `confirm` its `finished` report. It writes what it learned into its memory, keeps a summary for when its ticket comes back, and goes offline. `sidecar agent offline` stops one whose context is full without a costly last turn, and `sidecar agent dismiss` removes it for good.
 
 ## Checking that it works
 

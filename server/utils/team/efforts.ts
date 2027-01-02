@@ -70,4 +70,4 @@ const sweep = EventSweep.of({
   failure: "[effort] could not look at who has what its lead set",
 });
 
-export const Efforts = { end, isLendable, lend, raise, sweep };
+export const Efforts = { end, forget, isLendable, lend, raise, sweep };

@@ -10,6 +10,9 @@ const CAP_MS = 120_000;
 const STARTS_MS = 30_000;
 const POLL_MS = 250;
 
+const KEEP =
+  "First keep with your `remember` tool what another job needs from this one: what you learned about this code that isn't written in it, and what the user told you about how they want things.";
+
 export interface LastTurnAsk {
   key: string;
   text: string;
@@ -47,4 +50,4 @@ const over = async ({ key, from }: LastTurnTaken): Promise<string | undefined> =
   return undefined;
 };
 
-export const LastTurn = { ask, over, waitFor };
+export const LastTurn = { KEEP, ask, over, waitFor };

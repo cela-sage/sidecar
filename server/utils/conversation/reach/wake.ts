@@ -64,10 +64,9 @@ const folderOf = async ({ cwd, seat }: LiveSession): Promise<string> => {
 const start = async (session: LiveSession): Promise<string> => {
   const job = heldJobOf(session.key)?.job;
   if (job && isForgotten(session.key, job)) {
-    const plan = await FreshStart.planOf({
-      key: session.key,
-      who: "Claude Code deleted this conversation for its age",
-    });
+    const { key } = session;
+    const prompt = FreshStart.noteFor(key, "Claude Code deleted this conversation for its age");
+    const plan = await FreshStart.planOf({ key, prompt });
     const { to } = await FreshStart.run({ plan, by: "YOU", kind: "clear" });
     console.info(`[wake] ${plan.name} woke fresh as ${to}, since its conversation ${session.key} is gone`);
     return to;

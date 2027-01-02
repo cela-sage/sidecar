@@ -69,6 +69,10 @@ const SAY: { [K in Kind]: (options: SayOptions<K>) => Said } = {
         ? "it remembers nothing from before"
         : "you approved it with Touch ID, and it remembers nothing from before",
   }),
+  assign: ({ line: { key, by = you.key }, cast }) => ({
+    text: `${capital(who(cast, by))} gave ${speaker(cast, key).name} a new job`,
+    meta: "it starts in an empty chat, with what it remembers",
+  }),
   branch: ({ line: { key }, cast }) => ({
     text: `${speaker(cast, key).name} branched`,
     meta: "it keeps what it knew, and an @ still reaches it",

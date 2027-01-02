@@ -2,9 +2,11 @@ import { Refusal } from "../../../../lib/refusal.ts";
 import type { RelayRow, RelaySaid, RelayOutcome } from "../../../../shared/types/conversation/relay.ts";
 import type { Delivery } from "../../../../shared/types/conversation/status.ts";
 import { filled } from "../../../../shared/utils/filled.ts";
+import { oneLine } from "../../../../shared/utils/text.ts";
 import { Projects } from "../../project/index.ts";
 import { Domains } from "../../project/domain.ts";
 import { TicketTasks } from "../../ticket/card/tasks.ts";
+import { SameJob } from "../assignment/same-job.ts";
 import { liveSessions } from "../list/index.ts";
 import { deliver } from "./inbox.ts";
 import { AgentNames } from "./named.ts";
@@ -41,10 +43,13 @@ interface Found {
 const statusOf = ({ status, waitingFor }: RegistryEntry): string =>
   waitingFor ? `waiting (${waitingFor})` : (status ?? "?");
 
+// Claude Code names a new chat after the start of its first message, which can end inside a reminder.
+const subjectOf = ({ name = "" }: RegistryEntry): string => oneLine(name.split("<system-reminder")[0] ?? "");
+
 const rowOf = (entry: RegistryEntry, me: string): RelayRow => ({
   key: keyOf(entry.id),
   status: statusOf(entry),
-  name: entry.name || "(unnamed)",
+  name: subjectOf(entry) || "(unnamed)",
   cwd: entry.cwd || "",
   isSelf: keyOf(entry.id) === me,
 });
@@ -59,11 +64,8 @@ const agents = (): RegistryEntry[] => {
 
 /** A key or a name means that agent wherever it stands, and only a word nobody goes by is looked for in what agents work on. */
 const calledBy = ({ me, who }: RelaySend, running: RegistryEntry[]): string[] => {
-  const everyone = liveSessions().map(({ agent, key, seat }) => ({ key, name: agent?.name, project: seat.project }));
-  const mine = Seating.of(me)?.project;
-  const near = everyone.filter(({ project }) => project === mine);
-  const titles = running.map(({ id, name = "" }) => ({ key: keyOf(id), name }));
-  const named = AgentNames.find(who, near, everyone, titles);
+  const titles = running.map((one) => ({ key: keyOf(one.id), name: subjectOf(one) }));
+  const named = AgentNames.find(who, ...AgentNames.around(me), titles);
   const found = named.length ? named : titles.filter(({ name }) => name.toLowerCase().includes(who.toLowerCase()));
   return found.map(({ key }) => key).filter((key) => key !== me);
 };
@@ -98,7 +100,7 @@ const reach = async ({ asked, key, entry, all }: RelayReaching): Promise<RelayOu
   return { kind: "sent", said: saidOf(sent), row: rowOf(woke ? now : entry, me), woke };
 };
 
-const sendTold = async (asked: RelaySend): Promise<RelayOutcome> => {
+const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   const { me, text, isSelf } = asked;
   if (isSelf && !me) throw new Refusal("only a conversation writes to itself");
   const all = agents();
@@ -113,13 +115,10 @@ const sendTold = async (asked: RelaySend): Promise<RelayOutcome> => {
   if (!text)
     return { kind: "unmatched", why: "nothing to send: pass the text after the agent", rows: [rowAt(one, me)] };
   Chain.demand({ from: me, to: one.key });
-  return reach({ asked, all, ...one });
-};
-
-const send = async (asked: RelaySend): Promise<RelayOutcome> => {
   const ticket = TicketTasks.toHand(asked.ticket);
-  const outcome = await sendTold(asked);
-  if (ticket && outcome.kind === "sent" && outcome.said === "delivered") TicketTasks.hand(ticket, outcome.row.key);
+  if (ticket) SameJob.demand({ key: one.key, ticket });
+  const outcome = await reach({ asked, all, ...one });
+  if (ticket && outcome.kind === "sent" && outcome.said === "delivered") SameJob.land({ key: outcome.row.key, ticket });
   return outcome;
 };
 

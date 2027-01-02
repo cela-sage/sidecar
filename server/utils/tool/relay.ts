@@ -7,6 +7,7 @@ import { RelayTool } from "../../../shared/utils/tool/index.ts";
 import { When } from "../../../shared/utils/when.ts";
 import { keyOf } from "../conversation/list/paths.ts";
 import { NewAgent, type AgentStarted } from "../conversation/assignment/new-agent.ts";
+import { NextJob } from "../conversation/assignment/next-job.ts";
 import { RelayCli } from "../conversation/reach/relay.ts";
 import { Footprints } from "../footprint.ts";
 import { ToolRuns } from "./bind.ts";
@@ -53,13 +54,15 @@ export const RelayRuns = ToolRuns.bind(RelayTool, {
     const me = keyOf(session);
     if ([domain, project, to].filter(Boolean).length !== 1)
       throw new Refusal("`send` needs one of `to`, `project` and `domain`, to know who gets it", 2);
-    if (ticket && !to) throw new Refusal("`ticket` hands it to the agent in `to`, so name who builds it there", 2);
+    if (ticket && !to) throw new Refusal("`ticket` is what the agent in `to` builds, so name who that is", 2);
     if (project) return sent(await RelayCli.toProject({ me, project, text }));
     if (domain) return sent(await RelayCli.toDomain({ me, domain, text }));
     return sent(await RelayCli.send({ me, who: to ?? "", text, ...filled({ ticket }) }));
   },
   list: (_, session) => listed(RelayCli.list(keyOf(session))),
   memory: async () => weighed(await Footprints.read()),
-  start: async ({ raised, ...asked }, session) =>
-    started(await NewAgent.start({ me: keyOf(session), ...asked, ...filled({ isRaised: raised }) })),
+  start: async ({ raised, to, ...asked }, session) => {
+    const given = { me: keyOf(session), ...asked, ...filled({ isRaised: raised }) };
+    return started(await (to ? NextJob.start({ ...given, to }) : NewAgent.start(given)));
+  },
 });

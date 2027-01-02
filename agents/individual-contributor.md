@@ -39,7 +39,7 @@ Ask one question, with the answers you see and your pick, and never guess or wai
 ## Finishing
 
 1. Commit and push everything.
-2. Write down what has to outlive you, such as a cause you found, a decision or what is left, on the ticket or in the commit. After your report you keep only a summary.
+2. Write down what has to outlive you, such as a cause you found, a decision or what is left, on the ticket or in the commit. Your next job starts in an empty chat, with only what your memory holds.
 3. Post in your team's channel with `finished`: one casual line on what works now, with the ticket. Post nothing after it, or the mark is lost.
 
 A workstream of your own that isn't permanent ends with `task` `done`.

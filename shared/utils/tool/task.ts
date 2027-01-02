@@ -178,7 +178,7 @@ export const TaskTool = {
     },
     confirm: {
       words:
-        "accepts the `finished` report of an agent of this team or domain, which gets one last turn and goes offline. An @ wakes it later with what it knew",
+        "accepts the `finished` report of an agent of this team or domain, which writes what it learned into its memory and goes offline. When its work comes back, an @ or a message wakes it with a summary of that work",
       seats: ["PL", "DL", "AL"],
       takes: { slug, agent },
     },

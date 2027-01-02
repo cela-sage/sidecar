@@ -109,18 +109,18 @@ interface FoldReactedByOptions {
 
 const said = ({ id, at, by }: Said): Said => ({ id, at, ...filled({ by }) });
 
-const follow = (folded: Folded, entry: EntryOf<"branch" | "clear" | "move" | "respawn">): void => {
+const follow = (folded: Folded, entry: EntryOf<"assign" | "branch" | "clear" | "move" | "respawn">): void => {
   const { kind, from, to } = entry;
   if (!folded.joined.has(from)) return;
   rekey(folded, { from, to });
+  if (kind === "assign") turned({ folded, keys: [to], to: "online" });
   folded.lines.push({ kind, ...said(entry), key: to });
 };
 
 const turn = (folded: Folded, entry: EntryOf<"offline" | "online">): void => {
-  const { kind } = entry;
-  const keys = turned({ folded, keys: entry.keys, to: kind });
-  const confirmed = kind === "offline" ? entry.confirmed : undefined;
-  if (keys.length) folded.lines.push({ kind, ...said(entry), keys, ...filled({ confirmed }) });
+  const keys = turned({ folded, keys: entry.keys, to: entry.kind });
+  const confirmed = entry.kind === "offline" ? entry.confirmed : undefined;
+  if (keys.length) folded.lines.push({ kind: entry.kind, ...said(entry), keys, ...filled({ confirmed }) });
 };
 
 const file = (folded: Folded, entry: EntryOf<"archive" | "restore">): void => {
@@ -206,6 +206,7 @@ const STEPS: { [K in Kind]: (folded: Folded, entry: EntryOf<K>) => void } = {
     for (const key of keys) folded.presence.delete(key);
     if (keys.length) folded.lines.push({ kind: "leave", id, at, keys });
   },
+  assign: follow,
   clear: follow,
   respawn: follow,
   branch: follow,
