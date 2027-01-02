@@ -13,7 +13,7 @@ export const createLongTexts = (): LongTexts => {
 
   const hold = (turn: ConversationTurn): boolean => {
     const { begunAt, kind, ref, text } = turn;
-    if (kind !== "message" || !ref || !begunAt || !MessageRoom.isLong(text)) return false;
+    if (kind !== "message" || !ref || !begunAt || !MessageRoom.mayComeBack(text)) return false;
     held.set(ref, turn);
     return true;
   };

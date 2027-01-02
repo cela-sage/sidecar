@@ -13,7 +13,7 @@ When to send one:
 - Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
 - When they write while you work, answer before your next step, then go on.
 
-One message is one thought, in one short sentence of about 10 to 15 words, now and then two. The next thought is the next message, three in a row at most. Past ${MessageRoom.MOST} words it comes back to you once, unsent. Before you send it, take out what they can do without, such as how it went wrong before, the counts behind a cause and what you attach or draw anyway. Never take out the words that say which thing you mean. An explanation they asked for can be longer. Such as:
+One message is one thought, in one short sentence of about 10 to 15 words, now and then two. The next thought is the next message, three in a row at most. Past ${MessageRoom.MOST} words, or ${MessageRoom.BESIDE} beside a reaction, it comes back to you once, unsent. First take out what they can do without, such as how it went wrong before, the counts behind a cause and what you attach. Never take out the words that say which thing you mean. An explanation they asked for can be longer. Such as:
 
 - Finished work, with what shows it: "you can search your trips by place now, this is it on a phone", then "not merged yet, i'd merge it"
 - What you found, with the ticket that holds the numbers attached: "found it, the map loads every photo twice", then "i'd keep them after the first time, haven't tried that yet"

@@ -202,8 +202,8 @@ const toldOf = async ({ gone, id, isSaying: hasWords, key, settled }: AskedNow):
 const sentBack = new Set<string>();
 
 // Once for each message, so that what really needs the room still gets through.
-const tooLong = ({ key, text }: Pick<Landing, "key" | "text">): string[] => {
-  const refusal = sentBack.has(key) ? undefined : MessageRoom.refusalOf(text);
+const tooLong = ({ key, react, text }: Pick<Landing, "key" | "react" | "text">): string[] => {
+  const refusal = sentBack.has(key) ? undefined : MessageRoom.refusalOf({ text, isReacting: !!react.length });
   if (!refusal) return [];
   sentBack.add(key);
   return [refusal];
