@@ -27,6 +27,7 @@ const MOVES: Record<VoicePick["name"], string> = {
   own: "nod",
   real: "nod",
   straight: "nod",
+  unfiltered: "spin",
 };
 
 const { chart: leads, creation, flow, hand, rules, voices } = $project();
