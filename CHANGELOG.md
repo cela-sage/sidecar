@@ -7,6 +7,12 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.432.2
+
+### Changed
+
+- Drawing Sidecar while agents work takes under a third of the processor it did, and their dots beat together ([#279](../../pull/279))
+
 ## 0.432.1
 
 ### Fixed
