@@ -7,6 +7,15 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.437.0
+
+### Added
+
+- ⌘K on selected lines says what to change and shows the new lines in place ([#299](../../pull/299))
+- A commit can take only some lines of a file, picked beside the code ([#297](../../pull/297))
+- Every branch opens in a worktree of its own, and a push, merge or delete shows what it will do first ([#296](../../pull/296))
+- Point at a line in Code to see who wrote it, and press to open that commit ([#292](../../pull/292))
+
 ## 0.436.0
 
 ### Added
