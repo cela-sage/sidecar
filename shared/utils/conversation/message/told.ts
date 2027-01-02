@@ -124,6 +124,13 @@ const INPUT = {
             fields: { path: "The full path of a picture, video, sound, page or any other file" },
           }),
           attachment({
+            kind: "code",
+            fields: {
+              path: "The full path of the file the lines are in",
+              code: "The few lines they asked about or have to judge, copied whole from the file as it is now. They see them with their numbers and who changed them since, and can open the file there, so the words say what the lines do and never where they are. What you changed is a `diff` fence in `text`, and code that is in no file another fence",
+            },
+          }),
+          attachment({
             kind: "thread",
             fields: { channel: "The channel's slug", post: "The id of the post the thread hangs on" },
           }),

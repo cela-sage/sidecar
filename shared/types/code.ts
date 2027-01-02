@@ -110,13 +110,16 @@ export interface CodeChange {
 export interface CodeLineAt {
   line: number;
   path: string;
+}
+
+export interface CodeCommitted extends CodeLineAt {
   sha: string;
 }
 
 /** The lines from `from` down to the next run's. With no `was` they are not committed. */
 export interface CodeBlameRun {
   from: number;
-  was?: CodeLineAt;
+  was?: CodeCommitted;
 }
 
 export interface CodeBlame {
@@ -196,3 +199,18 @@ export interface CodeMistake {
   toLine: number;
   words: string;
 }
+
+/** What changed a line, and the last place it had. With no `commit` it is work in `tree` that nobody committed yet. */
+export interface CodeChanged {
+  at: CodeLineAt;
+  folder: string;
+  tree: string;
+  branch?: string;
+  commit?: CodeLogRow;
+}
+
+/** Where the lines an agent showed are now. */
+export type CodeQuoted =
+  | { kind: "here"; from: number; path: string }
+  | { kind: "changed"; path: string; by?: CodeChanged }
+  | { kind: "unknown"; path: string };

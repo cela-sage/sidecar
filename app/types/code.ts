@@ -41,7 +41,9 @@ export interface CodeAuthor {
 }
 
 export type CodePick =
-  { kind: "branch" } | { kind: "commit"; sha: string; at?: CodeLineAt } | { kind: "work"; tree: string };
+  | { kind: "branch" }
+  | { kind: "commit"; sha: string; at?: CodeLineAt }
+  | { kind: "work"; tree: string; at?: CodeLineAt };
 
 /** Whole lines of the open file, the first at `from`. Only the `hearer` changes one that is not `canWrite`. `words` say what to change where that is known. */
 export interface CodePicked {

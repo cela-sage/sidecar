@@ -1,6 +1,7 @@
 import type { ConversationSlice } from "../../server/utils/conversation/turn/chat.ts";
 import type { ConversationPage, PagePlace } from "../../server/utils/conversation/turn/page.ts";
 import type { AskClaudeReply, AskClaudeRequest } from "../types/ask-claude.ts";
+import type { CodeQuoted } from "../types/code.ts";
 import type { TurnState, WorkedTurn } from "../types/conversation/turn/state.ts";
 import type { ReceiptsSlice } from "../types/conversation/receipts.ts";
 import type { ResumableList, ResumableRow, ResumeScope } from "../types/conversation/resumable.ts";
@@ -45,6 +46,8 @@ export const conversation = {
     request(route`/api/sessions/${key}/conversation`, { query: { page: "newest" } }),
   older: ({ at, key }: PagePlace): Promise<ConversationPage> =>
     request(route`/api/sessions/${key}/conversation`, { query: { before: at } }),
+  quoted: (key: string, body: { code: string; path: string }): Promise<CodeQuoted> =>
+    request(route`/api/sessions/${key}/quoted`, { body, method: "POST" }),
   read: (key: string): Promise<ConversationSlice> => request(route`/api/sessions/${key}/conversation`),
   receipts: (key: string): Promise<ReceiptsSlice> => request(route`/api/sessions/${key}/receipts`),
   remove: (key: string): Promise<void> => request(route`/api/sessions/${key}`, { method: "DELETE" }),

@@ -19,7 +19,7 @@ const partsOf = (text: string, options: MessagePiecesOptions = {}): BubblePart[]
   }));
 
 const nameOf = (one: MessageAttachment): string => {
-  if (one.kind === "file") return basename(one.path);
+  if (one.kind === "code" || one.kind === "file") return basename(one.path);
   if (one.kind === "link") return one.title ?? one.url;
   return one.kind === "command" ? one.command : one.kind;
 };
