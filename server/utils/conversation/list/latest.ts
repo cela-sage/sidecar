@@ -3,6 +3,7 @@ import type { MessageAttachment } from "../../../../shared/types/conversation/tu
 import { MessagePieces, type MessagePiece } from "../../../../shared/utils/conversation/message/pieces.ts";
 import { MessageTool } from "../../../../shared/utils/conversation/message/tool.ts";
 import { FileKind } from "../../../../shared/utils/file.ts";
+import { filled } from "../../../../shared/utils/filled.ts";
 import { Plain } from "../../../../shared/utils/plain.ts";
 import { PressTold } from "../../../../shared/utils/press/told.ts";
 import { QuoteReactions } from "../../../../shared/utils/quote/index.ts";
@@ -36,6 +37,7 @@ export interface LatestSaid {
 
 interface Heard {
   latest?: LatestSaid;
+  before?: LatestSaid;
   remark?: LatestSaid;
   isTold?: boolean;
 }
@@ -118,10 +120,16 @@ const lineOf = (turn: ConversationTurn): LatestSaid | undefined => {
   return text ? { line: { at: turn.at, by: turn.role === "user" ? "you" : "agent", text }, turn } : undefined;
 };
 
+// A message Sidecar sent back never reached the user, so the one before it stays the newest.
+const isSentBack = ({ failed, kind, ref }: ConversationTurn, { latest }: Heard): boolean =>
+  kind === "done" && !!failed && !!ref && latest?.turn.kind === "message" && latest.turn.ref === ref;
+
 const next = (was: Heard, turn: ConversationTurn): Heard => {
   if (turn.isAfter) return was;
-  if (isMessage(turn)) return { latest: lineOf(turn) ?? was.latest, isTold: turn.kind === "message" };
-  if (turn.kind === "acting") return { latest: was.latest };
+  if (isSentBack(turn, was)) return { ...was, latest: was.before, before: undefined };
+  if (isMessage(turn))
+    return { latest: lineOf(turn) ?? was.latest, isTold: turn.kind === "message", ...filled({ before: was.latest }) };
+  if (turn.kind === "acting") return { ...filled({ latest: was.latest, before: was.before }) };
   if (turn.kind === "narration" && !was.isTold && turn.text.trim() !== MessageTool.DONE)
     return { ...was, remark: lineOf(turn) };
   return was;

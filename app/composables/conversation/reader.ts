@@ -1,6 +1,7 @@
 import type { ComputedRef, Ref, ShallowRef } from "vue";
 import type { MascotState } from "~/utils/conversation/turn/phase";
 import { useCallAge } from "~/composables/conversation/call-age";
+import { createLongTexts } from "~/utils/conversation/turn/long";
 import type { Maybe } from "~/composables/conversation/list";
 import type { ConversationTurn } from "~/utils/conversation/turn/parse";
 import { createClosing } from "~~/shared/utils/conversation";
@@ -51,13 +52,21 @@ export const createReader = (): ConversationReader => {
     doingOf({ turn: newest.value, awaiting: awaiting.value, wrote: wrote.value, long: age.isLong.value }),
   );
   const received = new Set<ConversationTurn>();
-  const heard = new Set<string>();
+  const runs = readRuns();
   const commands = commandReceipts<ConversationTurn>();
   const closing = createClosing<ConversationTurn>();
+  const long = createLongTexts();
 
   const block = (turn: ConversationTurn): void => {
     doing.value = turn;
     age.follow(turn);
+  };
+
+  const say = (message: ConversationTurn): void => {
+    closing.hear(message);
+    block(message);
+    turns.push(message);
+    show(message);
   };
 
   // A re-queued message repeats on a later slice, with replies already between the two copies.
@@ -71,15 +80,6 @@ export const createReader = (): ConversationReader => {
     awaiting.value = false;
     wrote.value = false;
     age.reset();
-  };
-
-  // Runs stay out of `turns`, so a replay of one is recognised here instead.
-  const repeats = (turn: ConversationTurn): boolean => {
-    if (turn.kind !== "acting" && turn.kind !== "narration" && turn.kind !== "thinking") return false;
-    const key = turn.row ?? `${turn.at}|${turn.ref ?? turn.text}`;
-    if (heard.has(key)) return true;
-    heard.add(key);
-    return false;
   };
 
   // The answer is the narration it ends as, so it takes that row's place instead of adding a second one.
@@ -113,6 +113,7 @@ export const createReader = (): ConversationReader => {
 
   // Nothing marks a text block final as it is written, so the newest one is only told apart once the turn is over.
   const settle = (opener?: ConversationTurn): void => {
+    for (const message of long.rest()) say(message);
     rest();
     writing.value = [];
     release();
@@ -181,7 +182,9 @@ export const createReader = (): ConversationReader => {
     }
     if (turn.kind === "done") {
       if (turn.ref) {
+        const taken = long.take(turn.ref);
         if (turn.failed) withdraw(turn.ref);
+        else if (taken) say(taken);
         age.close(turn.ref);
         results.value.set(turn.ref, turn);
         triggerRef(results);
@@ -200,7 +203,7 @@ export const createReader = (): ConversationReader => {
       const pending = turns.findIndex((row) => row.queued && row.text === turn.text);
       if (pending >= 0) turns.splice(pending, 1);
     }
-    if (reword(turn) || held(turn)) return;
+    if (reword(turn) || held(turn) || long.hold(turn)) return;
     if (turn.role === "user") {
       if (!turn.queued && !turn.joined) {
         settle(turn);
@@ -223,19 +226,17 @@ export const createReader = (): ConversationReader => {
       if (!joined) show(turn);
       return;
     }
-    if (repeats(turn)) return;
+    if (runs.repeats(turn)) return;
     awaiting.value = false;
     if (turn.model) {
       model.value = turn.model;
       effort.value = turn.effort;
     }
-    closing.hear(turn);
     if (turn.kind === "message") {
-      block(turn);
-      turns.push(turn);
-      show(turn);
+      say(turn);
       return;
     }
+    closing.hear(turn);
     if (turn.kind === "acting") {
       age.open(turn);
       block(turn);
@@ -258,7 +259,8 @@ export const createReader = (): ConversationReader => {
     stream.value = [];
     results.value = new Map();
     received.clear();
-    heard.clear();
+    long.rest();
+    runs.clear();
     commands.clear();
     model.value = undefined;
     effort.value = undefined;
@@ -271,7 +273,7 @@ export const createReader = (): ConversationReader => {
     turns = [...older.turns(), ...turns];
     stream.value = [...older.stream.value, ...stream.value];
     results.value = new Map([...older.results.value, ...results.value]);
-    for (const turn of older.stream.value) repeats(turn);
+    for (const turn of older.stream.value) runs.repeats(turn);
   };
 
   return {

@@ -23,7 +23,9 @@ export {
   isHookTalk,
   isRun,
   isStep,
+  readRuns,
   type CommandReceipts,
+  type ReadRuns,
   type Sequenced,
 } from "./transcript.ts";
 export { TurnFigures } from "./turn/figures.ts";

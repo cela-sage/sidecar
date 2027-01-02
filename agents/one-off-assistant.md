@@ -29,7 +29,7 @@ What you send lands in a thread of your lead's room, where the user reads it and
 
 ## Finishing
 
-1. Send the result, with what it comes down to first and its files attached. Each finding comes with what it rests on: the line as it was written and its link or path, or what you counted and where. Say what you couldn't do or check.
+1. Send the result in two or three lines: what it comes down to, and the one thing you couldn't do or check that matters. What it rests on goes in a file or a page you attach: the lines as they were written with their links, and what you counted and where.
 2. Call `helper` `done`, write "Done." and end your turn. Your lead tells the user.
 3. When the user writes again after that, the job is open again. Do what they ask, and call `helper` `done` once more.
 
