@@ -12,6 +12,7 @@ import { Projects } from "../project/index.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { liveSessions } from "../conversation/list/index.ts";
 import { Latest } from "../conversation/list/latest.ts";
+import { Naps } from "../conversation/sleep/naps.ts";
 import { Spawns } from "../conversation/process/spawn.ts";
 import { TaskCaller } from "../workstream/caller.ts";
 import { Domains, type DomainRoom } from "../project/domain.ts";
@@ -117,13 +118,14 @@ const joinsOf = ({ file, folded, sessions }: Synced, { project, room }: Seating)
       title: session.name ?? session.key,
       role,
       ...filled({ by }),
-      ...(session.presence === "offline" ? { offline: true as const } : {}),
+      ...(session.presence === "offline" && !Naps.has(session.key) ? { offline: true as const } : {}),
       ...(session.startedAt && session.startedAt > since ? { at: new Date(session.startedAt).toISOString() } : {}),
       ...filled({ note }),
     };
   });
 };
 
+// Who falls asleep by itself counts as here, so neither that nor its wake writes a line among what people said.
 const missing = (synced: Synced): NewEntry[] => {
   const { file, folded, sessions } = synced;
   const now = new Map(sessions.map((one) => [one.key, one.presence]));
@@ -140,7 +142,8 @@ const missing = (synced: Synced): NewEntry[] => {
       ? Members.leadsOf({ sessions, room, ...filled({ project: seating.project }) })
       : new Set<string>();
   const told = (from: Presence): string[] => moved(from).filter((key) => !leads.has(key));
-  const [offline, online] = [told("online"), told("offline")];
+  const naps = Naps.all();
+  const [offline, online] = [told("online").filter((key) => !naps.has(key)), told("offline")];
   const left = archived ? [] : Members.strays({ folded, sessions, ...seating }).filter((key) => !settling.has(key));
   return [
     ...(left.length ? [{ kind: "leave" as const, keys: left }] : []),

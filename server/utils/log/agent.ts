@@ -50,6 +50,8 @@ const started = ({ by, effort, key, model, project, role }: StartedAgent): void 
 const woke = (key: string, ms: number): void =>
   Log.note({ kind: "agent", did: "woke", key, ms: Math.round(ms), ...factsOf(key) });
 
+const slept = (key: string): void => Log.note({ kind: "agent", did: "slept", key, ...factsOf(key) });
+
 const home = (key: string): void => Log.note({ kind: "agent", did: "home", key });
 
 const doingOf = ({ asking, compacting, doing: isDoing }: Topics["conversation.changed"]): Doing => {
@@ -93,4 +95,4 @@ const ended = (key: string): void => {
 /** Claude Code writes what became of the job a moment after its process is gone. */
 const gone = (key: string): void => void setTimeout(ended, ENDS_MS, key).unref();
 
-export const AgentLog = { changed, gone, home, moved, started, stopping, woke };
+export const AgentLog = { changed, gone, home, moved, slept, started, stopping, woke };

@@ -6,7 +6,7 @@ const POST = {
 
 Who hears it:
 
-- \`@<name>\` or \`@<key>\` reaches that member in the middle of its turn, and wakes it when it is offline. \`@all\` reaches every member online and wakes no one.
+- \`@<name>\` or \`@<key>\` reaches that member in the middle of its turn, and wakes it when it is offline. \`@all\` reaches every member and wakes who fell asleep by itself, and leaves out who was taken offline.
 - \`@user\` puts a question in front of the user. What only they can decide goes to your Project Lead instead, who asks them in one place.
 - A post with no @ reaches no one, so an answer names who asked.
 - You can @ the channel's members, and the leads of its domain are members too. An @ in backticks is only the word.

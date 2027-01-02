@@ -12,8 +12,7 @@ import { Raises } from "../../tasks/raises.ts";
 import { TicketTasks } from "../../ticket/card/tasks.ts";
 import { Teams } from "../../tasks/teams.ts";
 import { liveSessions } from "../list/index.ts";
-import { deliver as deliverTo, sendTo } from "./inbox.ts";
-import { bySidecar } from "./marker.ts";
+import { deliver } from "./inbox.ts";
 import { AgentNames } from "./named.ts";
 import { Faces } from "../list/avatar.ts";
 import { keyOf } from "../list/paths.ts";
@@ -120,28 +119,28 @@ const saidOf = (sent: Delivery): RelaySaid => {
   return sent.reason === "dropped-as-repeat" ? "dropped" : "refused";
 };
 
-export interface RelayWakingOptions {
-  asked: RelaySend;
-  key: string;
-  all: RegistryEntry[];
-}
-
 const noneNamed = ({ me, who }: RelaySend, all: RegistryEntry[]): RelayOutcome => ({
   kind: "unmatched",
   why: `no live agent matches ${JSON.stringify(who)}:`,
   rows: all.map((one) => rowOf(one, me)),
 });
 
-const sendWaking = async ({ asked, key, all }: RelayWakingOptions): Promise<RelayOutcome> => {
-  const { me, text, slug } = asked;
-  const sent = await deliverTo({ key, text, isHandover: true, ...filled({ slug, from: me }) });
-  const entry = entryOf(key);
-  if (entry) return { kind: "sent", said: saidOf(sent), row: rowOf(entry, me), woke: true };
-  return noneNamed(asked, all);
-};
+interface RelayReaching {
+  asked: RelaySend;
+  key: string;
+  entry?: RegistryEntry;
+  all: RegistryEntry[];
+}
 
-const deliver = async (target: RegistryEntry, { me, text, slug }: RelaySend): Promise<RelaySaid> =>
-  saidOf(await sendTo(target, { text: me ? text : bySidecar(text), isHandover: true, ...filled({ slug, from: me }) }));
+// One that fell asleep since it was looked up is woken on the way, which shows as another process.
+const reach = async ({ asked, key, entry, all }: RelayReaching): Promise<RelayOutcome> => {
+  const { me, text, slug } = asked;
+  const sent = await deliver({ key, text, isHandover: true, ...filled({ slug, from: me }) });
+  const now = entryOf(key);
+  if (!now) return noneNamed(asked, all);
+  const woke = now.pid !== entry?.pid;
+  return { kind: "sent", said: saidOf(sent), row: rowOf(woke ? now : entry, me), woke };
+};
 
 const sendTold = async (asked: RelaySend): Promise<RelayOutcome> => {
   const { me, text, isSelf } = asked;
@@ -157,10 +156,8 @@ const sendTold = async (asked: RelaySend): Promise<RelayOutcome> => {
     return { kind: "unmatched", why: "ambiguous, pick a key:", rows: found.map((each) => rowAt(each, me)) };
   if (!text)
     return { kind: "unmatched", why: "nothing to send: pass the text after the agent", rows: [rowAt(one, me)] };
-  const { key, entry } = one;
-  Chain.demand({ from: me, to: key });
-  if (!entry) return sendWaking({ asked, key, all });
-  return { kind: "sent", said: await deliver(entry, asked), row: rowOf(entry, me), woke: false };
+  Chain.demand({ from: me, to: one.key });
+  return reach({ asked, all, ...one });
 };
 
 const handedOver = (ticket?: string): TaskFile | undefined =>

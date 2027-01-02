@@ -1,4 +1,4 @@
-import { sortBy } from "es-toolkit";
+import { sortBy, uniq } from "es-toolkit";
 import { Pace } from "../../../lib/pace.ts";
 import { Refusal } from "../../../lib/refusal.ts";
 import type { ShellRun } from "../../../shared/types/shell.ts";
@@ -75,6 +75,10 @@ const check = (): void => {
     if (now.ended) void tries.run(now.id, () => tellOf(now));
   }
 };
+
+/** Whoever has yet to hear of what it waits for. */
+const waiting = (): string[] =>
+  uniq(WaitStore.all().flatMap(({ ended, key }) => (ended?.isTold ? [] : [Moves.latest(key)])));
 
 const openOf = ({ key, ...waited }: WaitAsked): Wait | undefined =>
   WaitStore.of(key).find((one) => !one.ended && Waiting.isSame(one, waited) && one.about === waited.about);
@@ -170,4 +174,5 @@ export const Waits = {
   reminders,
   run,
   stop,
+  waiting,
 };

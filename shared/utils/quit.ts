@@ -51,10 +51,10 @@ const MOVES: Record<QuitEvent, Partial<Record<QuitPhase, QuitPhase>>> = {
 
 const next = (from: QuitPhase, event: QuitEvent): QuitPhase => MOVES[event][from] ?? from;
 
-const isNeeded = ({ awake, commands, resuming, starting }: StillNeeded): boolean =>
-  !!(awake.length || commands || resuming || starting);
+const isNeeded = ({ awake, commands, resuming, starting, waiting }: StillNeeded): boolean =>
+  !!(awake.length || commands || resuming || starting || waiting);
 
-const waiting = ({ awake, resuming, resumesAt }: StillNeeded): string => {
+const resumes = ({ awake, resuming, resumesAt }: StillNeeded): string => {
   const agents = plural(resuming, awake.length ? "more agent" : "agent");
   return `${agents} ${does(resuming, "resumes")} at ${When.coming(resumesAt)} if Sidecar keeps running.`;
 };
@@ -65,12 +65,16 @@ const starts = ({ starting, startsAt }: StillNeeded): string => {
   return `${plural(starting, "job")} ${does(starting, "starts")} by ${itself} only while Sidecar runs.${next}`;
 };
 
+const waits = ({ waiting }: StillNeeded): string =>
+  `${plural(waiting, "agent")} ${does(waiting, "waits")} for news that only reaches ${waiting === 1 ? "it" : "them"} while Sidecar runs.`;
+
 const besides = (needed: StillNeeded): string[] => [
-  ...(needed.resuming ? [waiting(needed)] : []),
+  ...(needed.resuming ? [resumes(needed)] : []),
   ...(needed.commands
     ? [`${plural(needed.commands, "command")} still ${does(needed.commands, "runs")} in your terminal.`]
     : []),
   ...(needed.starting ? [starts(needed)] : []),
+  ...(needed.waiting ? [waits(needed)] : []),
 ];
 
 const stopOf = ({ awake, commands, resuming }: StillNeeded): string => {

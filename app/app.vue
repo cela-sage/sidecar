@@ -141,6 +141,7 @@ watch(
 
 follow.listen();
 useSeenInFront();
+useDraftsTold();
 const events = useEvents();
 events.on("conversation.changed", ({ data }) => {
   busy.heard(data);

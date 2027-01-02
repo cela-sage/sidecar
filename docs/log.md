@@ -54,7 +54,7 @@ the mod in Claude Code.
 | `refused`    | A request that got no for an answer, with the reason and, from the window, the code behind the button                                          |
 | `failed`     | A `claude` command, a hook of the mod or a process of the Mac app that ended badly                                                             |
 | `message`    | A message was sent, lost, read or answered, and `ms` says how long that took                                                                   |
-| `agent`      | An agent started, failed to start, woke, worked, went idle, moved to a new key, crashed, ended or went home, with its model and `context`, how full its context is in percent |
+| `agent`      | An agent started, failed to start, woke, fell asleep by itself, worked, went idle, moved to a new key, crashed, ended or went home, with its model and `context`, how full its context is in percent |
 | `slow`       | The window froze for 0.3 seconds or more, the server for 0.5, a request took over 1 second, or a command over 5                                |
 | `connection` | The server, the window's link to it, the mod, your sign-in, the Mac app or the Mac itself went up or down                                      |
 | `leftover`   | A script, a worktree or a conversation still there after its agent is gone                                                                     |

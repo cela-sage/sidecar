@@ -5,6 +5,7 @@ import type { StoppedAll } from "../../../../shared/types/conversation/status.ts
 import { TurnBus } from "../turn/bus.ts";
 import { refreshJobs, type JobEntry } from "../list/jobs.ts";
 import { Presences } from "../list/presence.ts";
+import { Naps } from "../sleep/naps.ts";
 import { Host } from "../../../../lib/claude.ts";
 import { failureText } from "../../../../lib/text.ts";
 import { AgentLog } from "../../log/index.ts";
@@ -56,7 +57,7 @@ const stillUp = async (keys: string[], goneMs: number): Promise<string[]> => {
   return up;
 };
 
-const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> => {
+const stopOnline = async ({ goneMs = 5000 }: StopOptions): Promise<StoppedAll> => {
   const now = await running();
   const keys = now.agents.map(({ key }) => key);
   if (!keys.length) return { stopped: [], still: [] };
@@ -69,5 +70,8 @@ const stop = async ({ goneMs = 5000 }: StopOptions = {}): Promise<StoppedAll> =>
   if (failed) console.error(`sidecar: stopping every agent failed after ${stopped.length}: ${failed}`);
   return { stopped, still };
 };
+
+/** Takes every agent offline, whoever sleeps by itself or is about to as well, so that an `@all` wakes none of them. */
+const stop = (options: StopOptions = {}): Promise<StoppedAll> => stopOnline(options).finally(Naps.overAll);
 
 export const StopAll = { online, stop };
