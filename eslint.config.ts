@@ -97,7 +97,7 @@ export default withNuxt(
   {
     files: [
       "lib/{claude,disk,git,github,keychain,mac-app,mode,processes}.ts",
-      "server/utils/{claude/{curl,installer,origin/homebrew},desktop,git/step,notebook/python,notice/mac,usage/spend/filler,version/repo}.ts",
+      "server/utils/{claude/{curl,installer,origin/homebrew},desktop,git/step,notice/mac,usage/spend/filler,version/repo}.ts",
       "tools/**",
     ],
     rules: { "no-restricted-imports": ["error", Standards.imports] },

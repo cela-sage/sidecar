@@ -32,7 +32,7 @@ export interface PlaceLead {
 export interface DomainTeam {
   slug: string;
   title: string;
-  leads?: PlaceLead[];
+  leads: PlaceLead[];
   owns?: string;
   seats: TeamSeats[];
 }
@@ -40,7 +40,7 @@ export interface DomainTeam {
 export interface DomainRow {
   slug: string;
   title: string;
-  leads?: PlaceLead[];
+  leads: PlaceLead[];
   note?: string;
   owns?: string;
   teams: DomainTeam[];

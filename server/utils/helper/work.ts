@@ -118,7 +118,7 @@ const tellLead = async ({ id, project, room, title }: Helper, result: string[]):
   const text = [
     `Your little one is done with "${title}". What it last texted ${user}:`,
     ...result,
-    `If ${user} asked you for a step that rests on it, such as an approval, take that first when the result allows it. Then text ${user} the result in a line or two, with its thread attached: ${thread}`,
+    `If ${user} asked you for a step that waited for this, such as an approval, and the result allows it, do that first. Then text ${user} the result in a line or two, with its thread attached: ${thread}`,
   ].join("\n\n");
   await Issues.tell({ about: `the result of ${id}`, text, ...filled({ project }) });
 };

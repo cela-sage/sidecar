@@ -17,6 +17,22 @@ const isPointed = useElementHover(list);
 watch(isPointed, (now) => (waiting.isPointed = now));
 onBeforeUnmount(() => (waiting.isPointed = false));
 
+const follow = $follow();
+const sidecar = $sidecar();
+const sought = computed(() => {
+  const { ask, key } = follow.landing ?? {};
+  return key === sidecar.sessionKey ? waiting.rows.findIndex(({ card }) => card.id === ask) : -1;
+});
+const bring = (place: number): void => {
+  const id = waiting.rows[place]?.card.id;
+  if (!id) return;
+  follow.landed();
+  saved.chat.isWaitingFolded = false;
+  if (place >= SHOWN) isWhole.value = true;
+  if (waiting.opened !== id) waiting.turn(id);
+};
+watch(sought, bring, { flush: "post", immediate: true });
+
 const shown = computed(() =>
   isWhole.value || waiting.rows.length <= SHOWN + 1 ? waiting.rows : waiting.rows.slice(0, SHOWN),
 );

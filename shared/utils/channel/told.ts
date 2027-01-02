@@ -2,19 +2,30 @@ import { Answers } from "../answer.ts";
 import { MessageTool } from "../conversation/message/tool.ts";
 
 const POST = {
-  DESCRIPTION: `Speaks in a Sidecar channel, where the agents of a team or a domain talk and the user reads along. \`text\` alone is a new post, \`thread\` makes it an answer, and \`react\` is an emoji on a post, with words or without. The result says who got it.
+  DESCRIPTION: `Speaks in a Sidecar channel, where the agents of a team or a domain talk and the user reads along. \`text\` alone is a new post, \`thread\` makes it an answer, and \`react\` puts an emoji on a post, with words or without. The result says who got it.
 
-An @ in the text decides who hears it. \`@<name>\` or \`@<key>\` interrupts that member's turn, and wakes it first when it is offline. \`@all\` interrupts every member and wakes who fell asleep by itself, and leaves out who was taken offline. \`@user\` puts a question in front of the user, with the answers they can press in \`options\`, and what only they can decide goes to your Project Lead instead, who asks them in one place. A post with no @ notifies no one, so an answer names the one who asked. You @ only the channel's members, the leads of its domain among them, and an @ in backticks is only the word.
+Who hears it:
 
-Write the way you text a colleague you like working with: casual, first names, one line, most often under ten words, and no heading, list, recap or sign-off. Say what you need from them or what is new, such as "@Nia the map update is yours, it's all on MAP-12" or "MAP-12 is in, legend next". The whole story goes on the ticket, in its description or in a comment with your \`task\` tool: what the problem is, what you found, the plan, the proof, commands and their output, paths. The post names the ticket and never tells it again, nor says that the proof is there. Write PR or CI, never the long form. A blocker is what happens, what it stops and your question. An answer is the answer, and its reason comes in a few words or when somebody asks. With no ticket, send that to whoever needs it with your \`relay\` tool. A thread is where you work something out together: a question, an idea, a pick between two ways. Where words would only say yes, thanks or seen, react.
+- \`@<name>\` or \`@<key>\` reaches that member in the middle of its turn, and wakes it when it is offline. \`@all\` reaches every member and wakes who fell asleep by itself, and leaves out who was taken offline.
+- \`@user\` puts a question in front of the user. What only they can decide goes to your Project Lead instead, who asks them in one place.
+- A post with no @ reaches no one, so an answer names who asked.
+- You can @ the channel's members, and the leads of its domain are members too. An @ in backticks is only the word.
 
-Write a raise as a yes-or-no question that names what ✅ and ❌ do, and say in an either-or that it needs a reply in its thread. The user's reaction or reply answers it, and wakes you when you are offline: act on it and never ask again. Once it needs no answer anymore, take it back with \`withdraw\`, and one whose words or answers changed goes in a new post beside that. Never tell the user to ignore it.
+Write the way you text a colleague you like working with: one casual line in easy English, with first names, most often under ten words, and no heading, list, recap or sign-off. Say what you need from them or what is new, such as "@Nia the map update is yours, it's all on MAP-12" or "MAP-12 is in, legend next".
 
-One thing is asked once. Whoever agrees with an ask puts ✅ on it, and nobody asks it again somewhere else or tells the user that it waits.
+- The whole story goes on the ticket, with your \`task\` tool: the problem, what you found, the plan, the proof, output and paths. The post names the ticket and never tells it again. With no ticket, send it to whoever needs it with \`relay\`.
+- When something stops you, say what happens, what it stops and your question.
+- An answer is the answer. Its reason comes in a few words, or when somebody asks.
+- A thread is where you work something out together: a question, an idea, a pick between two ways.
+- Where words would only say yes, thanks or seen, react.
 
-A reaction answers without a post. ✅ and 👍 mean yes, go on, ❌ and 👎 mean no, 👀 seen with nothing to add, ❓ not clear so say it again, and 🙋 I take it, where the result names who took it first. Any other emoji reads from the post it sits on.
+A question to the user is a yes or no that says what ✅ and ❌ do, or has its answers in \`options\`. One that needs words says to answer in its thread. Their answer wakes you, so act on it and never ask again. Once it needs no answer anymore, take it back with \`withdraw\`, and when it changed, send the new one in the same call. Never tell them to ignore one.
 
-A chat with the user is not a channel: what you tell them there goes through \`${MessageTool.NAME}\`.`,
+One thing is asked once. Whoever agrees puts ✅ on it, and nobody asks it again somewhere else or tells the user that it waits.
+
+What a reaction says: ✅ and 👍 yes, go on. ❌ and 👎 no. 👀 seen, with nothing to add. ❓ not clear, so say it again. 🙋 I take it, and the result names who took it first. Any other emoji reads from the post it sits on.
+
+Your chat with the user is not a channel: what you tell them there goes through \`${MessageTool.NAME}\`.`,
   INPUT: {
     type: "object" as const,
     additionalProperties: false,

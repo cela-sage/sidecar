@@ -7,7 +7,6 @@ import {
   Priority,
   Role,
   TaskState,
-  Tester,
   TicketLabel,
   WorkstreamKind,
   type Renamed,
@@ -39,7 +38,6 @@ const Entry = z.discriminatedUnion("kind", [
     move: Move,
     reason: z.string().optional(),
     on: z.string().optional(),
-    testing: z.array(z.enum(Tester)).optional(),
   }),
   z.object({
     ...Said,
@@ -52,7 +50,6 @@ const Entry = z.discriminatedUnion("kind", [
   z.object({
     ...Said,
     kind: z.literal("review"),
-    step: z.enum(Tester),
     verdict: z.enum(ReviewVerdict),
     note: z.string().optional(),
     move: Move.optional(),

@@ -30,7 +30,7 @@ export interface FreshRun {
   kind: MoveInput["kind"];
 }
 
-/** Respawn flags hold what the job started with, such as a QA agent's terms, while a rename changes only its name, which `claude respawn` also prefers. */
+/** Respawn flags hold what the job started with, such as another model than its role's, while a rename changes only its name, which `claude respawn` also prefers. */
 const planOf = async ({ key, who, tier = {} }: FreshAsk): Promise<FreshPlan> => {
   const job = await freshJobOf(key);
   if (!job?.background) throw new Refusal("only a background session can be respawned");

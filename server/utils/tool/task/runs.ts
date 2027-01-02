@@ -79,7 +79,7 @@ export const TaskRuns = ToolRuns.bind(TaskTool, {
     TaskSaid.done((await LaneCli.state({ given: slug, session, state: "archived" })).file),
   pass: async ({ slug, text }, session) => {
     const { file } = await TicketCli.review({ given: slug, session, verdict: "pass", ...filled({ note: text }) });
-    return `${file.slug} is ${file.task.state}${file.task.review ? `, at ${file.task.review}` : ""}`;
+    return `${file.slug} is ${file.task.state}`;
   },
   back: async ({ slug, text }, session) => {
     const { file } = await TicketCli.review({ given: slug, session, verdict: "back", note: text });

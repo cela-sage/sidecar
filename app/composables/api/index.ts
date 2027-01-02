@@ -17,13 +17,13 @@ import { file } from "~~/shared/api/file";
 import { follow } from "~~/shared/api/follow";
 import { footprint } from "~~/shared/api/footprint";
 import { git } from "~~/shared/api/git";
+import { github } from "~~/shared/api/github";
 import { helper } from "~~/shared/api/helper";
 import { icon } from "~~/shared/api/icon";
 import { log } from "~~/shared/api/log";
 import { look } from "~~/shared/api/look";
 import { menuBar } from "~~/shared/api/menu-bar";
 import { model } from "~~/shared/api/model";
-import { notebook } from "~~/shared/api/notebook";
 import { notice } from "~~/shared/api/notice";
 import { permission } from "~~/shared/api/permission";
 import { person } from "~~/shared/api/person";
@@ -71,13 +71,13 @@ export const api = {
   follow,
   footprint,
   git,
+  github,
   helper,
   icon,
   log,
   look,
   menuBar,
   model,
-  notebook,
   notice,
   permission,
   person,

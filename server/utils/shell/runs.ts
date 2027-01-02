@@ -156,6 +156,12 @@ const of = (key: string): ShellRun[] => {
   return ShellLedger.all().filter((run) => Moves.latest(run.key) === latest);
 };
 
+/** Forgets what ended after a time and stands in the chat by itself, because a rewind took the row that told of it. */
+const rewound = (key: string, since: number): void => {
+  for (const { by, id, message, ms = 0, startedAt } of of(key))
+    if (!by && !message && !going.has(id) && startedAt + ms >= since) ShellLedger.drop(id);
+};
+
 const stop = async (id: string): Promise<void> => {
   const one = going.get(id);
   if (!one) return;
@@ -197,4 +203,4 @@ const recover = (): ShellRun[] => {
   return lost;
 };
 
-export const ShellRuns = { desk, end, of, press, processes, recover, running, stop };
+export const ShellRuns = { desk, end, of, press, processes, recover, rewound, running, stop };

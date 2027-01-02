@@ -1,15 +1,12 @@
 import z from "zod";
 import type { Seat } from "../../types/conversation/status.ts";
 import type { Role } from "../../types/workstream/state.ts";
-import { QaSeat } from "../qa.ts";
 import type { ToolName } from "./name.ts";
-
-export type ToolSeat = Role | "QA";
 
 /** With no `seats` every agent has it, and with none in the list only the user's own terminal does. */
 export interface Act {
   words: string;
-  seats?: readonly ToolSeat[];
+  seats?: readonly Role[];
   takes: z.ZodRawShape;
 }
 
@@ -29,8 +26,6 @@ export interface ToolOffer {
   searchHint?: string;
   inputSchema: Record<string, unknown>;
 }
-
-const seatOf = ({ agent, role }: Pick<Seat, "agent" | "role">): ToolSeat => (agent === QaSeat.AGENT ? "QA" : role);
 
 const isOptional = (schema: z.core.$ZodType): boolean => schema instanceof z.ZodOptional;
 
@@ -52,9 +47,9 @@ const inputOf = (acts: [string, Act][], isAlone: boolean): z.ZodObject => {
 };
 
 /** What a seat is told of a tool, with only the acts that are its own, and nothing where none is. */
-const offerOf = ({ acts, hint, name, title, words }: Tool, seat: Pick<Seat, "agent" | "role">): ToolOffer[] => {
+const offerOf = ({ acts, hint, name, title, words }: Tool, { role }: Pick<Seat, "role">): ToolOffer[] => {
   const all = Object.entries(acts);
-  const own = all.filter(([, { seats }]) => !seats || seats.includes(seatOf(seat)));
+  const own = all.filter(([, { seats }]) => !seats || seats.includes(role));
   if (!own.length) return [];
   const isAlone = all.length === 1;
   const { $schema: _dialect, ...inputSchema } = z.toJSONSchema(inputOf(own, isAlone), { io: "input" });
@@ -70,4 +65,4 @@ const offerOf = ({ acts, hint, name, title, words }: Tool, seat: Pick<Seat, "age
   ];
 };
 
-export const Acts = { fieldsOf, offerOf, seatOf };
+export const Acts = { fieldsOf, offerOf };

@@ -37,7 +37,6 @@ const zoom = ref(1);
 const { format, held, media, meta, path, threads } = useShownArtifact(() => slug);
 const isPage = computed(() => format.value === "html");
 const isMarkdown = computed(() => format.value === "md");
-const isNotebook = computed(() => format.value === "ipynb");
 
 const versions = useReadVersions({ path, sessionKey: toRef(sidecar, "sessionKey"), diffable: isMarkdown });
 const turn = computed(() => versions.at.value);
@@ -58,7 +57,6 @@ const gap = computed(() => {
 const isFramed = computed(() => isLive.value || (!isDiff.value && !!versions.content.value?.found));
 
 const anchor = useScrollAnchor({ frame: () => frame.value?.element(), marks: () => marks.value });
-const notebook = useNotebook(() => (isNotebook.value ? slug : undefined));
 const writtenFind = usePageFind(() => {
   const written = page.value?.element();
   return written ? [written] : [];
@@ -88,7 +86,6 @@ const onMarks = (next: FrameMark[]): void => {
 const onReady = (): void => {
   anchor.restore();
   inline.landed();
-  if (isNotebook.value && isLive.value) notebook.attach(frame.value?.page);
 };
 
 const onDisk = async (): Promise<void> => {
@@ -162,8 +159,6 @@ onScopeDispose(() => (artifact.isWriting = false));
         :slug="slug"
         :unreachable="versions.unreachable.value"
       />
-
-      <NotebookBar v-if="isNotebook && isLive" :view="notebook" />
 
       <CommentLayer
         v-slot="{ canAsk, inset }"

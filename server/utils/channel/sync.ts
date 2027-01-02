@@ -11,6 +11,7 @@ import { Asks } from "../asks/store.ts";
 import { Projects } from "../project/index.ts";
 import { Faces } from "../conversation/list/avatar.ts";
 import { liveSessions } from "../conversation/list/index.ts";
+import { Latest } from "../conversation/list/latest.ts";
 import { Naps } from "../conversation/sleep/naps.ts";
 import { Spawns } from "../conversation/process/spawn.ts";
 import { TaskCaller } from "../workstream/caller.ts";
@@ -24,8 +25,6 @@ import { ChannelFold, type Folded } from "./fold.ts";
 import { RoomView } from "./view.ts";
 import { Members } from "./members.ts";
 import { ChannelStore, type NewEntry } from "./store.ts";
-
-const SAID_CHARS = 140;
 
 export interface Synced {
   file: TaskFile;
@@ -57,6 +56,8 @@ const settling = new Set<string>();
 
 const refold = (slug: string): Folded => ChannelFold.fold(ChannelStore.read(slug), Asks.settledPosts());
 
+const lineOf = (post: ChannelPost): string => Latest.sentOf({ ...post, text: Notices.raisedText(post.text) });
+
 // Latest is someone else's post, so a system line never makes a row unread, though the channel's New marker counts both.
 const summaryOf = (folded: Folded): ChannelSummary => {
   const raised = RoomView.raisedOf(folded);
@@ -69,9 +70,7 @@ const summaryOf = (folded: Folded): ChannelSummary => {
     raised: raised.length,
     ...(latest ? { latest: { at: latest.at, by: latest.by } } : {}),
     ...(forUser ? { forUser: { at: forUser.at, by: forUser.by } } : {}),
-    ...(last
-      ? { said: { at: last.at, by: last.by, text: Faces.named(Notices.raisedText(last.text)).slice(0, SAID_CHARS) } }
-      : {}),
+    ...(last ? { said: { at: last.at, by: last.by, text: lineOf(last) } } : {}),
     ...filled({ raiser }),
   };
 };

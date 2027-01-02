@@ -1,4 +1,3 @@
-import type { CellRun } from "../../../shared/types/notebook.ts";
 import type { PageElement } from "../../../shared/types/pick.ts";
 import type { WebArrival } from "../../../shared/types/web.ts";
 import { isObject } from "../../text.ts";
@@ -11,7 +10,6 @@ export const FRAMED_CHANNEL = "sidecar-framed";
 
 export type FramedTold =
   | { type: "arm"; armed: boolean }
-  | { type: "cell"; count?: number; html?: string; key: string; run: CellRun }
   | { type: "find"; forward: boolean; fresh: boolean; query: string }
   | { type: "find-stop"; clear: boolean }
   | { type: "held"; hit?: { path: string; text: string } }

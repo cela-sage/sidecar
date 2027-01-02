@@ -1,7 +1,9 @@
 import pLimit from "p-limit";
 import z from "zod";
+import type { GithubKind, GithubSeen, GithubState } from "../shared/types/github.ts";
 import type { PullSeen, PullState } from "../shared/types/pull.ts";
 import { filled } from "../shared/utils/filled.ts";
+import { GithubLink, type GithubRef } from "../shared/utils/github.ts";
 import type { PullAct } from "../shared/utils/press/index.ts";
 import { Pulls, type PullRef } from "../shared/utils/pull/index.ts";
 import { Command } from "./command.ts";
@@ -93,6 +95,15 @@ const Repo = z.object({
     }),
   }),
 });
+
+const Issue = z.object({
+  title: z.string(),
+  state: z.string(),
+  state_reason: z.string().nullish(),
+  pull_request: z.unknown().optional(),
+});
+
+const ActionsRun = z.object({ conclusion: z.string().nullish(), name: z.string().nullish(), status: z.string() });
 
 export interface MainSeen {
   branch: string;
@@ -203,7 +214,33 @@ const repo = async (of: string): Promise<RepoSeen> => {
 const api = async <T>(path: string, shape: z.ZodType<T>): Promise<T> =>
   shape.parse(JSON.parse(await gh(["api", path])));
 
+const STOPPED = new Set(["action_required", "cancelled", "skipped", "stale"]);
+
+const runStateOf = ({ conclusion, status }: z.output<typeof ActionsRun>): GithubState => {
+  if (status !== "completed") return "running";
+  if (STOPPED.has(conclusion ?? "")) return "stopped";
+  return PASSED.has((conclusion ?? "").toUpperCase()) ? "passed" : "failed";
+};
+
+const LINKS: Record<GithubKind, (path: string) => Promise<Pick<GithubSeen, "state" | "title">>> = {
+  issue: async (path) => {
+    const { pull_request: isPull, state, state_reason: why, title } = await api(path, Issue);
+    if (isPull) throw new Refusal("That number is a PR, not an issue");
+    if (state === "open") return { state, title };
+    return { state: why === "not_planned" || why === "duplicate" ? "dropped" : "solved", title };
+  },
+  run: async (path) => {
+    const seen = await api(path, ActionsRun);
+    return { state: runStateOf(seen), title: seen.name || "GitHub run" };
+  },
+};
+
+const link = async (ref: GithubRef): Promise<GithubSeen> => {
+  const of = GithubLink.nameOf(ref);
+  return { at: Date.now(), kind: ref.kind, of, url: of, ...(await LINKS[ref.kind](`repos/${GithubLink.pathOf(ref)}`)) };
+};
+
 const act = async (ref: PullRef, how: PullAct): Promise<void> => void (await run(FLAGS[how], ref));
 
 /** GitHub through the user's own `gh`, so Sidecar holds no key of its own. */
-export const Github = { act, api, pull, repo };
+export const Github = { act, api, link, pull, repo };

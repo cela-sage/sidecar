@@ -43,6 +43,7 @@ onBeforeUnmount(() => void helpers.see(helper));
     :agent="agent"
     :can-open="talk.doing.value.turns.length > 0"
     :line="line"
+    :since="talk.begunAt.value"
   >
     <ConversationBlockWork
       :conversation="key"

@@ -1,7 +1,7 @@
 import type { TaskChanged } from "../types/desk.ts";
 import type { TicketChat, TicketComment, TicketCommented } from "../types/ticket.ts";
 import type { ReviewVerdict } from "../types/workstream/history.ts";
-import type { Priority, TaskState, Tester, TicketLabel } from "../types/workstream/state.ts";
+import type { Priority, TaskState, TicketLabel } from "../types/workstream/state.ts";
 import type { TicketCards } from "../utils/ticket/card.ts";
 import { request, route } from "./request.ts";
 
@@ -15,7 +15,6 @@ export interface TicketSet {
 export interface TicketMoved {
   reason?: string;
   state: TaskState;
-  testing?: Tester[];
 }
 
 export const ticket = {

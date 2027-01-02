@@ -10,7 +10,16 @@ export interface BareWords {
 
 export const bareOf = ({ answers, id, isMine = false, text }: BareWords): ConversationBlock => {
   const turn = { at: 0, row: id, text };
-  if (isMine) return { images: [], isBare: true, key: id, kind: "you", text, turn: { ...turn, role: "user" } };
+  if (isMine)
+    return {
+      images: [],
+      isBare: true,
+      key: id,
+      kind: "you",
+      media: { pages: [], paths: [] },
+      text,
+      turn: { ...turn, role: "user" },
+    };
   return {
     isBare: true,
     key: id,

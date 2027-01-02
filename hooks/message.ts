@@ -1,6 +1,7 @@
 import type { EngineInterface, Register } from "claude-code";
 
 import { tellBroken } from "./broken";
+import { stepNow } from "./conversation/turn";
 import type { MessageTaken } from "../shared/types/conversation/turn/message";
 
 import { Json } from "../lib/json";
@@ -68,7 +69,7 @@ export const registerMessage = (on: On, api: string): void => {
   on("tool.run", { tool: MessageTool.ID }, async ($, e) => {
     if (e.agentId) return { deny: NOT_YOURS };
     const { text, ask, attach, react, withdraw } = e;
-    const input = { text, ask, attach, react, withdraw, ref: e.tool_use_id };
+    const input = { text, ask, attach, react, withdraw, ref: e.tool_use_id, step: stepNow() };
     const taken = await takenBy($, { api, input }).catch((): MessageTaken => ({}));
     if (taken.refused) return { deny: taken.refused };
     isJustSent ||= isSaying(input);

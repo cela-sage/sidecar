@@ -29,7 +29,6 @@ const LOOK: Record<TaskState, TaskLook> = {
   running: "running",
   blocked: "needs",
   waiting: "waiting",
-  review: "needs",
   finished: "needs",
   archived: "archived",
 };
@@ -43,14 +42,12 @@ const TIP: Record<TaskState, string> = {
   running: "An Individual Contributor runs it",
   blocked: "The Individual Contributor is blocked on you",
   waiting: "It waits on a third party",
-  review: "Handed off, and it waits on its review",
   finished: "The Individual Contributor finished it, and it waits on your mark",
   archived: "Archived is your mark, and it means you checked it and closed it",
 };
 
 const PATH: TaskState[] = ["unassigned", "backlog", "todo", "running"];
 const PRESSING: TaskState[] = [
-  "review",
   "finished",
   "blocked",
   "running",
@@ -145,7 +142,6 @@ const stepsOf = (state: TaskState, story: TaskStory = {}): TaskStep[] => {
       tip: "An escalation stopped it, and the decision is in the history",
     });
   if (state === "blocked") steps.push({ label: "Blocked", kind: LOOK[state], tip: TIP[state] });
-  if (state === "review") steps.push({ label: "Review", kind: LOOK[state], tip: TIP[state] });
   if (state === "finished") steps.push({ label: "Finished", kind: LOOK[state], tip: TIP[state] });
   if (state === "waiting")
     steps.push({ label: waiting?.on ? `Waiting on ${waiting.on}` : "Waiting", kind: LOOK[state], tip: TIP[state] });

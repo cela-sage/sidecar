@@ -1,14 +1,12 @@
 <script lang="ts" setup>
 import { Button } from "@cela/design";
 import { PressSays, type PressAction, type PressStamp } from "~~/shared/utils/press/index.ts";
-import { Workstreams } from "~~/shared/utils/workstream/name";
 import type { PressPick } from "~/utils/press";
 
 defineOptions({ inheritAttrs: false });
 
 const { press } = defineProps<{ press?: PressStamp }>();
 
-const frame = useChatFrame();
 const card = computed(() => (press?.card.kind === "ticket-action" ? press.card : undefined));
 const { kickerOf, lookOf, outcome, pressing, record, send, world } = usePressCard(() => press);
 const desk = $desk();
@@ -27,11 +25,9 @@ const homeOf = (action: PressAction): string => {
   return team ? `${backlog}, for ${team.title}` : backlog;
 };
 
-const startOf = ({ testing = [], ticket = "" }: PressAction): string => {
+const startOf = ({ ticket = "" }: PressAction): string => {
   const { team } = PressWorlds.ticketOf(world.value, ticket)?.task ?? {};
-  const testers = andList(testing.map((one) => Workstreams.TESTER_NAME[one]));
-  const goes = team ? `Goes to ${PressWorlds.spokenOf(world.value, team)}` : "Goes to todo";
-  return `${goes}, ${testers ? `tested by ${testers}` : "with no review"}`;
+  return team ? `Goes to ${PressWorlds.spokenOf(world.value, team)}` : "Goes to todo";
 };
 
 const DETAIL: Partial<Record<PressAction["act"], (action: PressAction) => string>> = { create: homeOf, start: startOf };
@@ -95,9 +91,6 @@ if (actions.value.some(({ act }) => act === "decide" || act === "hire")) void de
     <PressTicket
       v-for="(action, at) in actions"
       :key="at"
-      :above="!!at || frame?.above"
-      :at="frame?.bubble.at"
-      below
       :detail="DETAIL[action.act]?.(action) ?? (single ? undefined : action.sentence)"
       :given="action.ticket"
       :outcome="single ? made : record.rows[at]"

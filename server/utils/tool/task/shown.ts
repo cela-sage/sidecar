@@ -10,7 +10,6 @@ import { HistoryLines } from "../../../../shared/utils/workstream/history.ts";
 import { Workstreams } from "../../../../shared/utils/workstream/name.ts";
 import { Faces } from "../../conversation/list/avatar.ts";
 import { TicketTasks } from "../../ticket/card/tasks.ts";
-import { TaskTesting } from "./testing.ts";
 
 const LINE = 110;
 const LAST = 20;
@@ -42,7 +41,6 @@ const ticket = ({ task }: TaskFile): string[] => {
     ...(domain ? [`domain ${domain}`] : []),
     ...(team ? [`with #${team}`] : []),
     ...(parent ? [`part of ${parent}`] : []),
-    ...TaskTesting.told(task),
   ];
   return [told.join(" · ")];
 };

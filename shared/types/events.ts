@@ -54,6 +54,7 @@ export interface Topics {
   "look.changed": { project: string };
   "press.changed": { key: string };
   "pull.changed": { of: string; state: PullState };
+  "github.changed": { of: string };
   "wait.changed": { key: string };
   "routine.changed": { id: string };
   "reaction.changed": { key: string };

@@ -18,7 +18,7 @@ const words = computed(() => meta.value?.preview?.replace(title.value, "").trim(
 const failure = ref<string>();
 
 const pageSrc = computed(() => {
-  if (slug) return `/artifact/${encodeURIComponent(slug)}?cells=static`;
+  if (slug) return `/artifact/${encodeURIComponent(slug)}`;
   if (!path) return undefined;
   return UploadedFiles.srcOf(path) ?? (files && Preview.srcOf({ conversation: files, path }));
 });

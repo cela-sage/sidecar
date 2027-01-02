@@ -1,9 +1,6 @@
 import type { Seat } from "../../../shared/types/conversation/status.ts";
 import type { Role } from "../../../shared/types/workstream/state.ts";
 
-const QA =
-  "Keep the ticket slug, checked Done when criteria, saved receipt paths, and open failures or blockers; drop raw log dumps.";
-
 // Claude Code's own prompt asks for nine detailed sections and every message the user ever sent, so a lead's summary grows each time.
 const openOnly = (
   own: string,
@@ -28,9 +25,6 @@ const BY_ROLE: Record<Role, string> = {
   IC: "Keep the active task, edited files, decisions made, and open blockers; drop raw build logs and exploratory file reads.",
 };
 
-const of = (seat?: Pick<Seat, "role" | "ticket">): string | undefined => {
-  if (seat?.ticket) return QA;
-  return seat?.role && BY_ROLE[seat.role];
-};
+const of = (seat?: Pick<Seat, "role">): string | undefined => seat && BY_ROLE[seat.role];
 
 export const CompactionRules = { of };

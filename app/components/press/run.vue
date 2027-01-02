@@ -6,7 +6,6 @@ import type { PressLine } from "~/utils/press";
 
 const { canRetry, line, outcome, run, shows, title } = defineProps<{
   at?: string;
-  below?: boolean;
   canRetry: boolean;
   line?: PressLine;
   outcome: PressOutcome;
@@ -41,7 +40,7 @@ const stop = async (): Promise<void> => {
 </script>
 
 <template>
-  <ConversationBubble :at="at" :aria-label="title ?? line?.text" :below="below" role="group" :wide="isAnswered">
+  <ConversationBubble :at="at" :aria-label="title ?? line?.text" role="group" :wide="isAnswered">
     <div class="head">
       <span class="mark"><Icon :name="line?.icon ?? 'terminal'" /></span>
       <span class="words">

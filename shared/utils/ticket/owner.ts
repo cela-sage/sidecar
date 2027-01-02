@@ -24,7 +24,7 @@ const of = (home: Home, sessions: LiveSession[]): LiveSession | undefined =>
   seated({ home, role: "AL", sessions }) ?? seated({ home, role: "DL", sessions });
 
 const isHere = ({ archived, presence, seat }: LiveSession): boolean =>
-  Seated.isTeamRole(seat) && !Seated.testsOf(seat) && (!archived || presence === "online");
+  Seated.isTeamRole(seat) && (!archived || presence === "online");
 
 /** Who builds a ticket: whoever does the task it is at, else who it was handed to, else who did one of its tasks last. */
 const builder = ({ builder: handed, tasks }: TicketCard, sessions: LiveSession[]): LiveSession | undefined => {

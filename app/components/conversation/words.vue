@@ -30,13 +30,13 @@ const written = defineProps<ProseWritten>();
   @apply -mb-0.5;
 }
 
-.words:last-of-type :deep(:is(.raw, .comark-content > :is(p, h1, h2, h3, h4, h5, h6):last-child)),
-.words:last-of-type :deep(.comark-content > :is(ul, ol):last-child li:last-child:not(:has(:is(p, ul, ol)))),
-.words:last-of-type :deep(.comark-content > :is(ul, ol):last-child li:last-child > p:last-child) {
+.words :deep(:is(.raw, .comark-content > :is(p, h1, h2, h3, h4, h5, h6):last-child)),
+.words :deep(.comark-content > :is(ul, ol):last-child li:last-child:not(:has(:is(p, ul, ol)))),
+.words :deep(.comark-content > :is(ul, ol):last-child li:last-child > p:last-child) {
   @apply stamp-room;
 }
 
-.words:last-of-type :deep(.comark-content:not(:has(> :is(p, ul, ol, h1, h2, h3, h4, h5, h6):last-child))) {
+.words :deep(.comark-content:not(:has(> :is(p, ul, ol, h1, h2, h3, h4, h5, h6):last-child))) {
   @apply pb-(--stamp-line,0px);
 }
 </style>
