@@ -52,10 +52,12 @@ const rowsOf = (raw: string, local: Set<string>): GitLogRow[] =>
     .split("\0")
     .filter(Boolean)
     .map((record) => {
-      const [sha = "", parents = "", author = "", at = "0", subject = "", refs = ""] = record.split("\x1f");
+      const [sha = "", parents = "", author = "", authored = "0", at = "0", subject = "", refs = ""] =
+        record.split("\x1f");
       return {
         at: Number(at) * 1000,
         author,
+        authoredAt: Number(authored) * 1000,
         isLocal: local.has(sha),
         parents: parents.split(" ").filter(Boolean),
         refs: Parse.refsOf(refs),
@@ -88,7 +90,7 @@ const page = async (options: GitLogOptions): Promise<GitLogPage> => {
       "--decorate=short",
       `--max-count=${hash ? 1 : PAGE + 1}`,
       `--skip=${skip}`,
-      "--format=%H%x1f%P%x1f%an%x1f%ct%x1f%s%x1f%D",
+      "--format=%H%x1f%P%x1f%an%x1f%at%x1f%ct%x1f%s%x1f%D",
       ...words,
       "--end-of-options",
       ...branches,
@@ -103,17 +105,18 @@ const page = async (options: GitLogOptions): Promise<GitLogPage> => {
 
 const card = async ({ hasRemote, root, sha }: GitCardOptions): Promise<GitCommitCard> => {
   const [raw, holders, onlyHere] = await Promise.all([
-    Git.read(root, "log", "-1", "--format=%H%x1f%P%x1f%an%x1f%ct%x1f%s%x1f%b", sha),
+    Git.read(root, "log", "-1", "--format=%H%x1f%P%x1f%an%x1f%at%x1f%ct%x1f%s%x1f%b", sha),
     Git.read(root, "branch", "--contains", sha, "--format=%(refname:short)"),
     hasRemote ? Git.read(root, "rev-list", "--max-count=1", sha, ...NOT_ON_ORIGIN) : Promise.resolve(""),
   ]);
-  const [full = "", parents = "", author = "", at = "0", subject = "", body = ""] = raw.split("\x1f");
+  const [full = "", parents = "", author = "", authored = "0", at = "0", subject = "", body = ""] = raw.split("\x1f");
   const [first] = parents.split(" ").filter(Boolean);
   const parent = first ?? EMPTY_TREE;
   const names = await Git.read(root, "diff", "--name-status", "-z", "-M", parent, full);
   return {
     at: Number(at) * 1000,
     author,
+    authoredAt: Number(authored) * 1000,
     body: body.trim(),
     branches: holders.split("\n").filter((one) => one && !one.startsWith("(")),
     files: Parse.nameStatus(names),

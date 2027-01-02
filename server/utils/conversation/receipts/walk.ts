@@ -1,7 +1,7 @@
 import { pick } from "es-toolkit";
 import { Json } from "../../../../lib/json.ts";
-import { isObject } from "../../../../lib/text.ts";
 import { Reminder } from "../../../../shared/utils/conversation/reminder.ts";
+import { Blocks } from "../row/blocks.ts";
 import { ReadOn, type Row } from "../row/read-on.ts";
 import { eventsOf, type Spawn, type ToolCall, type TurnEvent } from "./call.ts";
 
@@ -27,16 +27,9 @@ const WALKS_KEPT = 512;
 const COMMAND = /<command-name>([\s\S]*?)<\/command-name>|<command-args>([\s\S]*?)<\/command-args>/g;
 const NOISE = /^(<local-command-(stdout|stderr)>|\[Request interrupted by user)/;
 
-const contentOf = ({ message }: Entry): unknown => Json.record(message)?.content;
-
-const blocksOf = (entry: Entry): Entry[] => {
-  const content = contentOf(entry);
-  return Array.isArray(content) ? content.filter((one): one is Entry => isObject(one)) : [];
-};
-
 const promptOf = (entry: Entry): string | undefined => {
-  const content = contentOf(entry);
-  const texts = blocksOf(entry).map((one) => (one.type === "text" ? (Json.text(one.text) ?? "") : ""));
+  const content = Blocks.contentOf(entry);
+  const texts = Blocks.of(entry).map((one) => (one.type === "text" ? (Json.text(one.text) ?? "") : ""));
   const stripped = Reminder.strip(typeof content === "string" ? content : texts.join(""));
   if (!stripped || NOISE.test(stripped)) return undefined;
   if (!stripped.startsWith("<command-")) return stripped.slice(0, PROMPT_CHARS);
@@ -46,7 +39,7 @@ const promptOf = (entry: Entry): string | undefined => {
 
 // An Agent call counts at the call, because a running agent has no result yet.
 const called = ({ events, pending, spawns }: Walking, entry: Entry): void => {
-  for (const block of blocksOf(entry)) {
+  for (const block of Blocks.of(entry)) {
     const id = Json.text(block.id);
     const name = Json.text(block.name);
     const input = Json.record(block.input);
@@ -66,7 +59,7 @@ const called = ({ events, pending, spawns }: Walking, entry: Entry): void => {
 const answered = ({ boundaries, events, pending }: Walking, entry: Entry): void => {
   const at = Json.at(entry.timestamp);
   if (!at) return;
-  const result = blocksOf(entry).find((block) => block.type === "tool_result");
+  const result = Blocks.of(entry).find((block) => block.type === "tool_result");
   if (!result) {
     const prompt = entry.isSidechain || entry.isMeta ? undefined : promptOf(entry);
     if (prompt) boundaries.push({ at, prompt });
