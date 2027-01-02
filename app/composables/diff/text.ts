@@ -18,8 +18,10 @@ export interface DiffPane {
 }
 
 export interface DiffTextOptions {
+  conversation: () => string | undefined;
   file: () => ReviewFile;
   isReadonly: () => boolean;
+  onDirty: (isDirty: boolean) => void;
 }
 
 export interface DiffText {
@@ -34,16 +36,11 @@ export interface DiffText {
 // Module-wide, so an unsaved edit outlives switching files.
 const drafts = new Map<string, { base: Base; text: string }>();
 
-// Module-wide too, so two cards of one file never share a model URI.
-let opened = 0;
-
 const textOf = (lines: readonly string[]): string => lines.join("\n");
 
 const baseOf = ({ current, ending = "", hash }: ReviewFile): Base => ({ ending, hash, text: textOf(current) });
 
-export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => {
-  const sidecar = $sidecar();
-  const review = $review();
+export const useDiffText = ({ conversation, file, isReadonly, onDirty }: DiffTextOptions): DiffText => {
   const toasts = $toasts();
   const { isPending: isSaving, run: saveFile } = useAction(api.file.save);
   const failure = ref<string>();
@@ -68,19 +65,13 @@ export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => 
     markDirty();
   };
 
-  // The URI's extension picks the language, and a sequence keeps two cards of one file apart.
-  const open = ({ api: monaco, diff }: DiffPane): void => {
+  const open = ({ api, diff }: DiffPane): void => {
     const { current, original, path } = file();
     const draft = isReadonly() ? undefined : drafts.get(path);
     if (draft) base = draft.base;
-    opened += 1;
-    const modelOf = (side: string, text: string): MonacoApi.editor.ITextModel => {
-      const uri = monaco.Uri.from({ path: `/${side}-${opened}/${basename(path)}`, scheme: "inmemory" });
-      return monaco.editor.createModel(text, Monaco.languageOf(path), uri);
-    };
     models = {
-      modified: modelOf("modified", draft?.text ?? textOf(current)),
-      original: modelOf("original", textOf(original)),
+      modified: Monaco.modelOf({ api, path, text: draft?.text ?? textOf(current) }),
+      original: Monaco.modelOf({ api, path, text: textOf(original) }),
     };
     models.modified.onDidChangeContent(markDirty);
     diff.setModel(models);
@@ -89,11 +80,11 @@ export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => 
 
   const save = async (): Promise<void> => {
     const { path } = file();
-    const conversation = sidecar.sessionKey;
-    if (!models || !conversation || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
+    const at = conversation();
+    if (!models || !at || !base.hash || !isEditable.value || !isDirty.value || isSaving.value) return;
     const text = models.modified.getValue();
     failure.value = undefined;
-    const asked = saveFile(conversation, { base: base.hash, path, text: text + base.ending });
+    const asked = saveFile(at, { base: base.hash, path, text: text + base.ending });
     const got = await FileSaves.outcomeOf(asked, "Undo your edit to load it.");
     if ("refusal" in got) {
       failure.value = got.refusal;
@@ -106,7 +97,7 @@ export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => 
 
   const dispose = (): void => {
     if (!isReadonly()) {
-      review.isDirty = false;
+      onDirty(false);
       drafts.delete(file().path);
     }
     if (isDirty.value && models) drafts.set(file().path, { base, text: models.modified.getValue() });
@@ -119,7 +110,7 @@ export const useDiffText = ({ file, isReadonly }: DiffTextOptions): DiffText => 
     () => models && followDisk(models),
   );
   watch(isDirty, (dirty) => {
-    if (!isReadonly()) review.isDirty = dirty;
+    if (!isReadonly()) onDirty(dirty);
   });
 
   return { dispose, failure, isDirty, isEditable, open, save };

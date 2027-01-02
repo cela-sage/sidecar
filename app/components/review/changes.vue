@@ -220,6 +220,7 @@ useEventListener(
           :is-busy="isHeld"
           :is-compact="review.isCompact"
           :is-wrapped="review.isWrapped"
+          @dirty="review.isDirty = $event"
           @hunk="review.decideHunk"
         />
       </div>
