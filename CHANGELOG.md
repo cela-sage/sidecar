@@ -7,6 +7,13 @@ into, so bumping it is what makes an update land somewhere new rather than on to
 This project is pre-1.0, so a minor bump carries new contracts and behaviour, and a patch bump
 carries fixes. Nothing here is stable enough to promise otherwise yet.
 
+## 0.439.0
+
+### Added
+
+- A builder starts each new job in an empty chat and keeps its name and memory, with its earlier jobs above a line ([#301](../../pull/301))
+- A lead keeps what was chosen and promised when its chat is compacted, and the next lead in its seat starts with the choices ([#298](../../pull/298))
+
 ## 0.438.0
 
 ### Added
