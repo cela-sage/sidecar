@@ -1,4 +1,4 @@
-import { until } from "@vueuse/core";
+import { until, useTimeoutFn } from "@vueuse/core";
 import { Json } from "~~/lib/json";
 import type { Place } from "~~/shared/types/place";
 import { FollowTarget } from "~~/shared/types/review";
@@ -9,12 +9,19 @@ export interface FollowPlace {
   slug?: string;
 }
 
+export type ChatPlace = Extract<Place, { kind: "conversation" }>;
+
 const NEWS_MS = 30_000;
 
 export const $follow = defineStore(() => {
   const stage = $face();
   const router = useRouter();
   const opening = ref<string>();
+  const landing = ref<ChatPlace>();
+  const landed = (): void => {
+    landing.value = undefined;
+  };
+  const forget = useTimeoutFn(landed, NEWS_MS, { immediate: false });
   let heardAt = 0;
 
   const isHere = (key: string): boolean => key === router.currentRoute.value.params.key;
@@ -26,14 +33,32 @@ export const $follow = defineStore(() => {
     if (place.key) $nav().go({ kind: "conversation", key: place.key });
   };
 
-  const bringChief = async (): Promise<void> => {
-    await until(() => !$nav().isAtHome || $nav().hasLanded).toBe(true);
-    $chief().call();
+  // A message that is nowhere in its chat is given up after a while, or it would pull the reader there later.
+  const landAt = (place?: ChatPlace): void => {
+    landing.value = place;
+    forget.start();
+  };
+
+  const isSettled = (): Promise<boolean> => until(() => !$nav().isAtHome || $nav().hasLanded).toBe(true);
+
+  const bringChief = async (place: ChatPlace): Promise<void> => {
+    const chief = $chief();
+    await isSettled();
+    chief.call();
+    if (place.at) chief.recall();
+    landAt(place);
   };
 
   const arrive = (place: Place): void => {
-    if (place.kind === "conversation" && $chief().isIts(place.key)) void bringChief();
-    else $nav().arrive(place);
+    if (place.kind === "conversation" && $chief().isIts(place.key)) return void bringChief(place);
+    landAt(place.kind === "conversation" ? place : undefined);
+    $nav().arrive(place);
+  };
+
+  const keepWords = async (place: Place, text: string): Promise<void> => {
+    await isSettled();
+    if (place.kind === "conversation") $composer().draft.keepWords(place.key, text);
+    if (place.kind === "channel") await $channel().keepWords({ ...place, text });
   };
 
   // A stream that reconnects says its last target again, so one is acted on once.
@@ -41,7 +66,11 @@ export const $follow = defineStore(() => {
     const isNews = next.at !== heardAt && Date.now() - next.at < NEWS_MS;
     heardAt = next.at;
     if (!isNews) return;
-    if (next.place) return arrive(next.place);
+    if (next.place) {
+      arrive(next.place);
+      if (next.text) void keepWords(next.place, next.text);
+      return;
+    }
     if (next.key && isHere(next.key)) show({ key: next.key });
   };
 
@@ -58,5 +87,5 @@ export const $follow = defineStore(() => {
     onScopeDispose(close);
   };
 
-  return { listen, opening, show };
+  return { landed, landing, listen, opening, show };
 });

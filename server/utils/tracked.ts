@@ -20,7 +20,7 @@ const isIn = (path: string, folder: string): boolean => {
   }
 };
 
-const isPage = (path: string): boolean => isIn(path, Sidecar.artifacts()) && /\.(html|ipynb|md)$/i.test(path);
+const isPage = (path: string): boolean => isIn(path, Sidecar.artifacts()) && /\.(html|md)$/i.test(path);
 
 // A local file a link opened, kept by its document slug so Sidecar serves only paths someone chose to open.
 export const Tracked = {

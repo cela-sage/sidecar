@@ -8,7 +8,7 @@ const sidecar = $sidecar();
 const settings = $settings();
 const follow = $follow();
 const task = $task();
-const { busy, presence, seen, stopped } = $conversation();
+const { busy, presence, seen, stopped, turn } = $conversation();
 const questions = $questions();
 const raised = $raised();
 const helpers = $helper();
@@ -146,6 +146,10 @@ const events = useEvents();
 events.on("conversation.changed", ({ data }) => {
   busy.heard(data);
   presence.heard(data);
+});
+events.on("conversation.rewound", ({ data }) => {
+  turn.rewound(data);
+  shell.heard(data);
 });
 events.on("conversation.unseen", ({ data }) => seen.heard(data));
 events.on("dock.changed", ({ data }) => dock.heard(data));

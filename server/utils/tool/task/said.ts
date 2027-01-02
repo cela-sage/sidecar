@@ -12,7 +12,6 @@ import type { TicketCard } from "../../../../shared/types/ticket.ts";
 import type { TaskFile } from "../../../../shared/types/workstream/state.ts";
 import { Count } from "../../../../shared/utils/count.ts";
 import { TaskShown } from "./shown.ts";
-import { TaskTesting } from "./testing.ts";
 
 const PASSED_ON = "the Project Lead has it now, so pass nothing on";
 
@@ -49,7 +48,6 @@ const RAISED: Record<RaiseOutcome, (raised: LaneRaised) => string> = {
 const raised = (one: LaneRaised): string => RAISED[one.outcome](one);
 
 const done = ({ slug, task }: TaskFile): string => {
-  if (task.state === "review") return `${slug} is in review, and waits on ${TaskTesting.left(task)}`;
   if (task.state === "finished") return `${slug} is finished, and waits on ${SidecarConfig.user()}'s mark`;
   return `${slug} is ${task.state}`;
 };

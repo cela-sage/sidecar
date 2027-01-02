@@ -2,7 +2,7 @@
 import { Icon } from "@cela/design";
 import { Pulls } from "~~/shared/utils/pull";
 
-const { of, says } = defineProps<{ of: string; says?: string }>();
+const { isSmall = false, of, says } = defineProps<{ isSmall?: boolean; of: string; says?: string }>();
 
 const pulls = $pull();
 const links = useLinks();
@@ -11,11 +11,12 @@ const url = computed(() => {
   const ref = Pulls.refOf(of);
   return seen.value?.url ?? (ref && Pulls.urlOf(ref));
 });
+const standing = computed(() => says ?? (seen.value && PullLook.lineOf(seen.value)));
 const detail = computed(() => {
-  if (says) return `${of.split("/").at(-1)} · ${says}`;
-  if (seen.value) return `${of.split("/").at(-1)} · ${PullLook.lineOf(seen.value)}`;
-  return pulls.failureOf(of) ?? "Asking GitHub";
+  if (!standing.value) return pulls.failureOf(of) ?? "Asking GitHub";
+  return isSmall ? standing.value : `${of.split("/").at(-1)} · ${standing.value}`;
 });
+const title = computed(() => (isSmall ? `PR ${of.split("#").at(-1)}` : (seen.value?.title ?? of)));
 
 watch(
   () => of,
@@ -25,8 +26,15 @@ watch(
 </script>
 
 <template>
-  <ConversationAttachedRow :can-open="!!url" :title="seen?.title ?? of" @open="url && links.open(url)">
-    <Icon name="gitBranch" />
+  <ConversationAttachedRow
+    :can-open="!!url"
+    :is-small="isSmall"
+    :tip="seen?.title"
+    :title="title"
+    :tone="seen && PullLook.toneOf(seen)"
+    @open="url && links.open(url)"
+  >
+    <Icon :name="seen ? PullLook.iconOf(seen) : 'gitPullRequest'" />
     <template #detail>
       <span class="how" :data-moves="seen ? PullLook.isMoving(seen) : !pulls.failureOf(of)">{{ detail }}</span>
     </template>

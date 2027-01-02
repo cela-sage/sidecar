@@ -24,7 +24,7 @@ const ALL: Record<ToolName, Tool> = {
   comments: CommentsTool,
 };
 
-const offersFor = (seat: Pick<Seat, "agent" | "role">): ToolOffer[] =>
+const offersFor = (seat: Pick<Seat, "role">): ToolOffer[] =>
   Object.values(ALL).flatMap((tool) => Acts.offerOf(tool, seat));
 
 export const Tools = { offersFor };

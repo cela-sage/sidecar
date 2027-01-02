@@ -40,7 +40,8 @@ const isOpening = (block: ConversationBlock, hasSpoken: boolean): boolean => {
 
 const isAfter = (block: ConversationBlock): boolean => turnsOf(block).some((turn) => turn.isAfter);
 
-const isNod = (block?: ConversationBlock): boolean => block?.kind === "you" && !block.text && !block.images.length;
+const isNod = (block?: ConversationBlock): boolean =>
+  block?.kind === "you" && !block.text && !block.media.paths.length && !block.media.pages.length;
 
 const isRemark = ({ kind, text }: ConversationTurn): boolean =>
   kind === "narration" && text.trim() !== MessageTool.DONE;

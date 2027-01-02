@@ -103,7 +103,7 @@ Every ask is a ticket. It moves to Doing when a lead takes it, to Needs you when
 
 ### Artifacts you comment on
 
-Pages, documents and notebooks the agents write open beside the chat or fill the window. Comment on any block and the note goes back to the agent that wrote it.
+Pages and documents the agents write open beside the chat or fill the window. Comment on any block and the note goes back to the agent that wrote it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/artifacts-dark.png" />
@@ -211,7 +211,7 @@ pnpm dev
 
 ## Licence
 
-The code is MIT, as [LICENSE](LICENSE) says. Sidecar's name, logo, characters and agent faces are all rights reserved, and [BRAND.md](BRAND.md) says what you can do with them.
+The code is MIT, as [LICENSE](LICENSE) says. Sidecar's name, logo, characters and agent faces are all rights reserved, and [BRAND.md](BRAND.md) says what you can do with them. The file icons are JetBrains', under the [Apache License 2.0](https://github.com/cela-sage/design/blob/main/licenses/Apache-2.0.txt).
 
 ## Star history
 

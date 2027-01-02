@@ -29,14 +29,14 @@ const turnsOf = ({ key }: LiveSession, since: number): Map<string, CostTurn[]> =
   );
 
 const countOne = (session: LiveSession, tickets: TaskFile[]): boolean => {
-  const { seat } = session;
+  const { team } = session.seat;
   const name = Seated.nameOf(session);
-  const tested = tickets.find(({ slug }) => slug === Seated.testsOf(seat));
-  const spans = seat.team ? TicketSpans.ofTeam(seat.team, tickets) : [];
-  if (!tested && !spans.length) return false;
+  const spans = team ? TicketSpans.ofTeam(team, tickets) : [];
+  const [first] = spans;
+  if (!first) return false;
   let isNews = false;
-  for (const [key, turns] of turnsOf(session, spans[0]?.from ?? 0)) {
-    const shares = Map.groupBy(turns, (turn) => tested ?? TicketSpans.at(spans, turn)?.file);
+  for (const [key, turns] of turnsOf(session, first.from)) {
+    const shares = Map.groupBy(turns, (turn) => TicketSpans.at(spans, turn)?.file);
     for (const [file, own] of shares)
       if (file) isNews = CostBook.keep({ ticket: file.task, key, name, turns: own }) || isNews;
   }

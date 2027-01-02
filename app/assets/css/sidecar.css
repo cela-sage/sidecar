@@ -123,6 +123,28 @@ body {
   }
 }
 
+/* What the person looks at sets how wide a message is, so its words never run past the picture. */
+@utility looked {
+  @apply max-w-[min(--spacing(118),100%-var(--ink-beside))];
+}
+
+/* Only the last part of a message that shows leaves room for the time. */
+@utility bubble-last {
+  & > [data-empty="true"],
+  & > .card:has([data-region="press-card"]):not(:has([data-region="press-card"] > *)) {
+    @apply hidden;
+  }
+  & > :has(~ :not([data-empty="true"], .card)),
+  & > :has(~ .card [data-region="press-card"] > *) {
+    --stamp-width: 0px;
+    --stamp-line: 0px;
+  }
+}
+
+@utility bubble-parts {
+  @apply bubble-last flex min-w-0 flex-col gap-3;
+}
+
 /* An answer stands out from whatever is under it, so it reads as a button and not as a box, and only the main one is filled. */
 @utility answer {
   @apply m-0 box-border border-0 bg-ink/12 text-left text-ink transition-[background-color,color,opacity] duration-quick ease-out;

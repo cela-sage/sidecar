@@ -13,9 +13,8 @@ export interface PreviewSrcOptions {
   isSource?: boolean;
 }
 
-const TEXT = new Set(["htm", "html", "ipynb", "markdown", "md", "svg"]);
-const ZOOMABLE = new Set<FileKind>(["image", "markdown", "notebook", "page", "video"]);
-const RENDERED = new Set<FileKind>(["markdown", "notebook"]);
+const TEXT = new Set(["htm", "html", "markdown", "md", "svg"]);
+const ZOOMABLE = new Set<FileKind>(["image", "markdown", "page", "video"]);
 
 const isText = (path: string): boolean => {
   return TEXT.has(FileKind.extensionOf(path));
@@ -30,8 +29,7 @@ const isZoomable = (kind: FileKind): boolean => {
 const srcOf = ({ conversation, path, version, isOriginal = false, isSource = false }: PreviewSrcOptions): string => {
   const route = isOriginal ? "review/original" : "files/raw";
   const query = new URLSearchParams();
-  const kind = FileKind.of(path);
-  if (kind && RENDERED.has(kind) && !isSource) query.set("as", "page");
+  if (FileKind.of(path) === "markdown" && !isSource) query.set("as", "page");
   if (version) query.set("v", version);
   return `/api/sessions/${encodeURIComponent(conversation)}/${route}${path.split("/").map(encodeURIComponent).join("/")}?${query}`;
 };

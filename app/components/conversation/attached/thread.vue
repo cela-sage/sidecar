@@ -33,7 +33,7 @@ events.on("channel.changed", ({ data }) => {
 
 <template>
   <HelperCard v-if="helper" :at="at" :helper="helper" @open="channel.land({ slug, thread: helper.id })" />
-  <ConversationBubble v-else-if="item" :at="at" class="bubble">
+  <ConversationBubble v-else-if="item" class="bubble">
     <button class="thread plain-button" type="button" @click="channel.land({ slug, thread: item.id })">
       <span class="where"># {{ name }}</span>
       <span class="head">
@@ -53,7 +53,6 @@ events.on("channel.changed", ({ data }) => {
   </ConversationBubble>
   <ConversationAttachedRow
     v-else-if="room"
-    :at="at"
     detail="This thread is gone"
     :title="`# ${name}`"
     @open="channel.land({ slug })"

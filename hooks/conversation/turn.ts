@@ -22,6 +22,7 @@ const TELL_EVERY_MS = 1000;
 const running = new Map<string, Count>();
 let ledger: Ledger | undefined;
 let told = 0;
+let step = 0;
 
 const tokensOf = ({ exact, chars }: Count): number => exact + Math.ceil(chars / CHARS_PER_TOKEN);
 
@@ -79,6 +80,9 @@ export async function openTurn($: EngineInterface, { api, turnId }: { api: strin
   void tell($, { api, path: "turn", body: report() });
 }
 
+/** Calls that share a number were written together, before the agent heard back from any of them. */
+export const stepNow = (): number => step;
+
 // Claude Code makes one more request after a turn with its own id, which no one asked for and the transcript does not hold.
 export async function* countedStep(
   $: EngineInterface,
@@ -90,6 +94,7 @@ export async function* countedStep(
   }: { api: string; turnId: string; agentId?: string; chunks: AsyncIterable<TurnStepChunk> },
 ): AsyncGenerator<TurnStepChunk, void> {
   let count: Count | undefined;
+  if (!agentId) step += 1;
   if (agentId) count = agentCount(agentId);
   else if (turnId === ledger?.turnId) count = ledger.own;
   for await (const chunk of chunks) {

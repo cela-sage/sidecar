@@ -90,7 +90,7 @@ for key, (name, owns, teams) in DOMAINS.items():
 DOMAIN_OF = {team: key for key, (_, _, teams) in DOMAINS.items() for team in teams}
 TICKETS = [
     ("elevation-profile-under-each-route", "Elevation profile under each route", "maps", "finished", "high", "A hiker sees how much climbing a route holds before they leave."),
-    ("snap-a-drawn-route-to-the-trail", "Snap a drawn route to the nearest trail", "maps", "review", "high", "A route drawn by hand follows the real path, so its distance is right."),
+    ("snap-a-drawn-route-to-the-trail", "Snap a drawn route to the nearest trail", "maps", "running", "high", "A route drawn by hand follows the real path, so its distance is right."),
     ("contour-lines-from-zoom-14", "Contour lines from zoom 14", "maps", "running", "medium", "Steep ground reads at a glance, the way it does on a paper map."),
     ("download-a-region-for-offline", "Download a region for offline use", "offline", "running", "high", "A hiker keeps the map of a whole valley for a trip with no signal."),
     ("storage-used-by-offline-maps", "Show the storage offline maps use", "offline", "todo", "medium", "A hiker sees what each region costs before they remove one."),
@@ -98,7 +98,7 @@ TICKETS = [
     ("packing-list-per-trip", "Packing list per trip", "trips", "backlog", "low", "The list starts from the last trip of the same length."),
     ("weather-along-the-route", "Weather along the route", "trips", "backlog", "medium", "The forecast for each part of the route at the hour the hiker reaches it."),
     ("edit-conflicts-on-shared-trips", "Resolve edit conflicts on shared trips", "sync", "blocked", "high", "Two people edit one trip offline and both edits survive."),
-    ("retry-uploads-on-weak-signal", "Retry uploads on a weak signal", "sync", "review", "medium", "A recorded track reaches the server once the phone finds a signal."),
+    ("retry-uploads-on-weak-signal", "Retry uploads on a weak signal", "sync", "running", "medium", "A recorded track reaches the server once the phone finds a signal."),
     ("crash-reports-with-the-route", "Crash reports with the route attached", "platform", "backlog", "low", "A crash on a route can be replayed on that route."),
     ("trail-conditions-page", "Trail conditions page", "website", "running", "medium", "Each popular trail gets a page with the latest reports from hikers."),
     ("spring-launch-email", "Spring launch email", "website", "todo", "medium", "Everyone on the waitlist hears about offline maps the day they ship."),
@@ -107,8 +107,6 @@ TICKETS = [
 ]
 for n, (slug, title, team, state, priority, impact) in enumerate(TICKETS, 1):
     stamp = {"id": f"FW-{n}", "title": title, "updated": day, "project": "fernway", "state": state, "domain": DOMAIN_OF[team], "team": team, "label": "refined", "priority": priority}
-    if state in ("finished", "review"):
-        stamp["testing"] = "qa,you"
     body = f"# {title}\n\n## Problem\n\nHikers ask for it in every round of feedback.\n\n## Pain point\n\nWithout it they leave the app for a paper map.\n\n## Solution\n\nBuilt by the {TEAMS[team][0]} team.\n\n## Impact\n\n{impact}\n"
     doc(slug, stamp, body)
 
@@ -121,7 +119,7 @@ snap_body = (
     "| Case | What the hiker sees |\n|---|---|\n| Trail within 200 m | The line jumps onto the trail |\n| No trail nearby | A dashed line, marked off trail |\n| Line across a lake | The shore path |\n\n"
     "## Impact\n\nThe distance shown matches the trail, within 2 percent, and the time estimate with it. Theo and Iris tried it on 40 routes from last summer's trips.\n\n"
 )
-doc(snap, {"id": "FW-2", "title": "Snap a drawn route to the nearest trail", "updated": day, "project": "fernway", "state": "review", "domain": "product", "team": "maps", "label": "refined", "priority": "high", "testing": "qa,you"}, snap_body)
+doc(snap, {"id": "FW-2", "title": "Snap a drawn route to the nearest trail", "updated": day, "project": "fernway", "state": "running", "domain": "product", "team": "maps", "label": "refined", "priority": "high"}, snap_body)
 
 ENC = "-" + REPO.strip("/").replace("/", "-").replace(".", "-")
 PEOPLE = [
@@ -229,7 +227,7 @@ LOADED = [
     ("rules", {"rules/sidecar.md": 4_900, "fernway/CLAUDE.md": 3_100}),
     ("skills", {"contour-check": 900, "review": 760, "run": 640}),
     ("mcp", {"mapbox": 2_800}),
-    ("agents", {"sidecar:individual-contributor": 420, "sidecar:qa": 310, "Explore": 300})]
+    ("agents", {"sidecar:individual-contributor": 420, "Explore": 300})]
 def filled(said, summary):
     talk = {"Tool results": said * 6 // 10, "Tool calls": said * 2 // 10, "What it wrote": said // 10, "Messages it got": said // 10}
     # Claude Code gives no items for its own prompt and tools.

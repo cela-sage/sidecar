@@ -1,14 +1,13 @@
 import type { TreeEntry } from "../types/file.ts";
 import { plural } from "./text.ts";
 
-export type FileKind = "audio" | "image" | "markdown" | "notebook" | "page" | "pdf" | "video";
+export type FileKind = "audio" | "image" | "markdown" | "page" | "pdf" | "video";
 
 // What Chrome draws natively, so a tiff or a heic never offers a preview that comes up blank.
 const EXTENSIONS: Record<FileKind, readonly string[]> = {
   audio: ["aac", "flac", "m4a", "mp3", "oga", "ogg", "opus", "wav"],
   image: ["apng", "avif", "bmp", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp"],
   markdown: ["markdown", "md"],
-  notebook: ["ipynb"],
   page: ["htm", "html"],
   pdf: ["pdf"],
   video: ["m4v", "mov", "mp4", "ogv", "webm"],

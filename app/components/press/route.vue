@@ -10,7 +10,6 @@ const { press } = defineProps<{ press?: PressStamp }>();
 
 const FIND = { all: "Find an agent, team or domain", places: "Find a team or domain" };
 
-const frame = useChatFrame();
 const card = computed(() => (press?.card.kind === "route-ask" ? press.card : undefined));
 const { kickerOf, lookOf, outcome, pressing, record, seat, send, world } = usePressCard(() => press);
 const channel = $channel();
@@ -77,9 +76,6 @@ const openThread = (): void => {
     <PressTicket
       v-for="(row, at) in routes"
       :key="at"
-      :above="!!at || frame?.above"
-      :at="frame?.bubble.at"
-      below
       :given="row.ticket"
       :home="homeOf(row, at)"
       :outcome="record.rows[at]"
@@ -111,9 +107,6 @@ const openThread = (): void => {
     <template v-if="!routes.length">
       <ConversationAttachedRow
         v-if="hand"
-        :above="frame?.above"
-        :at="frame?.bubble.at"
-        below
         :can-open="!!outcome?.channel"
         :detail="outcome?.channel ? outcome.line : hand.says"
         :has-face="!!hand.face"
@@ -125,9 +118,6 @@ const openThread = (): void => {
       </ConversationAttachedRow>
       <ConversationAttachedRow
         v-if="card.handover.length"
-        above
-        :at="frame?.bubble.at"
-        below
         :detail="isRead ? undefined : opening"
         :title="`What ${hand?.name ?? 'they'} ${hand ? 'gets' : 'get'}`"
         @open="isRead = !isRead"

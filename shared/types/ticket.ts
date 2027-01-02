@@ -18,7 +18,7 @@ export interface TicketChat {
   isLive: boolean;
 }
 
-export const CommentKind = ["handoff", "qa", "needs-you", "receipt"] as const;
+export const CommentKind = ["handoff", "needs-you", "receipt"] as const;
 export type CommentKind = (typeof CommentKind)[number];
 
 export interface TicketAttachment {

@@ -103,12 +103,14 @@ export type ReviewReply = { mixed: string[] } | { refused: ReviewRefusal };
 export const FollowSource = z.enum(["prompt", "notice"]);
 export type FollowSource = z.infer<typeof FollowSource>;
 
+/** `text` is what was written in a notification and went nowhere, for the field of its place. */
 export const FollowTarget = z.object({
   at: z.number(),
   key: z.string().optional(),
   name: z.string().optional(),
   place: Place.optional(),
   source: FollowSource,
+  text: z.string().optional(),
 });
 export type FollowTarget = z.infer<typeof FollowTarget>;
 

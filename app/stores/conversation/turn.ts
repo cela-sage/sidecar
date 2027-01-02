@@ -60,15 +60,17 @@ export const $turn = defineStore(() => {
     { immediate: false },
   );
 
-  watch(
-    key,
-    () => {
-      clearWorked();
-      void read();
-      void readWorked();
-    },
-    { immediate: true },
-  );
+  const reread = (): void => {
+    clearWorked();
+    void read();
+    void readWorked();
+  };
+
+  watch(key, reread, { immediate: true });
+
+  const rewound = (at: { key: string }): void => {
+    if (at.key === key.value) reread();
+  };
 
   watch(
     () => isOpen.value || running.value.length > 0,
@@ -100,6 +102,7 @@ export const $turn = defineStore(() => {
     isRunning,
     live,
     now,
+    rewound,
     running,
     shownWorked,
     state,

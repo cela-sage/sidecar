@@ -40,8 +40,6 @@ export const $ticket = defineStore(() => {
   const { run: sendVerdict } = useAction(api.ticket.review);
   const { run: fileTicket } = useAction(api.ticket.file);
   const { run: removeTicket } = useAction(api.ticket.remove);
-  const saved = $saved();
-
   const changes = $changes();
   const tickets = computed((): TaskMeta[] =>
     project.value ? TicketBoard.ticketsOf(changes.listed, project.value) : [],
@@ -113,12 +111,12 @@ export const $ticket = defineStore(() => {
       }),
     );
 
-  const move = ({ slug: at, state, testing, reason }: TicketMove): Promise<string | undefined> =>
+  const move = ({ slug: at, state, reason }: TicketMove): Promise<string | undefined> =>
     attempt("The ticket did not move", () =>
       changes.change({
         slug: at,
-        next: (task) => ({ ...task, state, ...filled({ testing }) }),
-        send: () => sendMove(at, { state, ...filled({ testing, reason }) }),
+        next: (task) => ({ ...task, state }),
+        send: () => sendMove(at, { state, ...filled({ reason }) }),
       }),
     );
 
@@ -126,7 +124,7 @@ export const $ticket = defineStore(() => {
     attempt(verdict === "pass" ? "The ticket was not signed off" : "The ticket did not go back", () =>
       changes.change({
         slug: at,
-        next: (task) => ({ ...task, ...Workstreams.judged(task, verdict) }),
+        next: (task) => ({ ...task, state: Workstreams.JUDGED[verdict] }),
         send: () => sendVerdict(at, { verdict, ...filled({ note }) }),
       }),
     );
@@ -134,7 +132,7 @@ export const $ticket = defineStore(() => {
   const start = async ({ slug: at, task: one }: TaskMeta): Promise<string | undefined> => {
     if (!one.team) return "Pick its team first";
     const failure = Workstreams.isReady(one) ? undefined : await set(at, { label: "refined" });
-    return failure ?? move({ slug: at, state: "todo", testing: saved.ticket.testers });
+    return failure ?? move({ slug: at, state: "todo" });
   };
 
   const file = async (title: string): Promise<string | undefined> => {

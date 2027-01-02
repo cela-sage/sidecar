@@ -131,6 +131,12 @@ export const $draft = defineStore(() => {
     };
   };
 
+  /** Puts words in the field of a chat, above what stands there, for the user to send. */
+  const keepWords = (at: string, words: string): void => {
+    putBack(at, [{ text: words, files: [], blocks: [] }]);
+    focus(at);
+  };
+
   const edit = ({ key: at, ...said }: DraftEdit): void => {
     putBack(at, [said]);
     endAsked.value += 1;
@@ -197,6 +203,7 @@ export const $draft = defineStore(() => {
     heldOf,
     isBang,
     isEmpty,
+    keepWords,
     key,
     keys,
     mention,

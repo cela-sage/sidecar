@@ -52,7 +52,6 @@ export const Sidecar = {
     if (isUnder(Sidecar.backups())) return true;
     return isUnder(Sidecar.home()) && !isUnder(Sidecar.artifacts()) && !isUnder(Sidecar.uploads());
   },
-  python: (): string => join(Sidecar.home(), "python"),
   root: (): string => Env.sidecar.root ?? resolveRoot(dirname(fileURLToPath(import.meta.url))),
   uploads: (): string => join(Sidecar.home(), "uploads"),
   versions: (root = configRoot()): string => join(root, "sidecar", "versions"),

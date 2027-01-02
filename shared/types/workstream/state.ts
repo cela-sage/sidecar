@@ -9,7 +9,6 @@ export const TaskState = [
   "running",
   "blocked",
   "waiting",
-  "review",
   "finished",
   "archived",
 ] as const;
@@ -21,16 +20,11 @@ export type TicketLabel = (typeof TicketLabel)[number];
 export const Priority = ["urgent", "high", "normal", "low"] as const;
 export type Priority = (typeof Priority)[number];
 
-export const Tester = ["qa", "you", "pr"] as const;
-export type Tester = (typeof Tester)[number];
-
 export interface TicketFields {
   label?: TicketLabel;
   bug?: true;
   priority?: Priority;
   team?: string;
-  testing?: Tester[];
-  review?: Tester;
   parent?: string;
 }
 
@@ -123,7 +117,6 @@ export interface ProjectRow {
   folders: string[];
   icon?: string;
   image?: string;
-  needsPr?: boolean;
   lead?: ProjectLead;
 }
 

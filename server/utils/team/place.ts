@@ -1,7 +1,6 @@
 import { Refusal } from "../../../lib/refusal.ts";
 import type { CareerEvent, Seat } from "../../../shared/types/conversation/status.ts";
 import type { Role, TaskFile } from "../../../shared/types/workstream/state.ts";
-import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Domains } from "../project/domain.ts";
@@ -60,8 +59,6 @@ const builderAt = ({ task }: TaskFile): string | undefined =>
 
 const seatOf = ({ where, agent }: Placing): Seat => {
   const bare = agent ? Roles.bareOf(agent) : undefined;
-  if (bare === QaSeat.AGENT && !QaSeat.isTeam(where))
-    throw new Refusal(`a QA agent tests in its domain's QA team, and ${where.slug} is not one`, 2);
   const role = Roles.seatOf(bare ?? "") ?? "IC";
   if (!FITS[role](where)) throw new Refusal(`${REFUSED[role]}, and ${where.slug} is not one`, 2);
   return { role, ...filled({ agent: bare }), ...Seating.placeOf(where, role) };

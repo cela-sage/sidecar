@@ -14,6 +14,7 @@ import type { TranscriptRef } from "./transcripts.ts";
 
 const WINDOWS = [64 * 1024, 1024 * 1024];
 const LINE_CHARS = 140;
+const KEPT = 6;
 
 const SENT: Record<MessageAttachment["kind"], string> = {
   agent: "Sent an agent",
@@ -28,9 +29,15 @@ const SENT: Record<MessageAttachment["kind"], string> = {
   ticket: "Sent a ticket",
 };
 
+/** The line that stands for it in a list, and the message it was cut from. */
+export interface LatestSaid {
+  line: LatestMessage;
+  turn: ConversationTurn;
+}
+
 interface Heard {
-  latest?: LatestMessage;
-  remark?: LatestMessage;
+  said: LatestSaid[];
+  remark?: LatestSaid;
   isTold?: boolean;
 }
 
@@ -107,27 +114,34 @@ const typedOf = (text: string): string => QuoteReactions.lineOf(PressTold.parse(
 const sentOf = ({ attached, text }: Pick<ConversationTurn, "attached" | "text">): string =>
   clipWords(Faces.named(saidOf(text)), LINE_CHARS) || wordlessOf(attached);
 
-const lineOf = (turn: ConversationTurn): LatestMessage | undefined => {
+const lineOf = (turn: ConversationTurn): LatestSaid | undefined => {
   const text = turn.role === "user" ? clipWords(Faces.named(typedOf(turn.text)), LINE_CHARS) : sentOf(turn);
-  return text ? { at: turn.at, by: turn.role === "user" ? "you" : "agent", text } : undefined;
+  return text ? { line: { at: turn.at, by: turn.role === "user" ? "you" : "agent", text }, turn } : undefined;
 };
+
+// A message Sidecar sent back never reached the user, so the one before it stays the newest.
+const withoutSentBack = (said: LatestSaid[], { failed, kind, ref }: ConversationTurn): LatestSaid[] =>
+  kind === "done" && failed && ref ? said.filter(({ turn }) => turn.kind !== "message" || turn.ref !== ref) : said;
 
 const next = (was: Heard, turn: ConversationTurn): Heard => {
   if (turn.isAfter) return was;
-  if (isMessage(turn)) return { latest: lineOf(turn) ?? was.latest, isTold: turn.kind === "message" };
-  if (turn.kind === "acting") return { latest: was.latest };
+  if (isMessage(turn)) {
+    const line = lineOf(turn);
+    return { said: [...was.said, ...(line ? [line] : [])].slice(-KEPT), isTold: turn.kind === "message" };
+  }
+  if (turn.kind === "acting") return { said: was.said };
   if (turn.kind === "narration" && !was.isTold && turn.text.trim() !== MessageTool.DONE)
     return { ...was, remark: lineOf(turn) };
-  return was;
+  return { ...was, said: withoutSentBack(was.said, turn) };
 };
 
-const heardIn = (turns: ConversationTurn[], from: Heard = {}): Heard => {
+const heardIn = (turns: ConversationTurn[], from: Heard = { said: [] }): Heard => {
   let heard = from;
   for (const turn of turns) heard = next(heard, turn);
   return heard;
 };
 
-const newestOf = ({ latest, remark }: Heard): LatestMessage | undefined => remark ?? latest;
+const newestOf = ({ remark, said }: Heard): LatestSaid | undefined => remark ?? said.at(-1);
 
 const hear = ({ path, turns }: LiveTurned): void => {
   const heard = heardIn(turns, known.get(path)?.heard);
@@ -135,10 +149,10 @@ const hear = ({ path, turns }: LiveTurned): void => {
 };
 
 // Read back from the end, since a long turn writes megabytes of tool calls after the last thing anybody said.
-const of = ({ key, path, size }: TranscriptRef): LatestMessage | undefined => {
+const saidIn = ({ key, path, size }: TranscriptRef): LatestSaid | undefined => {
   const held = known.get(path);
   if (held && (held.size ?? size) === size) return newestOf(held.heard);
-  let heard: Heard = {};
+  let heard: Heard = { said: [] };
   for (const bytes of WINDOWS) {
     if (newestOf(heard)) break;
     heard = heardIn(conversationOf({ key, path, since: size - bytes }).turns);
@@ -147,10 +161,13 @@ const of = ({ key, path, size }: TranscriptRef): LatestMessage | undefined => {
   return newestOf(heard);
 };
 
+const of = (ref: TranscriptRef): LatestMessage | undefined => saidIn(ref)?.line;
+
 export const Latest = {
   forget: ({ path }: LivePlace): void => void known.delete(path),
   hear,
   isMessage,
   of,
+  saidIn,
   sentOf,
 };

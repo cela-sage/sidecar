@@ -14,7 +14,6 @@ const TASK_MARK: Record<TaskState, Mark> = {
   running: "idle",
   blocked: "needs",
   waiting: "third",
-  review: "needs",
   finished: "needs",
   archived: "archived",
 };

@@ -1,7 +1,6 @@
 import { SidecarConfig } from "../../../lib/config.ts";
 import { errorText } from "../../../lib/text.ts";
 import type { PressAction, PressActionCard } from "../../../shared/utils/press/index.ts";
-import { QaSeat } from "../../../shared/utils/qa.ts";
 import { Workstreams } from "../../../shared/utils/workstream/name.ts";
 import { Domains } from "../project/domain.ts";
 import type { PressContext, PressFailed } from "./settle.ts";
@@ -25,7 +24,7 @@ const placesOf = (project?: string): string => {
   const domains = Domains.all(project)
     .filter(Workstreams.isLive)
     .map((domain) => {
-      const teams = Domains.teamsOf(domain).filter((team) => Workstreams.isLive(team) && !QaSeat.isTeam(team));
+      const teams = Domains.teamsOf(domain).filter(Workstreams.isLive);
       return teams.length ? `${domain.slug} (${teams.map((team) => team.slug).join(", ")})` : domain.slug;
     });
   return `The domains of ${project}, with their teams: ${domains.join(", ") || "none yet"}.`;

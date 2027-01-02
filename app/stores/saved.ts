@@ -1,7 +1,6 @@
 import { StorageSerializers, useLocalStorage, type RemovableRef } from "@vueuse/core";
 import type { Place } from "~~/shared/types/place";
 import type { ChatDetail, ThemePick } from "~~/shared/types/settings";
-import type { Tester } from "~~/shared/types/workstream/state";
 import type { FirstStatus } from "~/types/project-lead";
 import type { OrgOrder } from "~/utils/org/seat";
 import type { ProjectDraft } from "~/utils/project";
@@ -68,9 +67,8 @@ export const $saved = defineStore(() => {
     run: kept<By<string>>("sc:run-picked", {}),
   });
 
-  const ticket = reactive({ testers: kept<Tester[]>("sc:tested-by", ["you"]) });
   const version = reactive({ seen: kept<By<number>>("sc:history-seen", {}) });
   const workstream = reactive({ hasRail: kept("sc:task-rail", true) });
 
-  return { artifact, channel, chat, dock, face, look, nav, org, preview, project, ticket, version, workstream };
+  return { artifact, channel, chat, dock, face, look, nav, org, preview, project, version, workstream };
 });

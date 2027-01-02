@@ -5,7 +5,7 @@ import type { Answer } from "~~/shared/types/question";
 import type { TicketAttachment, TicketChatTurn, TicketComment } from "~~/shared/types/ticket";
 import type { HistoryEntry, HistoryKind } from "~~/shared/types/workstream/history";
 import type { TicketCost } from "~~/shared/types/workstream/cost";
-import type { TaskState, Tester } from "~~/shared/types/workstream/state";
+import type { TaskState } from "~~/shared/types/workstream/state";
 import { filled } from "../../../shared/utils/filled.ts";
 import { ConversationBlocks } from "../conversation/blocks.ts";
 import { TicketPrice } from "./price.ts";
@@ -44,7 +44,6 @@ export interface TicketThreadOf {
 
 type EntryOf<K extends HistoryKind> = Extract<HistoryEntry, { kind: K }>;
 
-const TESTED: Record<Tester, string> = { pr: "Merged", qa: "passed it", you: "signed it off" };
 const ROLE: Record<Speaker["kind"], ConversationTurn["role"]> = {
   agent: "assistant",
   you: "user",
@@ -62,7 +61,6 @@ const MOVED: Partial<Record<TaskState, (who: string, on: string) => string>> = {
   backlog: (who) => `${who} put it back in Next`,
   blocked: (who) => `${who} is stuck`,
   finished: (who) => `${who} finished it`,
-  review: (who) => `${who} handed it in`,
   running: (who) => `${who} started on it`,
   todo: () => "Ready to start",
   waiting: (who, on) => `${who} is waiting on ${on === "user" ? "you" : on}`,
@@ -75,10 +73,10 @@ const stateOf = ({ at, from, move, on, reason, who }: EntryOf<"state">, { speake
   return text ? [noted({ at, text, tip: reason })] : [];
 };
 
-const reviewOf = ({ at, from, note, step, verdict, who }: EntryOf<"review">, { speakerOf }: TicketTold): TicketLine => {
+const reviewOf = ({ at, from, note, verdict, who }: EntryOf<"review">, { speakerOf }: TicketTold): TicketLine => {
   const speaker = speakerOf({ from, who });
   if (verdict === "back") return { at, id: `back:${at}`, speaker, text: note ?? "" };
-  return noted({ at, text: step === "pr" ? TESTED.pr : `${speaker.name} ${TESTED[step]}`, tip: note });
+  return noted({ at, text: `${speaker.name} signed it off`, tip: note });
 };
 
 // An Individual Contributor can settle on what its lead already said, so a settled question is told and never drawn as its words.

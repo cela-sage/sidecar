@@ -16,6 +16,7 @@ export interface TalkOptions {
 
 export interface Talk {
   agent: ComputedRef<Agent | undefined>;
+  begunAt: ComputedRef<number | undefined>;
   blocks: ComputedRef<ConversationBlock[]>;
   canOpen: ComputedRef<boolean>;
   conversation: ComputedRef<string>;
@@ -28,6 +29,7 @@ export interface Talk {
   isTyping: ComputedRef<boolean>;
   key: ComputedRef<string>;
   line: Readonly<Ref<string>>;
+  live?: Conversation;
   pending: ComputedRef<PromptSent[]>;
   reactions?: SpotReactions;
   results: Readonly<Ref<Map<string, ConversationTurn>>>;
@@ -40,6 +42,7 @@ export interface AgentTalk extends Talk {
 
 export const talkOf = (given: Partial<Talk> & Pick<Talk, "blocks" | "key">): Talk => ({
   agent: computed(() => undefined),
+  begunAt: computed(() => undefined),
   canOpen: computed(() => !!given.doing?.value.turns.length),
   conversation: computed(() => ""),
   doing: computed(() => ({ turns: [] })),
@@ -169,17 +172,12 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
 
   const line = refThrottled(saying, LINE_MS, true);
 
-  const startedAt = computed(
-    () =>
-      (isFront.value ? turn.live?.startedAt : undefined) ??
-      live.stream.value.findLast((one) => one.role === "user" && !one.queued && !one.joined)?.at,
-  );
-  const tip = computed(() => {
-    if (!isFront.value) return "";
-    const isTimed = !!startedAt.value && !isCompacting.value && isBusy.value;
-    const time = isTimed ? When.elapsed(turn.now - (startedAt.value ?? 0)) : "";
-    return [time, turn.live && TurnFigures.liveTip(turn.live)].filter(Boolean).join(" · ");
+  const begunAt = computed(() => {
+    if (!isBusy.value) return undefined;
+    const shown = isFront.value ? turn.live?.startedAt : undefined;
+    return shown ?? live.stream.value.findLast((one) => one.role === "user" && !one.queued && !one.joined)?.at;
   });
+  const tip = computed(() => (isFront.value && turn.live ? TurnFigures.liveTip(turn.live) : ""));
 
   const isCounting = computed(() => isFront.value && !isBusy.value && turn.isCounting);
 
@@ -199,6 +197,7 @@ export const useTalk = ({ key, since = () => 0 }: TalkOptions): AgentTalk => {
 
   const talk = talkOf({
     agent,
+    begunAt,
     blocks,
     conversation: key,
     doing,

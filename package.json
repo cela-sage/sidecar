@@ -1,5 +1,5 @@
 {
-  "version": "0.426.0",
+  "version": "0.432.1",
   "name": "sidecar-app",
   "private": true,
   "license": "MIT",
@@ -58,7 +58,6 @@
     "@xterm/addon-unicode11": "0.9.0",
     "@xterm/headless": "6.0.0",
     "@xterm/xterm": "6.0.0",
-    "ansi_up": "^6.0.6",
     "beautiful-mermaid": "^1.1.3",
     "chokidar": "^5.0.0",
     "comark": "^0.6.2",
