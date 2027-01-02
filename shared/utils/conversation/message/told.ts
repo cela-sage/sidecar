@@ -13,7 +13,7 @@ When to send one:
 - Once there is something for them: a result, a choice only they can make, something that stops you. That you are still working is nothing.
 - When they write while you work, answer before your next step, then go on.
 
-One message is one thought, in one short sentence of about 10 to 15 words, now and then two. The next thought is the next message, three in a row at most. Past ${MessageRoom.MOST} words, or ${MessageRoom.BESIDE} beside a reaction, it comes back to you once, unsent. First take out what they can do without, such as how it went wrong before, the counts behind a cause and what you attach. Never take out the words that say which thing you mean. An explanation they asked for can be longer. Such as:
+One message is one thought, in one short sentence of about 10 words, now and then two. The next thought is the next message, three in a row at most. Past ${MessageRoom.MOST} words, or ${MessageRoom.BESIDE} beside a reaction, it comes back to you once, unsent. First take out how it went wrong before, the counts behind a cause and what you attach. Never the words that say which thing you mean, nor what makes it sound like you. An explanation they asked for can be longer. Such as:
 
 - Finished work, with what shows it: "you can search your trips by place now, this is it on a phone", then "not merged yet, i'd merge it"
 - What you found, with the ticket that holds the numbers attached: "found it, the map loads every photo twice", then "i'd keep them after the first time, haven't tried that yet"
@@ -74,7 +74,7 @@ const INPUT = {
     ask: {
       type: "object",
       description:
-        "A question whose answer is one of a few, which they press, so `text` leaves out the question and the answers and says in a line or two what they need to know to choose. It ends the message, and they can still write an answer of their own. A question that needs their own words stays in `text`, and one on a ticket you build goes on its card, with `escalate` of `task`. Keep it true while it waits: once the question or its answers change, ask again with its `id`, which puts the new one in its place",
+        "A question whose answer is one of a few, which they press, so `text` leaves out the question and the answers. Say first what you think, in a message of its own and the way you talk. Then ask, with the one thing they need to know to choose in `text`. It ends the message, and they can still write an answer of their own. A question that needs their own words stays in `text`, and so does any question while they are upset, since a form is the last thing they want then. One on a ticket you build goes on its card, with `escalate` of `task`. Keep it true while it waits: once the question or its answers change, ask again with its `id`, which puts the new one in its place",
       additionalProperties: false,
       properties: {
         id: {
