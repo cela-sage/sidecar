@@ -64,4 +64,4 @@ const nearest = ({ vector, k, among }: NearestAsk): Near[] => {
   });
 };
 
-export const Vectors = { create, drop, load, nearest, put, remove, size };
+export const Vectors = { blobOf, create, drop, load, nearest, put, remove, size };

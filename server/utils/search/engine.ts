@@ -2,14 +2,14 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import z from "zod";
-import { SidecarConfig } from "../../../lib/config.ts";
 import { Sidecar } from "../../../lib/sidecar/paths.ts";
 import type { SearchAnswer, SearchAsk, SearchState } from "../../../shared/types/search.ts";
 import { filled } from "../../../shared/utils/filled.ts";
 import { Documents } from "../../db/documents.ts";
 import * as Events from "../../db/events.ts";
-import { Embedder, type Embed, type Model } from "./embedder.ts";
+import type { Model } from "./embedder.ts";
 import { closestOf, groupsOf } from "./groups.ts";
+import { Meaning } from "./meaning.ts";
 import { SearchSource } from "./source.ts";
 import { SearchStore } from "./store.ts";
 import { SearchTerms } from "./terms.ts";
@@ -39,18 +39,7 @@ const FOLLOWED = [
   "conversation.changed",
 ] as const;
 
-const DEFAULT_MODEL: Model = {
-  name: "Xenova/bge-small-en-v1.5",
-  dimensions: 384,
-  floor: 0.445,
-  queryPrefix: "Represent this sentence for searching relevant passages: ",
-};
-
-let model: Model | undefined;
-const modelOf = (): Model => (model ??= SidecarConfig.read().searchModel ?? DEFAULT_MODEL);
-
 let state: SearchState = { phase: "model", loaded: 0, total: 0 };
-let embed: Embed | undefined;
 let filling: Promise<void> | undefined;
 let isPrepared = false;
 let isStarted = false;
@@ -74,23 +63,13 @@ const fail = (error: unknown): void => {
 
 const left = (): number => SearchStore.size() - Vectors.size();
 
-const readerOf = (): Embed => {
-  if (embed) return embed;
-  const isFetched = Embedder.isFetched(modelOf());
-  embed = Embedder.open(modelOf(), (fetched) => {
-    if (!isFetched) state = { phase: "model", ...fetched };
-  });
-  return embed;
-};
-
 // One at a time, because the model takes memory for all it reads at once and a search waits only for the text it is on.
 const fill = async (): Promise<void> => {
-  const read = readerOf();
-  await read("");
+  await Meaning.read("");
   for (let [next] = SearchStore.unread(1); next; [next] = SearchStore.unread(1)) {
     state =
       left() > FEW ? { phase: "reading", done: Vectors.size(), total: SearchStore.size() } : { phase: "catching-up" };
-    Vectors.put([{ row: next.row, vector: await read(next.text) }]);
+    Vectors.put([{ row: next.row, vector: await Meaning.read(next.text) }]);
   }
   state = { phase: "ready" };
 };
@@ -106,7 +85,7 @@ const pump = (): void => {
 
 // A few new posts wait for the next search, which reads them, and the model stays off until then.
 const pumpMany = (): void => {
-  if (isPrepared && (left() > FEW || state.phase === "failed" || !Embedder.isFetched(modelOf()))) pump();
+  if (isPrepared && (left() > FEW || state.phase === "failed" || !Meaning.isFetched())) pump();
 };
 
 const syncSlug = (slug: string): number => {
@@ -166,14 +145,17 @@ const follow = (): void => {
 const start = (): void => {
   if (isStarted) return;
   isStarted = true;
+  Meaning.onFetch((fetched) => {
+    state = { phase: "model", ...fetched };
+  });
   follow();
   setImmediate(() => void boot());
 };
 
 const boot = async (): Promise<void> => {
-  await prepare(modelOf()).catch(fail);
+  await prepare(Meaning.model()).catch(fail);
   syncAll();
-  if (isPrepared && Embedder.isFetched(modelOf())) state = { phase: "ready" };
+  if (isPrepared && Meaning.isFetched()) state = { phase: "ready" };
   pumpMany();
 };
 
@@ -182,7 +164,7 @@ const vectorOf = async (text: string): Promise<Float32Array | undefined> => {
   if (!isPrepared || state.phase === "failed") return undefined;
   pump();
   if (state.phase === "model" || text.length < MIN_MEANING_CHARS) return undefined;
-  const vector = await readerOf()(`${modelOf().queryPrefix ?? ""}${text}`).catch(fail);
+  const vector = await Meaning.read(`${Meaning.model().queryPrefix ?? ""}${text}`).catch(fail);
   await Promise.race([filling, wait(CATCH_UP_MS)]);
   return vector ?? undefined;
 };
@@ -190,7 +172,7 @@ const vectorOf = async (text: string): Promise<Float32Array | undefined> => {
 const query = async ({ q, mode = "both" }: SearchAsk): Promise<SearchAnswer> => {
   const began = performance.now();
   const terms = SearchTerms.parse(q);
-  const { floor } = modelOf();
+  const { floor } = Meaning.model();
   const vector = mode === "words" ? undefined : await vectorOf(terms.text);
   const among = vector ? SearchWords.among(terms.narrowed) : undefined;
   const near = vector ? Vectors.nearest({ vector, k: NEIGHBOURS, ...filled({ among }) }) : [];
@@ -206,7 +188,7 @@ const rebuild = async (): Promise<void> => {
   SearchStore.clear();
   if (isPrepared) {
     Vectors.drop();
-    Vectors.create(modelOf().dimensions);
+    Vectors.create(Meaning.model().dimensions);
   }
   syncAll();
   pump();
@@ -214,9 +196,9 @@ const rebuild = async (): Promise<void> => {
 };
 
 const retry = async (): Promise<void> => {
-  embed = undefined;
+  Meaning.reset();
   state = { phase: "model", loaded: 0, total: 0 };
-  await prepare(modelOf()).catch(fail);
+  await prepare(Meaning.model()).catch(fail);
   pump();
 };
 

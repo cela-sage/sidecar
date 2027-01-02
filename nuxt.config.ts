@@ -56,8 +56,9 @@ export default defineNuxtConfig({
       },
     ],
     output: { dir: Env.build.outputDir },
-    // The file icons are JetBrains', and their licence asks that its text goes wherever they do.
+    // The file icons are JetBrains' and some example chats are other people's, and both licences ask to be named wherever those go.
     publicAssets: [
+      { baseURL: "licenses/chats", dir: fileURLToPath(new URL("licenses", import.meta.url)) },
       { baseURL: "licenses/ink", dir: fileURLToPath(new URL("node_modules/@cela/design/licenses", import.meta.url)) },
     ],
     // Listed first, so a second server on the live root exits before any sweep starts, and the log hears every other plugin.

@@ -211,7 +211,7 @@ pnpm dev
 
 ## Licence
 
-The code is MIT, as [LICENSE](LICENSE) says. Sidecar's name, logo, characters and agent faces are all rights reserved, and [BRAND.md](BRAND.md) says what you can do with them. The file icons are JetBrains', under the [Apache License 2.0](https://github.com/cela-sage/design/blob/main/licenses/Apache-2.0.txt).
+The code is MIT, as [LICENSE](LICENSE) says. Sidecar's name, logo, characters and agent faces are all rights reserved, and [BRAND.md](BRAND.md) says what you can do with them. The file icons are JetBrains', under the [Apache License 2.0](https://github.com/cela-sage/design/blob/main/licenses/Apache-2.0.txt). The example chats that show agents how people write are from [these places](licenses/example-chats.md).
 
 ## Star history
 

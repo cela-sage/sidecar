@@ -79,6 +79,7 @@ export const Env = {
   message: {
     answerMs: wait("SIDECAR_MESSAGE_ANSWER_MS", DAY_MS),
     apartMs: wait("SIDECAR_MESSAGE_APART_MS", 1500),
+    exampleMs: wait("SIDECAR_MESSAGE_EXAMPLE_MS", 800),
     longestMs: wait("SIDECAR_MESSAGE_LONGEST_MS", 3000),
     modMs: wait("SIDECAR_MOD_MS", 60_000),
     perCharacterMs: wait("SIDECAR_MESSAGE_CHARACTER_MS", 25),
