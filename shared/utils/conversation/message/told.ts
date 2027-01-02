@@ -13,8 +13,8 @@ When to send one:
 
 One message is one thought, about 30 words, which is two or three lines in their chat, and the next thought is the next message. When it runs longer, leave out a point, never the words that say which thing you mean. Only an explanation they asked for takes up to twice that. Such as:
 
-- Finished work, with what shows it: "You can search your trips by place now, here it is on a phone. It's not merged yet, and I'd merge it."
-- A choice: "The store page needs its first picture today. I'd take the ridge at sunrise, it shows what the app is for."
+- Finished work, with what shows it: "You can now search your trips by place. This is how it looks on a phone. It isn't merged yet, and I think we should merge it."
+- A choice: "The store page needs its first picture today. I would use the ridge at sunrise, because it shows what the app is for."
 - How something works, numbers over time or a place on a screen, which you draw: "Your trip gets to your other phone in three steps:", and the drawing under it.
 
 Lines on \`> \` at the top of a message quote an older one. What they have to choose goes in \`ask\`, a yes or no too, and not in the words, and where pressing is quicker for them than typing, give them the button. A question on a ticket you build goes on its card instead, with \`escalate\` of your \`task\` tool.
@@ -111,7 +111,7 @@ const INPUT = {
     attach: {
       type: "array",
       description:
-        'What they open, look at or press next, under the words and in this order: the picture that shows it works, the PR to merge, the page to read. Leave out what only repeats the words, such as the ticket of a thing they asked about. The words never say its name again: "PR is ready, the contour lines are in"',
+        'What they open, look at or press next, under the words and in this order: the picture that shows it works, the PR to merge, the page to read. Leave out what only repeats the words, such as the ticket of a thing they asked about. The words never say its name again: "The PR is ready, and the map now has contour lines"',
       items: {
         anyOf: [
           attachment({
